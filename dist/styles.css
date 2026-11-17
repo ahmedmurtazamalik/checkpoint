@@ -315,3 +315,9 @@ body[data-theme=wasteland] .detail-loading h1{font-family:monospace;}
 @media(prefers-reduced-motion:reduce){.detail-loading-line::after{animation:none;transform:translateX(90%)}}
 .catalog-update{position:fixed;z-index:100;bottom:25px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:13px 18px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface-solid);box-shadow:var(--shadow);font-size:12px;color:var(--ink);}
 .catalog-update button{color:var(--accent);font-weight:650;margin-left:9px;text-decoration:underline;text-underline-offset:3px;}
+
+/* Explain each match without clipping the evidence on narrow cards. */
+.recommendation-card{align-items:flex-start}
+.recommendation-art{margin-top:2px}
+.recommendation-reason{font-size:11px;line-height:1.5;margin-top:5px;white-space:normal;overflow-wrap:anywhere;color:color-mix(in srgb,var(--ink) 76%,var(--muted))}
+.recommendation-rank{align-self:flex-start;padding-top:2px}
