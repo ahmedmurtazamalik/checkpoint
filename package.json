@@ -1,0 +1,12 @@
+{
+  "name": "waypoint-game-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A customizable, popularity-aware atlas of video games.",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
+    "check": "node --check dist/app.js && node --check dist/map-engine.js && node --check dist/similarity.js && node --check dist/layout-worker.js",
+    "test": "node tests/similarity.test.mjs"
+  }
+}

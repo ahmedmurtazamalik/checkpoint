@@ -1,0 +1,8 @@
+node_modules/
+.venv/
+.cache/
+*.tar.gz
+*.log
+.DS_Store
+__pycache__/
+artifacts/

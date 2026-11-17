@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f3eb">
+  <meta name="description" content="A living atlas of video games. Explore the connections, follow what you love, and find your next great game.">
+  <title>Waypoint — Find your next world</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-theme="atlas">
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h10m5 0h1"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="12" r="2.5"/><circle cx="16.5" cy="18" r="2.5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6L16 8Z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3.5-2 5-5m2-4c1.5-2 3-3 5-3h3m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.6 5.6 0 0 0-8 0l-.8.8-.8-.8a5.6 5.6 0 0 0-8 8L12 22l8.8-9.4a5.6 5.6 0 0 0 0-8Z"/></symbol>
+  </defs></svg>
+
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Waypoint home">
+      <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 32 36"><path d="M16 3 28 10v14L16 33 4 24V10Z"/><path d="m10 24 6-13 6 13-6-4-6 4Z"/><circle cx="16" cy="11" r="1.5"/></svg></span>
+      <span class="brand-wordmark">waypoint<span class="brand-dot">.</span></span>
+      <span class="brand-divider"></span><span class="brand-descriptor">A GAME DISCOVERY ATLAS</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="search-input" type="search" placeholder="Start with a game you love…" autocomplete="off" aria-label="Search games" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false">
+      <kbd class="search-shortcut">/</kbd>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Matching games" hidden></div>
+    </div>
+    <nav class="header-actions" aria-label="Map tools">
+      <button id="refine-toggle" class="toolbar-button is-active" aria-expanded="true" aria-controls="refine-panel"><svg class="icon"><use href="#i-sliders"/></svg><span>Refine map</span></button>
+      <button id="themes-toggle" class="toolbar-button" aria-expanded="false" aria-controls="theme-panel"><svg class="icon"><use href="#i-layers"/></svg><span>Themes</span><span class="new-dot" aria-hidden="true"></span></button>
+    </nav>
+  </header>
+
+  <main id="map-stage" aria-label="Interactive map of games">
+    <canvas id="map-canvas" tabindex="0" aria-label="Game discovery map. Drag to pan, scroll to zoom, and select a game to explore its connections."></canvas>
+    <div class="map-vignette" aria-hidden="true"></div>
+    <div class="map-intro" aria-hidden="true"><span class="eyebrow"><span class="live-dot"></span> EXPLORE THE CONNECTIONS</span><h1>Find your next world.</h1><p>Every great game leads somewhere.</p></div>
+    <div id="map-tooltip" class="map-tooltip" role="status" hidden></div>
+    <div id="map-loading" class="map-loading"><span class="loading-orbit"></span><span>Charting your next adventure…</span></div>
+
+    <aside id="refine-panel" class="floating-panel refine-panel" aria-label="Refine map">
+      <div class="panel-heading"><div><span class="eyebrow">YOUR EXPLORATION</span><h2>Make it your map</h2></div><button id="close-refine" class="icon-button panel-close" aria-label="Close map filters"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="preset-tabs" aria-label="Similarity presets"><button data-preset="balanced" class="is-active" aria-pressed="true">Balanced</button><button data-preset="gameplay" aria-pressed="false">Gameplay</button><button data-preset="story" aria-pressed="false">Story</button><button data-preset="atmosphere" aria-pressed="false">Mood</button></div>
+      <p class="control-hint">What connects the games you love?</p>
+      <div class="weight-controls">
+        <label class="weight-control"><span class="weight-label"><span>Gameplay</span><output data-weight-value="gameplay">High</output></span><input data-weight="gameplay" type="range" min="0" max="100" value="80" aria-label="Gameplay similarity importance"></label>
+        <label class="weight-control"><span class="weight-label"><span>Combat</span><output data-weight-value="combat">Medium</output></span><input data-weight="combat" type="range" min="0" max="100" value="55" aria-label="Combat similarity importance"></label>
+        <label class="weight-control"><span class="weight-label"><span>Exploration</span><output data-weight-value="exploration">High</output></span><input data-weight="exploration" type="range" min="0" max="100" value="75" aria-label="Exploration similarity importance"></label>
+        <label class="weight-control"><span class="weight-label"><span>Story & themes</span><output data-weight-value="story">Medium</output></span><input data-weight="story" type="range" min="0" max="100" value="45" aria-label="Story and themes similarity importance"></label>
+        <label class="weight-control"><span class="weight-label"><span>Atmosphere</span><output data-weight-value="atmosphere">High</output></span><input data-weight="atmosphere" type="range" min="0" max="100" value="70" aria-label="Atmosphere similarity importance"></label>
+        <label class="weight-control"><span class="weight-label"><span>Challenge</span><output data-weight-value="challenge">Medium</output></span><input data-weight="challenge" type="range" min="0" max="100" value="45" aria-label="Challenge similarity importance"></label>
+      </div>
+      <div class="popularity-control"><label class="weight-control"><span class="weight-label"><span>Popularity influence <span class="tiny-info" title="Popular, well-established games receive higher priority among relevant matches.">i</span></span><output id="popularity-value">Strong</output></span><input id="popularity-weight" type="range" min="0" max="100" value="75" aria-label="Popularity influence"></label><div class="range-labels"><span>Hidden gems</span><span>Well loved</span></div></div>
+      <details class="filter-details"><summary>Filter the atlas <span id="active-filter-count" class="filter-count" hidden>0</span><svg class="icon"><use href="#i-chevron"/></svg></summary><div class="filter-fields"><label>Platform<select id="platform-filter"><option value="all">Any platform</option><option value="windows">Windows</option><option value="mac">Mac</option><option value="linux">Linux</option></select></label><label>Reception<select id="reception-filter"><option value="0">Any reception</option><option value="70">Mostly positive · 70+</option><option value="80">Very positive · 80+</option><option value="90">Exceptional · 90+</option></select></label><label>Released<select id="year-filter"><option value="0">Any year</option><option value="2020">2020 onward</option><option value="2015">2015 onward</option><option value="2010">2010 onward</option><option value="2000">2000 onward</option></select></label></div></details>
+      <div class="refine-footer"><span><strong id="visible-count">—</strong> games on map</span><button id="reset-filters" class="text-button"><svg class="icon"><use href="#i-reset"/></svg>Reset</button></div>
+    </aside>
+
+    <aside id="theme-panel" class="floating-panel theme-panel" aria-label="Map themes" hidden>
+      <div class="panel-heading"><div><span class="eyebrow">A DIFFERENT PERSPECTIVE</span><h2>Choose your world</h2></div><button id="close-themes" class="icon-button panel-close" aria-label="Close map themes"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <p class="theme-intro">Same connections. A new atmosphere.</p>
+      <div class="theme-options">
+        <button class="theme-option is-active" data-theme-choice="atlas" aria-pressed="true"><span class="theme-preview theme-preview-atlas"><i></i><i></i><i></i><i></i><span>W</span></span><span class="theme-copy"><strong>Atlas</strong><small>The art of getting lost</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
+        <button class="theme-option" data-theme-choice="night-city" aria-pressed="false"><span class="theme-preview theme-preview-night"><i></i><i></i><i></i><i></i><span>夜</span></span><span class="theme-copy"><strong>Night City</strong><small>Neon streets. New horizons.</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
+        <button class="theme-option" data-theme-choice="frontier" aria-pressed="false"><span class="theme-preview theme-preview-frontier"><i></i><i></i><i></i><i></i><span>✦</span></span><span class="theme-copy"><strong>Frontier</strong><small>Out where the stories are</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
+        <button class="theme-option" data-theme-choice="lands-between" aria-pressed="false"><span class="theme-preview theme-preview-lands"><i></i><i></i><i></i><i></i><span>♜</span></span><span class="theme-copy"><strong>Lands Between</strong><small>Follow a little grace</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
+      </div><p class="theme-footnote">Original map styles inspired by the worlds we love.</p>
+    </aside>
+
+    <aside id="detail-panel" class="floating-panel detail-panel" aria-label="Selected game details">
+      <div id="detail-content"><div class="game-hero"><div class="game-cover placeholder-cover"></div><div class="game-hero-shade"></div><span class="hero-overline">YOU ARE HERE</span><div class="game-cover-title">HOLLOW<br><span>KNIGHT</span></div><span class="game-year">2017</span></div><div class="game-detail-body"><div class="game-eyebrow"><span class="selected-dot"></span> YOUR STARTING POINT</div><h2 class="game-title">Hollow Knight</h2><div class="game-meta"><span>Team Cherry</span><span class="meta-dot">·</span><span>2017</span><span class="rating-badge">— <small>/ 100</small></span></div><p class="game-description">Descend into a beautifully ruined kingdom. A hand-drawn world of winding caverns, challenging combat, and quiet discovery.</p><div class="tag-list"><span class="game-tag">Metroidvania</span><span class="game-tag">Exploration</span><span class="game-tag">Atmospheric</span></div><div class="section-heading"><h3>Similar games</h3><span id="results-count">—</span></div><p class="section-description">Shared DNA. New adventures.</p><div id="recommendations-list" class="recommendations-list"></div><div class="section-heading franchise-heading"><h3>In the same universe</h3><span class="section-label">FRANCHISE</span></div><div id="franchise-list" class="franchise-list"></div><div class="detail-footer"><span><span class="live-dot"></span> Tuned to your map preferences</span></div></div></div>
+    </aside>
+
+    <div class="map-navigation" aria-label="Map navigation"><div class="zoom-control"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><span class="nav-rule"></span><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button></div><button id="reset-view" class="map-nav-button" aria-label="Reset map view" title="Reset map view"><svg class="icon"><use href="#i-compass"/></svg></button><button id="shuffle-button" class="map-nav-button surprise-button"><svg class="icon"><use href="#i-shuffle"/></svg><span>Surprise me</span></button></div>
+    <div class="map-legend"><span class="legend-label">THE LANDSCAPE</span><span><i style="--legend-color:var(--map-cluster-0)"></i>Action</span><span><i style="--legend-color:var(--map-cluster-1)"></i>Adventure</span><span><i style="--legend-color:var(--map-cluster-2)"></i>RPG</span><span><i style="--legend-color:var(--map-cluster-3)"></i>Strategy</span><span><i style="--legend-color:var(--map-cluster-4)"></i>Simulation</span><span class="legend-more">+ more</span></div>
+    <div class="map-status"><span id="catalog-count">Loading catalog</span><span class="status-divider">·</span><button id="sources-button" class="text-button">About this atlas <svg class="icon"><use href="#i-info"/></svg></button></div>
+    <div id="map-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </main>
+
+  <dialog id="sources-dialog" class="sources-dialog" aria-labelledby="sources-title"><div class="dialog-heading"><span class="eyebrow">BEHIND THE CONNECTIONS</span><button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-mark" aria-hidden="true">w.</div><h2 id="sources-title">A little direction.<br>A lot to discover.</h2><p>Waypoint is an interactive atlas of games. Find a familiar starting point, adjust what matters to you, and explore the connections.</p><div id="sources-content"><h3>How the map works</h3><p>Games are connected through their gameplay, combat, exploration, stories, atmosphere, and challenge. Your preferences change both the recommendations and the landscape. Popularity gives well-loved games priority among relevant matches.</p><h3>The catalog</h3><p>The current catalog is an initial collection. Rankings and map positions are exploratory, and will improve as the catalog grows.</p></div><div class="dialog-footer">Made for the joy of finding your next great game.</div></dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

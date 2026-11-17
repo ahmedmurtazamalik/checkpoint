@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "game": {
+        "id": "steam-1030300",
+        "steamId": 1030300,
+        "name": "Hollow Knight: Silksong",
+        "year": 2025,
+        "description": "Become the Princess Knight As the lethal hunter Hornet, adventure through a kingdom ruled by silk and song! Captured and taken to this unfamiliar world, prepare to battle mighty foes and solve ancient mysteries as you ascend on a deadly pilgrimage to the kingdom’s peak. Hollow Knight: Silksong is the epic sequel to Hollow Knight, the award winning action-adventure. Journey to all-new lands, discover new powers, battle vast hordes of bugs and beasts and uncover secrets tied to your nature and your past. Game Features Discover the fallen insect kingdom of Pharloom! Explore mossy grottos, gilded cities and misted moors as you ascend to the shining citadel at the top of the world. Engage in…",
+        "genres": [
+          "Action",
+          "Adventure",
+          "Indie"
+        ],
+        "tags": [
+          "Metroidvania",
+          "Difficult",
+          "Indie",
+          "Great Soundtrack",
+          "Souls-like",
+          "2D",
+          "Singleplayer",
+          "Platformer",
+          "Exploration",
+          "Female Protagonist",
+          "Adventure",
+          "Beautiful",
+          "Atmospheric",
+          "Story Rich",
+          "Sequel",
+          "Hand-drawn",
+          "Action",
+          "Multiple Endings",
+          "Open World",
+          "Cute"
+        ],
+        "categories": [
+          "Single-player",
+          "Steam Achievements",
+          "Full controller support",
+          "Steam Trading Cards",
+          "Camera Comfort",
+          "Gamepad Recommended",
+          "Keyboard Only Option",
+          "Playable without Timed Input",
+          "DualShock Controller Support",
+          "DualShock Controller Support",
+          "DualSense Controller Support",
+          "DualSense Controller Support",
+          "Save Anytime",
+          "Stereo Sound",
+          "Steam Cloud",
+          "Remote Play on TV",
+          "Family Sharing"
+        ],
+        "platforms": [
+          "Windows",
+          "macOS",
+          "Linux"
+        ],
+        "positive": 384416,
+        "negative": 44666,
+        "reviewCount": 429082,
+        "rating": 89.6,
+        "popularity": null,
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/7983574d464e6559ac7e24275727f73a8bcca1f3/header.jpg?t=1776125736",
+        "developer": "Team Cherry",
+        "metadataSource": "Official Steam Store supplement"
+      },
+      "sourceUrl": "https://store.steampowered.com/app/1030300/?l=english&cc=us",
+      "detailsUrl": "https://store.steampowered.com/api/appdetails?appids=1030300&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:18:50+00:00",
+      "reviewDefinition": "Global positive/negative totals from Steam appreviews component filter_options, all languages and purchase types.",
+      "reason": "Upstream bulk snapshot contains blank tags and zero reviews for this known released game."
+    }
+  ]
+}

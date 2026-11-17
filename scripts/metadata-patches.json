@@ -1,0 +1,512 @@
+{
+  "entries": [
+    {
+      "steamId": 1091500,
+      "fields": {
+        "description": "Cyberpunk 2077 is an open-world, action-adventure RPG set in the dark future of Night City — a dangerous megalopolis obsessed with power, glamor, and ceaseless body modification."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1091500&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:55+00:00"
+    },
+    {
+      "steamId": 292030,
+      "fields": {
+        "description": "The Witcher 3: Wild Hunt — Remastered modernizes the acclaimed role-playing game with a range of upgrades and enhancements. Become monster slayer for hire Geralt of Rivia and journey across a dark fantasy open world in an epic quest to find your adopted daughter Ciri."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=292030&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:34+00:00"
+    },
+    {
+      "steamId": 291550,
+      "fields": {
+        "description": "An epic platform fighter for up to 8 players online or local. Try casual free-for-alls, ranked matches, or invite friends to a private room. And it's free! Play cross-platform with millions of players on PlayStation, Xbox, Nintendo Switch, iOS, Android & Steam! Frequent updates. Over sixty Legends."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=291550&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:35+00:00"
+    },
+    {
+      "steamId": 1771300,
+      "fields": {
+        "description": "A thrilling story-driven action RPG, with a rich open world, set in 15th century Medieval Europe. Experience the ultimate medieval adventure - through the eyes of young Henry - as you embark on a journey of epic proportions."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1771300&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:36+00:00"
+    },
+    {
+      "steamId": 109600,
+      "fields": {
+        "description": "Neverwinter is a free, action MMORPG based on the acclaimed Dungeons & Dragons fantasy roleplaying game. Epic stories, action combat and classic roleplaying await those heroes courageous enough to enter the fantastic world of Neverwinter!"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=109600&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:37+00:00"
+    },
+    {
+      "steamId": 1520470,
+      "fields": {
+        "description": "Soul Dossier is a multiplayer game based on Oriental culture (5vS1). The game is based on a variety of traditional Oriental cultures, including five elements, eight diagrams and folklore."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1520470&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:38+00:00"
+    },
+    {
+      "steamId": 584400,
+      "fields": {
+        "description": "Experience the ultimate celebration of past and future in Sonic Mania, an all-new 2D Sonic adventure running at a crisp 60FPS with stunning HD retro-style graphics."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=584400&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:39+00:00"
+    },
+    {
+      "steamId": 1681430,
+      "fields": {
+        "description": "Become the legendary part man, part machine, all cop hero and deliver justice in Old Detroit."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1681430&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:40+00:00"
+    },
+    {
+      "steamId": 9900,
+      "fields": {
+        "description": "In Star Trek Online, the Star Trek universe appears for the first time on a truly massive scale. Players take the captain's chair as they command their own starship and crew. Explore strange new worlds, seek out new life and new civilizations, and boldly go where no one has gone before."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=9900&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:41+00:00"
+    },
+    {
+      "steamId": 210770,
+      "fields": {
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/210770/75bbb195391cac2943e0b51468e0561fab1261f7/header.jpg?t=1774270979"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=210770&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:42+00:00"
+    },
+    {
+      "steamId": 1574820,
+      "fields": {
+        "description": "A fateful meeting sets off a chain reaction, upending Mark's life. People disappear and memories prove unreliable. Uncover a hidden truth with Mark and his friends in this narrative adventure and race to unravel the mystery before it's too late."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1574820&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:44+00:00"
+    },
+    {
+      "steamId": 1249970,
+      "fields": {
+        "description": "TDUSC is a lifestyle and social experience that redefines what an open-world racing game can be. Explore a fully recreated Hong Kong Island. Take to the road behind the wheel of exceptional cars and live the ultimate life of luxury."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1249970&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:45+00:00"
+    },
+    {
+      "steamId": 1199030,
+      "fields": {
+        "description": "A unique, infinitely replayable, story-driven hybrid between a deck-building Roguelike and an RPG game. Explore the ever-changing maps, fight with deadly enemies, and learn what happened to the cursed island of Avalon."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1199030&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:47+00:00"
+    },
+    {
+      "steamId": 327690,
+      "fields": {
+        "description": "Gigantic is a fast and fluid Strategic Hero Shooter, where you battle against and alongside massive Guardians, in deeply strategic team gameplay. Think fast, be bold, Go Gigantic!"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=327690&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:48+00:00"
+    },
+    {
+      "steamId": 1202540,
+      "fields": {
+        "description": "Marco, an orphan with missing memories, and Arco, a dragon who rules the galaxy, were hunting for treasure in space! On one of their adventures, Marco was given a clue to the whereabouts of her mother. Their next stop, her birthplace - Earth!"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1202540&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:49+00:00"
+    },
+    {
+      "steamId": 1128860,
+      "fields": {
+        "description": "Experience warfare like never before! Men of War II, the anticipated sequel to the highly acclaimed RTS franchise is here with all-new units, locations, campaigns, game modes and true trademarks of the series: historical fidelity and action-filled gameplay on the Eastern and Western Fronts of WWII."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1128860&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:50+00:00"
+    },
+    {
+      "steamId": 2366980,
+      "fields": {
+        "description": "Thank Goodness You're Here! is an absurd comedy slapformer set in the bizarre Northern English town of Barnsworth. As a traveling salesman, take the time to see the sights and meet the locals, who are very eager to give you a series of increasingly odd jobs…"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2366980&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:51+00:00"
+    },
+    {
+      "steamId": 1044620,
+      "fields": {
+        "description": "In a world where flying through the sky is as simple as riding a bicycle, the sport \"Flying Circus\" is all the rage. Following the discovery of anti-gravitons, special shoes that allow an individual to fly, Anti-Graviton Shoes, took the world by storm."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1044620&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:52+00:00"
+    },
+    {
+      "steamId": 1018800,
+      "fields": {
+        "description": "Put simply, DEEEER Simulator is a “Slow-Life Town Destruction Game”. You can spend your days enjoying a nice, relaxed frolic here and there together with the other animals around town, or you can choose to relieve some stress and absolutely destroy the town and everything in it."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1018800&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:53+00:00"
+    },
+    {
+      "steamId": 1953520,
+      "fields": {
+        "description": "Rise to all the challenges of the most comprehensive, realistic and demanding rally simulation ever developed. Dive into the heart of the action and drive the cars from the 2022 WRC championship, including the new hybrid models."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1953520&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:56+00:00"
+    },
+    {
+      "steamId": 2067050,
+      "fields": {
+        "description": "Squirrel, meet gun. As the neighborhood’s most obnoxious rodent, develop a knack (and a love?) for crime and mayhem in pursuit of golden acorns in this nutty sandbox shooter and puzzle platformer. Fight tooth, claw, and gun to escape a secret underground facility and defeat the Agents."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2067050&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:57+00:00"
+    },
+    {
+      "steamId": 1991040,
+      "fields": {
+        "description": "《学生时代》是一款可自由构筑的校园人生模拟器。你将在高度还原的中国校园中，从入学一路走到高考，与多个性格鲜明的同学一起成长，互相陪伴。你的养成和选择，不但会决定你的人生，也会影响到朋友们的未来。"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1991040&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:58+00:00"
+    },
+    {
+      "steamId": 1282410,
+      "fields": {
+        "description": "Hard West 2 is a journey to the heart of darkness in the American West. Take control of a supernatural posse and catch the mysterious Ghost Train. Outsmart, outcheat and outgun your enemies in this turn-based tactics game set in a Wild West world where nothing is as it seems."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1282410&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:59+00:00"
+    },
+    {
+      "steamId": 2182400,
+      "fields": {
+        "description": "囡囡回乡参加奶奶一百岁的丧礼。家人们都说老人百岁去世是喜丧,因此家里正大摆宴席招待亲友。独自一人的囡囡看到一个酷似奶奶的身影之后随之而误入某个奇怪的房间，在寻找离开的道路同时，囡囡也逐渐从这些房间的故事中知道了奶奶的来历,更从中得知在喜丧背后所隐藏的秘密。"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2182400&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:21:00+00:00"
+    },
+    {
+      "steamId": 888790,
+      "fields": {
+        "description": "Hoshina Shuuji has a secret: He has a mysterious power that allows him to perceive the emotions of others. However, he is soon to find out that he is not the only one who has something he doesn't want others to find out about as Ayachi Nene, a classmate, likewise has a secret."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=888790&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:21:01+00:00"
+    },
+    {
+      "steamId": 2009100,
+      "fields": {
+        "description": "Immortals of Aveum is a single-player first person magic shooter that tells the story of Jak as he joins an elite order of battlemages to save a world on the edge of abyss."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2009100&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:21:02+00:00"
+    },
+    {
+      "steamId": 1245620,
+      "fields": {
+        "description": "THE CRITICALLY ACCLAIMED FANTASY ACTION RPG. Rise, Tarnished, and be guided by grace to brandish the power of the Elden Ring and become an Elden Lord in the Lands Between."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1245620&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:53+00:00"
+    },
+    {
+      "steamId": 413150,
+      "fields": {
+        "description": "You've inherited your grandfather's old farm plot in Stardew Valley. Armed with hand-me-down tools and a few coins, you set out to begin your new life. Can you learn to live off the land and turn these overgrown fields into a thriving home?"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=413150&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:54+00:00"
+    },
+    {
+      "steamId": 1086940,
+      "fields": {
+        "description": "Baldur’s Gate 3 is a story-rich, party-based RPG set in the universe of Dungeons & Dragons, where your choices shape a tale of fellowship and betrayal, survival and sacrifice, and the lure of absolute power."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1086940&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:56+00:00"
+    },
+    {
+      "steamId": 1174180,
+      "fields": {
+        "description": "Arthur Morgan and the Van der Linde Gang are outlaws on the run. With federal agents and bounty hunters massing on their heels, the gang must rob, steal, and fight their way across the rugged heartland in order to survive."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1174180&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:57+00:00"
+    },
+    {
+      "steamId": 620,
+      "fields": {
+        "description": "The \"Perpetual Testing Initiative\" has been expanded to allow you to design co-op puzzles for you and your friends!"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=620&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:58+00:00"
+    },
+    {
+      "steamId": 1030300,
+      "fields": {
+        "description": "Discover a vast, haunted kingdom in Hollow Knight: Silksong! Explore, fight and survive as you ascend to the peak of a land ruled by silk and song."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1030300&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:59+00:00"
+    },
+    {
+      "steamId": 367520,
+      "fields": {
+        "description": "Forge your own path in Hollow Knight! An epic action adventure through a vast ruined kingdom of insects and heroes. Explore twisting caverns, battle tainted creatures and befriend bizarre bugs, all in a classic, hand-drawn 2D style."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=367520&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:01+00:00"
+    },
+    {
+      "steamId": 1063730,
+      "fields": {
+        "description": "Experience a thrilling action RPG set on the supernatural island of Aeternum. Forge your destiny on an adventure filled with danger and opportunity."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1063730&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:02+00:00"
+    },
+    {
+      "steamId": 1145360,
+      "fields": {
+        "description": "Defy the god of the dead as you hack and slash out of the Underworld in this rogue-like dungeon crawler from the creators of Bastion, Transistor, and Pyre."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1145360&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:03+00:00"
+    },
+    {
+      "steamId": 588650,
+      "fields": {
+        "description": "Dead Cells is a roguelite, metroidvania inspired, action-platformer. You'll explore a sprawling, ever-changing castle... assuming you’re able to fight your way past its keepers in 2D souls-lite combat. No checkpoints. Kill, die, learn, repeat."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=588650&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:04+00:00"
+    },
+    {
+      "steamId": 1057090,
+      "fields": {
+        "description": "Play the critically acclaimed masterpiece. Embark on a new journey in a vast, exotic world where you’ll encounter towering enemies and challenging puzzles on your quest to unravel Ori’s destiny."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1057090&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:05+00:00"
+    },
+    {
+      "steamId": 753640,
+      "fields": {
+        "description": "Named Game of the Year 2019 by Giant Bomb, Polygon, Eurogamer, and The Guardian, Outer Wilds is a critically-acclaimed and award-winning open world mystery about a solar system trapped in an endless time loop."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=753640&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:06+00:00"
+    },
+    {
+      "steamId": 261570,
+      "fields": {
+        "description": "“Ori and the Blind Forest” tells the tale of a young orphan destined for heroics, through a visually stunning action-platformer crafted by Moon Studios for PC."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=261570&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:07+00:00"
+    },
+    {
+      "steamId": 774361,
+      "fields": {
+        "description": "Blasphemous is a brutal action-platformer with skilled hack’n slash combat set in the nightmare world of Cvstodia. Explore, upgrade your abilities, and perform savage executions on the hordes of enemies that stand between you and your quest to break eternal damnation."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=774361&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:08+00:00"
+    },
+    {
+      "steamId": 1369630,
+      "fields": {
+        "description": "ENDER LILIES is a dark fantasy 2D action RPG about unraveling the mysteries of a destroyed kingdom. On this sorrowful journey, encounter horrific enemies against whom a moment of inattention could be fatal. Overcome these hardships and seek the truth with the help of fallen knights."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1369630&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:09+00:00"
+    },
+    {
+      "steamId": 1809540,
+      "fields": {
+        "description": "Nine Sols is a lore rich, hand-drawn 2D action-platformer featuring Sekiro-inspired deflection focused combat. Embark on a journey of eastern fantasy, explore the land once home to an ancient alien race, and follow a vengeful hero’s quest to slay the 9 Sols, formidable rulers of this forsaken realm."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1809540&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:10+00:00"
+    },
+    {
+      "steamId": 813230,
+      "fields": {
+        "description": "Explore a dense, interconnected labyrinth, and unravel its many secrets. Collect items to manipulate your environment in surprising and meaningful ways. Encounter beautiful and unsettling creatures, as you attempt to survive what lurks in the dark. There is more than what you see."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=813230&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:11+00:00"
+    },
+    {
+      "steamId": 2114740,
+      "fields": {
+        "description": "The Penitent One awakens as Blasphemous 2 joins him once again in an endless struggle against The Miracle. Dive into a perilous new world filled with mysteries and secrets to discover, and tear your way through monstrous foes that stand between you and your quest to end the cycle once and for all."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2114740&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:12+00:00"
+    },
+    {
+      "steamId": 2725260,
+      "fields": {
+        "description": "Decades after the events of ENDER LILIES, Homunculi — sorrowful, artificial life forms — roam the land. In this dark fantasy Metroidvania, face formidable enemies and explore a bewitching post-apocalyptic world. Humans and Homunculi — what awaits at the end of the quest for their salvation?"
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2725260&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:13+00:00"
+    },
+    {
+      "steamId": 720560,
+      "fields": {
+        "description": "Embark on a journey through the longest night with Leila, a valiant member of the Vigilant Order. Delve into the hidden truths shrouded in eternal darkness, unravel the mystery surrounding Leila's enigmatic sister, and confront the eldritch horrors lurking in a world that has lost the light of day."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=720560&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:18+00:00"
+    },
+    {
+      "steamId": 1669420,
+      "fields": {
+        "description": "Take to the sky and reunite a fragmented world in this surprisingly wholesome metroidvania! Help Iko adventure across beautiful hand-painted islands, receive letters from a quirky cast of characters, and face powerful monstrous adversaries."
+      },
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1669420&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:19+00:00"
+    }
+  ]
+}

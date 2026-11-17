@@ -1,0 +1,550 @@
+{
+  "source": "Fronkon Games Steam Games Dataset (Steam Store + SteamSpy)",
+  "sourceUrl": "https://huggingface.co/datasets/FronkonGames/steam-games-dataset",
+  "downloadUrl": "https://huggingface.co/datasets/FronkonGames/steam-games-dataset/resolve/6c21457b9ebf0a6a7f5b91e11281d65d456ea30e/games.csv",
+  "revision": "6c21457b9ebf0a6a7f5b91e11281d65d456ea30e",
+  "sourceDate": "2026-11-08T17:50:53.000Z",
+  "sourceSha256": "1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab6880ad",
+  "datasetLicense": "MIT (dataset card)",
+  "count": 5000,
+  "importedGames": 81899,
+  "eligibleGames": 30209,
+  "minReviews": 50,
+  "selection": "80% most-reviewed core, Steam-tag coverage, explicit benchmark anchors; remaining places by review count.",
+  "popularityDefinition": "log(1 + positive + negative Steam/SteamSpy reviews) / log(1 + maximum reviews in eligible snapshot). A review-volume proxy, not sales, owners, or current players.",
+  "ratingDefinition": "100 * positive / (positive + negative). Raw positive-review percentage; null without reviews. Not a critic score.",
+  "platformDefinition": "Steam desktop operating systems only, as reported in source. Console availability is not represented.",
+  "franchiseDefinition": "Explicit Steam-app-ID editorial groups in scripts/franchise_overrides.json; absent means unclassified, not necessarily a standalone game.",
+  "tagsDefinition": "Up to the first 24 upstream Steam community tags, retaining upstream order. No AI-generated tags.",
+  "supplements": [
+    {
+      "sourceUrl": "https://store.steampowered.com/app/1030300/?l=english&cc=us",
+      "detailsUrl": "https://store.steampowered.com/api/appdetails?appids=1030300&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:18:50+00:00",
+      "reviewDefinition": "Global positive/negative totals from Steam appreviews component filter_options, all languages and purchase types.",
+      "reason": "Upstream bulk snapshot contains blank tags and zero reviews for this known released game.",
+      "steamId": 1030300
+    }
+  ],
+  "metadataPatches": [
+    {
+      "steamId": 1091500,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1091500&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:55+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 292030,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=292030&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:34+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 291550,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=291550&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:35+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1771300,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1771300&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:36+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 109600,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=109600&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:37+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1520470,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1520470&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:38+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 584400,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=584400&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:39+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1681430,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1681430&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:40+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 9900,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=9900&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:41+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 210770,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=210770&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:42+00:00",
+      "fields": [
+        "cover"
+      ]
+    },
+    {
+      "steamId": 1574820,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1574820&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:44+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1249970,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1249970&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:45+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1199030,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1199030&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:47+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 327690,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=327690&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:48+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1202540,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1202540&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:49+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1128860,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1128860&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:50+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 2366980,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2366980&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:51+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1044620,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1044620&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:52+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1018800,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1018800&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:53+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1953520,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1953520&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:56+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 2067050,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2067050&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:57+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1991040,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1991040&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:58+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1282410,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1282410&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:20:59+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 2182400,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2182400&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:21:00+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 888790,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=888790&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:21:01+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 2009100,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2009100&l=english&cc=us",
+      "fetchedAt": "2026-11-17T08:21:02+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1245620,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1245620&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:53+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 413150,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=413150&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:54+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1086940,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1086940&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:56+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1174180,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1174180&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:57+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 620,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=620&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:58+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1030300,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1030300&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:21:59+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 367520,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=367520&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:01+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1063730,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1063730&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:02+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1145360,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1145360&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:03+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 588650,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=588650&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:04+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1057090,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1057090&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:05+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 753640,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=753640&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:06+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 261570,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=261570&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:07+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 774361,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=774361&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:08+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1369630,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1369630&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:09+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1809540,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1809540&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:10+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 813230,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=813230&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:11+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 2114740,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2114740&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:12+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 2725260,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2725260&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:13+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 720560,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=720560&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:18+00:00",
+      "fields": [
+        "description"
+      ]
+    },
+    {
+      "steamId": 1669420,
+      "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1669420&l=english&cc=us",
+      "sourceFields": {
+        "description": "appdetails.short_description"
+      },
+      "replaceFields": [
+        "description"
+      ],
+      "fetchedAt": "2026-11-17T08:22:19+00:00",
+      "fields": [
+        "description"
+      ]
+    }
+  ],
+  "missingAnchorSteamIds": [],
+  "limitations": [
+    "A dated Steam catalog snapshot; review counts and availability are not live.",
+    "Steam-only coverage omits console exclusives and games unavailable on Steam.",
+    "Review-volume popularity varies by audience, region, age, and business model; it is not a universal popularity measure.",
+    "Community tags and publisher descriptions can be incomplete, inconsistent, or subjective.",
+    "Descriptions are shortened upstream store descriptions; ratings, titles, and counts are never invented.",
+    "Franchise annotation covers selected major series only; most entries remain unclassified.",
+    "Source excludes DLC in principle; importer additionally removes tagged software, demos, playtests, soundtracks, and dedicated servers. Edition deduplication is incomplete.",
+    "Store artwork is linked from Steam's CDN and retains its respective owners' rights. Dataset licensing does not grant ownership of artwork."
+  ]
+}
