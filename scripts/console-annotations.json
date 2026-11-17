@@ -1,0 +1,658 @@
+{
+  "definition": "Explicit editorial descriptions and gameplay tags from the cited factual gameplay descriptions; no review counts, ratings, audience scores, or title-specific ranking boosts. Tags use the shared Steam vocabulary.",
+  "checkedAt": "2026-11-17",
+  "entries": [
+    {
+      "name": "Bloodborne",
+      "tags": [
+        "Souls-like",
+        "Action RPG",
+        "Difficult",
+        "Melee",
+        "Exploration",
+        "Dark Fantasy",
+        "Gothic",
+        "Lovecraftian",
+        "Third Person",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Hunt through Yharnam using aggressive melee combat, firearms, and character builds, uncovering a gothic world of beasts and cosmic horror.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Bloodborne",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2015,
+      "franchise": "Bloodborne"
+    },
+    {
+      "name": "Demon's Souls",
+      "tags": [
+        "Souls-like",
+        "Action RPG",
+        "Difficult",
+        "Swordplay",
+        "Dark Fantasy",
+        "Exploration",
+        "Character Customization",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Explore Boletaria through connected hub destinations, mastering stamina-based combat and recovering souls lost on death.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Demon%27s_Souls",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2009,
+      "franchise": "Demon's Souls"
+    },
+    {
+      "name": "Metroid Dread",
+      "tags": [
+        "Metroidvania",
+        "2D Platformer",
+        "Exploration",
+        "Action-Adventure",
+        "Difficult",
+        "Fast-Paced",
+        "Sci-fi",
+        "Stealth",
+        "Female Protagonist",
+        "Singleplayer",
+        "2.5D"
+      ],
+      "description": "Explore an interconnected alien planet, acquire movement and weapon upgrades, and evade E.M.M.I. robots in side-scrolling combat and traversal.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid_Dread",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2021,
+      "franchise": "Metroid",
+      "additionalSourceUrls": [
+        "https://www.nintendo.com/au/news-and-articles/metroid-dread-report-vol-11-power-through-with-these-pointers-for-exploration-and-combat/",
+        "https://www.nintendo.com/us/whatsnew/use-your-skills-to-overcome-these-difficult-challenges-in-these-games/"
+      ],
+      "tagRationale": "Nintendo describes demanding boss encounters and advanced high-speed movement/attack techniques. These challenge and pacing tags represent core combat/platform traversal alongside the existing, accurate E.M.M.I. stealth tag."
+    },
+    {
+      "name": "Super Metroid",
+      "tags": [
+        "Metroidvania",
+        "2D Platformer",
+        "Exploration",
+        "Action-Adventure",
+        "Sci-fi",
+        "Pixel Graphics",
+        "Female Protagonist",
+        "Singleplayer",
+        "2D"
+      ],
+      "description": "Return to Zebes as Samus, uncovering a connected world through exploration, platforming, and new abilities that open previously unreachable routes.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Metroid",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 1994,
+      "franchise": "Metroid"
+    },
+    {
+      "name": "Metroid Prime",
+      "tags": [
+        "Metroidvania",
+        "Exploration",
+        "First-Person",
+        "Action-Adventure",
+        "Puzzle",
+        "Sci-fi",
+        "Platformer",
+        "Female Protagonist",
+        "Singleplayer",
+        "3D"
+      ],
+      "description": "Explore Tallon IV from a first-person perspective, scanning the environment and collecting equipment to unlock new paths and solve puzzles.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid_Prime",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2002,
+      "franchise": "Metroid"
+    },
+    {
+      "name": "Metroid Fusion",
+      "tags": [
+        "Metroidvania",
+        "2D Platformer",
+        "Exploration",
+        "Action-Adventure",
+        "Sci-fi",
+        "Pixel Graphics",
+        "Female Protagonist",
+        "Singleplayer",
+        "2D"
+      ],
+      "description": "Investigate a research station infected by the X parasite, using new powers to navigate connected sectors and survive a pursuing adversary.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid_Fusion",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2002,
+      "franchise": "Metroid"
+    },
+    {
+      "name": "Metroid: Zero Mission",
+      "tags": [
+        "Metroidvania",
+        "2D Platformer",
+        "Exploration",
+        "Action-Adventure",
+        "Sci-fi",
+        "Pixel Graphics",
+        "Female Protagonist",
+        "Singleplayer",
+        "2D"
+      ],
+      "description": "A new version of Samus’s first mission, combining ability-gated exploration, hidden upgrades, platforming, and an added stealth sequence.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid:_Zero_Mission",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2004,
+      "franchise": "Metroid"
+    },
+    {
+      "name": "Metroid: Samus Returns",
+      "tags": [
+        "Metroidvania",
+        "2D Platformer",
+        "Exploration",
+        "Action-Adventure",
+        "Sci-fi",
+        "Melee",
+        "Female Protagonist",
+        "Singleplayer",
+        "2.5D"
+      ],
+      "description": "Hunt Metroids across SR388 using free aiming, melee counters, and equipment upgrades that unlock routes through interconnected environments.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid:_Samus_Returns",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2017,
+      "franchise": "Metroid"
+    },
+    {
+      "name": "The Legend of Zelda: Breath of the Wild",
+      "tags": [
+        "Open World",
+        "Action-Adventure",
+        "Exploration",
+        "Nonlinear",
+        "Puzzle",
+        "Fantasy",
+        "Physics",
+        "Swordplay",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Explore Hyrule freely, climb terrain, experiment with physics, solve shrines, and choose your route toward confronting Calamity Ganon.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Breath_of_the_Wild",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2017,
+      "franchise": "The Legend of Zelda"
+    },
+    {
+      "name": "The Legend of Zelda: Tears of the Kingdom",
+      "tags": [
+        "Open World",
+        "Action-Adventure",
+        "Exploration",
+        "Sandbox",
+        "Building",
+        "Physics",
+        "Puzzle",
+        "Fantasy",
+        "Swordplay",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Travel across Hyrule, its sky islands, and underground depths, building devices and combining objects to solve traversal and combat challenges.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Tears_of_the_Kingdom",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2023,
+      "franchise": "The Legend of Zelda"
+    },
+    {
+      "name": "Super Mario Odyssey",
+      "tags": [
+        "3D Platformer",
+        "Platformer",
+        "Collectathon",
+        "Exploration",
+        "Sandbox",
+        "Puzzle",
+        "Colorful",
+        "Cartoony",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Explore open-ended kingdoms, collect Power Moons, and use Cappy to capture creatures and objects with distinct movement abilities.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Odyssey",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2017,
+      "franchise": "Super Mario"
+    },
+    {
+      "name": "Super Mario Galaxy",
+      "tags": [
+        "3D Platformer",
+        "Platformer",
+        "Collectathon",
+        "Exploration",
+        "Physics",
+        "Space",
+        "Colorful",
+        "Cartoony",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Jump between small planets with changing gravity, complete missions, and collect Power Stars across a succession of galaxies.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Galaxy",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2007,
+      "franchise": "Super Mario"
+    },
+    {
+      "name": "Super Mario Galaxy 2",
+      "tags": [
+        "3D Platformer",
+        "Platformer",
+        "Collectathon",
+        "Exploration",
+        "Physics",
+        "Space",
+        "Colorful",
+        "Cartoony",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Traverse gravity-driven planets and obstacle courses, collecting Power Stars with new power-ups and help from Yoshi.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Galaxy_2",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2010,
+      "franchise": "Super Mario"
+    },
+    {
+      "name": "Super Mario 64",
+      "tags": [
+        "3D Platformer",
+        "Platformer",
+        "Collectathon",
+        "Exploration",
+        "Colorful",
+        "Cartoony",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Enter worlds through Peach’s castle paintings, explore their challenges, and collect Power Stars using Mario’s versatile movement.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_64",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 1996,
+      "franchise": "Super Mario"
+    },
+    {
+      "name": "Super Mario Bros. Wonder",
+      "tags": [
+        "2D Platformer",
+        "Platformer",
+        "Side Scroller",
+        "Local Co-Op",
+        "Colorful",
+        "Cartoony",
+        "2D",
+        "Multiplayer"
+      ],
+      "description": "Run and jump across the Flower Kingdom, using badges and power-ups while Wonder Flowers transform level rules and scenery.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Bros._Wonder",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2023,
+      "franchise": "Super Mario"
+    },
+    {
+      "name": "Donkey Kong Country: Tropical Freeze",
+      "tags": [
+        "2D Platformer",
+        "Platformer",
+        "Difficult",
+        "Collectathon",
+        "Local Co-Op",
+        "Colorful",
+        "Cartoony",
+        "2.5D"
+      ],
+      "description": "Cross obstacle-filled islands, uncover collectibles, and combine the Kongs’ distinct abilities in side-scrolling platforming and cooperative play.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Donkey_Kong_Country:_Tropical_Freeze",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2014
+    },
+    {
+      "name": "Astro Bot",
+      "tags": [
+        "3D Platformer",
+        "Platformer",
+        "Collectathon",
+        "Exploration",
+        "Robots",
+        "Colorful",
+        "Cartoony",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Rescue lost bots and search inventive platforming levels using temporary abilities, environmental interactions, and precise jumping.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Astro_Bot",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2024
+    },
+    {
+      "name": "Castlevania: Symphony of the Night",
+      "tags": [
+        "Metroidvania",
+        "Action RPG",
+        "2D Platformer",
+        "Exploration",
+        "Nonlinear",
+        "Gothic",
+        "Vampire",
+        "Pixel Graphics",
+        "2D",
+        "Singleplayer"
+      ],
+      "description": "Explore Dracula’s interconnected castle as Alucard, collecting equipment and transformations that open new routes through a nonlinear world.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Castlevania:_Symphony_of_the_Night",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 1997
+    },
+    {
+      "name": "Animal Crossing: New Horizons",
+      "tags": [
+        "Life Sim",
+        "Simulation",
+        "Crafting",
+        "Building",
+        "Fishing",
+        "Character Customization",
+        "Relaxing",
+        "Cute",
+        "Colorful",
+        "Multiplayer"
+      ],
+      "description": "Develop and decorate an island community, gather materials, craft furniture, catch wildlife, and build relationships with animal residents.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Animal_Crossing:_New_Horizons",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2020
+    },
+    {
+      "name": "Pokémon Legends: Arceus",
+      "tags": [
+        "Creature Collector",
+        "RPG",
+        "JRPG",
+        "Exploration",
+        "Turn-Based Combat",
+        "Adventure",
+        "Anime",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Survey large areas of Hisui, observe and catch Pokémon in the field, and complete a Pokédex alongside turn-based battles.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Legends:_Arceus",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2022,
+      "franchise": "Pokémon"
+    },
+    {
+      "name": "Pokémon Scarlet and Violet",
+      "tags": [
+        "Creature Collector",
+        "JRPG",
+        "RPG",
+        "Open World",
+        "Exploration",
+        "Turn-Based Combat",
+        "Anime",
+        "Colorful",
+        "3D",
+        "Multiplayer"
+      ],
+      "description": "Explore Paldea in an open-ended order, catch and train Pokémon, and follow three story paths with turn-based creature battles.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Scarlet_and_Violet",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2022,
+      "franchise": "Pokémon"
+    },
+    {
+      "name": "Pokémon Gold and Silver",
+      "tags": [
+        "Creature Collector",
+        "JRPG",
+        "RPG",
+        "Turn-Based Combat",
+        "Exploration",
+        "Pixel Graphics",
+        "2D",
+        "Singleplayer"
+      ],
+      "description": "Travel through Johto, build a team of Pokémon, challenge gym leaders, and trade creatures to complete the Pokédex.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Gold_and_Silver",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 1999,
+      "franchise": "Pokémon"
+    },
+    {
+      "name": "Pokémon Red and Blue",
+      "tags": [
+        "Creature Collector",
+        "JRPG",
+        "RPG",
+        "Turn-Based Combat",
+        "Exploration",
+        "Pixel Graphics",
+        "2D",
+        "Singleplayer"
+      ],
+      "description": "Catch and train Pokémon across Kanto, battle trainers and gym leaders, and trade between versions to complete your collection.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Red%2C_Blue%2C_and_Yellow",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 1996,
+      "franchise": "Pokémon"
+    },
+    {
+      "name": "Fire Emblem: Three Houses",
+      "tags": [
+        "Tactical RPG",
+        "Strategy RPG",
+        "Turn-Based Tactics",
+        "Turn-Based Combat",
+        "Party-Based RPG",
+        "Choices Matter",
+        "Story Rich",
+        "Anime",
+        "Fantasy",
+        "Singleplayer"
+      ],
+      "description": "Teach and recruit students at Garreg Mach, develop relationships, and lead a chosen house through tactical grid-based battles and branching narratives.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Fire_Emblem:_Three_Houses",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2019,
+      "franchise": "Fire Emblem"
+    },
+    {
+      "name": "Xenoblade Chronicles",
+      "tags": [
+        "JRPG",
+        "RPG",
+        "Party-Based RPG",
+        "Exploration",
+        "Open World",
+        "Story Rich",
+        "Fantasy",
+        "Sci-fi",
+        "Anime",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Travel across the bodies of immense titans, exploring large landscapes and coordinating a party’s auto-attacks and timed combat Arts.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Xenoblade_Chronicles_%28video_game%29",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2010,
+      "franchise": "Xenoblade"
+    },
+    {
+      "name": "Xenoblade Chronicles 2",
+      "tags": [
+        "JRPG",
+        "RPG",
+        "Party-Based RPG",
+        "Exploration",
+        "Story Rich",
+        "Fantasy",
+        "Anime",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Journey across Alrest’s living titans with a party of Drivers and Blades, combining timed Arts and layered battle combos.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Xenoblade_Chronicles_2",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2017,
+      "franchise": "Xenoblade"
+    },
+    {
+      "name": "Splatoon 3",
+      "tags": [
+        "Third-Person Shooter",
+        "Action",
+        "PvP",
+        "PvE",
+        "Team-Based",
+        "Competitive",
+        "Co-op",
+        "Colorful",
+        "Cartoony",
+        "3D",
+        "Multiplayer"
+      ],
+      "description": "Compete to cover arenas with ink, use diverse ink weapons, and play cooperative Salmon Run encounters or a solo campaign.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Splatoon_3",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2022
+    },
+    {
+      "name": "Shadow of the Colossus",
+      "tags": [
+        "Action-Adventure",
+        "Exploration",
+        "Open World",
+        "Puzzle",
+        "Platformer",
+        "Boss Rush",
+        "Atmospheric",
+        "Fantasy",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Ride through a vast landscape and discover how to climb and defeat sixteen colossal creatures through environmental puzzles and stamina management.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Shadow_of_the_Colossus",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2005
+    },
+    {
+      "name": "Ico",
+      "tags": [
+        "Puzzle Platformer",
+        "Action-Adventure",
+        "Puzzle",
+        "Exploration",
+        "Atmospheric",
+        "Fantasy",
+        "Minimalist",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Guide Ico and Yorda through a ruined castle, solving environmental puzzles and helping a vulnerable companion cross obstacles.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Ico",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2001
+    },
+    {
+      "name": "The Last Guardian",
+      "tags": [
+        "Puzzle Platformer",
+        "Action-Adventure",
+        "Puzzle",
+        "Exploration",
+        "Atmospheric",
+        "Fantasy",
+        "Emotional",
+        "3D",
+        "Singleplayer"
+      ],
+      "description": "Work with the giant creature Trico to navigate ancient ruins, solve environmental puzzles, and develop a bond through cooperative actions.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/The_Last_Guardian",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2016
+    },
+    {
+      "name": "EarthBound",
+      "tags": [
+        "JRPG",
+        "RPG",
+        "Turn-Based Combat",
+        "Party-Based RPG",
+        "Story Rich",
+        "Comedy",
+        "Surreal",
+        "Pixel Graphics",
+        "2D",
+        "Singleplayer"
+      ],
+      "description": "Lead Ness and his companions through a strange contemporary world, using psychic abilities and turn-based battles against an eccentric cast.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/EarthBound",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 1994
+    },
+    {
+      "name": "Paper Mario: The Thousand-Year Door",
+      "tags": [
+        "JRPG",
+        "RPG",
+        "Turn-Based Combat",
+        "Party-Based RPG",
+        "Puzzle",
+        "Story Rich",
+        "Comedy",
+        "Colorful",
+        "2.5D",
+        "Singleplayer"
+      ],
+      "description": "Explore paper-styled worlds with partner abilities, solve puzzles, and use timed inputs during turn-based battles in a theatrical adventure.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Paper_Mario:_The_Thousand-Year_Door",
+      "sourceKind": "editorial gameplay annotation",
+      "confidence": "high",
+      "year": 2004
+    }
+  ]
+}

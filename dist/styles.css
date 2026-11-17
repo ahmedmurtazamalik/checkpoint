@@ -299,3 +299,19 @@ body[data-theme=wasteland] .app-toast{background:var(--surface-solid);border:1px
   body[data-theme=wasteland] .recommendation-name{font-size:10px}
 }
 @media(max-width:390px){body[data-theme=wasteland] .brand-wordmark{font-size:18px}body[data-theme=wasteland] .game-title{font-size:18px}}
+
+/* Details arrive independently of the compact map. */
+.detail-loading{padding:42px 25px;min-height:320px;color:var(--ink);}
+.detail-loading h1{font:650 27px/1.15 'Manrope',sans-serif;letter-spacing:-1px;margin:20px 0 14px;}
+.detail-loading p{font-size:13px;line-height:1.6;color:var(--muted);}
+.detail-loading-line{display:block;height:3px;width:100%;overflow:hidden;background:var(--line);margin-top:30px;border-radius:4px;}
+.detail-loading-line::after{content:'';display:block;width:35%;height:100%;background:var(--accent);animation:detail-loading 1.4s ease-in-out infinite;}
+@keyframes detail-loading{from{transform:translateX(-110%)}to{transform:translateX(390%)}}
+.availability-list{display:flex;flex-wrap:wrap;gap:5px;margin:11px 0 15px;}
+.availability-list span{font-size:9px;line-height:1.5;color:var(--muted);padding:3px 7px;border:1px solid var(--line);border-radius:4px;}
+.catalog-note{font-size:10px!important;line-height:1.6;color:var(--muted);margin:20px 0 12px;}
+.recommendations-list[aria-busy=true]{opacity:.6;transition:opacity .18s ease;}
+body[data-theme=wasteland] .detail-loading h1{font-family:monospace;}
+@media(prefers-reduced-motion:reduce){.detail-loading-line::after{animation:none;transform:translateX(90%)}}
+.catalog-update{position:fixed;z-index:100;bottom:25px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:13px 18px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface-solid);box-shadow:var(--shadow);font-size:12px;color:var(--ink);}
+.catalog-update button{color:var(--accent);font-weight:650;margin-left:9px;text-decoration:underline;text-underline-offset:3px;}

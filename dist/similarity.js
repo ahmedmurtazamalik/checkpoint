@@ -4,7 +4,7 @@
  * time. Reviews affect ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-17.2';
+export const MODEL_VERSION = '2026-11-17.3';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -161,20 +161,32 @@ function explain(a,b,weights) {
   }
   return [...terms.values()].sort((x,y) => y.value-x.value).slice(0,3).map(t=>t.label);
 }
+export function audienceScore(game) {
+  const total=Number(game.positive || 0) + Number(game.negative || 0);
+  if(total>0) return 1-Math.exp(-total/25000);
+  const sourced=game.audience?.score ?? game.audience?.normalized;
+  if(typeof sourced==='number' && Number.isFinite(sourced)) return clamp(sourced);
+  if(game.popularity!=null&&Number.isFinite(Number(game.popularity)))return Math.pow(clamp(Number(game.popularity)),2);
+  // Absent audience evidence is uncertain rather than a measured zero.
+  return .5;
+}
+export function receptionScore(game) {
+  const total=Number(game.positive || 0) + Number(game.negative || 0);
+  const rating=clamp(Number(game.rating ?? 75)/100);
+  return (rating*total+.75*60)/(total+60);
+}
 export function scoreGames(query, candidate, weights=DEFAULT_WEIGHTS, popularityWeight=DEFAULT_POPULARITY_WEIGHT) {
   if (!query._vectors || !candidate._vectors) prepareGames([query,candidate]);
   const similarity=similarityScore(query,candidate,weights);
   const influence=clamp(Number(popularityWeight));
   const popularity=candidate._popularity ?? clamp(Number(candidate.popularity) || 0);
-  const total=Number(candidate.positive || 0) + Number(candidate.negative || 0);
-  const rating=clamp(Number(candidate.rating ?? 75)/100);
   // Shrink tiny review samples toward a neutral prior. Reception is deliberately
   // modest; established, relevant games benefit strongly from audience size.
-  const reception=(rating * total + .75 * 60) / (total + 60);
+  const reception=receptionScore(candidate);
   // Log-normalized catalog popularity alone compresses a 3k-review niche title
   // and a 100k-review landmark too tightly. Saturation gives audience size a
   // meaningful influence, with diminishing returns above established audiences.
-  const audience=total>0 ? 1-Math.exp(-total/25000) : Math.pow(popularity,2);
+  const audience=audienceScore(candidate);
   const prominence=(1-influence) + influence * audience;
   const score=Math.pow(similarity,1.18) * prominence * (.87 + .13 * reception);
   return { score, similarity, popularity, reasons: explain(query,candidate,weights) };
@@ -233,7 +245,9 @@ export function matchesFilters(game, filters={}) {
   const tags=game._tags || gameTags(game).map(normalize);
   const genres=(game.genres||[]).map(g=>normalize(typeof g==='string'?g:g.name||g.description));
   const platforms=(game.platforms||[]).map(p=>normalize(typeof p==='string'?p:p.name));
-  if (filters.platform && filters.platform!=='all' && !platforms.includes(normalize(filters.platform))) return false;
+  const platform=normalize(filters.platform);
+  const platformMatch=p=>p===platform || (platform==='pc'&&['windows','macos','linux'].includes(p)) || (platform==='mac'&&p==='macos') || (platform==='playstation'&&/^(?:playstation|psp|ps vita)/.test(p)) || (platform==='xbox'&&p.startsWith('xbox')) || (platform==='nintendo'&&/nintendo|game boy|gamecube|wii|^s?nes$|switch/.test(p));
+  if (platform && platform!=='all' && !platforms.some(platformMatch)) return false;
   if (list(filters.genres).length && !list(filters.genres).some(g=>genres.includes(normalize(g)) || tags.includes(normalize(g)))) return false;
   if (list(filters.platforms).length && !list(filters.platforms).some(p=>platforms.includes(normalize(p)) || (normalize(p)==='pc' && platforms.includes('windows')))) return false;
   const year=Number(game.year)||0;

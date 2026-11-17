@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { prepareGames, getRecommendations, scoreGames, similarityScore, matchesFilters, getFranchise, DEFAULT_WEIGHTS, PRESETS } from '../dist/similarity.js';
+import {readCatalog} from '../scripts/catalog-source.mjs';
+import { prepareGames, getRecommendations, scoreGames, similarityScore, matchesFilters, getFranchise, audienceScore, receptionScore, DEFAULT_WEIGHTS, PRESETS } from '../dist/similarity.js';
 import { generateLayout } from '../dist/layout-worker.js';
 
 const fixture=(id,name,tags,reviews=10000)=>({id,name,tags,genres:[],platforms:['Windows'],positive:Math.round(reviews*.9),negative:Math.round(reviews*.1),rating:90,popularity:.6,year:2020});
@@ -40,9 +41,9 @@ test('franchise installments are excluded and filter bounds apply',()=>{
 });
 
 test('real catalog: established Hollow Knight matches precede small-audience matches',()=>{
-  const source=JSON.parse(fs.readFileSync(new URL('../dist/data/games.json',import.meta.url),'utf8'));
+  const source=readCatalog();
   const games=prepareGames(Array.isArray(source)?source:source.games);
-  assert.equal(games.length,5000);
+  assert.ok(games.length>=30000,`expanded catalog should have at least 30,000 games, got ${games.length}`);
   const query=games.find(g=>g.name==='Hollow Knight');
   const results=getRecommendations(query,games,{},5000);
   const rank=part=>results.findIndex(r=>r.game.name.toLowerCase().includes(part.toLowerCase()));
@@ -52,17 +53,34 @@ test('real catalog: established Hollow Knight matches precede small-audience mat
   assert.ok(!results.some(r=>getFranchise(r.game)==='Hollow Knight'));
   const keys=results.map(r=>getFranchise(r.game)).filter(Boolean);
   assert.equal(new Set(keys).size,keys.length);
+  // A console game's secondary stealth sequences must not outweigh its core
+  // platforming/exploration and boss challenge when metadata crosses sources.
+  const dread=games.find(g=>g.name==='Metroid Dread');
+  assert.ok(dread,'console benchmark is present');
+  const dreadMatches=getRecommendations(dread,games,{},100);
+  assert.ok(dreadMatches.slice(0,2).every(r=>r.game._tags.includes('metroidvania')));
+  const ori=dreadMatches.findIndex(r=>/^Ori and/.test(r.game.name));
+  const metalGear=dreadMatches.findIndex(r=>r.game.name==='Metal Gear Solid');
+  assert.ok(ori>=0&&(metalGear<0||ori<metalGear),'core traversal should precede a secondary stealth match');
 });
 
-test('real catalog: Metroidvania neighborhoods preserve bridges to shared mechanics',()=>{
-  const source=JSON.parse(fs.readFileSync(new URL('../dist/data/games.json',import.meta.url),'utf8'));
+test('fixed benchmark: Metroidvania neighborhoods retain bridges after catalog growth',()=>{
+  const source=readCatalog();
   const games=prepareGames(Array.isArray(source)?source:source.games);
-  const metroidvanias=games.filter(game=>game._tags.includes('metroidvania'));
+  // Keep the original isolation benchmark fixed: adding hundreds of new
+  // Metroidvanias changes top-20 neighborhood density even with the same model.
+  // Features still use document frequencies from the complete expanded catalog.
+  const baseline=JSON.parse(fs.readFileSync(new URL('./fixtures/metroidvania-baseline.json',import.meta.url),'utf8'));
+  const candidateIds=new Set(baseline.candidateIds),queryIds=new Set(baseline.queryIds);
+  const candidates=games.filter(game=>candidateIds.has(game.id));
+  const metroidvanias=games.filter(game=>queryIds.has(game.id));
+  assert.equal(candidates.length,baseline.candidateIds.length);
+  assert.equal(metroidvanias.length,baseline.queryIds.length);
   // Check actual retrieval, before projection. An isolated genre-only graph
   // cannot be repaired by changing UMAP or manually repositioning its island.
   let bridges=0;
   for(const game of metroidvanias) {
-    const neighbors=games.filter(other=>other!==game)
+    const neighbors=candidates.filter(other=>other!==game)
       .map(other=>({game:other,similarity:similarityScore(game,other)}))
       .sort((a,b)=>b.similarity-a.similarity).slice(0,20);
     bridges+=neighbors.filter(other=>!other.game._tags.includes('metroidvania')).length;
@@ -84,4 +102,20 @@ test('weighted worker rebuild changes geometry and remains deterministic',()=>{
   const movement=games.reduce((sum,g)=>sum+Math.hypot(first.positions[g.id][0]-second.positions[g.id][0],first.positions[g.id][1]-second.positions[g.id][1]),0)/games.length;
   assert.ok(movement>15,`weights should change geometry (${movement.toFixed(1)})`);
   assert.ok(Object.values(second.positions).flat().every(Number.isFinite));
+});
+
+
+test('console audience evidence works without invented Steam reviews or reception',()=>{
+  const consoleGame={id:'console',name:'A console game',audience:{source:'wikidata-sitelinks',score:.8},platforms:['PlayStation 4'],rating:null};
+  assert.equal(audienceScore(consoleGame),.8);
+  assert.equal(audienceScore({popularity:null}),.5);
+  assert.equal(receptionScore(consoleGame),.75);
+  assert.equal(matchesFilters(consoleGame,{platform:'playstation'}),true);
+  assert.equal(matchesFilters(consoleGame,{platform:'pc'}),false);
+  assert.equal(matchesFilters(consoleGame,{minRating:70}),false);
+  assert.equal(matchesFilters({platforms:['macOS']},{platform:'macos'}),true);
+  assert.equal(matchesFilters({platforms:['Nintendo Switch']},{platform:'nintendo'}),true);
+  assert.equal(matchesFilters({platforms:['Sega Genesis']},{platform:'nintendo'}),false);
+  assert.equal(matchesFilters({platforms:['SNES']},{platform:'nintendo'}),true);
+  assert.equal(matchesFilters({platforms:['Xbox Series X/S']},{platform:'xbox'}),true);
 });

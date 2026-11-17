@@ -1,0 +1,294 @@
+{
+  "fetchedAt": "2026-11-17T10:38:03.253139+00:00",
+  "definition": "External Wikipedia thumbnail URLs for explicitly sourced benchmark console games; no image data downloaded.",
+  "entries": [
+    {
+      "name": "Bloodborne",
+      "wikidataId": "Q17154554",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/6/68/Bloodborne_Cover_Wallpaper.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Bloodborne",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Bloodborne_Cover_Wallpaper.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Demon's Souls",
+      "wikidataId": "Q1153708",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/9/91/Demon%27s_Souls_Cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Demon%27s_Souls",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Demon%27s_Souls_Cover.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Metroid Dread",
+      "wikidataId": "Q17006956",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/f/f7/Metroid_Dread_Banner.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid_Dread",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Metroid_Dread_Banner.png",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Super Metroid",
+      "wikidataId": "Q1194825",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/e/e4/Smetroidbox.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Metroid",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Smetroidbox.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Metroid Prime",
+      "wikidataId": "Q1765733",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/b/ba/MetroidPrimebox.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid_Prime",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:MetroidPrimebox.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Metroid Fusion",
+      "wikidataId": "Q2478949",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/4/45/Metroid_Fusion_box.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid_Fusion",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Metroid_Fusion_box.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Metroid: Zero Mission",
+      "wikidataId": "Q2012171",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/7/7d/Metroid_--_Zero_Mission_%28box_art%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid:_Zero_Mission",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Metroid_--_Zero_Mission_%28box_art%29.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Metroid: Samus Returns",
+      "wikidataId": "Q30325600",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/1/16/Metroid_Samus_Returns.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Metroid:_Samus_Returns",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Metroid_Samus_Returns.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "The Legend of Zelda: Breath of the Wild",
+      "wikidataId": "Q17185964",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/c/c6/The_Legend_of_Zelda_Breath_of_the_Wild.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Breath_of_the_Wild",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:The_Legend_of_Zelda_Breath_of_the_Wild.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "The Legend of Zelda: Tears of the Kingdom",
+      "wikidataId": "Q64577191",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/f/fb/The_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Tears_of_the_Kingdom",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:The_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Super Mario Odyssey",
+      "wikidataId": "Q28234671",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/8/8d/Super_Mario_Odyssey.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Odyssey",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Super_Mario_Odyssey.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Super Mario Galaxy",
+      "wikidataId": "Q170489",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/7/76/SuperMarioGalaxy.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Galaxy",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:SuperMarioGalaxy.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Super Mario Galaxy 2",
+      "wikidataId": "Q854487",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/6/65/Super_Mario_Galaxy_2_Box_Art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Galaxy_2",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Super_Mario_Galaxy_2_Box_Art.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Super Mario 64",
+      "wikidataId": "Q216995",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/e/e9/Super_Mario_64.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_64",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Super_Mario_64.png",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Super Mario Bros. Wonder",
+      "wikidataId": "Q119819453",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/a/a3/Mariowonder.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Super_Mario_Bros._Wonder",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Mariowonder.png",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Donkey Kong Country: Tropical Freeze",
+      "wikidataId": "Q13427360",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/f/fb/DKC5_box_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Donkey_Kong_Country:_Tropical_Freeze",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:DKC5_box_art.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Astro Bot",
+      "wikidataId": "Q126199700",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/a/a9/Astro_Bot_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Astro_Bot",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Astro_Bot_cover_art.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Castlevania: Symphony of the Night",
+      "wikidataId": "Q2007022",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/c/cf/Castlevania_SOTN_PAL.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Castlevania:_Symphony_of_the_Night",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Castlevania_SOTN_PAL.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Animal Crossing: New Horizons",
+      "wikidataId": "Q64566657",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/1/1f/Animal_Crossing_New_Horizons.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Animal_Crossing:_New_Horizons",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Animal_Crossing_New_Horizons.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Pokémon Legends: Arceus",
+      "wikidataId": "Q105688771",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/9/9c/Pokemon_Legends_Arceus_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Legends:_Arceus",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Pokemon_Legends_Arceus_cover.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Pokémon Scarlet and Violet",
+      "wikidataId": "Q111028839",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/0/00/Pok%C3%A9mon_Scarlet_and_Violet_banner.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Scarlet_and_Violet",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Pok%C3%A9mon_Scarlet_and_Violet_banner.png",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Pokémon Gold and Silver",
+      "wikidataId": "Q837346",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/4/4c/Pok%C3%A9mon_box_art_-_Gold_Version.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Gold_and_Silver",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Pok%C3%A9mon_box_art_-_Gold_Version.png",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Pokémon Red and Blue",
+      "wikidataId": "Q637137",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/a/af/Pok%C3%A9mon_Red_and_Blue_cover_art.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Red%2C_Blue%2C_and_Yellow",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Pok%C3%A9mon_Red_and_Blue_cover_art.webp",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Fire Emblem: Three Houses",
+      "wikidataId": "Q54960673",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/1/16/Fire_Emblem_Three_Houses.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Fire_Emblem:_Three_Houses",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Fire_Emblem_Three_Houses.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Xenoblade Chronicles",
+      "wikidataId": "Q1287714",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/d/d9/Xenoblade_box_artwork.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Xenoblade_Chronicles_%28video_game%29",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Xenoblade_box_artwork.png",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Xenoblade Chronicles 2",
+      "wikidataId": "Q28312052",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/4/4a/Xenoblade_Chronicles_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Xenoblade_Chronicles_2",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Xenoblade_Chronicles_2.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Splatoon 3",
+      "wikidataId": "Q105552720",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/4/4f/Splatoon.3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Splatoon_3",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Splatoon.3.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Shadow of the Colossus",
+      "wikidataId": "Q846051",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/f/f8/Shadow_of_the_Colossus_%282005%29_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Shadow_of_the_Colossus",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Shadow_of_the_Colossus_%282005%29_cover.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Ico",
+      "wikidataId": "Q1324448",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/4/40/Ico_cover_-_EU%2BJP.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Ico",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Ico_cover_-_EU%2BJP.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "The Last Guardian",
+      "wikidataId": "Q2701341",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/2/25/The_Last_Guardian_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/The_Last_Guardian",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:The_Last_Guardian_cover_art.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "EarthBound",
+      "wikidataId": "Q2529000",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/1/1f/EarthBound_Box.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/EarthBound",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:EarthBound_Box.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    },
+    {
+      "name": "Paper Mario: The Thousand-Year Door",
+      "wikidataId": "Q1075255",
+      "cover": "https://upload.wikimedia.org/wikipedia/en/1/18/Paper_Mario_The_Thousand-Year_Door_%28artwork%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Paper_Mario:_The_Thousand-Year_Door",
+      "fileUrl": "https://en.wikipedia.org/wiki/File:Paper_Mario_The_Thousand-Year_Door_%28artwork%29.jpg",
+      "source": "Wikipedia pageimages thumbnail link",
+      "rights": "Linked artwork retains its respective owners’ rights; see the Wikipedia file page for the applicable copyright rationale/license. No artwork is bundled."
+    }
+  ]
+}

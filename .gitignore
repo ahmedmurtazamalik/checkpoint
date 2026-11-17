@@ -6,3 +6,10 @@ node_modules/
 .DS_Store
 __pycache__/
 artifacts/
+# Uncompressed working copy; the identical gzip snapshot is versioned.
+dist/data/games.json
+# Generated Worker deployment output; rebuilt from versioned catalog + source.
+dist/client/
+dist/server/
+dist/.openai/
+server/runtime-config.json

@@ -6,16 +6,164 @@
   "sourceDate": "2026-11-08T17:50:53.000Z",
   "sourceSha256": "1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab6880ad",
   "datasetLicense": "MIT (dataset card)",
-  "count": 5000,
+  "count": 31049,
   "importedGames": 81899,
-  "eligibleGames": 30209,
+  "eligibleGames": 31049,
   "minReviews": 50,
-  "selection": "80% most-reviewed core, Steam-tag coverage, explicit benchmark anchors; remaining places by review count.",
-  "popularityDefinition": "log(1 + positive + negative Steam/SteamSpy reviews) / log(1 + maximum reviews in eligible snapshot). A review-volume proxy, not sales, owners, or current players.",
+  "selection": "All Steam games with at least the configured review minimum.",
+  "steamGames": 30209,
+  "multiplatform": {
+    "addedNonSteamGames": 840,
+    "enrichedSteamGames": 738
+  },
+  "additionalSources": [
+    {
+      "source": "Wikidata",
+      "sourceUrl": "https://www.wikidata.org",
+      "license": "CC0",
+      "fetchedAt": "2026-11-17T10:44:32.283858+00:00",
+      "selection": "Video game entities with at least 10 Wikimedia sitelinks, most linked first, up to 1800 entities, plus explicitly sourced benchmark game anchors; requires mapped genres and known platforms.",
+      "query": "SELECT ?game ?sitelinks WHERE { ?game wdt:P31 wd:Q7889; wikibase:sitelinks ?sitelinks. FILTER(?sitelinks >= 10) } ORDER BY DESC(?sitelinks) ASC(?game) LIMIT 1800",
+      "notes": [
+        "Wikimedia sitelink count is encyclopedia coverage, not sales, player counts, reviews, or a reception score.",
+        "Genre tags are explicit taxonomy translations of Wikidata P136 statements. No game-specific tags are inferred from a title.",
+        "Platform history describes reported releases, not current storefront availability or region-specific purchasing.",
+        "Wikidata can be incomplete or inconsistent; Steam IDs merge exact identifiers only, never fuzzy titles.",
+        "Wikimedia artwork is linked, not bundled; each file retains its individual copyright/license."
+      ],
+      "addedNonSteamGames": 840,
+      "enrichedSteamGames": 738,
+      "skippedIneligibleSteamGames": 150,
+      "audienceCalibration": {
+        "overlapGames": 735,
+        "minimumOverlapGames": 15,
+        "fallback": {
+          "audienceScore": 0.5,
+          "mapProminence": 0.5,
+          "confidence": "low",
+          "reason": "Neutral prior when overlap is insufficient or no measured audience count."
+        },
+        "sourceMetric": "Wikimedia sitelinks",
+        "knots": [
+          {
+            "logSourceCount": 2.99573,
+            "audienceScore": 0.27747,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.04452,
+            "audienceScore": 0.34986,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.13549,
+            "audienceScore": 0.43159,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.25736,
+            "audienceScore": 0.57613,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.4319,
+            "audienceScore": 0.71835,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.73053,
+            "audienceScore": 0.91856,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 4.3106,
+            "audienceScore": 1.0,
+            "samples": 6
+          }
+        ],
+        "mapProminenceKnots": [
+          {
+            "logSourceCount": 2.99573,
+            "prominence": 0.56296,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.04452,
+            "prominence": 0.58054,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.13549,
+            "prominence": 0.59753,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.25736,
+            "prominence": 0.62324,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.4319,
+            "prominence": 0.64815,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.73053,
+            "prominence": 0.69103,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 4.3106,
+            "prominence": 0.83269,
+            "samples": 6
+          }
+        ],
+        "definition": "Monotonic overlap calibration of Wikimedia sitelinks onto the Steam review-volume audience and map-prominence scales; distinct uncertain proxies, not Steam reviews, sales, or reception."
+      }
+    }
+  ],
+  "editorialConsoleMetadata": {
+    "count": 31,
+    "definition": "Explicit editorial descriptions and gameplay tags from the cited factual gameplay descriptions; no review counts, ratings, audience scores, or title-specific ranking boosts. Tags use the shared Steam vocabulary.",
+    "gameIds": [
+      "wikidata-Q17185964",
+      "wikidata-Q216995",
+      "wikidata-Q28234671",
+      "wikidata-Q170489",
+      "wikidata-Q17154554",
+      "wikidata-Q64566657",
+      "wikidata-Q64577191",
+      "wikidata-Q846051",
+      "wikidata-Q854487",
+      "wikidata-Q105688771",
+      "wikidata-Q1194825",
+      "wikidata-Q1765733",
+      "wikidata-Q1153708",
+      "wikidata-Q2529000",
+      "wikidata-Q1075255",
+      "wikidata-Q2007022",
+      "wikidata-Q119819453",
+      "wikidata-Q1287714",
+      "wikidata-Q1324448",
+      "wikidata-Q126199700",
+      "wikidata-Q17006956",
+      "wikidata-Q2701341",
+      "wikidata-Q13427360",
+      "wikidata-Q28312052",
+      "wikidata-Q2478949",
+      "wikidata-Q54960673",
+      "wikidata-Q105552720",
+      "wikidata-Q837346",
+      "wikidata-Q2012171",
+      "wikidata-Q30325600",
+      "wikidata-Q111028839"
+    ]
+  },
+  "popularityDefinition": "Steam: log(1 + positive + negative reviews) / log(1 + maximum eligible reviews). Non-Steam map prominence is a monotonic overlap calibration onto that Steam scale; neutral 0.5 prior with low confidence when evidence is insufficient. Distinct source proxies, not sales, owners, or current players.",
   "ratingDefinition": "100 * positive / (positive + negative). Raw positive-review percentage; null without reviews. Not a critic score.",
-  "platformDefinition": "Steam desktop operating systems only, as reported in source. Console availability is not represented.",
+  "platformDefinition": "Steam is authoritative for Windows/macOS/Linux support on Steam records. Exact-identity Wikidata/IGDB claims supplement console/mobile and other release platforms only; external desktop-OS claims cannot add support. Non-Steam records retain source platform claims. Historical release platforms do not guarantee current regional purchasing availability.",
   "franchiseDefinition": "Explicit Steam-app-ID editorial groups in scripts/franchise_overrides.json; absent means unclassified, not necessarily a standalone game.",
-  "tagsDefinition": "Up to the first 24 upstream Steam community tags, retaining upstream order. No AI-generated tags.",
+  "tagsDefinition": "Steam: first 24 upstream community tags, retaining source order. Non-Steam: explicit mappings from structured source genres/themes plus separately sourced editorial gameplay annotations for benchmark games. Per-record provenance records original categories and annotation references. No generated reviews or ratings.",
   "supplements": [
     {
       "sourceUrl": "https://store.steampowered.com/app/1030300/?l=english&cc=us",
@@ -539,11 +687,11 @@
   "missingAnchorSteamIds": [],
   "limitations": [
     "A dated Steam catalog snapshot; review counts and availability are not live.",
-    "Steam-only coverage omits console exclusives and games unavailable on Steam.",
+    "Console/non-Steam coverage is a curated open-data supplement, not an exhaustive all-platform catalog. Wikidata metadata is thinner than Steam tags; IGDB enrichment requires configured credentials.",
     "Review-volume popularity varies by audience, region, age, and business model; it is not a universal popularity measure.",
     "Community tags and publisher descriptions can be incomplete, inconsistent, or subjective.",
     "Descriptions are shortened upstream store descriptions; ratings, titles, and counts are never invented.",
-    "Franchise annotation covers selected major series only; most entries remain unclassified.",
+    "Franchise annotation combines selected editorial Steam groups with supplemental source series; coverage and granularity remain inconsistent.",
     "Source excludes DLC in principle; importer additionally removes tagged software, demos, playtests, soundtracks, and dedicated servers. Edition deduplication is incomplete.",
     "Store artwork is linked from Steam's CDN and retains its respective owners' rights. Dataset licensing does not grant ownership of artwork."
   ]

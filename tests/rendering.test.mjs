@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {GameMap} from '../dist/map-engine.js';
+import {SpatialIndex,worldToScreen,screenToWorld,viewportBounds,pointRadius} from '../dist/spatial-index.js';
+
+let seed=42;
+const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+const points=Array.from({length:12000},(_,i)=>({x:(random()-.5)*8000,y:(random()-.5)*6000,popularity:random(),visible:i%11!==0}));
+points.push({x:-96,y:0,popularity:1,visible:true},{x:0,y:96,popularity:.5,visible:true});
+const index=new SpatialIndex(96).rebuild(points);
+for(let i=0;i<50;i++){
+  const x=(random()-.5)*8000,y=(random()-.5)*6000,width=random()*1200,height=random()*900;
+  const rect={minX:x,minY:y,maxX:x+width,maxY:y+height};
+  const expected=points.flatMap((p,j)=>p.visible&&p.x>=rect.minX&&p.x<=rect.maxX&&p.y>=rect.minY&&p.y<=rect.maxY?[j]:[]);
+  assert.deepEqual(index.queryRect(rect).sort((a,b)=>a-b),expected,'Viewport query must exactly match visible world coordinates');
+}
+assert(index.queryRect({minX:-96,maxX:0,minY:0,maxY:96}).includes(points.length-2),'Include negative cell boundaries');
+assert(index.queryRect({minX:-96,maxX:0,minY:0,maxY:96}).includes(points.length-1),'Include positive cell boundaries');
+for(let i=0;i<50;i++){
+  const x=(random()-.5)*8000,y=(random()-.5)*6000,r=120;
+  const candidates=points.map((p,j)=>({j,d:(p.x-x)**2+(p.y-y)**2,p})).filter(({p,d})=>p.visible&&p.popularity>.4&&d<=r*r).sort((a,b)=>a.d-b.d);
+  const actual=index.nearest(x,y,r,p=>p.popularity>.4);
+  assert.equal(actual,candidates[0]?.j??-1,'Picking must return nearest eligible point, not most popular point');
+}
+const camera={x:-412.25,y:833.5,zoom:.37};
+for(const [x,y] of [[0,0],[-1000,400],[125.72,-300.8]]){
+  const p=worldToScreen(x,y,camera,1280,720),q=screenToWorld(p.x,p.y,camera,1280,720);
+  assert(Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-9,'Camera transforms must round-trip');
+}
+const viewport=viewportBounds(camera,1280,720,20);
+assert.deepEqual(worldToScreen(viewport.minX,viewport.minY,camera,1280,720),{x:-20,y:-20});
+const all={minX:-1e7,minY:-1e7,maxX:1e7,maxY:1e7};
+const landmarks=index.queryLandmarks(all,{perCell:2,limit:320});
+assert(landmarks.length<=320,'Label candidates must stay bounded for the entire catalog');
+assert(landmarks.every((n,i)=>!i||points[landmarks[i-1]].popularity>=points[n].popularity),'Landmarks must prioritize popularity');
+assert(pointRadius(1,.5,.8)>pointRadius(.1,.5,.8),'Popular landmarks must remain prominent');
+assert(pointRadius(.2,.5,.8,2)>pointRadius(.2,.5,.8),'Selected games must remain prominent');
+index.rebuild(points.map(p=>({...p,visible:false})));
+assert.equal(index.nearest(0,0,100),-1);assert.equal(index.queryRect(all).length,0);
+const map=Object.create(GameMap.prototype);
+map.nodes=points.map((p,index)=>({...p,index,targetX:p.x+300,targetY:p.y-50}));map.spatialIndex=new SpatialIndex().rebuild(map.nodes);map.semanticRegions=[{x:0,y:0,count:500}];
+map.captureSemanticMembers();const members=[...map.semanticRegions[0].memberIndices];assert(members.length<=180&&members.length>0,'Annotation cohorts must stay bounded');
+map.updateSemanticCenters();assert(Math.abs(map.semanticRegions[0].x-300)<1e-7&&Math.abs(map.semanticRegions[0].y+50)<1e-7,'Region annotations must follow their original games after a map reflow');
+assert.deepEqual(map.semanticRegions[0].memberIndices,members,'Reflow must preserve annotation membership');
+assert.equal(map.nodes[0].x,points[0].x,'Moving annotation centers must not alter game coordinates');
+console.log('Rendering checks passed: exact viewport culling, picking, camera transforms, bounded popular labels, empty filters, and moving annotation cohorts.');

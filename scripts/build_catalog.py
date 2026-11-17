@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import hashlib
 import html
 import json
 import math
 from pathlib import Path
 import re
+import statistics
 import sqlite3
 import sys
 import time
@@ -58,6 +60,18 @@ def fetch_json(url: str) -> dict:
     request = urllib.request.Request(url, headers={"User-Agent": "GameAtlasCatalog/1.0"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
+
+
+def load_catalog(path: Path) -> list[dict]:
+    """Read a development JSON catalog or the tracked gzip-only source snapshot."""
+    path = Path(path)
+    compressed = path.with_suffix(path.suffix + ".gz")
+    if path.suffix != ".gz" and compressed.exists():
+        path = compressed
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            return json.load(source)
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def download(url: str, destination: Path, expected_hash: str | None) -> None:
@@ -201,9 +215,136 @@ def choose_catalog(games: list[dict], limit: int) -> list[dict]:
     return sorted(chosen.values(), key=lambda game: (-game["reviewCount"], game["steamId"]))[:limit]
 
 
+def merge_release_platforms(game: dict, external: dict) -> list[str]:
+    """Steam is authoritative for desktop OS support on existing Steam points.
+
+    External release claims may include announced/cancelled ports. They can add
+    console/mobile releases, but cannot turn a Windows-only Steam title into a
+    macOS/Linux recommendation. Non-Steam records retain their source platforms.
+    """
+    desktop_names = {"windows", "microsoftwindows", "macos", "macosx", "osx", "linux"}
+    supplemental = external.get("platforms", [])
+    if game.get("steamId"):
+        supplemental = [platform for platform in supplemental
+                        if re.sub(r"[^a-z0-9]", "", platform.casefold()) not in desktop_names]
+    return list(dict.fromkeys(game.get("platforms", []) + supplemental))
+
+
+def merge_multiplatform(catalog: list[dict], entries: list[dict]) -> dict:
+    """Enrich exact external IDs; keep standalone console identities explicit.
+
+    Audience proxy calibration fits monotonic medians on Steam-overlap records.
+    It aligns the numerical scale without claiming equivalent measurement.
+    """
+    by_steam = {game["steamId"]: game for game in catalog if game.get("steamId")}
+    by_igdb_slug = {game.get("externalIds", {}).get("igdbSlug"): game for game in catalog if game.get("externalIds", {}).get("igdbSlug")}
+    by_identity = {}
+    def register_identity(game):
+        by_identity[("catalog", game["id"])] = game
+        for provider in ["wikidata", "igdb"]:
+            value = game.get("externalIds", {}).get(provider)
+            if value is not None: by_identity[(provider, str(value))] = game
+        if game.get("externalIds", {}).get("igdbSlug"):
+            by_igdb_slug[game["externalIds"]["igdbSlug"]] = game
+    for game in catalog: register_identity(game)
+    def existing_identity(game):
+        for provider in ["wikidata", "igdb"]:
+            value = game.get("externalIds", {}).get(provider)
+            if value is not None and (provider, str(value)) in by_identity: return by_identity[(provider, str(value))]
+        return by_identity.get(("catalog", game["id"])) or by_igdb_slug.get(game.get("externalIds", {}).get("igdbSlug"))
+    overlap = []
+    source_name = next((entry["game"].get("audience", {}).get("source") for entry in entries if entry["game"].get("audience", {}).get("source")), "external-audience")
+    source_metric = "Wikimedia sitelinks" if source_name == "wikidata-sitelinks" else "IGDB user-rating count" if source_name == "igdb-rating-count" else source_name
+    for entry in entries:
+        external = entry["game"]
+        ids = external.get("externalIds", {}).get("steam", [])
+        matched = [by_steam[steam_id] for steam_id in ids if steam_id in by_steam]
+        count = external.get("audience", {}).get("count")
+        if matched and count:
+            reviews = max(game.get("reviewCount") or 0 for game in matched)
+            prominence = max(game.get("popularity") or 0 for game in matched)
+            overlap.append((count, 1 - math.exp(-reviews / 25000), prominence))
+    def fit(column):
+        bins = []
+        if len(overlap) >= 15:
+            ordered = sorted(overlap)
+            width = max(15, len(ordered) // 9)
+            for i in range(0, len(ordered), width):
+                group = ordered[i:i + width]
+                bins.append([statistics.median(math.log1p(row[0]) for row in group), statistics.median(row[column] for row in group), len(group)])
+            blocks = []
+            for x, y, weight in bins:
+                blocks.append([x * weight, y * weight, weight])
+                while len(blocks) > 1 and blocks[-2][1] / blocks[-2][2] > blocks[-1][1] / blocks[-1][2]:
+                    last = blocks.pop(); previous = blocks.pop()
+                    blocks.append([previous[j] + last[j] for j in range(3)])
+            bins = [[x / n, y / n, n] for x, y, n in blocks]
+        return bins
+    bins, map_bins = fit(1), fit(2)
+    def interpolate(count, knots):
+        if not knots: return None
+        x = math.log1p(count)
+        if x <= knots[0][0]: return knots[0][1]
+        for left, right in zip(knots, knots[1:]):
+            if x <= right[0]:
+                weight = (x - left[0]) / max(1e-9, right[0] - left[0])
+                return left[1] * (1 - weight) + right[1] * weight
+        return knots[-1][1]
+    added, skipped_steam = 0, 0
+    enriched = set()
+    for entry in entries:
+        external = entry["game"]
+        ids = external.get("externalIds", {}).get("steam", [])
+        matched = [by_steam[steam_id] for steam_id in ids if steam_id in by_steam]
+        audience = dict(external.get("audience", {}))
+        score = interpolate(audience.get("count", 0), bins)
+        map_prominence = interpolate(audience.get("count", 0), map_bins)
+        if score is not None and audience.get("count"):
+            audience.update(score=round(score, 5), calibration=f"Monotonic log-{source_metric} medians fitted to overlapping Steam games' 1-exp(-reviews/25000) audience signal.", overlapGames=len(overlap), confidence="medium")
+        else:
+            score, map_prominence = .5, .5
+            audience.update(score=.5, calibration="Explicit neutral prior: fewer than 15 overlapping source records or no measured audience count. Missing evidence is not low popularity.", overlapGames=len(overlap), confidence="low")
+        if matched:
+            for game in matched:
+                game["platforms"] = merge_release_platforms(game, external)
+                game["externalIds"] = {**game.get("externalIds", {}), **external.get("externalIds", {})}
+                game["crossPlatformSource"] = external.get("source")
+                game["crossPlatformAudience"] = audience
+                if not game.get("franchise") and external.get("franchise"): game["franchise"] = external["franchise"]
+                enriched.add(game["steamId"])
+                register_identity(game)
+        elif existing_identity(external) is not None:
+            # Exact cross-source identity from Wikidata's IGDB external ID.
+            game = existing_identity(external)
+            game["platforms"] = merge_release_platforms(game, external)
+            game["externalIds"] = {**game.get("externalIds", {}), **external.get("externalIds", {})}
+            game["additionalSources"] = game.get("additionalSources", []) + [external.get("source")]
+            for field in ["description", "cover", "developer", "franchise", "reception", "relationships"]:
+                if external.get(field): game[field] = external[field]
+            game["tags"] = list(dict.fromkeys(game.get("tags", []) + external.get("tags", [])))
+            if score is not None: game["audience"] = audience
+            if map_prominence is not None and not game.get("steamId"): game["popularity"] = round(map_prominence, 5)
+            register_identity(game)
+        elif ids:
+            # Known Steam records below our review minimum are not reimported by
+            # disguising them as console exclusives.
+            skipped_steam += 1
+        else:
+            game = dict(external)
+            game["audience"] = audience
+            game["popularity"] = round(map_prominence, 5) if map_prominence is not None else None
+            catalog.append(game)
+            register_identity(game)
+            added += 1
+    return {"addedNonSteamGames": added, "enrichedSteamGames": len(enriched), "skippedIneligibleSteamGames": skipped_steam,
+            "audienceCalibration": {"overlapGames": len(overlap), "minimumOverlapGames": 15, "fallback": {"audienceScore": .5, "mapProminence": .5, "confidence": "low", "reason": "Neutral prior when overlap is insufficient or no measured audience count."}, "sourceMetric": source_metric, "knots": [{"logSourceCount": round(x, 5), "audienceScore": round(y, 5), "samples": n} for x, y, n in bins],
+                                   "mapProminenceKnots": [{"logSourceCount": round(x, 5), "prominence": round(y, 5), "samples": n} for x, y, n in map_bins],
+                                   "definition": f"Monotonic overlap calibration of {source_metric} onto the Steam review-volume audience and map-prominence scales; distinct uncertain proxies, not Steam reviews, sales, or reception."}}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--limit", type=int, default=5000, help="Catalog size; 0 exports all eligible games")
+    parser.add_argument("--limit", type=int, default=0, help="Steam catalog size; 0 exports all eligible games")
     parser.add_argument("--min-reviews", type=int, default=50)
     parser.add_argument("--revision", default=PINNED_REVISION)
     parser.add_argument("--refresh", action="store_true", help="Resolve latest public source revision and download if new")
@@ -256,21 +397,59 @@ def main() -> None:
     for game in catalog:
         game["popularity"] = round(math.log1p(game["reviewCount"]) / math.log1p(max_reviews), 5)
         game["description"] = game["description"] or None
+    annotations_path = Path(__file__).with_name("console-annotations.json")
+    annotation_data = json.loads(annotations_path.read_text()) if annotations_path.exists() else {"entries": []}
+    def annotation_key(name): return name.casefold().replace("’", "'").strip()
+    annotations = {annotation_key(entry["name"]): entry for entry in annotation_data["entries"]}
+    artwork_path = Path(__file__).with_name("console-art.json")
+    artwork_data = json.loads(artwork_path.read_text()) if artwork_path.exists() else {"entries": []}
+    artwork = {annotation_key(entry["name"]): entry for entry in artwork_data["entries"]}
+    annotation_by_wikidata = {entry["wikidataId"]: annotations[annotation_key(entry["name"])] for entry in artwork_data["entries"] if entry.get("wikidataId") and annotation_key(entry["name"]) in annotations}
+    annotated_ids = []
+    multiplatform_sources = []
+    multiplatform_stats = {"addedNonSteamGames": 0, "enrichedSteamGames": 0}
+    for filename in ["wikidata-catalog.json", "igdb-catalog.json"]:
+        extra_path = Path(__file__).with_name(filename)
+        if not extra_path.exists(): continue
+        extra = json.loads(extra_path.read_text())
+        for entry in extra.get("entries", []):
+            game = entry["game"]
+            annotation = annotations.get(annotation_key(game["name"])) or annotation_by_wikidata.get(game.get("externalIds", {}).get("wikidata"))
+            if annotation and (not annotation.get("year") or game.get("year") == annotation["year"]):
+                game["tags"] = list(dict.fromkeys(annotation["tags"] + game.get("tags", [])))
+                game["description"] = annotation["description"]
+                if annotation.get("franchise"): game["franchise"] = annotation["franchise"]
+                game["editorialMetadata"] = {key: value for key, value in annotation.items() if key not in {"description", "tags"}} | {"checkedAt": annotation_data.get("checkedAt"), "fields": ["description", "tags"] + (["franchise"] if annotation.get("franchise") else [])}
+                cover_entry = artwork.get(annotation_key(annotation["name"]))
+                if cover_entry:
+                    game["cover"] = cover_entry["cover"]
+                    game["artworkSource"] = {key: value for key, value in cover_entry.items() if key not in {"name", "cover"}} | {"fetchedAt": artwork_data.get("fetchedAt")}
+                annotated_ids.append(game["id"])
+        stats = merge_multiplatform(catalog, extra.get("entries", []))
+        multiplatform_sources.append({key: value for key, value in extra.items() if key != "entries"} | stats)
+        for key in multiplatform_stats: multiplatform_stats[key] += stats.get(key, 0)
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "games.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n")
-    found = {game["steamId"] for game in catalog}
+    catalog_bytes = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    (args.output / "games.json").write_bytes(catalog_bytes)
+    # The source host limits each Git object to 32 MiB. Keep the plain JSON for
+    # local development and publish a reproducible compressed source snapshot.
+    (args.output / "games.json.gz").write_bytes(gzip.compress(catalog_bytes, compresslevel=9, mtime=0))
+    found = {game["steamId"] for game in catalog if game.get("steamId")}
     meta = {
         "source": "Fronkon Games Steam Games Dataset (Steam Store + SteamSpy)",
         "sourceUrl": SOURCE_URL, "downloadUrl": source_url, "revision": revision,
         "sourceDate": source_date, "sourceSha256": source_hash, "datasetLicense": "MIT (dataset card)",
         "count": len(catalog), "importedGames": imported, "eligibleGames": len(games),
         "minReviews": args.min_reviews,
-        "selection": "80% most-reviewed core, Steam-tag coverage, explicit benchmark anchors; remaining places by review count.",
-        "popularityDefinition": "log(1 + positive + negative Steam/SteamSpy reviews) / log(1 + maximum reviews in eligible snapshot). A review-volume proxy, not sales, owners, or current players.",
+        "selection": "All Steam games with at least the configured review minimum." if args.limit <= 0 else "80% most-reviewed core, Steam-tag coverage, explicit benchmark anchors; remaining places by review count.",
+        "steamGames": len(catalog) - multiplatform_stats["addedNonSteamGames"],
+        "multiplatform": multiplatform_stats, "additionalSources": multiplatform_sources,
+        "editorialConsoleMetadata": {"count": len(annotated_ids), "definition": annotation_data.get("definition"), "gameIds": annotated_ids},
+        "popularityDefinition": "Steam: log(1 + positive + negative reviews) / log(1 + maximum eligible reviews). Non-Steam map prominence is a monotonic overlap calibration onto that Steam scale; neutral 0.5 prior with low confidence when evidence is insufficient. Distinct source proxies, not sales, owners, or current players.",
         "ratingDefinition": "100 * positive / (positive + negative). Raw positive-review percentage; null without reviews. Not a critic score.",
-        "platformDefinition": "Steam desktop operating systems only, as reported in source. Console availability is not represented.",
+        "platformDefinition": "Steam is authoritative for Windows/macOS/Linux support on Steam records. Exact-identity Wikidata/IGDB claims supplement console/mobile and other release platforms only; external desktop-OS claims cannot add support. Non-Steam records retain source platform claims. Historical release platforms do not guarantee current regional purchasing availability.",
         "franchiseDefinition": "Explicit Steam-app-ID editorial groups in scripts/franchise_overrides.json; absent means unclassified, not necessarily a standalone game.",
-        "tagsDefinition": "Up to the first 24 upstream Steam community tags, retaining upstream order. No AI-generated tags.",
+        "tagsDefinition": "Steam: first 24 upstream community tags, retaining source order. Non-Steam: explicit mappings from structured source genres/themes plus separately sourced editorial gameplay annotations for benchmark games. Per-record provenance records original categories and annotation references. No generated reviews or ratings.",
         "supplements": [{key: value for key, value in entry.items() if key != "game"} | {"steamId": entry["game"]["steamId"]}
                         for entry in supplements if entry["game"]["steamId"] in found],
         "metadataPatches": [{key: value for key, value in patch.items() if key != "fields"} | {"fields": list(patch["fields"])}
@@ -278,17 +457,17 @@ def main() -> None:
         "missingAnchorSteamIds": sorted(ANCHORS - found),
         "limitations": [
             "A dated Steam catalog snapshot; review counts and availability are not live.",
-            "Steam-only coverage omits console exclusives and games unavailable on Steam.",
+            "Console/non-Steam coverage is a curated open-data supplement, not an exhaustive all-platform catalog. Wikidata metadata is thinner than Steam tags; IGDB enrichment requires configured credentials.",
             "Review-volume popularity varies by audience, region, age, and business model; it is not a universal popularity measure.",
             "Community tags and publisher descriptions can be incomplete, inconsistent, or subjective.",
             "Descriptions are shortened upstream store descriptions; ratings, titles, and counts are never invented.",
-            "Franchise annotation covers selected major series only; most entries remain unclassified.",
+            "Franchise annotation combines selected editorial Steam groups with supplemental source series; coverage and granularity remain inconsistent.",
             "Source excludes DLC in principle; importer additionally removes tagged software, demos, playtests, soundtracks, and dedicated servers. Edition deduplication is incomplete.",
             "Store artwork is linked from Steam's CDN and retains its respective owners' rights. Dataset licensing does not grant ownership of artwork.",
         ],
     }
     (args.output / "catalog-meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
-    print(f"Exported {len(catalog):,} real games from {len(games):,} eligible cached records; {imported:,} imported.")
+    print(f"Exported {len(catalog):,} real games: {len(catalog)-multiplatform_stats['addedNonSteamGames']:,} Steam + {multiplatform_stats['addedNonSteamGames']:,} non-Steam; {multiplatform_stats['enrichedSteamGames']:,} Steam entries enriched with release platforms. {imported:,} imported.")
     if meta["missingAnchorSteamIds"]:
         print("Missing benchmark anchors:", meta["missingAnchorSteamIds"])
 

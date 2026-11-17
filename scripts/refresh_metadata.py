@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import time
 
-from build_catalog import ANCHORS, ROOT, plain_text
+from build_catalog import ANCHORS, ROOT, plain_text, load_catalog
 from refresh_supplements import read_url
 
 
@@ -24,7 +24,9 @@ def main():
     entries = json.loads(args.output.read_text()).get("entries", []) if args.output.exists() else []
     by_id = {entry["steamId"]: entry for entry in entries}
     short_description_ids = set(args.appid) | (ANCHORS if args.anchors else set())
-    for game in json.loads(args.catalog.read_text()):
+    for game in load_catalog(args.catalog):
+        if not game.get("steamId"):
+            continue
         missing = [field for field in ["description", "cover"] if not game.get(field)]
         prefer_short = game["steamId"] in short_description_ids
         if prefer_short and "description" not in missing:

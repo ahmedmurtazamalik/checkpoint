@@ -1,61 +1,55 @@
 # Waypoint
 
-A working, browser-based atlas of 5,000 real games, with adjustable similarity, popularity-aware recommendations, separate franchise installments, and four original map themes.
+A customizable atlas of real video games, with popularity-aware discovery, separate franchise installments, console platform filters, smooth map transitions, and four original themes.
 
-## Run locally
-
-Requires Node.js 20+ for the tooling and Python 3 for the static preview server. The application itself has no runtime package dependencies.
+## Run and rebuild
 
 ```sh
-npm start
+# Reuse the downloaded source cache; include every Steam game with >=50 reviews.
+python3 scripts/build_catalog.py --limit 0
+
+# Fit the overview and export the exact six-factor features.
+node scripts/build-layout.mjs
+
+# Build a reusable multi-factor graph for browser map reshaping.
+.venv/bin/python scripts/build-dynamic-layout.py
+
+# Package lightweight browser assets and the Worker API.
+node scripts/build-runtime.mjs
+
+# Preview the same API and assets locally.
+node scripts/dev-server.mjs
 ```
 
-Open http://127.0.0.1:4173. Serve `dist/` over HTTP; opening the HTML with a `file:` URL will prevent the catalog and module worker from loading.
+The preview serves `http://127.0.0.1:4173`. Python layout requirements are in `scripts/layout-requirements.txt`. The JavaScript application and API have no package dependencies.
+
+The source catalog is versioned as `dist/data/games.json.gz` to fit the source host's per-file limit. Source readers accept that snapshot directly; refreshing the catalog also writes an ignored, uncompressed working copy. This source storage format is separate from the compact runtime assets served to browsers.
+
+## How it scales
+
+The browser loads a versioned compact title/filter index and Float32 map coordinates. Full descriptions and images are fetched on selection; feature vectors are prepared offline. Images remain external and load only for displayed cards.
+
+The API uses a packed inverted feature index to score the selected game against the entire catalog. Scores combine six independently adjustable semantic factors, an audience preference, and a modest reception adjustment. Exact weighted scoring preserves custom slider choices and narrow filters without an approximate retrieval shortlist. Same-franchise titles appear in a separate section, with one representative per other known franchise in discovery results.
+
+WebGL renders point glyphs; Canvas draws cartography, labels, and selection paths. A spatial index handles picking and bounded label selection. A Canvas fallback supports devices without WebGL. Reduced-motion preferences are respected.
+
+A persistent browser worker downloads the sparse multi-factor neighbor graph only when needed. Custom weights change edge strengths and reshape every point in the background. The overview is cosine UMAP; interactive graph relaxation is an approximation, and screen distances are not recommendation scores. Balanced resets use the original overview and recent custom/preset layouts are cached in the browser session.
+
+The runtime deploys as a Cloudflare Worker with an `ASSETS` binding, generated at `dist/server/index.js` with static files under `dist/client`. Source UI files remain directly under `dist/`; large source catalogs under `dist/data` are build inputs and are not shipped as one browser download. Production preserves the Site identity and access policy in `.openai/hosting.json`.
+
+## Data and limitations
+
+The Steam snapshot, open multi-platform additions, field provenance, audience calibration, and refresh commands are described in [scripts/CATALOG.md](scripts/CATALOG.md) and `dist/data/catalog-meta.json`. Open catalog coverage is an initial selection rather than every console game. Availability describes known historical platforms rather than current regional storefront stock. Games with incomplete gameplay metadata have less reliable similarity evidence.
+
+Console games have no invented Steam reviews or reception. Encyclopedia coverage is an explicitly identified audience proxy where direct review evidence is absent. It is not a sales or player count. Artwork retains its original ownership and licensing.
+
+An IGDB importer supports future richer multi-platform syncs using credentials supplied as environment variables, never browser code. No live IGDB sync is implied without those credentials. AI reranking and natural-language preference interpretation remain future work.
+
+## Validation
 
 ```sh
 npm run check
 npm test
 ```
 
-## Implemented
-
-- Canvas map with pan, pointer-centered zoom, keyboard navigation, hover information, decluttered title labels, recommendation paths, animated selection, and smooth layout transitions.
-- Six independent, adjustable similarity factors: gameplay, combat, exploration, story, atmosphere, and challenge. Four presets and custom preferences are saved in this browser.
-- Catalog-wide recommendations with a meaningful popularity preference, reception adjustment, and shared-feature explanations. No hardcoded recommendation lists.
-- Platform, reception, and release-year filters. Franchise installments are shown separately where relationships are known, with one representative per other franchise in the first recommendations.
-- Search across all 5,000 titles, keyboard search navigation, random discovery, source information, Steam links, and an expandable mobile detail sheet.
-- Atlas, Night City, Frontier, and Wasteland themes. Wasteland uses a Fallout-inspired phosphor-green terminal map. These are original styles inspired by game cartography; no original game UI assets or logos are included.
-- Reduced-motion preference, responsive layouts, semantic controls, and accessible text alternatives for canvas interactions.
-
-## Source and representation
-
-The included game records are real metadata from the Fronkon Games Steam dataset, with a pinned source revision, dated review statistics, and separately attributed official Steam supplements for missing metadata. Titles, reviews, and ratings are not generated. Artwork is linked to Steam's CDN. See `dist/data/catalog-meta.json` and `scripts/CATALOG.md` for provenance, refresh commands, and current coverage limitations.
-
-The content model uses independently normalized blocks of IDF-weighted community tags, explicit taxonomy relationships, and low-weight textual cues. The factors are editorial definitions, not objective measurements. Ratings are positive-review percentages; popularity is derived from audience review volume, not sales or a live player count.
-
-The initial layout is a real cosine UMAP projection of those game features; its build script and pinned dependencies are documented in `scripts/LAYOUT.md`. Changing weights rebuilds an approximate content-neighbor graph in a module worker, followed by anchored force relaxation. Recommendations are scored against the entire included catalog, independently of two-dimensional screen distance. Decorative contour lines are illustration, not quantitative similarity boundaries.
-
-The browser worker avoids blocking interaction while the map reshapes; common preset layouts can be cached as the catalog grows. New weight settings can change neighborhoods and rankings. A two-dimensional layout cannot preserve every high-dimensional relationship.
-
-## Project structure
-
-```
-dist/index.html             Interface and accessible controls
-dist/styles.css            Responsive layout and four visual themes
-dist/app.js                Search, state, filtering, selection, and worker orchestration
-dist/map-engine.js         Canvas renderer and map interactions
-dist/similarity.js         Inspectable factor model and recommendation ranking
-dist/layout-worker.js      Weighted neighborhood reconstruction and layout
-dist/data/                 Compact deployable catalog, positions, and provenance
-scripts/                   Repeatable acquisition and layout tooling
-tests/                     Behavioral ranking and layout validation
-.openai/hosting.json        Private Sites deployment identity
-```
-
-## Expansion
-
-5,000 titles is the initial release size. The source cache and importer support a larger catalog without replacing game IDs. The current snapshot covers Steam desktop releases; console exclusives require another catalog source and cross-source identity matching. Franchise mappings and edition deduplication currently cover selected series and need expansion. All review counts remain dated snapshots.
-
-The AI intent/reranking feature discussed for later is not implemented. A future version can translate natural-language preferences into the same factor controls and evaluate an additional candidate reranker against the existing popularity-aware baseline.
-
-Deployment outputs contain only `dist/` and the hosting manifest. Large downloaded datasets, SQLite caches, virtual environments, credentials, and QA artifacts are excluded from source packaging.
+Checks cover ranking semantics, popular Hollow Knight recommendations, franchise exclusions, cross-genre connectivity, console audience handling, spatial picking/culling, API validation, and packed-index parity with the inspectable reference model. See [scripts/LAYOUT.md](scripts/LAYOUT.md) for projection and similarity details.

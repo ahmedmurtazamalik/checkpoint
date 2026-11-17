@@ -1,5 +1,5 @@
-import {GameMap, gameRegion} from './map-engine.js?v=2';
-import {prepareGames, getRecommendations, getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS, MODEL_VERSION} from './similarity.js?v=2';
+import {GameMap, gameRegion} from './map-engine.js?v=3';
+import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,9 +12,44 @@ const state = {
   games:[],selected:null,recommendations:[],weights:{...DEFAULT_WEIGHTS,...saved.weights},
   popularityWeight:typeof saved.popularityWeight==='number'?saved.popularityWeight:DEFAULT_POPULARITY_WEIGHT,
   filters:{platform:'all',minRating:0,minYear:0},theme:THEMES[savedTheme]?savedTheme:'atlas',
-  preset:saved.preset || 'balanced',meta:null,layoutRequest:0,showMore:false,
+  preset:saved.preset || 'balanced',meta:null,catalog:null,layoutRequest:0,showMore:false,
 };
-let map, worker, layoutTimer, rankingTimer, toastTimer, searchResults=[],searchIndex=-1;
+let map, worker, layoutTimer, rankingTimer, toastTimer, searchTimer, searchResults=[],searchIndex=-1;
+let selectionRequest=0,recommendationRequest=0,searchRequest=0,detailsController,recommendationController,searchController;
+const gameById=new Map(),detailCache=new Map(),relatedCache=new Map(),layoutCache=new Map();
+let baseLayout,baseCoordinates,layoutReady;
+async function api(url,options={}) {
+  const response=await fetch(url,options);
+  if(!response.ok)throw Error(response.status===404?'This game is not in the current catalog.':'The atlas could not connect. Please try again.');
+  const result=await response.json();
+  if(state.catalog&&result.version&&result.version!==state.catalog.version){notifyCatalogUpdate();throw Error('The atlas has been updated. Reload to explore the new catalog.');}
+  return result;
+}
+function rememberDetail(game){if(!game)return;detailCache.delete(game.id);detailCache.set(game.id,game);while(detailCache.size>180){const oldest=detailCache.keys().next().value;detailCache.delete(oldest);relatedCache.delete(oldest);}}
+function hydrate(game,full=false){return full?game:detailCache.get(game.id)||gameById.get(game.id)||game;}
+function notifyCatalogUpdate(){if($('catalog-update'))return;const notice=document.createElement('div');notice.id='catalog-update';notice.className='catalog-update';notice.setAttribute('role','status');notice.innerHTML='An updated atlas is available. <button type="button">Reload atlas ↗</button>';notice.querySelector('button').addEventListener('click',()=>location.reload());document.body.appendChild(notice);}
+function positionsFor(coordinates){return Object.fromEntries(state.games.map((game,i)=>[game.id,[coordinates[i*2],coordinates[i*2+1]]]));}
+function weightKey(weights){const sum=Object.values(weights).reduce((a,b)=>a+Math.max(0,Number(b)||0),0)||1;return Object.keys(DEFAULT_WEIGHTS).map(k=>(Math.max(0,Number(weights[k])||0)/sum).toFixed(5)).join(':');}
+async function selectGame(game,options={}) {
+  if(!game)return;
+  const request=++selectionRequest;
+  detailsController?.abort();recommendationController?.abort();recommendationRequest++;
+  state.selected=game;state.recommendations=[];state.related=[];map.setSelection(game,[]);
+  if(options.focus!==false)map.focusGame(game.id);
+  $('detail-panel')?.classList.add('is-open');
+  try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
+  if($('mobile-detail-toggle'))$('mobile-detail-toggle').textContent=game.name;
+  const cached=detailCache.get(game.id);
+  if(cached&&relatedCache.has(game.id)){state.related=relatedCache.get(game.id);renderSelectedGame(cached,{...options,focus:false});return;}
+  $('detail-content').innerHTML=`<div class="detail-loading" role="status"><span class="eyebrow">YOUR WAYPOINT</span><h1>${esc(game.name)}</h1><p>Opening this world…</p><span class="detail-loading-line"></span></div>`;
+  detailsController=new AbortController();
+  try{
+    const result=await api(`/api/games/${encodeURIComponent(game.id)}`,{signal:detailsController.signal});
+    if(request!==selectionRequest)return;
+    const full=hydrate(result.game,true);rememberDetail(full);state.related=(result.related||[]).map(g=>hydrate(g));relatedCache.set(game.id,state.related);
+    renderSelectedGame(full,{...options,focus:false});
+  }catch(error){if(error.name==='AbortError'||request!==selectionRequest)return;$('detail-content').innerHTML=`<div class="detail-loading"><h1>${esc(game.name)}</h1><p>${esc(error.message)}</p><button class="text-button" id="retry-detail">Try again ↗</button></div>`;$('retry-detail')?.addEventListener('click',()=>selectGame(game,options));}
+}
 
 function savePreferences(){try{localStorage.setItem('waypoint-preferences',JSON.stringify({weights:state.weights,popularityWeight:state.popularityWeight,theme:state.theme,preset:state.preset}));}catch{}}
 function toast(message){let el=$('app-toast');if(!el){el=document.createElement('div');el.id='app-toast';el.className='app-toast';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=message;el.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-visible'),3200);}
@@ -30,16 +65,18 @@ function cover(game,className='',lazy=true){
   return url?`<img class="${className}" src="${esc(url)}" alt="" ${lazy?'loading="lazy"':''} decoding="async" referrerpolicy="no-referrer">`:`<div class="${className} cover-placeholder" aria-hidden="true">${esc(game.name.slice(0,1))}</div>`;
 }
 function attachImageFallbacks(root){root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.style.opacity='0';img.parentElement?.classList.add('image-unavailable');},{once:true}));}
-function selectGame(game,{focus=true,announce=true}={}){
+function renderSelectedGame(game,{focus=true,announce=true}={}){
   if(!game)return;state.selected=game;state.showMore=false;
   const reviews=(game.positive||0)+(game.negative||0),rating=game.rating;
   const tags=[...new Set([...(game.tags||[]),...(game.genres||[])])].slice(0,4);
+  const informationUrl=[game.url,game.sourceUrl,game.source?.url].find(url=>typeof url==='string'&&/^https?:\/\//.test(url));
   $('detail-content').innerHTML=`
     <div class="game-hero">${cover(game,'game-cover',false)}<div class="game-hero-shade"></div><span class="game-cover-title">${esc(game.name)}</span><span class="game-hero-kicker">YOUR WAYPOINT</span></div>
     <div class="game-detail-body">
-      <div class="game-eyebrow"><span>${game.year || 'Release year unavailable'}</span><span class="game-rating">${rating==null?'Unrated':`${Math.round(rating)}% positive`}</span></div>
+      <div class="game-eyebrow"><span>${game.year || 'Release year unavailable'}</span><span class="game-rating">${rating==null?'Reception unavailable':`${Math.round(rating)}% positive`}</span></div>
       <h1 class="game-title">${esc(game.name)}</h1>
-      <div class="game-meta">${esc(game.developer || 'Independent worlds, shared curiosity')}${reviews?` <span>·</span> ${format(reviews)} reviews`:''}</div>
+      <div class="game-meta">${esc(game.developer || 'Independent worlds, shared curiosity')}${reviews?` <span>·</span> ${format(reviews)} Steam reviews`:''}</div>
+      <div class="availability-list" aria-label="Available platforms">${(game.platforms||[]).slice(0,6).map(p=>`<span>${esc(p)}</span>`).join('')}</div>
       <div class="tag-list">${tags.map(t=>`<span class="game-tag">${esc(t)}</span>`).join('')}</div>
       <p class="game-description">${esc(game.description || 'Explore this game through its community tags and nearby discoveries.')}</p>
       <button class="text-button description-toggle" id="description-toggle" type="button">Read more <span aria-hidden="true">↗</span></button>
@@ -47,7 +84,8 @@ function selectGame(game,{focus=true,announce=true}={}){
       <div id="recommendations-list" class="recommendations-list"></div>
       <button class="more-matches" id="more-matches" type="button">Explore more matches <span aria-hidden="true">↓</span></button>
       <section id="franchise-section"><div class="section-heading"><h2>Related installments</h2></div><div id="franchise-list"></div></section>
-      <div class="detail-footer">${game.steamId?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">Center on map <span aria-hidden="true">⌖</span></button></div>
+      ${!reviews&&game.audience?.source?`<p class="catalog-note" title="${esc(game.audience.definition||'An audience proxy from the available catalog metadata; not sales or player counts.')}">Popularity is estimated from ${esc(game.audience.source==='wikidata-sitelinks'?'cross-language coverage':game.audience.source)}. ${!game.steamId&&(game.tags||[]).length<5?'Gameplay metadata is limited.':''}</p>`:''}
+      <div class="detail-footer">${game.steamId?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:informationUrl?`<a href="${esc(informationUrl)}" target="_blank" rel="noopener noreferrer">Game information <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">Center on map <span aria-hidden="true">⌖</span></button></div>
     </div>`;
   attachImageFallbacks($('detail-content'));
   $('description-toggle')?.addEventListener('click',e=>{const desc=$('detail-content').querySelector('.game-description');const expanded=desc.classList.toggle('is-expanded');e.currentTarget.innerHTML=expanded?'Read less <span aria-hidden="true">↙</span>':'Read more <span aria-hidden="true">↗</span>';e.currentTarget.setAttribute('aria-expanded',String(expanded));});
@@ -60,22 +98,82 @@ function selectGame(game,{focus=true,announce=true}={}){
   try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
   if(announce&&$('map-announcement'))$('map-announcement').textContent=`Selected ${game.name}. Similar games updated.`;
 }
-function updateRecommendations(){if(!state.selected||!state.games.length)return;state.recommendations=Object.values(state.weights).some(v=>v>0)?getRecommendations(state.selected,state.games,{weights:state.weights,popularityWeight:state.popularityWeight,filters:state.filters},24):[];renderRecommendations();map.setSelection(state.selected,state.recommendations);}
+async function updateRecommendations(){
+  if(!state.selected||!state.games.length)return;
+  const request=++recommendationRequest,selectedId=state.selected.id;
+  recommendationController?.abort();
+  if(!Object.values(state.weights).some(v=>v>0)){state.recommendations=[];renderRecommendations();map.setSelection(state.selected,[]);return;}
+  recommendationController=new AbortController();
+  $('recommendations-list')?.setAttribute('aria-busy','true');
+  if($('recommendation-caption'))$('recommendation-caption').textContent='Finding your matches…';
+  try{
+    const result=await api('/api/recommendations',{method:'POST',headers:{'Content-Type':'application/json'},signal:recommendationController.signal,body:JSON.stringify({id:selectedId,weights:state.weights,popularityWeight:state.popularityWeight,filters:state.filters,limit:24})});
+    if(request!==recommendationRequest||selectedId!==state.selected?.id)return;
+    state.recommendations=(result.results||[]).map(r=>({...r,game:hydrate(r.game,true)}));
+    state.recommendations.forEach(r=>rememberDetail(r.game));
+    renderRecommendations();map.setSelection(state.selected,state.recommendations);
+  }catch(error){if(error.name==='AbortError'||request!==recommendationRequest)return;state.recommendations=[];map.setSelection(state.selected,[]);if($('recommendations-list'))$('recommendations-list').innerHTML='<p class="empty-state">Matches could not load. <button class="text-button" id="retry-recommendations">Try again ↗</button></p>';$('retry-recommendations')?.addEventListener('click',updateRecommendations);if($('recommendation-caption'))$('recommendation-caption').textContent='Connection interrupted';}
+  finally{if(request===recommendationRequest)$('recommendations-list')?.removeAttribute('aria-busy');}
+}
 function renderRecommendations(){const list=$('recommendations-list');if(!list)return;const shown=state.recommendations.slice(0,state.showMore?20:6);list.innerHTML=shown.length?shown.map((r,i)=>`<button type="button" class="recommendation-card" data-game-id="${esc(r.game.id)}" aria-label="Explore ${esc(r.game.name)}"><span class="recommendation-art">${cover(r.game)}</span><span class="recommendation-copy"><span class="recommendation-name">${esc(r.game.name)}</span><span class="recommendation-reason">${esc(r.reasons?.[0] || (r.game.tags||[]).slice(0,2).join(' · ') || 'Shared gameplay')}</span></span><span class="recommendation-rank">${String(i+1).padStart(2,'0')}</span></button>`).join(''):`<p class="empty-state">${Object.values(state.weights).some(v=>v>0)?'No matches with these filters. Widen your filters to find more paths.':'Give at least one similarity factor some importance to discover matches.'}</p>`;list.querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(state.games.find(g=>g.id===b.dataset.gameId))));attachImageFallbacks(list);if($('more-matches')){$('more-matches').hidden=state.recommendations.length<=6;$('more-matches').innerHTML=state.showMore?'Show fewer matches <span aria-hidden="true">↑</span>':'Explore more matches <span aria-hidden="true">↓</span>';}if($('recommendation-caption'))$('recommendation-caption').textContent=state.popularityWeight>=.3?'Popular matches first':'Similarity first';}
-function renderFranchise(){const f=getFranchise(state.selected);const related=f?state.games.filter(g=>g.id!==state.selected.id&&getFranchise(g)===f).sort((a,b)=>(a.year||0)-(b.year||0)):[];const section=$('franchise-section');if(!related.length){if(section)section.hidden=true;return;}if(section)section.hidden=false;$('franchise-list').innerHTML=related.map(g=>`<button class="franchise-card" type="button" data-game-id="${esc(g.id)}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year || ''} · ${esc(f)}</small></span><span aria-hidden="true">↗</span></button>`).join('');$('franchise-list').querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(state.games.find(g=>g.id===b.dataset.gameId))));attachImageFallbacks($('franchise-list'));}
+function renderFranchise(){const f=getFranchise(state.selected);const related=state.related||[];const section=$('franchise-section');if(!related.length){if(section)section.hidden=true;return;}if(section)section.hidden=false;$('franchise-list').innerHTML=related.map(g=>`<button class="franchise-card" type="button" data-game-id="${esc(g.id)}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year || ''} · ${esc(f)}</small></span><span aria-hidden="true">↗</span></button>`).join('');$('franchise-list').querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(state.games.find(g=>g.id===b.dataset.gameId))));attachImageFallbacks($('franchise-list'));}
 
-function search(query){const q=query.trim().toLowerCase();searchIndex=-1;if(!q){searchResults=[];$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');return;}
-  const queryWords=q.split(/\s+/);
-  searchResults=state.games.map(g=>{const name=g.name.toLowerCase();const exact=name===q?100:name.startsWith(q)?60:name.includes(q)?35:queryWords.every(w=>name.includes(w))?20:0;const tagMatch=!exact&&(g.tags||[]).some(t=>t.toLowerCase().includes(q));return {game:g,rank:exact+(g.popularity||0)*8+(tagMatch?3:0)};}).filter(r=>r.rank>8).sort((a,b)=>b.rank-a.rank).slice(0,7).map(r=>r.game);
-  const root=$('search-results');root.hidden=false;$('search-input').setAttribute('aria-expanded','true');root.innerHTML=searchResults.length?`<div class="search-heading">${searchResults.length} paths to explore</div>`+searchResults.map((g,i)=>`<button type="button" class="search-result" role="option" id="search-option-${i}" aria-selected="false" data-result-index="${i}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year || ''}${g.genres?.length?' · '+esc(g.genres[0]):''}</small></span><span aria-hidden="true">↗</span></button>`).join(''):'<p class="empty-state">No games found. Try another title or a genre.</p>';
-  root.querySelectorAll('[data-result-index]').forEach(b=>b.addEventListener('click',()=>chooseSearch(Number(b.dataset.resultIndex))));attachImageFallbacks(root);
+function search(query){
+  const q=query.trim();const request=++searchRequest;searchIndex=-1;$('search-input').removeAttribute('aria-activedescendant');clearTimeout(searchTimer);searchController?.abort();searchResults=[];
+  if(!q){$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');return;}
+  const root=$('search-results');root.hidden=false;root.innerHTML='<p class="empty-state">Searching the atlas…</p>';$('search-input').setAttribute('aria-expanded','true');
+  searchTimer=setTimeout(async()=>{
+    searchController=new AbortController();
+    try{
+      const result=await api(`/api/search?q=${encodeURIComponent(q)}&limit=7`,{signal:searchController.signal});if(request!==searchRequest)return;
+      searchResults=(result.games||[]).map(g=>hydrate(g));
+      root.innerHTML=searchResults.length?`<div class="search-heading">${searchResults.length} paths to explore</div>`+searchResults.map((g,i)=>`<button type="button" class="search-result" role="option" id="search-option-${i}" aria-selected="false" data-result-index="${i}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year||''}${g.genres?.length?' · '+esc(g.genres[0]):''}</small></span><span aria-hidden="true">↗</span></button>`).join(''):'<p class="empty-state">No games found. Try another title or a genre.</p>';
+      root.querySelectorAll('[data-result-index]').forEach(b=>b.addEventListener('click',()=>chooseSearch(Number(b.dataset.resultIndex))));attachImageFallbacks(root);
+    }catch(error){if(error.name!=='AbortError'&&request===searchRequest)root.innerHTML='<p class="empty-state">Search could not connect. Try typing again.</p>';}
+  },140);
 }
 function chooseSearch(index){const g=searchResults[index];if(!g)return;selectGame(g);$('search-input').value='';$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');$('search-input').removeAttribute('aria-activedescendant');$('search-input').blur();if(innerWidth<1000)setPanel('refine',false);}
 function requestLayout(){clearTimeout(layoutTimer);layoutTimer=setTimeout(()=>runLayout(),300);}
-function runLayout(){if(!state.games.length)return;const requestId=++state.layoutRequest;worker?.terminate();if(!Object.values(state.weights).some(v=>v>0)){setStatus('Choose a similarity factor to reshape the map');return;}setStatus('Reshaping your world',true);try{worker=new Worker('./layout-worker.js?v=2',{type:'module'});worker.onmessage=({data})=>{if(data.requestId!==state.layoutRequest)return;if(data.type==='layout'){map.setPositions(data);setStatus('Your map, your perspective');setTimeout(()=>{if(requestId===state.layoutRequest)setStatus('Drag to explore · Scroll to zoom');},2200);worker.terminate();}else if(data.type==='error'){setStatus('Map layout unavailable');toast('Could not update the layout. Recommendations are still updated.');}};worker.onerror=(error)=>{console.error('Layout worker error',error);setStatus('Recommendations updated');toast('The map could not rearrange. Your rankings have updated.');};const initialPositions=Object.fromEntries(map.nodes.map(n=>[n.id,[n.x,n.y]]));worker.postMessage({type:'layout',games:state.games,weights:state.weights,requestId,initialPositions});}catch(error){console.error(error);setStatus('Recommendations updated');}}
+async function runLayout(){
+  if(!state.games.length)return;
+  const requestId=++state.layoutRequest;
+  worker?.postMessage({type:'cancel'});
+  if(!Object.values(state.weights).some(v=>v>0)){setStatus('Choose a similarity factor to reshape the map');return;}
+  const key=weightKey(state.weights);
+  if(key===weightKey(DEFAULT_WEIGHTS)){map.setPositions(baseLayout);setStatus('Drag to explore · Scroll to zoom');return;}
+  if(layoutCache.has(key)){map.setPositions({coordinates:layoutCache.get(key)});setStatus('Your map, your perspective');return;}
+  setStatus('Reshaping your world',true);
+  try{
+    if(!worker){
+      worker=new Worker('./dynamic-layout-worker.js?v=3',{type:'module'});
+      layoutReady=new Promise((resolve,reject)=>{
+        worker.onmessage=({data})=>{
+          if(data.type==='ready'){resolve();return;}
+          if(data.type==='error'){if(!data.requestId){reject(Error(data.message));worker?.terminate();worker=null;layoutReady=null;}if(data.requestId===state.layoutRequest){setStatus('Map reshaping unavailable');toast('Your matches are updated. Please reload to retry map reshaping.');}return;}
+          if(data.requestId!==state.layoutRequest)return;
+          if(data.type==='progress'){setStatus(`Reshaping your world · ${Math.round(data.progress*100)}%`,true);return;}
+          if(data.type==='layout'){
+            const coordinates=data.coordinates instanceof Float32Array?data.coordinates:new Float32Array(data.coordinates);
+            if(coordinates.length!==state.games.length*2||!coordinates.every(Number.isFinite)){setStatus('Map reshaping unavailable');return;}
+            layoutCache.set(weightKey(data.weights||state.weights),coordinates);while(layoutCache.size>5)layoutCache.delete(layoutCache.keys().next().value);
+            map.setPositions({coordinates});setStatus('Your map, your perspective');
+          }
+        };
+        const initializingWorker=worker;worker.onerror=()=>{reject(Error('Map worker unavailable'));if(worker===initializingWorker){worker.terminate();worker=null;layoutReady=null;setStatus('Map reshaping unavailable');}};
+      });
+      worker.postMessage({type:'init',url:`./data/dynamic-layout.json?v=${encodeURIComponent(state.catalog.version)}`,ids:state.games.map(g=>g.id)});
+    }
+    await layoutReady;if(requestId!==state.layoutRequest)return;
+    worker.postMessage({type:'layout',weights:{...state.weights},requestId});
+  }catch(error){if(requestId!==state.layoutRequest)return;console.error(error);setStatus('Map reshaping unavailable');toast('Your matches are updated. Adjust a factor to retry map reshaping.');}
+}
 function resetAll(){state.weights={...DEFAULT_WEIGHTS};state.preset='balanced';state.popularityWeight=DEFAULT_POPULARITY_WEIGHT;state.filters={platform:'all',minRating:0,minYear:0};for(const id of ['platform-filter','reception-filter','year-filter'])if($(id))$(id).value=id==='platform-filter'?'all':'0';syncControls();filtersChanged();savePreferences();map.setPopularityWeight(DEFAULT_POPULARITY_WEIGHT);requestLayout();toast('Back to a balanced perspective');}
 
-function setupSources(){const dialog=$('sources-dialog');if(!dialog)return;const meta=state.meta||{};let content=$('sources-content');if(!content){content=document.createElement('div');content.id='sources-content';dialog.appendChild(content);}content.innerHTML=`<p>Waypoint maps <strong>${state.games.length.toLocaleString()} real games</strong> from a public Steam metadata snapshot.</p><p>Popularity uses review volume. Reception is the share of positive reviews. Similarity uses weighted community tags and game metadata; the map is an approximate projection.</p><p>The first catalog covers Steam releases on Windows, macOS, and Linux. Console exclusives are outside this snapshot. Some franchise relationships and metadata are incomplete.</p><p>Snapshot: ${esc(meta.sourceDate || meta.snapshotDate || meta.snapshot || 'See catalog metadata')}.</p><p><a href="${esc(meta.sourceUrl || 'https://huggingface.co/datasets/FronkonGames/steam-games-dataset')}" target="_blank" rel="noopener noreferrer">Catalog source ↗</a> · <a href="./data/catalog-meta.json" target="_blank" rel="noopener noreferrer">Full provenance ↗</a></p><p>Themes are original interpretations inspired by game map aesthetics. Game titles and artwork belong to their respective owners. Waypoint is an independent project.</p>`;}
+function setupSources(){
+  const dialog=$('sources-dialog');if(!dialog)return;const meta=state.meta||{};const consoleCount=state.games.filter(g=>!g.steamId).length;let content=$('sources-content');
+  if(!content){content=document.createElement('div');content.id='sources-content';dialog.appendChild(content);}
+  content.innerHTML=`<p>Explore <strong>${state.games.length.toLocaleString()} real games</strong>, including ${consoleCount.toLocaleString()} additional cross-platform records. Console coverage is an initial selection, not a complete console catalog.</p><p>Steam titles need at least ${Number(meta.minReviews)||50} reviews in the source snapshot. Console records use known genres and platforms, with sourced gameplay annotations for selected titles. Missing reception stays unrated.</p><p>Your six similarity preferences apply to catalog-wide comparisons. Popularity prioritizes established audiences among relevant matches; games without Steam reviews use a separately identified audience estimate. Related franchise installments appear separately.</p><p>The landscape is an approximate view of similarity. Weight changes reshape a sparse, weighted neighbor graph in the background. Nearby dots are not an exact ranking.</p><p>Steam snapshot: ${esc(meta.sourceDate||'See provenance')}. Open catalog records retain per-game source links and retrieval dates.</p><p><a href="https://huggingface.co/datasets/FronkonGames/steam-games-dataset" target="_blank" rel="noopener noreferrer">Steam dataset ↗</a> · <a href="https://www.wikidata.org/wiki/Wikidata:Main_Page" target="_blank" rel="noopener noreferrer">Wikidata ↗</a> · <a href="./data/catalog-meta.json" target="_blank" rel="noopener noreferrer">Full provenance ↗</a></p><p>Themes are original interpretations inspired by game map aesthetics. Game titles and artwork belong to their respective owners. Waypoint is an independent project.</p>`;
+}
 
 async function initialize(){
   applyTheme(state.theme);syncControls();
@@ -99,8 +197,8 @@ async function initialize(){
   for(const id of ['platform-filter','reception-filter','year-filter'])$(id)?.addEventListener('change',filtersChanged);
   $('shuffle-button')?.addEventListener('click',()=>{const pool=state.games.filter(g=>matchesFilters(g,state.filters)&&g.popularity>.45);if(pool.length){const g=pool[Math.floor(Math.random()*pool.length)];selectGame(g);toast(`A new path: ${g.name}`);}});
   $('search-input').addEventListener('input',e=>search(e.target.value));
-  $('search-input').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').hidden=true;e.target.setAttribute('aria-expanded','false');e.target.blur();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!searchResults.length)return;searchIndex=(searchIndex+(e.key==='ArrowDown'?1:-1)+searchResults.length)%searchResults.length;document.querySelectorAll('[data-result-index]').forEach((b,i)=>{b.classList.toggle('is-active',i===searchIndex);b.setAttribute('aria-selected',String(i===searchIndex));});e.target.setAttribute('aria-activedescendant',`search-option-${searchIndex}`);}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex<0?0:searchIndex);}});
-  document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap')&&!e.target.closest('.search-container')&&!e.target.closest('#search-results')&&e.target!==$('search-input')){$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');}});
+  $('search-input').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').hidden=true;e.target.setAttribute('aria-expanded','false');e.target.removeAttribute('aria-activedescendant');e.target.blur();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!searchResults.length)return;searchIndex=searchIndex<0?(e.key==='ArrowDown'?0:searchResults.length-1):(searchIndex+(e.key==='ArrowDown'?1:-1)+searchResults.length)%searchResults.length;document.querySelectorAll('[data-result-index]').forEach((b,i)=>{b.classList.toggle('is-active',i===searchIndex);b.setAttribute('aria-selected',String(i===searchIndex));});e.target.setAttribute('aria-activedescendant',`search-option-${searchIndex}`);}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex<0?0:searchIndex);}});
+  document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap')&&!e.target.closest('.search-container')&&!e.target.closest('#search-results')&&e.target!==$('search-input')){$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');$('search-input').removeAttribute('aria-activedescendant');}});
   document.addEventListener('keydown',e=>{if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}});
   $('sources-button')?.addEventListener('click',()=>{$('sources-dialog')?.showModal();});
   $('close-sources')?.addEventListener('click',()=>$('sources-dialog')?.close());
@@ -109,15 +207,19 @@ async function initialize(){
   $('close-detail')?.addEventListener('click',()=>$('detail-panel')?.classList.remove('is-open'));
   setStatus('Charting the game world',true);
   try{
-    const results=await Promise.allSettled([fetch('./data/games.json').then(r=>{if(!r.ok)throw Error('Catalog could not load');return r.json();}),fetch(`./data/layout.json?model=${encodeURIComponent(MODEL_VERSION)}`,{cache:'no-cache'}).then(r=>r.ok?r.json():null),fetch('./data/catalog-meta.json').then(r=>r.ok?r.json():null)]);
-    if(results[0].status!=='fulfilled')throw results[0].reason;
-    const raw=results[0].value;const games=Array.isArray(raw)?raw:raw.games;if(!games?.length)throw Error('The game catalog is empty');
-    state.games=prepareGames(games);state.meta=results[2].status==='fulfilled'?results[2].value:null;
-    const layout=results[1].status==='fulfilled'?results[1].value:null;
-    map.setData(state.games,layout);map.setFilter(g=>matchesFilters(g,state.filters));map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
+    state.catalog=await api('/api/catalog');
+    const results=await Promise.allSettled([api(state.catalog.indexUrl),fetch(state.catalog.mapUrl).then(r=>{if(!r.ok)throw Error('Map coordinates unavailable');return r.arrayBuffer();}),api(state.catalog.metaUrl||'./data/catalog-meta.json')]);
+    if(results[0].status!=='fulfilled')throw results[0].reason;if(results[1].status!=='fulfilled')throw results[1].reason;
+    const index=results[0].value;
+    state.games=index.rows.map(row=>{const game=Object.fromEntries(index.columns.map((key,i)=>[key,row[i]]));if(!game.cover&&game.steamId)game.cover=`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${game.steamId}/header.jpg`;gameById.set(game.id,game);return game;});
+    baseCoordinates=new Float32Array(results[1].value);
+    if(state.games.length!==state.catalog.count||baseCoordinates.length!==state.games.length*2||!baseCoordinates.every(Number.isFinite))throw Error('The map and catalog versions do not match. Please reload.');
+    state.meta=results[2].status==='fulfilled'?results[2].value:null;
+    baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[]};
+    map.setData(state.games,baseLayout);map.setFilter(g=>matchesFilters(g,state.filters));map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
     const requestedId=decodeURIComponent(location.hash.slice(1));const initial=state.games.find(g=>g.id===requestedId)||state.games.find(g=>g.name.toLowerCase()==='hollow knight')||state.games[0];
     selectGame(initial,{focus:false,announce:false});setStatus('Drag to explore · Scroll to zoom');document.body.classList.add('is-loaded');
-    if(!layout || state.preset!=='balanced')requestLayout();
+    if(weightKey(state.weights)!==weightKey(DEFAULT_WEIGHTS))requestLayout();
     const loading=$('map-loading');if(loading){loading.classList.add('is-finished');setTimeout(()=>loading.remove(),600);}
   }catch(error){console.error(error);setStatus('Catalog unavailable');const loading=$('map-loading');if(loading){loading.style.pointerEvents='auto';loading.innerHTML='<strong>The world is taking a little longer to load.</strong><p>Please reload to try again.</p><button type="button" onclick="location.reload()">Reload map</button>';}toast('The game catalog could not load. Please reload.');}
 }

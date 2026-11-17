@@ -1,54 +1,43 @@
-# Similarity and layout
+# Similarity and map layout
 
-`dist/similarity.js` is the shared, inspectable content model. Steam tags and
-genres are divided into gameplay, combat, exploration, story, atmosphere, and
-challenge. Taxonomy concepts connect closely related tags. A few description
-phrases add low-weight evidence. Each block is IDF-weighted and unit-normalized.
-The six blocks remain separate so runtime weights change the actual similarity.
-Missing blocks add no positive evidence; similarity normalizes each game's known
-blocks independently instead of treating sparse metadata as a perfect match.
+`dist/similarity.js` is the inspectable reference model. Metadata is translated into gameplay, combat, exploration, story, atmosphere, and challenge blocks. Shared taxonomy concepts connect related terms without replacing specific tags. Each block is IDF-weighted and unit-normalized across the entire catalog. Missing blocks supply no evidence; known-block normalization is applied independently on each side of a comparison.
 
-Recommendations compare every candidate in the current 5,000-game catalog using
-weighted cosine similarity. Audience size modifies the score using
-`1 - exp(-reviewCount / 25000)`, mixed with relevance according to the popularity
-control (default 58%). This makes established audiences matter while introducing
-diminishing returns. A modest review-reception multiplier shrinks small samples
-toward a neutral prior. Popularity never creates a match without shared features.
-The selected franchise is excluded, and the discovery list keeps one
-representative of each external franchise. Installment links are handled by the
-detail panel. All franchise overrides are metadata, not recommendation lists.
+## Recommendation ranking
 
-The shipped overview is actual cosine UMAP over the same concatenated weighted
-blocks: 50 neighbors, minimum distance 0.15, spread 1.2, 400 epochs, seed 42.
-The broader neighborhood preserves bridges between related genres. Genre
-concepts remain useful, but their weight must leave room for shared mechanics:
-the Metroidvania concept previously dominated both gameplay and exploration,
-making this neighborhood almost disconnected before UMAP even saw the vectors.
-Its strength is now lower while the original popular-game acceptance case holds.
-HDBSCAN's spatial leaf groups provide label locations only. Label names are
-supported, enriched Steam tags in each neighborhood. These groups do not decide
-recommendations and should not be interpreted as ground-truth genre boundaries.
+The API's packed inverted feature index computes the same six weighted cosine contributions as the reference model. This is an exact catalog-wide calculation, subject to Float32 storage precision. It does not use the 2-D map or an approximate neighbor shortlist to choose recommendations. Tests compare ordering, scores, and explanations with the reference scorer under different weights and filters.
 
-The browser does not run UMAP. After a weight change, a worker rebuilds an
-approximate cosine neighbor graph from an inverted feature index, evaluates the
-shortlisted neighbors with the same metric, and relaxes the existing geography.
-Sparse PCA supplies a gentle directional anchor. This is an approximation for
-interactive navigation, while recommendation ranking remains catalog-wide.
+Audience preference modifies relevance with meaningful diminishing returns: Steam evidence uses `1 - exp(-reviewCount / 25000)`. Non-Steam audience proxies are identified in their records and calibrated on overlapping Steam games, with provenance and confidence retained. Missing Steam review counts are never synthesized. Reception is a modest review-count-adjusted multiplier; absent comparable reception receives a neutral prior.
 
-Rebuild the shipped layout after a catalog refresh:
+Known same-franchise games are excluded from discovery and shown as related installments. Discovery keeps one representative per other known franchise. Franchise completeness and edition deduplication depend on source identifiers and annotations.
 
-```bash
+## Overview
+
+`node scripts/build-layout.mjs` exports the exact reference features to `.cache/layout-features.json`, then fits cosine UMAP using the local Python environment. Parameters: 50 neighbors, minimum distance 0.15, spread 1.2, 400 epochs, seed 42. HDBSCAN over the resulting coordinates locates readable annotation groups. These spatial annotations do not determine recommendations or claim definitive genre boundaries.
+
+The broader neighborhood preserves bridges between genres. The Metroidvania concept previously dominated multiple feature blocks and made that cohort almost disconnected. Lower concept weights and shared mechanics now provide bridges before projection. Acceptance tests check popular Hollow Knight recommendations across the full catalog. A fixed original 5,000-game candidate cohort and 153 Metroidvania queries guard cross-genre nearest-neighbor links using full-catalog feature statistics; keeping this cohort fixed prevents increased subgenre density from changing the benchmark itself.
+
+## Interactive remapping
+
+`.venv/bin/python scripts/build-dynamic-layout.py` builds separate cosine approximate-neighbor candidate graphs for every factor plus the default blend. Their union lets custom weights expose relationships absent from a default-only shortlist. Six edge contributions are quantized to bytes for delivery. Aligned factor SVD projections provide data-derived global anchors.
+
+The persistent `dist/dynamic-layout-worker.js` downloads this graph on the first custom-weight change. The graph is served as a versioned manifest and chunks of at most 8 MiB, with size and digest validation. It changes weighted edge strengths, applies known-block normalization, and relaxes all points using bounded sparse graph passes and aggregated spatial repulsion. It yields regularly and cancels obsolete requests. Default weights restore the original overview exactly.
+
+Interactive geometry is approximate: its candidate graph is bounded, projection loses information, and edge weights are quantized. Exact recommendation rankings remain independent. Recent custom and preset results are cached for quick transitions. Annotation labels follow their original game cohorts when the landscape moves. Decorative terrain contours are illustration, not cluster boundaries.
+
+## Rendering
+
+WebGL renders point glyphs from typed buffers and interpolates between positions on the GPU. Separate Canvas layers draw terrain, paths, and a bounded set of readable labels. A spatial index handles viewport queries and hover/click picking. Popular landmarks receive labels before the long tail; selections remain prominent. Devices without WebGL receive a Canvas fallback.
+
+## Rebuild
+
+```sh
 uv venv .venv
 uv pip install --python .venv/bin/python -r scripts/layout-requirements.txt
+python3 scripts/build_catalog.py --limit 0
 node scripts/build-layout.mjs
+NUMBA_NUM_THREADS=2 NUMBA_CACHE_DIR=.cache/numba .venv/bin/python scripts/build-dynamic-layout.py
+node scripts/build-runtime.mjs
+npm test
 ```
 
-With no `.venv`, `build-layout.mjs` falls back to the browser's PCA/graph method.
-`--force-graph` explicitly selects that fallback. The first UMAP build compiles
-Numba kernels and takes longer than subsequent builds. The application itself
-needs no Python packages or JavaScript dependencies: it serves the built JSON.
-
-Run the recommendation and worker checks with
-`node tests/similarity.test.mjs`. The real-catalog benchmark checks the Hollow
-Knight acceptance case without embedding any title-specific recommendation lists
-in the model.
+Source metadata and feature preparation must be finalized before both geometry builds. Runtime packaging validates every game has a finite position. Version hashes include the model and runtime layout assets; the browser detects catalog version changes and offers a reload rather than mixing deployments.
