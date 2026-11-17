@@ -4,6 +4,7 @@
  * time. Reviews affect ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
+export const MODEL_VERSION = '2026-11-17.2';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -27,7 +28,9 @@ const TAGS = {
 // Coherent concepts connect closely related terms without discarding their
 // specific tags. These are taxonomy relationships, not title-specific results.
 const CONCEPTS = [
-  ['traversal combat', ['metroidvania'], { gameplay: 2.3, combat: 1.2, exploration: 2 }],
+  // Genre identity is useful evidence, but must leave room for shared mechanics
+  // to connect these games to platformers and action RPGs across the map.
+  ['traversal combat', ['metroidvania'], { gameplay: 1.1, combat: .6, exploration: 1 }],
   ['platform traversal', ['platformer','2d platformer','3d platformer','precision platformer','puzzle platformer','metroidvania'], { gameplay: 1.2, exploration: 1 }],
   ['real time melee', ['souls like','soulslike','hack and slash','swordplay','martial arts','melee','beat em up','character action game','spectacle fighter'], { gameplay: 1.1, combat: 1.8 }],
   ['ranged combat', ['fps','third person shooter','top down shooter','twin stick shooter','looter shooter','arena shooter','hero shooter','tactical shooter'], { gameplay: .8, combat: 1.6 }],

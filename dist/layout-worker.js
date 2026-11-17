@@ -1,4 +1,4 @@
-import { prepareGames, FACTORS, DEFAULT_WEIGHTS, similarityScore } from './similarity.js';
+import { prepareGames, FACTORS, DEFAULT_WEIGHTS, similarityScore } from './similarity.js?v=2';
 
 const WIDTH=2600, HEIGHT=1800;
 const hash = value => {

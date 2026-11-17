@@ -19,7 +19,12 @@ representative of each external franchise. Installment links are handled by the
 detail panel. All franchise overrides are metadata, not recommendation lists.
 
 The shipped overview is actual cosine UMAP over the same concatenated weighted
-blocks: 20 neighbors, minimum distance 0.075, spread 1.2, 400 epochs, seed 42.
+blocks: 50 neighbors, minimum distance 0.15, spread 1.2, 400 epochs, seed 42.
+The broader neighborhood preserves bridges between related genres. Genre
+concepts remain useful, but their weight must leave room for shared mechanics:
+the Metroidvania concept previously dominated both gameplay and exploration,
+making this neighborhood almost disconnected before UMAP even saw the vectors.
+Its strength is now lower while the original popular-game acceptance case holds.
 HDBSCAN's spatial leaf groups provide label locations only. Label names are
 supported, enriched Steam tags in each neighborhood. These groups do not decide
 recommendations and should not be interpreted as ground-truth genre boundaries.

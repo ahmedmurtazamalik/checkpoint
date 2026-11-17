@@ -1,16 +1,17 @@
-import {GameMap, gameRegion} from './map-engine.js';
-import {prepareGames, getRecommendations, getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js';
+import {GameMap, gameRegion} from './map-engine.js?v=2';
+import {prepareGames, getRecommendations, getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS, MODEL_VERSION} from './similarity.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format = (n) => new Intl.NumberFormat('en',{notation:n>=10000?'compact':'standard',maximumFractionDigits:1}).format(n);
-const THEMES = {atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', 'lands-between':'Lands Between'};
-const THEME_DESCRIPTIONS = {atlas:'A little curiosity. A whole world of games.', 'night-city':'Find your next obsession in the neon sprawl.', frontier:'There are still worlds left to discover.', 'lands-between':'Follow your curiosity beyond the familiar.'};
+const THEMES = {atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland'};
+const THEME_DESCRIPTIONS = {atlas:'A little curiosity. A whole world of games.', 'night-city':'Find your next obsession in the neon sprawl.', frontier:'There are still worlds left to discover.', wasteland:'Your next great expedition starts here.'};
 let saved={}; try{saved=JSON.parse(localStorage.getItem('waypoint-preferences') || '{}');}catch{}
+const savedTheme=saved.theme==='lands-between'?'wasteland':saved.theme;
 const state = {
   games:[],selected:null,recommendations:[],weights:{...DEFAULT_WEIGHTS,...saved.weights},
   popularityWeight:typeof saved.popularityWeight==='number'?saved.popularityWeight:DEFAULT_POPULARITY_WEIGHT,
-  filters:{platform:'all',minRating:0,minYear:0},theme:THEMES[saved.theme]?saved.theme:'atlas',
+  filters:{platform:'all',minRating:0,minYear:0},theme:THEMES[savedTheme]?savedTheme:'atlas',
   preset:saved.preset || 'balanced',meta:null,layoutRequest:0,showMore:false,
 };
 let map, worker, layoutTimer, rankingTimer, toastTimer, searchResults=[],searchIndex=-1;
@@ -71,7 +72,7 @@ function search(query){const q=query.trim().toLowerCase();searchIndex=-1;if(!q){
 }
 function chooseSearch(index){const g=searchResults[index];if(!g)return;selectGame(g);$('search-input').value='';$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');$('search-input').removeAttribute('aria-activedescendant');$('search-input').blur();if(innerWidth<1000)setPanel('refine',false);}
 function requestLayout(){clearTimeout(layoutTimer);layoutTimer=setTimeout(()=>runLayout(),300);}
-function runLayout(){if(!state.games.length)return;const requestId=++state.layoutRequest;worker?.terminate();if(!Object.values(state.weights).some(v=>v>0)){setStatus('Choose a similarity factor to reshape the map');return;}setStatus('Reshaping your world',true);try{worker=new Worker('./layout-worker.js',{type:'module'});worker.onmessage=({data})=>{if(data.requestId!==state.layoutRequest)return;if(data.type==='layout'){map.setPositions(data);setStatus('Your map, your perspective');setTimeout(()=>{if(requestId===state.layoutRequest)setStatus('Drag to explore · Scroll to zoom');},2200);worker.terminate();}else if(data.type==='error'){setStatus('Map layout unavailable');toast('Could not update the layout. Recommendations are still updated.');}};worker.onerror=(error)=>{console.error('Layout worker error',error);setStatus('Recommendations updated');toast('The map could not rearrange. Your rankings have updated.');};const initialPositions=Object.fromEntries(map.nodes.map(n=>[n.id,[n.x,n.y]]));worker.postMessage({type:'layout',games:state.games,weights:state.weights,requestId,initialPositions});}catch(error){console.error(error);setStatus('Recommendations updated');}}
+function runLayout(){if(!state.games.length)return;const requestId=++state.layoutRequest;worker?.terminate();if(!Object.values(state.weights).some(v=>v>0)){setStatus('Choose a similarity factor to reshape the map');return;}setStatus('Reshaping your world',true);try{worker=new Worker('./layout-worker.js?v=2',{type:'module'});worker.onmessage=({data})=>{if(data.requestId!==state.layoutRequest)return;if(data.type==='layout'){map.setPositions(data);setStatus('Your map, your perspective');setTimeout(()=>{if(requestId===state.layoutRequest)setStatus('Drag to explore · Scroll to zoom');},2200);worker.terminate();}else if(data.type==='error'){setStatus('Map layout unavailable');toast('Could not update the layout. Recommendations are still updated.');}};worker.onerror=(error)=>{console.error('Layout worker error',error);setStatus('Recommendations updated');toast('The map could not rearrange. Your rankings have updated.');};const initialPositions=Object.fromEntries(map.nodes.map(n=>[n.id,[n.x,n.y]]));worker.postMessage({type:'layout',games:state.games,weights:state.weights,requestId,initialPositions});}catch(error){console.error(error);setStatus('Recommendations updated');}}
 function resetAll(){state.weights={...DEFAULT_WEIGHTS};state.preset='balanced';state.popularityWeight=DEFAULT_POPULARITY_WEIGHT;state.filters={platform:'all',minRating:0,minYear:0};for(const id of ['platform-filter','reception-filter','year-filter'])if($(id))$(id).value=id==='platform-filter'?'all':'0';syncControls();filtersChanged();savePreferences();map.setPopularityWeight(DEFAULT_POPULARITY_WEIGHT);requestLayout();toast('Back to a balanced perspective');}
 
 function setupSources(){const dialog=$('sources-dialog');if(!dialog)return;const meta=state.meta||{};let content=$('sources-content');if(!content){content=document.createElement('div');content.id='sources-content';dialog.appendChild(content);}content.innerHTML=`<p>Waypoint maps <strong>${state.games.length.toLocaleString()} real games</strong> from a public Steam metadata snapshot.</p><p>Popularity uses review volume. Reception is the share of positive reviews. Similarity uses weighted community tags and game metadata; the map is an approximate projection.</p><p>The first catalog covers Steam releases on Windows, macOS, and Linux. Console exclusives are outside this snapshot. Some franchise relationships and metadata are incomplete.</p><p>Snapshot: ${esc(meta.sourceDate || meta.snapshotDate || meta.snapshot || 'See catalog metadata')}.</p><p><a href="${esc(meta.sourceUrl || 'https://huggingface.co/datasets/FronkonGames/steam-games-dataset')}" target="_blank" rel="noopener noreferrer">Catalog source ↗</a> · <a href="./data/catalog-meta.json" target="_blank" rel="noopener noreferrer">Full provenance ↗</a></p><p>Themes are original interpretations inspired by game map aesthetics. Game titles and artwork belong to their respective owners. Waypoint is an independent project.</p>`;}
@@ -108,7 +109,7 @@ async function initialize(){
   $('close-detail')?.addEventListener('click',()=>$('detail-panel')?.classList.remove('is-open'));
   setStatus('Charting the game world',true);
   try{
-    const results=await Promise.allSettled([fetch('./data/games.json').then(r=>{if(!r.ok)throw Error('Catalog could not load');return r.json();}),fetch('./data/layout.json').then(r=>r.ok?r.json():null),fetch('./data/catalog-meta.json').then(r=>r.ok?r.json():null)]);
+    const results=await Promise.allSettled([fetch('./data/games.json').then(r=>{if(!r.ok)throw Error('Catalog could not load');return r.json();}),fetch(`./data/layout.json?model=${encodeURIComponent(MODEL_VERSION)}`,{cache:'no-cache'}).then(r=>r.ok?r.json():null),fetch('./data/catalog-meta.json').then(r=>r.ok?r.json():null)]);
     if(results[0].status!=='fulfilled')throw results[0].reason;
     const raw=results[0].value;const games=Array.isArray(raw)?raw:raw.games;if(!games?.length)throw Error('The game catalog is empty');
     state.games=prepareGames(games);state.meta=results[2].status==='fulfilled'?results[2].value:null;

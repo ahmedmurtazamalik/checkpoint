@@ -150,10 +150,14 @@ export class GameMap {
   }
   drawGrid(ctx) {
     const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
-    const spacing=this.theme==='night-city'?150:200;
+    const spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:200;
     const tl=this.toWorld(0,0),br=this.toWorld(this.width,this.height);
     for(let x=Math.floor(tl.x/spacing)*spacing;x<br.x;x+=spacing){const px=this.toScreen(x,0).x;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,this.height);ctx.stroke();}
     for(let y=Math.floor(tl.y/spacing)*spacing;y<br.y;y+=spacing){const py=this.toScreen(0,y).y;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(this.width,py);ctx.stroke();}
+    if(this.theme==='wasteland'){
+      ctx.strokeStyle=p.accent;ctx.globalAlpha=.22;
+      for(let x=Math.floor(tl.x/(spacing*2))*spacing*2;x<br.x;x+=spacing*2)for(let y=Math.floor(tl.y/(spacing*2))*spacing*2;y<br.y;y+=spacing*2){const pt=this.toScreen(x,y);ctx.beginPath();ctx.moveTo(pt.x-3,pt.y);ctx.lineTo(pt.x+3,pt.y);ctx.moveTo(pt.x,pt.y-3);ctx.lineTo(pt.x,pt.y+3);ctx.stroke();}
+    }
     ctx.globalAlpha=1;
   }
   drawTerrain(ctx) {
@@ -183,7 +187,7 @@ export class GameMap {
     this.drawGrid(ctx);this.drawTerrain(ctx);
     // Original cartographic ornaments distinguish each theme without game UI assets.
     const compassX=this.width<1000?this.width-55:this.width-385,compassY=this.width<1000?this.height-340:this.height-105;
-    if(this.theme==='frontier'||this.theme==='lands-between'){
+    if(this.theme==='frontier'){
       ctx.save();ctx.translate(compassX,compassY);ctx.strokeStyle=p.accent;ctx.fillStyle=p.accent;ctx.globalAlpha=.35;ctx.lineWidth=.7;
       ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(0,0,25,0,TAU);ctx.stroke();
       for(let i=0;i<8;i++){const a=i*TAU/8,outer=i%2?15:30;ctx.beginPath();ctx.moveTo(Math.cos(a)*outer,Math.sin(a)*outer);ctx.lineTo(Math.cos(a+.24)*5,Math.sin(a+.24)*5);ctx.lineTo(0,0);ctx.closePath();i%2?ctx.stroke():ctx.fill();}
@@ -192,6 +196,13 @@ export class GameMap {
     if(this.theme==='night-city'){
       ctx.strokeStyle=p.accent;ctx.globalAlpha=.35;ctx.lineWidth=1;const x=compassX-22,y=compassY-20;
       ctx.beginPath();ctx.moveTo(x,y+12);ctx.lineTo(x,y);ctx.lineTo(x+12,y);ctx.moveTo(x+44,y+28);ctx.lineTo(x+44,y+40);ctx.lineTo(x+32,y+40);ctx.stroke();ctx.font='9px monospace';ctx.fillStyle=p.accent;ctx.textAlign='center';ctx.fillText('GRID',x+22,y+17);ctx.fillText(String(Math.round(this.camera.zoom*100)).padStart(3,'0'),x+22,y+30);ctx.globalAlpha=1;
+    }
+    if(this.theme==='wasteland'){
+      ctx.save();ctx.translate(compassX,compassY);ctx.strokeStyle=p.accent;ctx.fillStyle=p.accent;ctx.globalAlpha=.5;ctx.lineWidth=.8;
+      for(const radius of [13,26]){ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.stroke();}
+      ctx.beginPath();ctx.moveTo(-33,0);ctx.lineTo(33,0);ctx.moveTo(0,-33);ctx.lineTo(0,33);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(-5,-10);ctx.lineTo(5,-10);ctx.closePath();ctx.fill();
+      ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText('N',0,-39);ctx.fillText('SIGNAL LOCK',0,46);ctx.restore();
     }
     // Faint cartographic flourishes are decorative, never used to calculate similarity.
     ctx.fillStyle=p.muted;ctx.globalAlpha=.16;ctx.font='11px monospace';ctx.textAlign='left';
@@ -209,7 +220,7 @@ export class GameMap {
       ctx.globalAlpha=selected&&!active&&!sel ? .58 : .9;
       ctx.fillStyle=sel?p.selection:p.clusters[n.region];
       if(active){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
-      if(this.theme==='night-city')ctx.fillRect(pt.x-size*.7,pt.y-size*.7,size*1.4,size*1.4);else{ctx.beginPath();ctx.arc(pt.x,pt.y,size,0,TAU);ctx.fill();}
+      if(this.theme==='night-city'||this.theme==='wasteland')ctx.fillRect(pt.x-size*.7,pt.y-size*.7,size*1.4,size*1.4);else{ctx.beginPath();ctx.arc(pt.x,pt.y,size,0,TAU);ctx.fill();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}
       }
@@ -224,7 +235,7 @@ export class GameMap {
     labelCandidates.sort((a,b)=>b.priority-a.priority);
     let shown=0;
     for(const l of labelCandidates){if(shown>65)break;const {node:n,pt}=l;const selected=n.id===this.selectedId,active=activeIds.has(n.id),label=n.game.name.length>32?n.game.name.slice(0,30)+'…':n.game.name;
-      ctx.font=`${selected?'600':'500'} ${selected?13:11}px "DM Sans",sans-serif`;
+      ctx.font=`${selected?'600':'500'} ${selected?13:11}px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
       const width=ctx.measureText(label).width+14,height=selected?25:20;let x=pt.x-width/2,y=pt.y+9;
       if(y<85||y+height>this.height-40)continue;
       const rect={x,y,w:width,h:height};if(!selected&&occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+4&&rect.y+rect.h>o.y-4))continue;

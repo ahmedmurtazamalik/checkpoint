@@ -24,7 +24,7 @@ npm test
 - Catalog-wide recommendations with a meaningful popularity preference, reception adjustment, and shared-feature explanations. No hardcoded recommendation lists.
 - Platform, reception, and release-year filters. Franchise installments are shown separately where relationships are known, with one representative per other franchise in the first recommendations.
 - Search across all 5,000 titles, keyboard search navigation, random discovery, source information, Steam links, and an expandable mobile detail sheet.
-- Atlas, Night City, Frontier, and Lands Between themes. These are original styles inspired by game cartography; no original game UI assets or logos are included.
+- Atlas, Night City, Frontier, and Wasteland themes. Wasteland uses a Fallout-inspired phosphor-green terminal map. These are original styles inspired by game cartography; no original game UI assets or logos are included.
 - Reduced-motion preference, responsive layouts, semantic controls, and accessible text alternatives for canvas interactions.
 
 ## Source and representation

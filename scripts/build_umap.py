@@ -27,7 +27,9 @@ if '--relabel' in sys.argv:
     previous = json.load(open(output))
     points = np.asarray([previous['positions'][row['id']] for row in rows])
 else:
-    points = UMAP(n_neighbors=20, min_dist=.075, spread=1.2, n_components=2,
+    # A broader neighborhood preserves bridges between genres; the old very
+    # local view exaggerated cohesive subgenres into disconnected islands.
+    points = UMAP(n_neighbors=50, min_dist=.15, spread=1.2, n_components=2,
                   metric='cosine', random_state=42, n_epochs=400, n_jobs=1,
                   low_memory=True, compatibility_layout=True, verbose=True).fit_transform(matrix)
     for axis, extent, offset in [(0, 2150, 225), (1, 1350, 225)]:
@@ -73,7 +75,7 @@ result = {
     'positions': {row['id']: [round(float(value), 2) for value in point] for row, point in zip(rows, points)},
     'regions': regions,
     'method': 'Cosine UMAP over six independently normalized, IDF-weighted Steam metadata blocks; runtime changes rebuild weighted approximate neighbors and relax the existing map',
-    'parameters': {'n_neighbors': 20, 'min_dist': .075, 'spread': 1.2, 'random_state': 42, 'n_epochs': 400},
+    'parameters': {'n_neighbors': 50, 'min_dist': .15, 'spread': 1.2, 'random_state': 42, 'n_epochs': 400},
     'factors': data['weights'], 'count': len(rows),
     'builtAt': datetime.now(timezone.utc).isoformat(),
 }

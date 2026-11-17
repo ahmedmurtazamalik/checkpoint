@@ -54,6 +54,23 @@ test('real catalog: established Hollow Knight matches precede small-audience mat
   assert.equal(new Set(keys).size,keys.length);
 });
 
+test('real catalog: Metroidvania neighborhoods preserve bridges to shared mechanics',()=>{
+  const source=JSON.parse(fs.readFileSync(new URL('../dist/data/games.json',import.meta.url),'utf8'));
+  const games=prepareGames(Array.isArray(source)?source:source.games);
+  const metroidvanias=games.filter(game=>game._tags.includes('metroidvania'));
+  // Check actual retrieval, before projection. An isolated genre-only graph
+  // cannot be repaired by changing UMAP or manually repositioning its island.
+  let bridges=0;
+  for(const game of metroidvanias) {
+    const neighbors=games.filter(other=>other!==game)
+      .map(other=>({game:other,similarity:similarityScore(game,other)}))
+      .sort((a,b)=>b.similarity-a.similarity).slice(0,20);
+    bridges+=neighbors.filter(other=>!other.game._tags.includes('metroidvania')).length;
+  }
+  const fraction=bridges/(metroidvanias.length*20);
+  assert.ok(fraction>.03,`shared mechanics should bridge subgenres (${(fraction*100).toFixed(1)}% of nearest neighbors)`);
+});
+
 test('weighted worker rebuild changes geometry and remains deterministic',()=>{
   const games=prepareGames(Array.from({length:45},(_,i)=>fixture(`g${i}`,`Game ${i}`,[
     ...(i%3===0?['Metroidvania','Difficult']:i%3===1?['Visual Novel','Story Rich']:['Strategy','Turn-Based Tactics']),
