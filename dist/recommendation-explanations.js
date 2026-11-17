@@ -30,15 +30,32 @@ const PHRASES = {
 };
 const key = text => text.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const join = items => items.length<3 ? items.join(' and ') : `${items.slice(0,-1).join(', ')}, and ${items.at(-1)}`;
+const SENTENCES = [
+  traits=>`Both feature ${traits}.`,
+  traits=>`They have ${traits} in common.`,
+  traits=>`Their shared traits include ${traits}.`,
+  traits=>`You’ll find ${traits} in both.`,
+  traits=>`The overlap includes ${traits}.`,
+  traits=>`These games share ${traits}.`,
+];
+const TAG_SENTENCES = [
+  traits=>`Shared traits: ${traits}.`,
+  traits=>`Common ground: ${traits}.`,
+  traits=>`Shared elements include ${traits}.`,
+  traits=>`The overlap: ${traits}.`,
+  traits=>`Matching traits: ${traits}.`,
+  traits=>`What connects them: ${traits}.`,
+];
 
-export function describeSimilarity(reasons) {
+export function describeSimilarity(reasons,position=0) {
   const labels=[...new Map((Array.isArray(reasons)?reasons:[])
     .filter(label=>typeof label==='string'&&label.trim())
     .map(label=>[key(label),label.trim()])).values()].slice(0,3);
   if(!labels.length)return 'A broader match across your chosen factors.';
   const traits=[...new Set(labels.map(label=>PHRASES[key(label)]||label))];
   // Unknown taxonomy labels stay literal instead of gaining invented detail.
-  return labels.every(label=>PHRASES[key(label)])
-    ? `Both feature ${join(traits)}.`
-    : `Shared traits: ${join(traits)}.`;
+  const sentences=labels.every(label=>PHRASES[key(label)])?SENTENCES:TAG_SENTENCES;
+  // Rotate neighboring cards deterministically; rerenders keep the same wording.
+  const variant=Number.isFinite(position)?Math.abs(Math.trunc(position))%sentences.length:0;
+  return sentences[variant](join(traits));
 }
