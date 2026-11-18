@@ -53,9 +53,9 @@ export class GameMap {
     const s = getComputedStyle(document.body);
     const get = (key, fallback) => s.getPropertyValue(key).trim() || fallback;
     this.palette = {
-      bg: get('--map-bg', '#f4f3ec'), land: get('--map-land', '#e9ede3'), contour: get('--map-contour', '#d2d9ca'),
-      grid: get('--map-grid', '#dce1d7'), text: get('--map-text', '#273d34'), muted: get('--map-muted', '#7e8b7c'),
-      accent: get('--map-accent', '#33795b'), selection: get('--map-selection', '#244f3c'), link: get('--map-link', '#709c7e'),
+      bg: get('--map-bg', '#0c0f14'), land: get('--map-land', '#19212a'), contour: get('--map-contour', '#4c6173'),
+      grid: get('--map-grid', '#344151'), text: get('--map-text', '#edf0f7'), muted: get('--map-muted', '#a1adbd'),
+      accent: get('--map-accent', '#93e4c1'), selection: get('--map-selection', '#b3f5d7'), link: get('--map-link', '#79cdb7'),
       clusters: Array.from({length: 8}, (_, i) => get(`--map-cluster-${i}`, ['#c27157','#796297','#c39a3e','#459175','#71959a','#8b9781','#b17d9d','#71816c'][i])),
     };
     this.theme = document.body.dataset.theme || 'atlas'; this.needsDraw = true;
@@ -192,7 +192,7 @@ export class GameMap {
     this.frame=requestAnimationFrame(v=>this.tick(v));
   }
   drawGrid(ctx) {
-    const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
+    const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='atlas'?.09:this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
     const spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:200;
     const tl=this.toWorld(0,0),br=this.toWorld(this.width,this.height);
     for(let x=Math.floor(tl.x/spacing)*spacing;x<br.x;x+=spacing){const px=this.toScreen(x,0).x;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,this.height);ctx.stroke();}
@@ -218,11 +218,48 @@ export class GameMap {
           if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
         }
         ctx.closePath();
-        if(layer===4){ctx.globalAlpha=this.theme==='night-city'?.2:.3;ctx.fillStyle=p.land;ctx.fill();}
-        ctx.globalAlpha=this.theme==='night-city'?.22:.38;ctx.strokeStyle=p.contour;ctx.lineWidth=layer===4?1:.65;ctx.stroke();
+        if(layer===4){ctx.globalAlpha=this.theme==='atlas'?.12:this.theme==='night-city'?.2:.3;ctx.fillStyle=p.land;ctx.fill();}
+        ctx.globalAlpha=this.theme==='atlas'?.1:this.theme==='night-city'?.22:.38;ctx.strokeStyle=p.contour;ctx.lineWidth=layer===4?1:.65;ctx.stroke();
       }
     }
     ctx.globalAlpha=1;
+  }
+  labelObstacles() {
+    // A handful of UI rectangles, never one DOM element per game or label.
+    const origin=this.canvas.getBoundingClientRect(),rects=[];
+    const selectors='.app-header,.floating-panel:not([hidden]),.map-navigation,.map-legend,#layout-status,.map-status';
+    const elements=[...document.querySelectorAll(selectors)];
+    if(this.camera.zoom<=.58){const intro=document.querySelector('.map-intro');if(intro)elements.push(intro);}
+    for(const element of elements){const r=element.getBoundingClientRect();if(r.width&&r.height)rects.push({x:r.left-origin.left-8,y:r.top-origin.top-8,w:r.width+16,h:r.height+16});}
+    return rects;
+  }
+  drawCategoryLabels(ctx,occupied) {
+    if(this.layoutAnimating)return;
+    const detail=clamp((this.camera.zoom-.5)/.8,0,1),size=lerp(this.width<1000?14:16,11,detail);
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='0px';
+    ctx.font=`${detail<.5?700:600} ${size}px ${this.theme==='frontier'?'Georgia,serif':this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
+    const overlaps=rect=>occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+5&&rect.y+rect.h>o.y-5);
+    for(const r of (this.semanticRegions?.length?this.semanticRegions:this.regions)){
+      const anchor=this.toScreen(r.x,r.y),pt=this.toScreen(r.x,r.y-(r.ry || 35)*.8);
+      if(anchor.x<-20||anchor.x>this.width+20||anchor.y<70||anchor.y>this.height-30)continue;
+      const label=r.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bRpg\b/g,'RPG').replace(/\bPvp\b/g,'PvP').replace(/-Like\b/g,'-like');
+      const lines=[];let line='';
+      for(const word of label.split(' ')){const next=line?`${line} ${word}`:word;if(line&&ctx.measureText(next).width>160){lines.push(line);line=word;}else line=next;}
+      if(line)lines.push(line);
+      const lineHeight=size*1.18,width=Math.max(...lines.map(s=>ctx.measureText(s).width))+16,height=lines.length*lineHeight+10;
+      const offsets=[[0,-12],[0,18],[-45,-16],[45,-16],[-65,22],[65,22],[0,-48],[0,54],[-95,-35],[95,-35]];
+      let placement;
+      for(const [dx,dy] of offsets){const x=pt.x+dx,y=pt.y+dy,rect={x:x-width/2,y:y-height/2,w:width,h:height};
+        if(rect.x<14||rect.x+width>this.width-14||rect.y<82||rect.y+height>this.height-40||overlaps(rect))continue;
+        placement={x,y,rect};break;
+      }
+      if(!placement)continue;
+      const {x,y,rect}=placement;occupied.push(rect);
+      if(Math.hypot(x-anchor.x,y-anchor.y)>40){ctx.globalAlpha=.22;ctx.strokeStyle=this.palette.muted;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(x,y);ctx.stroke();}
+      ctx.globalAlpha=lerp(.98,.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=this.palette.text;
+      for(let i=0;i<lines.length;i++){const baseline=y+(i-(lines.length-1)/2)*lineHeight;ctx.strokeText(lines[i],x,baseline);ctx.fillText(lines[i],x,baseline);}
+    }
+    ctx.restore();
   }
   draw(t) {
     let ctx=this.terrainCtx;const p=this.palette;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.fillStyle=p.bg;ctx.fillRect(0,0,this.width,this.height);
@@ -272,13 +309,14 @@ export class GameMap {
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}}
-      if(sel||hover||active||n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3))labelCandidates.push({node:n,pt,priority:(sel?10:hover?9:active?5:0)+n.popularity});
+      if(sel||hover||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,priority:(sel?10:hover?9:active?5:0)+n.popularity});
     }
     ctx.globalAlpha=1;
-    // Labels declutter in screen space; recognizable landmarks appear before smaller titles.
-    const occupied=[];
+    // Categories lead the overview; individual titles become the landmarks as we zoom in.
+    const occupied=this.labelObstacles();
     ctx.textAlign='center';ctx.textBaseline='middle';
-    if(!this.layoutAnimating){for(const r of (this.semanticRegions?.length?this.semanticRegions:this.regions)){const pt=this.toScreen(r.x,r.y-(r.ry || 35)*.8);if(pt.x<70||pt.x>this.width-50||pt.y<110||pt.y>this.height-90)continue;ctx.font=this.theme==='frontier'?'600 12px Georgia,serif':'500 10px "DM Sans",sans-serif';ctx.letterSpacing='1.5px';ctx.fillStyle=p.muted;ctx.globalAlpha=.75;const width=ctx.measureText(r.label).width+12;const bounds={x:pt.x-width/2,y:pt.y-10,w:width,h:20};if(occupied.some(o=>bounds.x<o.x+o.w+6&&bounds.x+bounds.w>o.x-6&&bounds.y<o.y+o.h+6&&bounds.y+bounds.h>o.y-6))continue;ctx.fillText(r.label,pt.x,pt.y);occupied.push(bounds);}ctx.letterSpacing='0px';}
+    if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name;ctx.font=`600 13px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+9,w:width,h:25});}
+    this.drawCategoryLabels(ctx,occupied);
     ctx.globalAlpha=1;
     labelCandidates.sort((a,b)=>b.priority-a.priority);
     let shown=0;
