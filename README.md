@@ -25,6 +25,14 @@ The preview serves `http://127.0.0.1:4173`. Python layout requirements are in `s
 
 The source catalog is versioned as `dist/data/games.json.gz` to fit the source host's per-file limit. Source readers accept that snapshot directly; refreshing the catalog also writes an ignored, uncompressed working copy. This source storage format is separate from the compact runtime assets served to browsers.
 
+Separately authored, source-linked discovery descriptions are stored in
+`scripts/discovery-descriptions/*.jsonl`; they preserve original source text
+and do not affect semantic features or rankings. See
+[scripts/DESCRIPTIONS.md](scripts/DESCRIPTIONS.md) for the exact record contract,
+coverage checks and authoring rules. Publishing the full-corpus rewrite requires
+`node scripts/build-runtime.mjs --require-description-coverage`; the ordinary
+build permits partial local QA and reports actual coverage.
+
 ## How it scales
 
 The browser loads a versioned compact title/filter index and Float32 map coordinates. Full descriptions and images are fetched on selection; feature vectors are prepared offline. Images remain external and load only for displayed cards.

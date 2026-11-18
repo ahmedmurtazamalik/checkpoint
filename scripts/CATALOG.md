@@ -6,6 +6,13 @@ records to cross-platform source metadata; 628 of those have at least one
 reported platform outside the three Steam desktop operating systems. `dist/data/catalog-meta.json` is the authoritative count and provenance
 record; console coverage is meaningful but not exhaustive.
 
+Authored discovery summaries are a separate source-linked layer, documented in
+[DESCRIPTIONS.md](DESCRIPTIONS.md). Original descriptions stay intact as model
+inputs; finished summaries appear in rich game details after vector preparation.
+Generated deployment metadata reports actual authored coverage. The production
+coverage gate rejects an incomplete rewrite instead of representing excerpts or
+generic fallback text as finished descriptions.
+
 The tracked catalog snapshot is `dist/data/games.json.gz`, a deterministic
 zero-timestamp gzip of the complete UTF-8 JSON. The uncompressed JSON exceeds
 the source host’s per-object Git limit and is a local, ignored development

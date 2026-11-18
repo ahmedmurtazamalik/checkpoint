@@ -321,3 +321,6 @@ body[data-theme=wasteland] .detail-loading h1{font-family:monospace;}
 .recommendation-art{margin-top:2px}
 .recommendation-reason{font-size:11px;line-height:1.5;margin-top:5px;white-space:normal;overflow-wrap:anywhere;color:color-mix(in srgb,var(--ink) 76%,var(--muted))}
 .recommendation-rank{align-self:flex-start;padding-top:2px}
+
+/* Keep discovery prose readable in cards; selecting a game opens the full text. */
+.recommendation-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;line-clamp:4}

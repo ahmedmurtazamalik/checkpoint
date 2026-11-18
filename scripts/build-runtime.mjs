@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {readCatalogBytes} from './catalog-source.mjs';
+import {readDiscoveryDescriptions,applyDiscoveryDescriptions} from './discovery-descriptions.mjs';
 import {prepareGames,getFranchise,audienceScore,receptionScore,FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,MODEL_VERSION} from '../dist/similarity.js';
 import {MAGIC,FORMAT_VERSION,align4,normalize,shardFor} from '../server/packed-format.js';
 
@@ -13,10 +14,13 @@ const json=(file,value)=>fs.writeFileSync(file,JSON.stringify(value));
 const sourceBytes=readCatalogBytes();
 const layoutBytes=fs.readFileSync(path.join(root,'dist/data/layout.json'));
 const source=JSON.parse(sourceBytes), games=Array.isArray(source)?source:source.games;
+const descriptions=readDiscoveryDescriptions(games,{requireComplete:process.argv.includes('--require-description-coverage')});
 const layout=JSON.parse(layoutBytes);
 if(!games.length || new Set(games.map(game=>game.id)).size!==games.length) throw Error('Catalog must contain unique game IDs');
 for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layout.positions[game.id].every(Number.isFinite)) throw Error(`Missing finite map position: ${game.id}`);
 const versionHash=crypto.createHash('sha256').update(sourceBytes).update(layoutBytes).update(MODEL_VERSION).update(fs.readFileSync(path.join(root,'dist/similarity.js'))).update(fs.readFileSync(fileURLToPath(import.meta.url)));
+versionHash.update(fs.readFileSync(path.join(root,'scripts/discovery-descriptions.mjs')));
+for(const file of descriptions.files)versionHash.update(file.name).update('\0').update(file.bytes).update('\0');
 for(const filename of fs.readdirSync(path.join(root,'dist/data')).filter(name=>/^(?:dynamic-|preset-)/.test(name)).sort())versionHash.update(filename).update(fs.readFileSync(path.join(root,'dist/data',filename)));
 const version=versionHash.digest('hex').slice(0,16);
 const base=`/runtime/${version}`;
@@ -27,6 +31,8 @@ fs.mkdirSync(path.join(client,'data'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist/data'))) if(entry==='catalog-meta.json' || /^(?:dynamic-|preset-)/.test(entry)) fs.copyFileSync(path.join(root,'dist/data',entry),path.join(client,'data',entry));
 
 prepareGames(games);
+// Display copy must never replace a description used to prepare the model.
+applyDiscoveryDescriptions(games,descriptions);
 let vocabularySize=0,nonzeros=0;
 const vocabulary=[];
 for(const game of games) for(const factor of FACTORS) {
@@ -89,7 +95,11 @@ for(const game of games){
 }
 shards.forEach((shard,index)=>json(path.join(client,base,'details',`${index}.json`),shard));
 const metadata=JSON.parse(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json'),'utf8'));
-const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,regions:layout.regions||[],layoutMethod:layout.method||'Metadata cosine UMAP',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:'/data/catalog-meta.json',sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION};
+metadata.discoveryDescriptions=descriptions.coverage;
+metadata.discoveryDescriptionDefinition='Original source descriptions remain unchanged in description. Separately authored discoveryDescription text summarizes the game premise and play from cited factual sources. This display copy does not alter similarity vectors, recommendation scores, or map coordinates.';
+json(path.join(client,'data/catalog-meta.json'),metadata);
+json(path.join(client,'data/discovery-description-coverage.json'),descriptions.coverage);
+const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,regions:layout.regions||[],layoutMethod:layout.method||'Metadata cosine UMAP',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:'/data/catalog-meta.json',sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
 const config={manifest,base,schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT};
 json(path.join(client,'runtime-manifest.json'),manifest);
 json(path.join(root,'server/runtime-config.json'),config);
@@ -100,4 +110,4 @@ json(path.join(root,'dist/server/wrangler.json'),{name:'waypoint-game-atlas',mai
 fs.mkdirSync(path.join(root,'dist/.openai'),{recursive:true});
 fs.copyFileSync(path.join(root,'.openai/hosting.json'),path.join(root,'dist/.openai/hosting.json'));
 const startupBytes=fs.statSync(path.join(client,base,'index.json')).size+map.byteLength;
-console.log(JSON.stringify({count:games.length,version,startupBytes,featureBytes:packed.byteLength,nonzeros,detailShards:256,estimated150kFeatureBytes:Math.round(packed.byteLength/games.length*150000)},null,2));
+console.log(JSON.stringify({count:games.length,version,startupBytes,featureBytes:packed.byteLength,nonzeros,detailShards:256,discoveryDescriptions:descriptions.coverage,estimated150kFeatureBytes:Math.round(packed.byteLength/games.length*150000)},null,2));
