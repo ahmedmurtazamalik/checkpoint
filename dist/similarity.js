@@ -4,7 +4,7 @@
  * time. Reviews affect ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-17.3';
+export const MODEL_VERSION = '2026-11-19.1';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -136,15 +136,37 @@ export function factorSimilarities(a,b) {
 }
 export function similarityScore(a, b, weights=DEFAULT_WEIGHTS) {
   let totalA=0,totalB=0,similarity=0;
+  const sharedEvidence=new Map();
+  const maximumWeight=Math.max(0,...FACTORS.map(f=>Math.max(0,Number(weights[f]??DEFAULT_WEIGHTS[f]))));
   for (const factor of FACTORS) {
     const weight = Math.max(0, Number(weights[factor] ?? DEFAULT_WEIGHTS[factor]));
     const knownA=Boolean(a._vectors?.[factor]?.keys.length),knownB=Boolean(b._vectors?.[factor]?.keys.length);
     if(knownA)totalA+=weight;if(knownB)totalB+=weight;
-    if (weight && knownA && knownB) similarity += weight * dot(a._vectors[factor], b._vectors[factor]);
+    if (weight && knownA && knownB) {
+      const left=a._vectors[factor],right=b._vectors[factor];
+      let i=0,j=0;
+      while(i<left.keys.length&&j<right.keys.length){
+        if(left.keys[i]===right.keys[j]){
+          similarity+=weight*left.values[i]*right.values[j];
+          const term=a._terms?.[factor]?.[i]?.key;
+          if(term?.startsWith('tag:')){
+            const support=weight/maximumWeight*(GENERAL.has(term.slice(4))?.35:1);
+            sharedEvidence.set(term,Math.max(sharedEvidence.get(term)||0,support));
+          }
+          i++;j++;
+        }else if(left.keys[i]<right.keys[j])i++;else j++;
+      }
+    }
   }
-  // A missing block supplies no positive evidence. Normalizing each side's
-  // known blocks avoids rewarding sparsely tagged games with a perfect match.
-  return totalA&&totalB ? similarity / Math.sqrt(totalA*totalB) : 0;
+  // Unit normalization can make a single shared annotation look complete. Count
+  // distinct shared tag facts once across factors; generated taxonomy concepts
+  // do not corroborate their own source tag. General tags carry their existing
+  // .35 strength, and nearly disabled factors contribute proportionally less.
+  // Three corroborating facts remove this bounded confidence discount. A weak
+  // comparison retains a .25 floor rather than treating missing data as dislike.
+  const support=[...sharedEvidence.values()].reduce((sum,value)=>sum+value,0);
+  const confidence=.25+.75*Math.pow(Math.min(1,support/3),1.5);
+  return totalA&&totalB ? similarity / Math.sqrt(totalA*totalB)*confidence : 0;
 }
 function explain(a,b,weights) {
   const terms = new Map();
@@ -246,7 +268,7 @@ export function matchesFilters(game, filters={}) {
   const genres=(game.genres||[]).map(g=>normalize(typeof g==='string'?g:g.name||g.description));
   const platforms=(game.platforms||[]).map(p=>normalize(typeof p==='string'?p:p.name));
   const platform=normalize(filters.platform);
-  const platformMatch=p=>p===platform || (platform==='pc'&&['windows','macos','linux'].includes(p)) || (platform==='mac'&&p==='macos') || (platform==='playstation'&&/^(?:playstation|psp|ps vita)/.test(p)) || (platform==='xbox'&&p.startsWith('xbox')) || (platform==='nintendo'&&/nintendo|game boy|gamecube|wii|^s?nes$|switch/.test(p));
+  const platformMatch=p=>p===platform || (platform==='pc'&&['windows','macos','linux'].includes(p)) || (platform==='mac'&&p==='macos') || (platform==='playstation'&&/^(?:playstation|psp|ps vita)/.test(p)) || (platform==='xbox'&&p.startsWith('xbox')) || (platform==='nintendo'&&/nintendo|game boy|gamecube|wii|^s?nes$|switch|^(?:game and watch(?: series)?|famicom(?: disk system)?|ique player|(?:s?nes|super nes) classic edition)$/.test(p)) || (platform==='sega'&&/^(?:sega|dreamcast|game gear|genesis|mega drive|master system|saturn|sg 1000)/.test(p));
   if (platform && platform!=='all' && !platforms.some(platformMatch)) return false;
   if (list(filters.genres).length && !list(filters.genres).some(g=>genres.includes(normalize(g)) || tags.includes(normalize(g)))) return false;
   if (list(filters.platforms).length && !list(filters.platforms).some(p=>platforms.includes(normalize(p)) || (normalize(p)==='pc' && platforms.includes('windows')))) return false;
@@ -287,4 +309,4 @@ export function getRecommendations(game, games, options={}, limit=12) {
   return diverse;
 }
 
-export const MODEL_DESCRIPTION = 'Six independently normalized, IDF-weighted Steam tag and genre blocks, with low-weight description cues. Exact catalog-wide cosine scoring is reranked by audience size and review reception. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';
+export const MODEL_DESCRIPTION = 'Six independently normalized, IDF-weighted tag and genre blocks, with low-weight description cues. Exact catalog-wide cosine similarity receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';

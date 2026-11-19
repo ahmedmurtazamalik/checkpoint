@@ -25,6 +25,125 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("description_rewrite", ROOT / "scripts/rewrite-descriptions.py")
 RUNNER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RUNNER)
+PREPARE_SPEC = importlib.util.spec_from_file_location("description_prepare", ROOT / "scripts/prepare-description-corpus.py")
+PREPARER = importlib.util.module_from_spec(PREPARE_SPEC)
+PREPARE_SPEC.loader.exec_module(PREPARER)
+
+
+class WikipediaEvidenceTests(unittest.TestCase):
+    @unittest.skipIf(PREPARER.mwparserfromhell is None, "Optional wikitext parser not installed")
+    def test_fifty_revision_identities_need_one_request_and_frozen_cache_is_reused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            games = [{"id": f"wikidata-Q{index}", "name": f"Game {index}", "wikipediaTitle": f"Game {index}"}
+                     for index in range(1, 51)]
+            pages = {str(index): {"pageid": index, "title": f"Game {index}", "lastrevid": index + 100,
+                "pageprops": {"wikibase_item": f"Q{index}"},
+                "revisions": [{"revid": index + 100, "slots": {"main": {"*":
+                    "{{Infobox video game|platforms=PlayStation}}\nAn adventure about a cartographer.\n"
+                    "== Gameplay ==\nPlayers cross bridges and chart islands.\n== Release ==\nReleased in 2000."}}}]}
+                for index in range(1, 51)}
+            with mock.patch.object(PREPARER, "cached_request", return_value={"query": {"pages": pages}}) as request, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                PREPARER.enrich_wikipedia(games, cache, 0, .5, sections=True, from_revisions=True)
+            self.assertEqual(request.call_count, 1)
+            query = PREPARER.urllib.parse.parse_qs(PREPARER.urllib.parse.urlsplit(request.call_args.args[0]).query)
+            self.assertEqual(len(query["titles"][0].split("|")), 50)
+            self.assertNotIn("extracts", query["prop"][0])
+            self.assertEqual(len(list(cache.glob("Q*.json"))), 50)
+            frozen = (cache / "Q1.json").read_bytes()
+            record = json.loads(frozen)
+            self.assertEqual(record["lastRevisionId"], 101)
+            self.assertEqual(record["introductionStrategy"], "revision-wikitext")
+            with mock.patch.object(PREPARER, "cached_request", side_effect=AssertionError("Completed evidence must not be fetched again")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                PREPARER.enrich_wikipedia(games, cache, 0, .5, sections=True, from_revisions=True)
+            self.assertEqual((cache / "Q1.json").read_bytes(), frozen)
+
+    @unittest.skipIf(PREPARER.mwparserfromhell is None, "Optional wikitext parser not installed")
+    def test_batched_revision_keeps_game_prose_and_full_release_evidence_separate(self):
+        raw = ("{{Infobox video game|platforms=[[PlayStation 2]]}}\n'''Exact Game''' is an adventure.\n"
+               "== Gameplay ==\nPlayers guide [[Mira (character)|Mira]] through a flooded city."
+               "<ref>Unrelated citation text.</ref> {{citation needed}}\n"
+               "== Plot ==\nMira seeks her brother.\n== Development ==\n"
+               "A [[Microsoft Windows]] port was released later.\n[[File:Screenshot.png|thumb|A caption.]]")
+        evidence = PREPARER.wikipedia_revision_evidence(raw, "Exact API introduction.")
+        self.assertEqual(evidence["introductionText"], "Exact API introduction.")
+        self.assertIn("Players guide Mira through a flooded city.", evidence["sourceText"])
+        self.assertNotIn("Windows", evidence["sourceText"])
+        self.assertNotIn("Unrelated citation", evidence["sourceText"])
+        self.assertNotIn("A caption", evidence["sourceText"])
+        self.assertIn("Microsoft Windows port was released later.", evidence["fullText"])
+        self.assertEqual(evidence["fullTextSha256"], PREPARER.sha256(evidence["fullText"]))
+        self.assertEqual(evidence["revisionWikitext"], raw)
+        self.assertEqual(evidence["revisionWikitextSha256"], PREPARER.sha256(raw))
+
+    def test_canonical_wikipedia_source_retains_attribution_and_descriptive_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            text = " ".join(["Specific sourced gameplay prose."] * 20)
+            url = "https://en.wikipedia.org/wiki/Exact_Game"
+            PREPARER.atomic_json(cache / "Q1.json", {"wikidataId": "Q1", "sourceUrl": url,
+                "sourceText": text, "sourceTextSha256": PREPARER.sha256(text)})
+            game = {"id": "wikidata-Q1", "name": "Exact Game", "description": text,
+                    "descriptionSource": {"url": url, "pageId": 10, "revisionId": 20,
+                                          "license": "CC BY-SA 4.0"}}
+            record = PREPARER.build_record(game, {}, {}, {}, cache, cache / "steam")
+            self.assertEqual(len(record["sources"]), 1)
+            source = record["sources"][0]
+            self.assertEqual(source["kind"], "wikipedia-identity-checked-canonical-description")
+            self.assertEqual((source["license"], source["lastRevisionId"]), ("CC BY-SA 4.0", 20))
+            self.assertFalse(source.get("identityOnly", False))
+            self.assertFalse(record["needsResearch"])
+
+    def test_preserves_gameplay_subsections_and_story_but_excludes_reception(self):
+        original = ("The exact game introduction.\n\n== Gameplay ==\nExplore a flooded city.\n"
+                    "=== Combat ===\nParry guards and climb towers.\n== Plot ==\nA courier searches for her brother.\n"
+                    "=== Setting ===\nThe capital stands on a lake.\n== Development ==\nThe studio used an old engine.\n"
+                    "== Reception ==\nReviewers awarded perfect scores.\n=== Awards ===\nWon an award.")
+        intro, sections = PREPARER.wikipedia_narrative_sections(original)
+        self.assertEqual(intro, "The exact game introduction.")
+        self.assertEqual([(row["heading"], row["kind"], row["text"]) for row in sections], [
+            ("Gameplay", "gameplay", "Explore a flooded city."),
+            ("Combat", "gameplay", "Parry guards and climb towers."),
+            ("Plot", "story", "A courier searches for her brother."),
+            ("Setting", "story", "The capital stands on a lake."),
+        ])
+        self.assertTrue(all(row["textSha256"] == PREPARER.sha256(row["text"]) for row in sections))
+
+    def test_platform_field_handles_nested_templates_and_retains_review_evidence(self):
+        original = ("{{Infobox video game\n|title=Exact Game\n|platforms={{ubl|[[PlayStation 2]]|"
+                    "[[Microsoft Windows|Windows]]}}<ref>Reference</ref>\n|genre=Action\n}}")
+        evidence = PREPARER.wikipedia_platform_evidence(original)
+        self.assertTrue(evidence["found"])
+        self.assertEqual(evidence["raw"], "{{ubl|[[PlayStation 2]]|[[Microsoft Windows|Windows]]}}<ref>Reference</ref>")
+        self.assertEqual(evidence["pcOrMobileIndicators"], ["Windows"])
+        self.assertNotIn("Reference", evidence["plainText"])
+        self.assertFalse(PREPARER.wikipedia_platform_evidence("No infobox")["found"])
+        console = PREPARER.wikipedia_platform_evidence("{{Infobox video game|platforms=[[PC Engine]]|genre=Action}}")
+        self.assertEqual(console["pcOrMobileIndicators"], [])
+        console_fx = PREPARER.wikipedia_platform_evidence("{{Infobox video game|platforms=[[PC-FX]]|genre=Action}}")
+        self.assertEqual(console_fx["pcOrMobileIndicators"], [])
+        pc = PREPARER.wikipedia_platform_evidence("{{Infobox video game|platforms={{ubl|PC|Macintosh|Apple Mac|{{Platform|win}}}}|genre=Action}}")
+        self.assertEqual(pc["pcOrMobileIndicators"], ["PC", "Macintosh", "Apple Mac", "win"])
+
+    def test_wrong_entity_full_article_never_becomes_narrative_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            responses = [
+                {"entities": {"Q1": {"sitelinks": {"enwiki": {"title": "Exact Game"}}}}},
+                {"query": {"pages": {"10": {"pageid": 10, "title": "Exact Game", "lastrevid": 20,
+                    "pageprops": {"wikibase_item": "Q1"}, "extract": "The identity checked introduction.",
+                    "revisions": [{"revid": 20, "slots": {"main": {"*": "{{Infobox video game|platforms=PlayStation}}"}}}]}}}},
+                {"query": {"pages": {"10": {"pageid": 10, "title": "Wrong Game",
+                    "pageprops": {"wikibase_item": "Q2"}, "extract": "Wrong game narrative.\n== Gameplay ==\nWrong mechanics."}}}},
+            ]
+            with mock.patch.object(PREPARER, "cached_request", side_effect=responses), contextlib.redirect_stdout(io.StringIO()):
+                PREPARER.enrich_wikipedia([{"id": "wikidata-Q1", "name": "Exact Game"}], cache, 0, .5, sections=True)
+            record = json.loads((cache / "Q1.json").read_text())
+            self.assertEqual(record["sourceText"], "The identity checked introduction.")
+            self.assertNotIn("narrativeSectionsChecked", record)
+            self.assertNotIn("Wrong", record["sourceText"])
 
 
 def source_record(game_id="steam-1"):
@@ -63,10 +182,18 @@ class StandardServiceTierTests(unittest.TestCase):
                                                schema_path=Path("/tmp/fixture-schema.json"),
                                                response_path=Path("/tmp/fixture-response.json"))
                 self.assertEqual(command[:3], ["fixture-codex", "--config", 'service_tier="default"'])
-                self.assertEqual(command.count("--config"), 1)
-                effective = inherited | tomllib.loads(command[command.index("--config") + 1])
-                self.assertEqual(effective, inherited | {"service_tier": "default"})
+                self.assertEqual(command.count("--config"), 1 if search else 2)
+                effective = dict(inherited)
+                for index, value in enumerate(command[:-1]):
+                    if value == "--config":
+                        effective.update(tomllib.loads(command[index + 1]))
+                expected = inherited | {"service_tier": "default"}
+                if not search:
+                    expected["web_search"] = "disabled"
+                self.assertEqual(effective, expected)
                 self.assertEqual("--search" in command, search)
+                self.assertEqual(command[command.index("--disable") + 1], "multi_agent")
+                self.assertEqual([command[index + 1] for index, value in enumerate(command[:-1]) if value == "--disable"], ["multi_agent", "apps"])
                 self.assertLess(command.index("--config"), command.index("exec"))
                 self.assertIn("--ephemeral", command)
                 self.assertEqual(command[command.index("--sandbox") + 1], "read-only")

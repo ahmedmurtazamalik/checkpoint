@@ -8,6 +8,8 @@ Keep the prose neutral and non-promotional. Avoid empty praise, vague adjectives
 
 Use concrete details grounded in the supplied sourceText and sourceUrls. The canonicalDescription may contain storefront promotion, notices, or truncation: do not reproduce those. Remove awards, review quotations, sales claims, availability announcements, edition bonuses, service shutdown notices, minimum requirements, calls to purchase, and unrelated franchise advertising. Do not assume every feature listed in community tags is factual. Do not invent character names, plot, settings, or mechanics to fill space. Distinguish base games from expansions, remakes, and sequels, and describe the exact supplied game. Write original prose, not a copied excerpt or a mechanical template shared between records.
 
+When the supplied source describes materially different versions for different platforms, name the relevant platform for version-specific mechanics; never imply that one version's features apply to all versions. If a distinct adventure is packaged with another game, preserve that packaging boundary rather than implying it is sold separately.
+
 If evidence identifies retired or unavailable modes, do not present them as current playable options; focus on supported core play or use clear historical framing. Do not copy generic service notices.
 
 These two examples illustrate the desired voice, specificity, and balance of premise and play. They are style examples only, not evidence for facts about any input game. Verify all factual claims against the actual supplied or researched sources, even when an input happens to be one of these examples. Never transfer their characters, mechanics, or wording to another game.

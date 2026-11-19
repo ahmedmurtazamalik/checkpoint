@@ -45,7 +45,7 @@ if(consoleQuery)for(const options of [{popularityWeight:1},{weights:PRESETS.game
   actual.results.forEach((result,index)=>assert.ok(Math.abs(result.score-expected[index].score)<1e-6));
 }
 if(consoleQuery)console.log(`PASS console query scoring and PC-filter parity (${consoleQuery.name})`);
-for(const filters of [{platform:'playstation'},{platform:'nintendo'},{platform:'xbox'},{platform:'pc'},{platform:'mac'}, {genres:['RPG']},{minYear:2020,minRating:90}]){
+for(const filters of [{platform:'playstation'},{platform:'nintendo'},{platform:'xbox'},{platform:'sega'},{platform:'pc'},{platform:'mac'}, {genres:['RPG']},{minYear:2020,minRating:90}]){
   const filter=runtime.filterFor(filters);
   assert.deepEqual(games.map((game,index)=>filter(index)),games.map(game=>matchesFilters(game,filters)),`Filter parity: ${JSON.stringify(filters)}`);
 }

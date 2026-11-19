@@ -38,6 +38,7 @@ export async function createRuntime(config,readAsset) {
   // keep cold-start peak memory to one final buffer plus one 8 MiB part.
   for(const part of config.featureParts){const response=await readAsset(part.url);if(!response.ok)throw Error('Recommendation features unavailable');const bytes=await response.arrayBuffer();if(bytes.byteLength!==part.bytes)throw Error('Incomplete recommendation features');destination.set(new Uint8Array(bytes),part.offset);}
   const {rows,dictionaries,vocabulary}=await serverIndexPromise;
+  const evidenceStrength=Float64Array.from(vocabulary,key=>key?.startsWith('tag:')?(GENERAL_TERMS.has(key.slice(4))?.35:1):0);
   const features=decodeFeatures(featureBuffer,config.schema);
   const byId=new Map(rows.map((row,index)=>[row[0],index]));
   const names=rows.map(row=>normalizeSearch(row[1]));
@@ -63,7 +64,7 @@ export async function createRuntime(config,readAsset) {
     const platform=normalize(filters.platform),platformList=list(filters.platforms).map(normalize),genres=list(filters.genres).map(normalize),query=normalize(filters.query);
     const platformIds=new Set(),platformListIds=new Set();
     dictionaries.platforms.forEach((p,index)=>{
-      if(p===platform||(platform==='pc'&&['windows','macos','linux'].includes(p))||(platform==='mac'&&p==='macos')||(platform==='playstation'&&/^(?:playstation|psp|ps vita)/.test(p))||(platform==='xbox'&&p.startsWith('xbox'))||(platform==='nintendo'&&/nintendo|game boy|gamecube|wii|^s?nes$|switch/.test(p)))platformIds.add(index);
+      if(p===platform||(platform==='pc'&&['windows','macos','linux'].includes(p))||(platform==='mac'&&p==='macos')||(platform==='playstation'&&/^(?:playstation|psp|ps vita)/.test(p))||(platform==='xbox'&&p.startsWith('xbox'))||(platform==='nintendo'&&/nintendo|game boy|gamecube|wii|^s?nes$|switch|^(?:game and watch(?: series)?|famicom(?: disk system)?|ique player|(?:s?nes|super nes) classic edition)$/.test(p))||(platform==='sega'&&/^(?:sega|dreamcast|game gear|genesis|mega drive|master system|saturn|sg 1000)/.test(p)))platformIds.add(index);
       if(platformList.some(wanted=>p===wanted||(wanted==='pc'&&p==='windows')))platformListIds.add(index);
     });
     const hasAny=(kind,index,ids)=>{for(let offset=features[`${kind}Offsets`][index];offset<features[`${kind}Offsets`][index+1];offset++)if(ids.has(features[`${kind}Values`][offset]))return true;return false;};
@@ -103,7 +104,8 @@ export async function createRuntime(config,readAsset) {
     checkCancelled();
     const started=performance.now(),options=validateOptions(input,config),queryIndex=byId.get(options.id);
     if(queryIndex===undefined)throw new ApiError('Game not found',404);
-    const {query}=await record(options.id),sums=new Float64Array(rows.length),weightByMask=new Float64Array(64);
+    const {query}=await record(options.id),sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
+    const maximumWeight=Math.max(...FACTOR_NAMES.map(f=>options.weights[f]));
     checkCancelled();
     for(let mask=1;mask<64;mask++)for(let f=0;f<FACTOR_NAMES.length;f++)if(mask&(1<<f))weightByMask[mask]+=options.weights[FACTOR_NAMES[f]];
     const queryMass=weightByMask[features.knownMasks[queryIndex]];
@@ -111,15 +113,31 @@ export async function createRuntime(config,readAsset) {
     for(let f=0;f<FACTOR_NAMES.length;f++){
       const weight=options.weights[FACTOR_NAMES[f]];if(!weight)continue;
       for(let i=0;i<query[f].keys.length;i++){
-        const term=f*config.schema.vocabularySize+query[f].keys[i],scale=query[f].values[i]*weight;
+        const key=query[f].keys[i],term=f*config.schema.vocabularySize+key,scale=query[f].values[i]*weight;
         for(let offset=features.postingOffsets[term];offset<features.postingOffsets[term+1];offset++)sums[features.postingDocs[offset]]+=scale*features.postingValues[offset];
+        if(evidenceStrength[key]){
+          if(!evidenceGroups.has(key))evidenceGroups.set(key,[]);
+          evidenceGroups.get(key).push({term,support:weight/maximumWeight*evidenceStrength[key]});
+        }
+      }
+    }
+    // Match the reference model's distinct shared evidence exactly. Visit each
+    // tag's factors in descending weight so its first match is its strongest;
+    // repeats across factors and generated concepts cannot inflate confidence.
+    const evidenceSupport=new Float64Array(rows.length),seenEvidence=new Uint32Array(rows.length);let stamp=0;
+    for(const group of evidenceGroups.values()){
+      stamp++;group.sort((a,b)=>b.support-a.support);
+      for(const {term,support} of group)for(let offset=features.postingOffsets[term];offset<features.postingOffsets[term+1];offset++){
+        const index=features.postingDocs[offset];if(seenEvidence[index]===stamp)continue;
+        seenEvidence[index]=stamp;evidenceSupport[index]+=support;
       }
     }
     const accept=filterFor(options.filters),ranked=[];let eligible=0;
     for(let index=0;index<rows.length;index++){
       if(index===queryIndex||!sums[index]||!accept(index))continue;
       if(!options.includeFranchise&&franchises[queryIndex]&&franchises[index]===franchises[queryIndex])continue;
-      const candidateMass=weightByMask[features.knownMasks[index]],similarity=candidateMass?sums[index]/Math.sqrt(queryMass*candidateMass):0;
+      const confidence=.25+.75*Math.pow(Math.min(1,evidenceSupport[index]/3),1.5);
+      const candidateMass=weightByMask[features.knownMasks[index]],similarity=candidateMass?sums[index]/Math.sqrt(queryMass*candidateMass)*confidence:0;
       if(similarity<=.075)continue;eligible++;
       const prominence=1-options.popularityWeight+options.popularityWeight*features.audiences[index];
       const score=Math.pow(similarity,1.18)*prominence*(.87+.13*features.receptions[index]);

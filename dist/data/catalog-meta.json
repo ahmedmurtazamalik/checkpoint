@@ -6,14 +6,14 @@
   "sourceDate": "2026-11-08T17:50:53.000Z",
   "sourceSha256": "1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab6880ad",
   "datasetLicense": "MIT (dataset card)",
-  "count": 31049,
+  "count": 33049,
   "importedGames": 81899,
-  "eligibleGames": 31049,
+  "eligibleGames": 33049,
   "minReviews": 50,
   "selection": "All Steam games with at least the configured review minimum.",
   "steamGames": 30209,
   "multiplatform": {
-    "addedNonSteamGames": 840,
+    "addedNonSteamGames": 2840,
     "enrichedSteamGames": 738
   },
   "additionalSources": [
@@ -120,8 +120,541 @@
         ],
         "definition": "Monotonic overlap calibration of Wikimedia sitelinks onto the Steam review-volume audience and map-prominence scales; distinct uncertain proxies, not Steam reviews, sales, or reception."
       }
+    },
+    {
+      "source": "Wikidata and Wikipedia",
+      "fetchedAt": "2026-11-19T04:50:40.050888+00:00",
+      "definition": "Additive candidates with recognized console/handheld platform claims. Final entries require identity-checked Wikipedia narrative, linked artwork, platform infobox and conservative PC/mobile port review. This is source-reported coverage, not independently verified exclusivity.",
+      "reviewed": true,
+      "acquiredEntityCount": 6104,
+      "explicitReviewHolds": {
+        "Q1090190": {
+          "reason": "One entity/article combines materially different NES and Game Boy games; hold until distinct source identities can represent them separately.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/F-1_Race"
+        },
+        "Q1773728": {
+          "reason": "Reported Windows Steam port; absent PC claim in the primary entity cannot establish console-only status.",
+          "sourceUrl": "https://store.steampowered.com/app/2086370/?l=english"
+        },
+        "Q1760261": {
+          "reason": "Historical Windows/macOS/Linux Steam release, even though the store release was later delisted.",
+          "sourceUrl": "https://store.steampowered.com/app/71118/Landstalker_The_Treasures_of_King_Nole/"
+        },
+        "Q1923897": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Teenage Mutant Ninja Turtles: The Cowabunga Collection",
+          "sourceUrl": "https://www.konami.com/games/eu/en/topics/16531/"
+        },
+        "Q1343411": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Teenage Mutant Ninja Turtles: The Cowabunga Collection",
+          "sourceUrl": "https://www.konami.com/games/eu/en/topics/16531/"
+        },
+        "Q2014577": {
+          "reason": "Article/entity aggregates 2007 original and substantial 2016 Leifthrasir remake; hold until source identities and platform scope are separated.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Odin_Sphere"
+        },
+        "Q2627892": {
+          "reason": "Article/entity aggregates the Nintendo DS original with the ground-up Innocence R Vita remake; hold until source identities and platform scope are separated.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Tales_of_Innocence"
+        },
+        "Q2708114": {
+          "reason": "One record combines distinct Eurocom Wii/Reloaded and n-Space Nintendo DS games; official Activision sources identify separate developers.",
+          "sourceUrl": "https://investor.activision.com/static-files/adca16ef-9dcc-4043-8a3d-db7717723d9c",
+          "additionalSourceUrl": "https://investor.activision.com/static-files/a9435111-ee63-468d-9c7d-84f20115e24f"
+        },
+        "Q5183253": {
+          "reason": "A compilation of the first two Crazy Taxi games, rather than a distinct installment.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Crazy_Taxi:_Fare_Wars"
+        },
+        "Q3020568": {
+          "reason": "A fighting-game compilation/collection of two previous installments, rather than a distinct game.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Dead_or_Alive_Ultimate"
+        },
+        "Q3091513": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Battle Network Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/1798010/"
+        },
+        "Q3091522": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Battle Network Legacy Collection Vol. 2",
+          "sourceUrl": "https://store.steampowered.com/app/1798020/"
+        },
+        "Q610749": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Legacy Collection 2",
+          "sourceUrl": "https://megaman.capcom.com/mmlc2.html"
+        },
+        "Q2609107": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Battle Network Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/1798010/"
+        },
+        "Q2452447": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Star Force Legacy Collection",
+          "sourceUrl": "https://us-store.captown.capcom.com/blogs/news/0000007"
+        },
+        "Q3234598": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Star Force Legacy Collection",
+          "sourceUrl": "https://us-store.captown.capcom.com/blogs/news/0000007"
+        },
+        "Q2563041": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q2562585": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q3312139": {
+          "reason": "One article/entity combines several materially different Taz-Mania games with different developers and hardware-specific gameplay.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Taz-Mania_(video_game)"
+        },
+        "Q2724297": {
+          "reason": "One entity aggregates two separately released episodes and a later bundle; hold until distinct source identities represent the individual releases.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/One_Piece:_Unlimited_Cruise"
+        },
+        "Q3190158": {
+          "reason": "One entity combines materially different SNES and Game Boy games, with different objectives and gameplay.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Jurassic_Park_2:_The_Chaos_Continues"
+        },
+        "Q2909728": {
+          "reason": "Ordinary port/repackaging of a previously released game; not a distinct installment for this expansion.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Bomberman_Party_Edition"
+        },
+        "Q2639874": {
+          "reason": "Operation C is included in the PC Contra Anniversary Collection publisher title list.",
+          "sourceUrl": "https://www.konami.com/games/50th/ac/contra/asia/en/"
+        },
+        "Q6754192": {
+          "reason": "Mappy-Land is included in Namco Museum Archives, whose publisher lists PC release and constituent games.",
+          "sourceUrl": "https://en.bandainamcoent.eu/namco-museum/news/namco-museum-archives-coming-june-18th"
+        },
+        "Q4049949": {
+          "reason": "Splatterhouse: Wanpaku Graffiti is included in Namco Museum Archives, whose publisher lists PC release and constituent games.",
+          "sourceUrl": "https://en.bandainamcoent.eu/namco-museum/news/namco-museum-archives-coming-june-18th"
+        },
+        "Q11319330": {
+          "reason": "Tetris Battle Gaiden is explicitly included in the released PC Tetris Forever collection.",
+          "sourceUrl": "https://store.steampowered.com/app/3180240/Tetris_Forever/",
+          "additionalSourceUrl": "https://www.digitaleclipse.com/games/tetrisforever"
+        },
+        "Q1300810": {
+          "reason": "The original PlayStation Special Forces is emulated in Mortal Kombat Legacy Kollection; publisher confirms PC has the same content.",
+          "sourceUrl": "https://www.digitaleclipse.com/media/mortal-kombat-legacy-kollection-launch-faq"
+        },
+        "Q1300673": {
+          "reason": "The original PlayStation Mortal Kombat Mythologies: Sub-Zero is emulated in Legacy Kollection; publisher confirms PC has the same content.",
+          "sourceUrl": "https://www.digitaleclipse.com/media/mortal-kombat-legacy-kollection-launch-faq"
+        },
+        "Q2447854": {
+          "reason": "The 2001 PlayStation and Game Boy Color Toy Story Racer versions are included in Retro Roundup, released for Windows on October 15, 2026.",
+          "sourceUrl": "https://store.steampowered.com/app/4049170/DisneyPixar_Toy_Story_Retro_Roundup/",
+          "additionalSourceUrl": "https://atari.com/products/toy-story-retro-roundup-1"
+        },
+        "Q646691": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Teenage Mutant Ninja Turtles: The Cowabunga Collection",
+          "sourceUrl": "https://www.konami.com/games/eu/en/topics/16531/"
+        },
+        "Q936786": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Teenage Mutant Ninja Turtles: The Cowabunga Collection",
+          "sourceUrl": "https://www.konami.com/games/eu/en/topics/16531/"
+        },
+        "Q2704951": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Teenage Mutant Ninja Turtles: The Cowabunga Collection",
+          "sourceUrl": "https://www.konami.com/games/eu/en/topics/16531/"
+        },
+        "Q3091529": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Battle Network Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/1798010/"
+        },
+        "Q2877093": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Battle Network Legacy Collection Vol. 2",
+          "sourceUrl": "https://store.steampowered.com/app/1798020/"
+        },
+        "Q3180498": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Battle Network Legacy Collection Vol. 2",
+          "sourceUrl": "https://store.steampowered.com/app/1798020/"
+        },
+        "Q4919855": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Star Force Legacy Collection",
+          "sourceUrl": "https://us-store.captown.capcom.com/blogs/news/0000007"
+        },
+        "Q2302721": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Legacy Collection 2",
+          "sourceUrl": "https://megaman.capcom.com/mmlc2.html"
+        },
+        "Q1925357": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Legacy Collection 2",
+          "sourceUrl": "https://megaman.capcom.com/mmlc2.html"
+        },
+        "Q2311673": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Legacy Collection 2",
+          "sourceUrl": "https://megaman.capcom.com/mmlc2.html"
+        },
+        "Q2484133": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Zero/ZX Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/999020/Mega_Man_ZeroZX_Legacy_Collection/"
+        },
+        "Q2712856": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Zero/ZX Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/999020/Mega_Man_ZeroZX_Legacy_Collection/"
+        },
+        "Q3042524": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Zero/ZX Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/999020/Mega_Man_ZeroZX_Legacy_Collection/"
+        },
+        "Q2421937": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Zero/ZX Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/999020/Mega_Man_ZeroZX_Legacy_Collection/"
+        },
+        "Q2319030": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Zero/ZX Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/999020/Mega_Man_ZeroZX_Legacy_Collection/"
+        },
+        "Q2452472": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Mega Man Zero/ZX Legacy Collection",
+          "sourceUrl": "https://store.steampowered.com/app/999020/Mega_Man_ZeroZX_Legacy_Collection/"
+        },
+        "Q1043375": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q2321832": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q2321818": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q389254": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q2421926": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q4033647": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Anniversary Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1254/"
+        },
+        "Q2562228": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Advance Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1805/"
+        },
+        "Q2698085": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Advance Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1805/"
+        },
+        "Q2291309": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Advance Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1805/"
+        },
+        "Q2607689": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Advance Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/1805/"
+        },
+        "Q2287853": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Dominus Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/2611/"
+        },
+        "Q2287900": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Dominus Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/2611/"
+        },
+        "Q2452886": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Dominus Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/2611/"
+        },
+        "Q2247931": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Castlevania Dominus Collection",
+          "sourceUrl": "https://www.konami.com/games/us/en/topics/2611/"
+        },
+        "Q1141946": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        },
+        "Q2568609": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        },
+        "Q1985746": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        },
+        "Q3198012": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        },
+        "Q1045002": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        },
+        "Q2862348": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        },
+        "Q2891790": {
+          "reason": "Underlying game is included in a reported PC collection; native PC release counts even when the individual game has no separate Steam app.",
+          "collection": "Capcom Beat 'Em Up Bundle",
+          "sourceUrl": "https://us-store.captown.capcom.com/products/1340551-us"
+        }
+      },
+      "pcTitleReview": {
+        "sourceUrl": "https://huggingface.co/datasets/FronkonGames/steam-games-dataset",
+        "available": true,
+        "definition": "All normalized games in the pinned local Steam corpus, not only the published popularity-selected catalog. Exact normalized title/edition or one full title against the other colon prefix triggers review, never a merge.",
+        "importSignature": "6c21457b9ebf0a6a7f5b91e11281d65d456ea30e:2:f94f03b6cb8692074f331118a39c366ceee2a147e658fe4e2f8e2798eee67e94",
+        "gameCount": 81899,
+        "heldCandidateCount": 261,
+        "sourceBackedUnrelatedTitleAllowCount": 2
+      },
+      "discovery": {
+        "cacheFilenames": [
+          "discovery.json",
+          "discovery-seeds.json"
+        ],
+        "definition": "Broad public discovery followed by per-record platform, identity, narrative and artwork gates; discovery membership alone never establishes console status."
+      },
+      "rejectionCounts": {
+        "baseline-store-identifier": 3,
+        "baseline-wikidata-id": 370,
+        "explicit-identity-scope-hold": 63,
+        "future-release": 2,
+        "missing-enwiki": 99,
+        "missing-release-year": 39,
+        "new-candidate-igdb-duplicate": 3,
+        "new-candidate-title-year-duplicate": 4,
+        "non-game-or-compilation": 11,
+        "pending-wikipedia": 727,
+        "platform-mixed": 793,
+        "platform-non-console": 314,
+        "platform-unknown": 67,
+        "possible-truncated-source-name": 6,
+        "reported-steam-release": 9,
+        "uncertain-title-or-edition-duplicate": 262,
+        "unmapped-genre": 203,
+        "wikipedia-review-gate": 556
+      },
+      "sourceCorrections": [
+        {
+          "reviewedAt": "2026-11-19T04:55:57.837896+00:00",
+          "supersedesSourceSha256": "fed378ba39ceb7c62c8c8fbc44a9039dbae2bd74a7ce192828d483c887e4e867",
+          "addedId": "wikidata-Q2292272",
+          "removedId": "wikidata-Q2374144",
+          "retainedRecordCount": 1999,
+          "retainedRecordsUnchanged": true,
+          "definition": "One exact-revision source-backed canceled-port review corrects a false hold for Skies of Arcadia. The lowest-coverage final entry is replaced to preserve exactly 2,000 additions.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Skies_of_Arcadia",
+          "revisionId": 1378965972
+        }
+      ],
+      "addedNonSteamGames": 2000,
+      "enrichedSteamGames": 0,
+      "skippedIneligibleSteamGames": 0,
+      "audienceCalibration": {
+        "overlapGames": 735,
+        "minimumOverlapGames": 15,
+        "fallback": {
+          "audienceScore": 0.5,
+          "mapProminence": 0.5,
+          "confidence": "low",
+          "reason": "Neutral prior when overlap is insufficient or no measured audience count."
+        },
+        "sourceMetric": "Wikimedia sitelinks",
+        "knots": [
+          {
+            "logSourceCount": 2.99573,
+            "audienceScore": 0.27747,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.04452,
+            "audienceScore": 0.34986,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.13549,
+            "audienceScore": 0.43159,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.25736,
+            "audienceScore": 0.57613,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.4319,
+            "audienceScore": 0.71835,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.73053,
+            "audienceScore": 0.91856,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 4.3106,
+            "audienceScore": 1.0,
+            "samples": 6
+          }
+        ],
+        "mapProminenceKnots": [
+          {
+            "logSourceCount": 2.99573,
+            "prominence": 0.56296,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.04452,
+            "prominence": 0.58054,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.13549,
+            "prominence": 0.59753,
+            "samples": 81
+          },
+          {
+            "logSourceCount": 3.25736,
+            "prominence": 0.62324,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.4319,
+            "prominence": 0.64815,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 3.73053,
+            "prominence": 0.69103,
+            "samples": 162
+          },
+          {
+            "logSourceCount": 4.3106,
+            "prominence": 0.83269,
+            "samples": 6
+          }
+        ],
+        "definition": "Monotonic overlap calibration of Wikimedia sitelinks onto the Steam review-volume audience and map-prominence scales; distinct uncertain proxies, not Steam reviews, sales, or reception."
+      }
     }
   ],
+  "consoleCoverage": {
+    "definition": "Non-Steam stable record IDs whose supplied platform claims are all recognized console/handheld hardware or accompanying release channels/peripherals, with at least one concrete console/handheld platform. Source-reported console-only coverage, not independently verified exclusivity or an exhaustive release history.",
+    "nonSteamRecordCount": 2840,
+    "reportedConsoleOnlyCount": 2404,
+    "mixedPlatformCount": 290,
+    "nonConsoleCount": 143,
+    "unresolvedPlatformCount": 3,
+    "missingPlatformCount": 0,
+    "consolePlatformCounts": {
+      "3DO": 3,
+      "Atari 2600": 2,
+      "Atari Jaguar": 3,
+      "Dreamcast": 16,
+      "Famicom Disk System": 9,
+      "Gamate": 1,
+      "Game Boy": 94,
+      "Game Boy Advance": 164,
+      "Game Boy Color": 61,
+      "Game Gear": 46,
+      "GameCube": 153,
+      "NES": 167,
+      "Neo Geo CD": 1,
+      "New Nintendo 3DS": 6,
+      "Nintendo 3DS": 160,
+      "Nintendo 64": 123,
+      "Nintendo DS": 247,
+      "Nintendo Switch": 124,
+      "Nintendo Switch 2": 12,
+      "PS Vita": 57,
+      "PSP": 174,
+      "PlayStation": 206,
+      "PlayStation 2": 433,
+      "PlayStation 3": 263,
+      "PlayStation 4": 123,
+      "PlayStation 5": 38,
+      "SNES": 170,
+      "Sega 32X": 3,
+      "Sega CD": 12,
+      "Sega Genesis": 111,
+      "Sega Master System": 24,
+      "Sega Saturn": 26,
+      "Super NES Classic Edition": 7,
+      "TurboGrafx-16": 9,
+      "Wii": 248,
+      "Wii U": 106,
+      "WonderSwan Color": 2,
+      "Xbox": 134,
+      "Xbox 360": 203,
+      "Xbox One": 46,
+      "Xbox Series X|S": 18,
+      "iQue Player": 9
+    },
+    "unknownPlatformCounts": {
+      "ARM architecture": 1,
+      "Coleco": 1,
+      "Dynavision": 1,
+      "Hitachi 6309": 2,
+      "Intel 8086": 1,
+      "MOS Technology 6502": 2,
+      "Motorola 68000": 1,
+      "Neo Geo": 1,
+      "Samsung Electronics": 1,
+      "TGP Box": 1,
+      "Zilog Z80": 1,
+      "cross-platform": 1,
+      "dedicated console": 1,
+      "handheld electronic game": 2,
+      "miniStation": 1
+    },
+    "duplicateStableIds": [],
+    "missingIdentityRecordCount": 0
+  },
   "editorialConsoleMetadata": {
     "count": 31,
     "definition": "Explicit editorial descriptions and gameplay tags from the cited factual gameplay descriptions; no review counts, ratings, audience scores, or title-specific ranking boosts. Tags use the shared Steam vocabulary.",

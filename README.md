@@ -2,6 +2,11 @@
 
 A customizable atlas of real video games, with popularity-aware discovery, separate franchise installments, console platform filters, smooth map transitions, and four original themes.
 
+The current catalog contains 33,049 games, including 2,000 console and handheld
+additions. Its platform audit reports 2,404 source-reported console-only records;
+release histories remain incomplete. Every game has a source-linked discovery
+summary, with the earlier 31,049 catalog records and summaries preserved.
+
 ## Run and rebuild
 
 ```sh
@@ -47,7 +52,7 @@ The runtime deploys as a Cloudflare Worker with an `ASSETS` binding, generated a
 
 ## Data and limitations
 
-The Steam snapshot, open multi-platform additions, field provenance, audience calibration, and refresh commands are described in [scripts/CATALOG.md](scripts/CATALOG.md) and `dist/data/catalog-meta.json`. Open catalog coverage is an initial selection rather than every console game. Availability describes known historical platforms rather than current regional storefront stock. Games with incomplete gameplay metadata have less reliable similarity evidence.
+The Steam snapshot, open multi-platform additions, field provenance, audience calibration, and refresh commands are described in [scripts/CATALOG.md](scripts/CATALOG.md) and `dist/data/catalog-meta.json`. The additive console and handheld pipeline is documented in [scripts/CONSOLE_EXPANSION.md](scripts/CONSOLE_EXPANSION.md). Its platform audit reports games whose sources list only console hardware; incomplete release histories prevent treating that count as independently verified exclusivity. Availability describes known historical platforms rather than current regional storefront stock. Games with incomplete gameplay metadata have less reliable similarity evidence.
 
 Console games have no invented Steam reviews or reception. Encyclopedia coverage is an explicitly identified audience proxy where direct review evidence is absent. It is not a sales or player count. Artwork retains its original ownership and licensing.
 

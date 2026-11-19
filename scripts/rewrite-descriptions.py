@@ -109,9 +109,14 @@ def request_service_settings():
 
 
 def codex_command(cli, *, search, schema_path, response_path):
-    command = [cli, "--config", f'service_tier="{SERVICE_TIER}"']
+    command = [cli, "--config", f'service_tier="{SERVICE_TIER}"',
+               "--disable", "multi_agent", "--disable", "apps"]
     if search:
         command.append("--search")
+    else:
+        # Omitting --search inherits cached search by default; explicitly turn
+        # it off so the source-only contract and recorded provenance agree.
+        command.extend(["--config", 'web_search="disabled"'])
     command.extend(["exec", "--ephemeral", "--sandbox", "read-only", "--json",
                     "--output-schema", str(schema_path), "--output-last-message", str(response_path), "-"])
     return command
@@ -327,6 +332,23 @@ def usage_from_events(path):
     return usage
 
 
+def observed_web_search(path):
+    with path.open(errors="replace") as handle:
+        for line in handle:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(event, dict) or not isinstance(event.get("item"), dict):
+                continue
+            item = event["item"]
+            if item.get("type") == "web_search":
+                return True
+            if item.get("type") == "mcp_tool_call" and re.search(r"(?:search_service|web[_\.]run|web_search)", str(item.get("tool", ""))):
+                return True
+    return False
+
+
 def terminate_owned_process_group(process, grace_seconds=5):
     """Terminate only this invocation's session, including CLI descendants."""
     if os.name == "posix":
@@ -414,10 +436,11 @@ def run_batch(batch, args, cli):
         rejected_by_id = {row["id"]: row for row in rejected}
         authored_at = utc_now()
         usage = usage_from_events(job / "events.jsonl")
+        web_search_used = observed_web_search(job / "events.jsonl")
         for row in rows:
             row["authoredAt"] = authored_at
             original = next(original for original in batch if original["id"] == row["id"])
-            row["generation"] = {"provider": "codex-cli", "model": "configured Codex model", "method": "source-grounded-rewrite", "schemaVersion": 2, "responseFormatVersion": MODEL_RESPONSE_FORMAT_VERSION, "jobId": job_id, "searchEnabled": args.search, "sourceInputHash": source_input_hash(original), "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(), **request_service_settings()}
+            row["generation"] = {"provider": "codex-cli", "model": "configured Codex model", "method": "source-grounded-rewrite", "schemaVersion": 2, "responseFormatVersion": MODEL_RESPONSE_FORMAT_VERSION, "jobId": job_id, "searchEnabled": args.search, "observedWebSearch": web_search_used, "internalSubagentsEnabled": False, "appToolsEnabled": False, "sourceInputHash": source_input_hash(original), "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(), **request_service_settings()}
             if row["id"] in rejected_by_id:
                 rejection = rejected_by_id[row["id"]]
                 row["generation"]["validationError"] = rejection["validationError"]

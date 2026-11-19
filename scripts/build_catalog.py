@@ -20,6 +20,7 @@ import sqlite3
 import sys
 import time
 import urllib.request
+from console_coverage import coverage_summary
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = "FronkonGames/steam-games-dataset"
@@ -230,7 +231,7 @@ def merge_release_platforms(game: dict, external: dict) -> list[str]:
     return list(dict.fromkeys(game.get("platforms", []) + supplemental))
 
 
-def merge_multiplatform(catalog: list[dict], entries: list[dict]) -> dict:
+def merge_multiplatform(catalog: list[dict], entries: list[dict], *, calibration_entries: list[dict] | None = None) -> dict:
     """Enrich exact external IDs; keep standalone console identities explicit.
 
     Audience proxy calibration fits monotonic medians on Steam-overlap records.
@@ -255,7 +256,7 @@ def merge_multiplatform(catalog: list[dict], entries: list[dict]) -> dict:
     overlap = []
     source_name = next((entry["game"].get("audience", {}).get("source") for entry in entries if entry["game"].get("audience", {}).get("source")), "external-audience")
     source_metric = "Wikimedia sitelinks" if source_name == "wikidata-sitelinks" else "IGDB user-rating count" if source_name == "igdb-rating-count" else source_name
-    for entry in entries:
+    for entry in calibration_entries if calibration_entries is not None else entries:
         external = entry["game"]
         ids = external.get("externalIds", {}).get("steam", [])
         matched = [by_steam[steam_id] for steam_id in ids if steam_id in by_steam]
@@ -408,13 +409,18 @@ def main() -> None:
     annotated_ids = []
     multiplatform_sources = []
     multiplatform_stats = {"addedNonSteamGames": 0, "enrichedSteamGames": 0}
-    for filename in ["wikidata-catalog.json", "igdb-catalog.json"]:
+    calibration_sources = []
+    for filename in ["wikidata-catalog.json", "igdb-catalog.json", "console-expansion.json"]:
         extra_path = Path(__file__).with_name(filename)
         if not extra_path.exists(): continue
         extra = json.loads(extra_path.read_text())
+        if filename == "console-expansion.json" and extra.get("reviewed") is not True:
+            raise ValueError("Console expansion is pending source review; candidate files cannot enter the catalog")
         for entry in extra.get("entries", []):
             game = entry["game"]
-            annotation = annotations.get(annotation_key(game["name"])) or annotation_by_wikidata.get(game.get("externalIds", {}).get("wikidata"))
+            # Expansion records already carry reviewed, frozen source prose.
+            # Legacy name-based benchmark annotations must not replace it.
+            annotation = None if filename == "console-expansion.json" else (annotations.get(annotation_key(game["name"])) or annotation_by_wikidata.get(game.get("externalIds", {}).get("wikidata")))
             if annotation and (not annotation.get("year") or game.get("year") == annotation["year"]):
                 game["tags"] = list(dict.fromkeys(annotation["tags"] + game.get("tags", [])))
                 game["description"] = annotation["description"]
@@ -425,7 +431,15 @@ def main() -> None:
                     game["cover"] = cover_entry["cover"]
                     game["artworkSource"] = {key: value for key, value in cover_entry.items() if key not in {"name", "cover"}} | {"fetchedAt": artwork_data.get("fetchedAt")}
                 annotated_ids.append(game["id"])
-        stats = merge_multiplatform(catalog, extra.get("entries", []))
+        entries = extra.get("entries", [])
+        # New console-only pages have no Steam overlap of their own. Reuse
+        # measured overlap from the same source metric for calibration without
+        # merging those reference records a second time or altering old prose.
+        metric = next((entry["game"].get("audience", {}).get("source") for entry in entries), None)
+        references = [entry for entry in calibration_sources
+                      if entry["game"].get("audience", {}).get("source") == metric]
+        stats = merge_multiplatform(catalog, entries, calibration_entries=references + entries if references else None)
+        calibration_sources.extend(entries)
         multiplatform_sources.append({key: value for key, value in extra.items() if key != "entries"} | stats)
         for key in multiplatform_stats: multiplatform_stats[key] += stats.get(key, 0)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -444,6 +458,7 @@ def main() -> None:
         "selection": "All Steam games with at least the configured review minimum." if args.limit <= 0 else "80% most-reviewed core, Steam-tag coverage, explicit benchmark anchors; remaining places by review count.",
         "steamGames": len(catalog) - multiplatform_stats["addedNonSteamGames"],
         "multiplatform": multiplatform_stats, "additionalSources": multiplatform_sources,
+        "consoleCoverage": coverage_summary(catalog),
         "editorialConsoleMetadata": {"count": len(annotated_ids), "definition": annotation_data.get("definition"), "gameIds": annotated_ids},
         "popularityDefinition": "Steam: log(1 + positive + negative reviews) / log(1 + maximum eligible reviews). Non-Steam map prominence is a monotonic overlap calibration onto that Steam scale; neutral 0.5 prior with low confidence when evidence is insufficient. Distinct source proxies, not sales, owners, or current players.",
         "ratingDefinition": "100 * positive / (positive + negative). Raw positive-review percentage; null without reviews. Not a critic score.",

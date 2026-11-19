@@ -23,8 +23,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+try:
+    import mwparserfromhell
+except ImportError:
+    mwparserfromhell = None
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
+WIKIPEDIA_EXTRACTOR_VERSION = 3
 HEADERS = {
     "User-Agent": "WaypointGameAtlas/1.0 (source-backed game discovery descriptions)",
     "Accept": "application/json",
@@ -82,6 +88,8 @@ def unique_urls(values) -> list[str]:
 
 
 def stream_steam_rows(path: Path, steam_ids: set[int]) -> dict[int, str]:
+    if not steam_ids:
+        return {}
     csv.field_size_limit(16 * 1024 * 1024)
     result = {}
     with path.open(encoding="utf-8-sig", newline="") as source:
@@ -157,7 +165,148 @@ def fetch_missing_steam(games: list[dict], cache: Path, delay: float) -> None:
             print(f"Skipped official Steam description {game['id']}: {type(error).__name__}: {error}", flush=True)
 
 
-def enrich_wikipedia(games: list[dict], cache: Path, limit: int, delay: float) -> None:
+def game_wikidata_id(game: dict) -> str | None:
+    qid = game.get("externalIds", {}).get("wikidata")
+    if not qid and re.fullmatch(r"wikidata-Q\d+", game.get("id", "")):
+        qid = game["id"].removeprefix("wikidata-")
+    return qid if re.fullmatch(r"Q\d+", str(qid)) else None
+
+
+def wikipedia_narrative_sections(text: str, *, prose_transform=plain_text) -> tuple[str, list[dict]]:
+    """Select exact article prose by headings, without synthesizing game facts.
+
+    Reception, release and development history are deliberately excluded. All
+    nested prose beneath a gameplay/story heading retains that heading's scope.
+    Full response bytes remain in the request cache for independent review.
+    """
+    heading = re.compile(r"^(={2,6})\s*(.*?)\s*\1\s*$", re.M)
+    matches = list(heading.finditer(text))
+    intro = prose_transform(text[:matches[0].start()] if matches else text)
+    selected = []
+    parents = []
+    for index, match in enumerate(matches):
+        level, title = len(match[1]), match[2].strip()
+        while parents and parents[-1][0] >= level:
+            parents.pop()
+        parent_kind = parents[-1][2] if parents else None
+        if re.search(r"\b(development|release|reception|reviews?|sales|awards?|soundtrack|music|legacy)\b", title, re.I):
+            kind = None
+        elif re.search(r"\b(game\s*play|mechanics|combat|battle system|game modes?)\b", title, re.I):
+            kind = "gameplay"
+        elif re.search(r"\b(plot|synopsis|story|setting|premise)\b", title, re.I):
+            kind = "story"
+        else:
+            kind = parent_kind
+        parents.append((level, title, kind))
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        prose = prose_transform(text[match.end():end])
+        if kind and prose:
+            selected.append({"heading": title, "kind": kind, "text": prose,
+                             "textSha256": sha256(prose)})
+    return intro, selected
+
+
+def wikitext_prose(text: str, *, keep_template_params: bool = False) -> str:
+    """Expose existing prose/labels; do not render templates or write summaries.
+
+    Narrative evidence omits templates rather than guessing their expansion.
+    The full article review includes their existing parameters so platform names
+    inside release tables remain visible. Exact revision wikitext is preserved.
+    """
+    if mwparserfromhell is None:
+        raise RuntimeError("Install scripts/description-requirements.txt for batched revision extraction")
+    code = mwparserfromhell.parse(text)
+    for tag in list(code.filter_tags(recursive=True)):
+        if str(tag.tag).strip().lower() in {"ref", "references", "gallery"}:
+            try:
+                code.remove(tag)
+            except ValueError:
+                pass  # Its containing reference/gallery was already removed.
+    for link in list(code.filter_wikilinks(recursive=True)):
+        if re.match(r"\s*(?:File|Image|Category):", str(link.title), re.I):
+            try:
+                code.remove(link)
+            except ValueError:
+                pass
+    return plain_text(code.strip_code(normalize=True, collapse=True,
+                                     keep_template_params=keep_template_params))
+
+
+def wikipedia_revision_evidence(wikitext: str, introduction: str,
+                                *, introduction_strategy: str = "api-text-extract") -> dict:
+    """Derive both evidence views from one exact identity-checked revision."""
+    _, narrative = wikipedia_narrative_sections(wikitext, prose_transform=wikitext_prose)
+    full_text = wikitext_prose(wikitext, keep_template_params=True)
+    if not full_text or not introduction:
+        raise ValueError("Revision evidence lacks full article text or introduction")
+    source_text = "\n\n".join([introduction] + [f"[{section['heading']}]\n{section['text']}" for section in narrative])
+    return {"sourceText": source_text, "sourceTextSha256": sha256(source_text),
+            "introductionText": introduction, "sections": narrative,
+            "fullText": full_text, "fullTextSha256": sha256(full_text),
+            "revisionWikitext": wikitext, "revisionWikitextSha256": sha256(wikitext),
+            "narrativeSectionsChecked": True, "extractorVersion": WIKIPEDIA_EXTRACTOR_VERSION,
+            "extractionStrategy": f"batched-revision-wikitext/mwparserfromhell-{mwparserfromhell.__version__}",
+            "introductionStrategy": introduction_strategy,
+            "sourceSelection": "Existing introduction plus gameplay/story/setting prose; template expansions omitted from revision-derived narrative. Full article review retains existing template parameters; exact revision wikitext retained."}
+
+
+def wikipedia_platform_evidence(wikitext: str) -> dict:
+    """Retain the infobox platform field, including nested list templates.
+
+    Indicators are review flags, never an assertion that absence proves console
+    exclusivity. Original field text is retained for the catalog selection audit.
+    """
+    start = re.search(r"\{\{\s*Infobox\s+(?:video\s+game|VG)\b", wikitext, re.I)
+    if not start:
+        return {"found": False, "raw": "", "pcOrMobileIndicators": []}
+    fields = []
+    depth = links = 0
+    beginning = start.start() + 2
+    index = beginning
+    while index < len(wikitext):
+        token = wikitext[index:index + 2]
+        if token == "{{":
+            depth += 1
+            index += 2
+        elif token == "}}":
+            if depth == 0:
+                fields.append(wikitext[beginning:index])
+                break
+            depth -= 1
+            index += 2
+        elif token == "[[":
+            links += 1
+            index += 2
+        elif token == "]]":
+            links = max(0, links - 1)
+            index += 2
+        elif wikitext[index] == "|" and depth == 0 and links == 0:
+            fields.append(wikitext[beginning:index])
+            beginning = index + 1
+            index += 1
+        else:
+            index += 1
+    raw = ""
+    for field in fields[1:]:
+        key, separator, value = field.partition("=")
+        if separator and key.strip().lower() in {"platform", "platforms"}:
+            raw = value.strip()
+            break
+    plain = re.sub(r"<!--[\s\S]*?-->|<ref\b[^>]*>[\s\S]*?</ref\s*>|<ref\b[^>]*/\s*>", "", raw, flags=re.I)
+    plain = re.sub(r"\[\[(?:[^\]|]+\|)?([^\]]+)\]\]", r"\1", plain)
+    plain = plain_text(plain)
+    indicators = re.findall(r"\b(?:Microsoft Windows|Windows|win32|win64|win|MS-DOS|DOS|macOS|Mac OS|Macintosh|Apple Mac|Mac|OS X|Linux|"
+                            r"Android|iOS|iPadOS|iPhone|browser|web browser|Java ME|mobile|"
+                            r"Amiga|Atari ST|Apple II|Commodore 64|ZX Spectrum|Amstrad CPC|MSX|"
+                            r"X68000|FM Towns|PC-98|PC-88|PC-9801|PC-8801|personal computer|"
+                            r"PC\b(?![ -]?(?:Engine|FX)\b))\b", plain, re.I)
+    return {"found": bool(raw), "field": "Infobox video game.platforms", "raw": raw,
+            "plainText": plain, "pcOrMobileIndicators": list(dict.fromkeys(indicators)),
+            "scope": "Reported English Wikipedia infobox platforms; absence of PC/mobile indicators is not proof of exclusivity."}
+
+
+def enrich_wikipedia(games: list[dict], cache: Path, limit: int, delay: float,
+                     *, sections: bool = False, from_revisions: bool = False) -> None:
     """Fetch English introductions through exact Wikidata -> page identity links.
 
     TextExtracts API: https://www.mediawiki.org/wiki/Extension:TextExtracts
@@ -166,33 +315,61 @@ def enrich_wikipedia(games: list[dict], cache: Path, limit: int, delay: float) -
     and disambiguation pages cannot silently become evidence for another game.
     """
     console = [game for game in games if not game.get("steamId")]
+    use_revisions = from_revisions and mwparserfromhell is not None
+    if from_revisions:
+        print("Wikipedia source strategy: " + ("batched exact-revision wikitext parsing" if use_revisions
+              else "single-page TextExtracts fallback (optional mwparserfromhell dependency unavailable)"), flush=True)
     if limit:
         console = console[:limit]
-    wanted = {game.get("externalIds", {}).get("wikidata") for game in console}
-    wanted = sorted(qid for qid in wanted if re.fullmatch(r"Q\d+", str(qid)))
-    for start in range(0, len(wanted), 40):
-        chunk = wanted[start:start + 40]
-        params = {"action": "wbgetentities", "ids": "|".join(chunk), "props": "sitelinks/urls",
-                  "sitefilter": "enwiki", "format": "json"}
-        identity_url = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(params)
-        try:
-            data = cached_request(identity_url, cache / "requests" / f"sitelinks-{sha256('|'.join(chunk))[:20]}.json", delay)
-        except Exception as error:
-            print(f"Skipped Wikipedia identity batch {start // 40 + 1}: {type(error).__name__}: {error}", flush=True)
+    wanted = sorted({qid for game in console if (qid := game_wikidata_id(game))})
+    supplied_titles = {game_wikidata_id(game): game["wikipediaTitle"] for game in console
+                       if game_wikidata_id(game) and isinstance(game.get("wikipediaTitle"), str)
+                       and game["wikipediaTitle"].strip()}
+    entity_batch_size = 50 if use_revisions else 40
+    page_batch_size = 50 if use_revisions else 20
+    for start in range(0, len(wanted), entity_batch_size):
+        chunk = wanted[start:start + entity_batch_size]
+        unfinished = []
+        for qid in chunk:
+            existing = read_json(cache / f"{qid}.json", {})
+            if (existing.get("wikidataId") != qid or
+                    existing.get("sourceTextSha256") != sha256(existing.get("sourceText", "")) or
+                    not existing.get("artworkChecked") or not existing.get("platformEvidenceChecked") or
+                    sections and (not existing.get("narrativeSectionsChecked") or
+                                  existing.get("extractorVersion") != WIKIPEDIA_EXTRACTOR_VERSION or
+                                  not existing.get("fullText"))):
+                unfinished.append(qid)
+        if not unfinished:
             continue
-        titles = {}
-        for qid, entity in data.get("entities", {}).items():
-            link = entity.get("sitelinks", {}).get("enwiki", {})
-            if link.get("title"):
-                titles[link["title"]] = qid
-        for title_start in range(0, len(titles), 10):
-            selected = dict(list(titles.items())[title_start:title_start + 10])
-            params = {"action": "query", "titles": "|".join(selected), "prop": "extracts|pageprops|info",
-                      "ppprop": "wikibase_item|disambiguation", "exintro": 1, "explaintext": 1,
-                      "exlimit": 10, "inprop": "url", "redirects": 1, "format": "json"}
+        chunk = unfinished
+        titles = {supplied_titles[qid]: qid for qid in chunk if qid in supplied_titles}
+        missing_titles = [qid for qid in chunk if qid not in supplied_titles]
+        identity_url = None
+        if missing_titles:
+            params = {"action": "wbgetentities", "ids": "|".join(missing_titles), "props": "sitelinks/urls",
+                      "sitefilter": "enwiki", "format": "json"}
+            identity_url = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(params)
+            try:
+                data = cached_request(identity_url, cache / "requests" / f"sitelinks-{sha256('|'.join(missing_titles))[:20]}.json", delay)
+            except Exception as error:
+                print(f"Skipped Wikipedia identity batch {start // entity_batch_size + 1}: {type(error).__name__}: {error}", flush=True)
+                data = {}
+            for qid, entity in data.get("entities", {}).items():
+                link = entity.get("sitelinks", {}).get("enwiki", {})
+                if link.get("title"):
+                    titles[link["title"]] = qid
+        for title_start in range(0, len(titles), page_batch_size):
+            selected = dict(list(titles.items())[title_start:title_start + page_batch_size])
+            params = {"action": "query", "titles": "|".join(selected), "prop": "pageprops|info|pageimages|revisions",
+                      "ppprop": "wikibase_item|disambiguation", "inprop": "url", "redirects": 1, "format": "json",
+                      "piprop": "thumbnail|name", "pithumbsize": 600, "pilicense": "any",
+                      "rvprop": "ids|content", "rvslots": "main"}
+            if not use_revisions:
+                params.update({"prop": params["prop"] + "|extracts", "exintro": 1, "explaintext": 1, "exlimit": 20})
             extract_url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(params)
             try:
-                pages = cached_request(extract_url, cache / "requests" / f"extracts-{sha256('|'.join(selected))[:20]}.json", delay)
+                cache_kind = "revision-art-platforms-v1" if use_revisions else "intro-art-platforms-v3"
+                pages = cached_request(extract_url, cache / "requests" / f"{cache_kind}-{sha256('|'.join(selected))[:20]}.json", delay)
             except Exception as error:
                 print(f"Skipped Wikipedia introduction batch: {type(error).__name__}: {error}", flush=True)
                 continue
@@ -200,19 +377,73 @@ def enrich_wikipedia(games: list[dict], cache: Path, limit: int, delay: float) -
                 qid = page.get("pageprops", {}).get("wikibase_item")
                 if qid not in selected.values() or "disambiguation" in page.get("pageprops", {}):
                     continue
+                revision = next(iter(page.get("revisions", [])), {})
+                wikitext = revision.get("slots", {}).get("main", {}).get("*", "")
                 text = plain_text(page.get("extract"))
+                if use_revisions and wikitext:
+                    first_heading = re.search(r"^={2,6}\s*[^\n]+", wikitext, re.M)
+                    intro_wikitext = wikitext[:first_heading.start()] if first_heading else wikitext
+                    text = wikitext_prose(intro_wikitext)
                 if not text:
+                    print(f"Skipped Wikipedia evidence {qid}: no usable introduction", flush=True)
                     continue
                 url = page.get("fullurl") or "https://en.wikipedia.org/wiki/" + urllib.parse.quote(page["title"].replace(" ", "_"))
-                atomic_json(cache / f"{qid}.json", {
+                record = {
                     "wikidataId": qid, "title": page["title"], "sourceUrl": url,
-                    "sourceApiUrl": extract_url, "sourceIdentityUrl": identity_url,
+                    "sourceApiUrl": extract_url, "sourceIdentityUrl": identity_url or f"https://www.wikidata.org/wiki/{qid}",
                     "pageId": page.get("pageid"), "lastRevisionId": page.get("lastrevid"),
                     "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "sourceText": text, "sourceTextSha256": sha256(text),
+                    "introductionText": text, "artworkChecked": True,
                     "license": "CC BY-SA 4.0; preserve Wikipedia attribution and revision information",
-                })
-        print(f"Cached Wikipedia introductions through {min(start + len(chunk), len(wanted))}/{len(wanted)} console identities", flush=True)
+                }
+                record["platformEvidence"] = wikipedia_platform_evidence(wikitext)
+                record["platformEvidenceChecked"] = bool(wikitext)
+                record["platformEvidenceRevisionId"] = revision.get("revid")
+                image = page.get("thumbnail", {}).get("source")
+                filename = page.get("pageimage")
+                if image:
+                    record["artwork"] = {"cover": image, "sourceUrl": url,
+                        "fileUrl": "https://en.wikipedia.org/wiki/File:" + urllib.parse.quote(filename.replace(" ", "_")) if filename else url,
+                        "source": "Wikipedia pageimages thumbnail link",
+                        "rights": "Linked artwork retains its respective owners' rights; see the Wikipedia file page for its copyright rationale/license. No artwork is bundled."}
+                parsed_revision = False
+                if sections and use_revisions and wikitext:
+                    try:
+                        record.update(wikipedia_revision_evidence(wikitext, text, introduction_strategy="revision-wikitext"))
+                        record["lastRevisionId"] = revision.get("revid")
+                        parsed_revision = True
+                    except (ValueError, RuntimeError) as error:
+                        print(f"Revision parsing unavailable for {qid}; using TextExtracts fallback: {error}", flush=True)
+                if sections and not parsed_revision:
+                    full_params = {"action": "query", "pageids": page["pageid"],
+                        "prop": "extracts|pageprops|info", "ppprop": "wikibase_item|disambiguation",
+                        "explaintext": 1, "exsectionformat": "wiki", "exlimit": 1,
+                        "inprop": "url", "format": "json"}
+                    full_url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(full_params)
+                    try:
+                        full_response = cached_request(full_url, cache / "requests" / f"narrative-v1-{qid}-{page['pageid']}.json", delay)
+                        full = full_response.get("query", {}).get("pages", {}).get(str(page["pageid"]), {})
+                        if (full.get("pageprops", {}).get("wikibase_item") != qid or
+                                "disambiguation" in full.get("pageprops", {})):
+                            raise ValueError("Full article failed the exact Wikidata identity check")
+                        full_text = full.get("extract", "")
+                        intro, narrative = wikipedia_narrative_sections(full_text)
+                        if not intro:
+                            raise ValueError("Full article lacks introductory source prose")
+                        expanded = "\n\n".join([intro] + [f"[{section['heading']}]\n{section['text']}" for section in narrative])
+                        record.update({"sourceText": expanded, "sourceTextSha256": sha256(expanded),
+                            "introductionText": intro, "sections": narrative,
+                            "narrativeSectionsChecked": True, "sourceApiUrl": full_url,
+                            "fullText": full_text, "fullTextSha256": sha256(full_text),
+                            "extractorVersion": WIKIPEDIA_EXTRACTOR_VERSION,
+                            "extractionStrategy": "single-page-textextracts",
+                            "introSourceApiUrl": extract_url, "lastRevisionId": full.get("lastrevid"),
+                            "sourceSelection": "Unchanged introduction and gameplay/story/setting sections; full article response retained in request cache."})
+                    except Exception as error:
+                        print(f"Skipped Wikipedia narrative sections {qid}: {type(error).__name__}: {error}", flush=True)
+                atomic_json(cache / f"{qid}.json", record)
+        print(f"Cached Wikipedia evidence through {min(start + entity_batch_size, len(wanted))}/{len(wanted)} console identities", flush=True)
 
 
 def evidence_text(evidence: list[dict]) -> str:
@@ -233,7 +464,7 @@ def research_reasons(app_id: int | None, evidence: list[dict]) -> list[str]:
     letters = [character for character in descriptive if character.isalpha()]
     if letters and sum(ord(character) < 256 for character in letters) / len(letters) < .5:
         reasons.append("predominantly-non-latin-source-needs-translation-check")
-    expanded = any(source["kind"] == "wikipedia-identity-checked-introduction" or
+    expanded = any(source["kind"].startswith("wikipedia-identity-checked-") or
                    (source["kind"].startswith("vetted-manual-evidence:") and not source.get("identityOnly"))
                    for source in evidence)
     if not app_id and not expanded:
@@ -314,12 +545,13 @@ def apply_manual_evidence(record: dict, entry: dict) -> dict:
 
 def build_record(game: dict, raw: dict[int, str], patches: dict, supplements: dict, wiki_cache: Path, steam_cache: Path) -> dict:
     app_id = game.get("steamId")
-    qid = game.get("externalIds", {}).get("wikidata")
-    if not qid and re.fullmatch(r"wikidata-Q\d+", game["id"]):
-        qid = game["id"].removeprefix("wikidata-")
+    qid = game_wikidata_id(game)
     canonical = game.get("description") or ""
     evidence = []
     urls = []
+    cached_wiki = read_json(wiki_cache / f"{qid}.json", {}) if qid else {}
+    cached_wiki_verified = (cached_wiki.get("wikidataId") == qid and
+                            cached_wiki.get("sourceTextSha256") == sha256(cached_wiki.get("sourceText", "")))
 
     def add(text, url, field, kind, **metadata):
         text = plain_text(text)
@@ -350,7 +582,18 @@ def build_record(game: dict, raw: dict[int, str], patches: dict, supplements: di
     canonical_source = editorial.get("sourceUrl")
     if not canonical_source and isinstance(game.get("source"), dict):
         canonical_source = game["source"].get("url")
-    if editorial.get("sourceUrl"):
+    description_source = game.get("descriptionSource", {})
+    if valid_url(description_source.get("url")):
+        kind = ("wikipedia-identity-checked-canonical-description"
+                if cached_wiki_verified and canonical == cached_wiki.get("sourceText")
+                and description_source["url"] == cached_wiki.get("sourceUrl")
+                else "source-linked-canonical-description")
+        add(canonical, description_source["url"], description_source.get("field", "description"),
+            kind, pageId=description_source.get("pageId"),
+            lastRevisionId=description_source.get("revisionId"),
+            license=description_source.get("license"),
+            identityCheck=description_source.get("identityCheck"))
+    elif editorial.get("sourceUrl"):
         add(canonical, editorial["sourceUrl"], "description", "source-linked-editorial-annotation",
             checkedAt=editorial.get("checkedAt"))
         urls.extend(editorial.get("additionalSourceUrls", []))
@@ -361,10 +604,12 @@ def build_record(game: dict, raw: dict[int, str], patches: dict, supplements: di
         add(canonical, f"https://store.steampowered.com/app/{app_id}/", "description", "canonical-steam-description")
     if qid:
         urls.append(f"https://www.wikidata.org/wiki/{qid}")
-        cached = read_json(wiki_cache / f"{qid}.json", {})
-        if cached.get("wikidataId") == qid and cached.get("sourceTextSha256") == sha256(cached.get("sourceText", "")):
-            add(cached.get("sourceText"), cached.get("sourceUrl"), "introduction",
-                "wikipedia-identity-checked-introduction", pageId=cached.get("pageId"),
+        cached = cached_wiki
+        if cached_wiki_verified:
+            field = "introduction+gameplay+story-sections" if cached.get("narrativeSectionsChecked") else "introduction"
+            kind = "wikipedia-identity-checked-narrative-sections" if cached.get("narrativeSectionsChecked") else "wikipedia-identity-checked-introduction"
+            add(cached.get("sourceText"), cached.get("sourceUrl"), field,
+                kind, pageId=cached.get("pageId"),
                 lastRevisionId=cached.get("lastRevisionId"), fetchedAt=cached.get("fetchedAt"),
                 license=cached.get("license"))
     source_text = evidence_text(evidence)
@@ -382,6 +627,7 @@ def build_record(game: dict, raw: dict[int, str], patches: dict, supplements: di
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=ROOT / "dist/data/games.json.gz")
+    parser.add_argument("--ids-file", type=Path, help="Prepare only these exact catalog IDs, one per line, in requested order")
     parser.add_argument("--steam-csv", type=Path, default=ROOT / ".cache/steam-games-6c21457b.csv")
     parser.add_argument("--output", type=Path, default=ROOT / ".cache/description-rewrite/input.jsonl")
     parser.add_argument("--manifest", type=Path, default=ROOT / ".cache/description-rewrite/manifest.json")
@@ -390,6 +636,8 @@ def main() -> None:
     parser.add_argument("--manual-evidence", type=Path, action="append", default=[], help="Append explicitly vetted, hash-checked factual evidence overlays; repeat for multiple files")
     parser.add_argument("--fetch-missing-steam", action="store_true", help="Cache official descriptions for Steam records with blank canonical prose")
     parser.add_argument("--enrich-wikipedia", action="store_true", help="Fetch identity-checked English introductions for non-Steam games")
+    parser.add_argument("--wikipedia-sections", action="store_true", help="Also fetch identity-checked gameplay/story sections; implies --enrich-wikipedia")
+    parser.add_argument("--wikipedia-from-revisions", action="store_true", help="Parse gameplay/story/full-article evidence from batched exact revisions using optional mwparserfromhell; implies --wikipedia-sections, falls back explicitly when unavailable")
     parser.add_argument("--cache-only", action="store_true", help="Perform requested public-source fetches without writing input/manifest files")
     parser.add_argument("--wikipedia-limit", type=int, default=0, help="Limit enrichment requests to the first N console games; 0 means all")
     parser.add_argument("--request-delay", type=float, default=1.1)
@@ -402,6 +650,16 @@ def main() -> None:
     ids = [game["id"] for game in games]
     if len(ids) != len(set(ids)):
         raise ValueError("Catalog contains duplicate game IDs")
+    if args.ids_file:
+        requested = [line.strip() for line in args.ids_file.read_text().splitlines() if line.strip()]
+        if not requested or len(requested) != len(set(requested)):
+            raise ValueError("ID selection must be nonempty and contain no duplicates")
+        by_id = {game["id"]: game for game in games}
+        missing = set(requested) - by_id.keys()
+        if missing:
+            raise ValueError(f"Requested IDs absent from catalog: {sorted(missing)[:10]}")
+        games = [by_id[game_id] for game_id in requested]
+        ids = requested
     raw = stream_steam_rows(args.steam_csv, {game["steamId"] for game in games if game.get("steamId")})
     patch_entries = read_json(ROOT / "scripts/metadata-patches.json", {}).get("entries", [])
     patches = {}
@@ -409,8 +667,10 @@ def main() -> None:
         if entry.get("fields", {}).get("description"):
             patches[entry["steamId"]] = entry
     supplements = {entry["game"]["steamId"]: entry for entry in read_json(ROOT / "scripts/catalog-supplements.json", {}).get("entries", []) if entry.get("game", {}).get("steamId")}
-    if args.enrich_wikipedia:
-        enrich_wikipedia(games, args.wikipedia_cache, args.wikipedia_limit, args.request_delay)
+    if args.enrich_wikipedia or args.wikipedia_sections or args.wikipedia_from_revisions:
+        enrich_wikipedia(games, args.wikipedia_cache, args.wikipedia_limit, args.request_delay,
+                         sections=args.wikipedia_sections or args.wikipedia_from_revisions,
+                         from_revisions=args.wikipedia_from_revisions)
     if args.fetch_missing_steam:
         fetch_missing_steam(games, args.steam_details_cache, args.request_delay)
     if args.cache_only:
@@ -440,7 +700,8 @@ def main() -> None:
         "orderedIdsSha256": sha256("\n".join(ids)), "catalogFile": str(args.catalog),
         "catalogFileSha256": sha256(args.catalog.read_bytes()), "inputFile": str(args.output),
         "inputFileSha256": digest.hexdigest(), "inputBytes": args.output.stat().st_size,
-        "sourceCsvFile": str(args.steam_csv), "sourceCsvFileSha256": sha256(args.steam_csv.read_bytes()),
+        "sourceCsvFile": str(args.steam_csv) if raw else None,
+        "sourceCsvFileSha256": sha256(args.steam_csv.read_bytes()) if raw else None,
         "canonicalEmptyDescriptions": sum(not record["canonicalDescription"] for record in records),
         "requiresResearch": sum(record["needsResearch"] for record in records),
         "researchReasonCounts": reason_counts, "sourceKindCounts": kind_counts,

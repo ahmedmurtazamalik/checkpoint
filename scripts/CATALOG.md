@@ -1,7 +1,11 @@
 # Game catalog
 
-The current export contains 31,049 games: 30,209 eligible Steam games plus
-840 separately attributed console and non-Steam games. It links 738 Steam
+The current export contains 33,049 games: 30,209 eligible Steam games plus
+2,840 separately attributed console and non-Steam games. The November 19
+expansion adds 2,000 source-checked console/handheld records while preserving all
+31,049 earlier catalog records. The platform audit reports 2,404 records with
+only console/handheld hardware in their supplied sources; this is not an
+independent guarantee of exclusivity. The export links 738 Steam
 records to cross-platform source metadata; 628 of those have at least one
 reported platform outside the three Steam desktop operating systems. `dist/data/catalog-meta.json` is the authoritative count and provenance
 record; console coverage is meaningful but not exhaustive.
@@ -95,6 +99,32 @@ versions keep their own entity IDs. No fuzzy title match collapses games.
 Historical platform claims are not a guarantee of current availability in a
 specific region or storefront.
 
+## Additive console and handheld expansion
+
+`console-expansion.json` adds reviewed records without modifying the earlier
+catalog inputs. [CONSOLE_EXPANSION.md](CONSOLE_EXPANSION.md) describes acquisition,
+the acceptance gates, description authoring and the baseline-preservation audit.
+Each addition requires exact Wikidata/Wikipedia identity, a past release,
+console/handheld platform evidence, a substantive source narrative and linked
+artwork. Known PC releases, compilations, conflicting identities and uncertain
+Steam title/edition collisions are withheld. Collision checks use all 81,899
+normalized Steam records, including games below the published review threshold.
+
+The new source retains both structured claims and the article's platform field,
+revision and conservative PC/mobile-port checks. Its extra gameplay tags come
+from narrow phrases in the introduction or gameplay sections, with source
+excerpts retained. They never come from a title or from generated descriptions.
+Wikipedia narrative is attributed separately under CC BY-SA 4.0; Wikidata's CC0
+license applies only to its structured claims. Per-game details link the article,
+its license and the artwork file page.
+
+`catalog-meta.json.consoleCoverage` counts distinct non-Steam records by all
+supplied platform claims. Its `reportedConsoleOnlyCount` is source-reported
+coverage, not a guarantee that historical release lists are complete. Earlier
+records retain their original data and may model PC editions separately.
+Missing Steam reviews and reception remain null. Existing cross-source overlap
+calibrates the new encyclopedia audience proxy without changing old records.
+
 ## IGDB ingestion
 
 A resumable importer is ready for richer all-platform metadata when credentials
@@ -177,7 +207,7 @@ deduplication are incomplete; title prefixes alone never establish membership.
 
 ## Current validation and known identity gaps
 
-The November 17 export passed checks for 31,049 unique stable IDs, unchanged
+The November 17 baseline export passed checks for 31,049 unique stable IDs, unchanged
 Steam source tags/review totals/reception, null Steam-review fields on all 840
 non-Steam entries, finite bounded audience/map signals, and correct benchmark
 mechanics/platforms/art. The source supplement contains 1,726 eligible structured

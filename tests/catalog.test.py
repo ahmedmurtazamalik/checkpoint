@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from build_catalog import merge_multiplatform, load_catalog
 from import_igdb import normalize
+from console_coverage import classify_platforms, coverage_summary
 
 
 def steam():
@@ -97,6 +98,106 @@ class CatalogInvariants(unittest.TestCase):
         self.assertIsNone(entry['game']['reviewCount'])
         self.assertEqual(entry['game']['reception']['score'],93)
         self.assertEqual(entry['game']['audience']['count'],100)
+
+    def test_console_expansion_calibrates_without_mutating_overlap_catalog(self):
+        catalog=[]; overlap=[]
+        for index in range(20):
+            record=steam(); record['id']=f'steam-{index+100}'; record['steamId']=index+100
+            record['reviewCount']=1000*(index+1); record['popularity']=.4+index/100
+            catalog.append(record)
+            entry=external([index+100]); entry['game']['audience']['count']=20+index
+            overlap.append(entry)
+        before=copy.deepcopy(catalog)
+        console=external(); console['game']['id']='wikidata-Q999'
+        console['game']['externalIds']={'wikidata':'Q999'}
+        stats=merge_multiplatform(catalog,[console],calibration_entries=overlap)
+        self.assertEqual(catalog[:20],before)
+        self.assertEqual(len(catalog),21)
+        self.assertEqual(stats['audienceCalibration']['overlapGames'],20)
+        self.assertEqual(catalog[-1]['audience']['overlapGames'],20)
+        self.assertEqual(catalog[-1]['audience']['confidence'],'medium')
+        self.assertNotEqual(catalog[-1]['audience']['score'],.5)
+        for field in ['positive','negative','reviewCount','rating']:
+            self.assertIsNone(catalog[-1][field],field)
+
+
+class ConsoleCoverageInvariants(unittest.TestCase):
+    def test_cross_console_releases_and_known_aliases_qualify(self):
+        result=classify_platforms(['PlayStation 3','Xbox 360','PlayStation Portable','PSP'])
+        self.assertEqual(result['status'],'reported-console-only')
+        self.assertEqual(result['consolePlatforms'],['PlayStation 3','Xbox 360','PSP'])
+        self.assertEqual(classify_platforms(['Sega Genesis/Mega Drive'])['consolePlatforms'],['Sega Genesis'])
+        self.assertEqual(classify_platforms(['Super NES'])['consolePlatforms'],['SNES'])
+        self.assertEqual(classify_platforms(['Bitcorp Gamate'])['consolePlatforms'],['Gamate'])
+        self.assertEqual(classify_platforms(['PlayStation (console)','Xbox (console)'])['consolePlatforms'],['PlayStation','Xbox'])
+
+    def test_pc_mobile_browser_and_arcade_claims_prevent_console_only_count(self):
+        for platform in ['Windows','PC (Microsoft Windows)','Classic Mac OS','DOS','Android',
+                         'iOS','N-Gage','web browser','arcade video game machine','Nintendo Super System']:
+            with self.subTest(platform=platform):
+                self.assertEqual(classify_platforms(['PlayStation 4',platform])['status'],'mixed')
+                self.assertEqual(classify_platforms([platform])['status'],'non-console')
+
+    def test_all_unknown_claims_remain_visible_and_fail_closed(self):
+        result=classify_platforms(['Nintendo Switch','New unrecognized platform','ARM architecture'])
+        self.assertEqual(result['status'],'unknown')
+        self.assertEqual(result['unknownPlatforms'],['New unrecognized platform','ARM architecture'])
+        self.assertEqual(len(result['reportedPlatforms']),3)
+        # Names resembling a supported manufacturer are not positive evidence.
+        self.assertEqual(classify_platforms(['PlayStation Something'])['status'],'unknown')
+        self.assertEqual(classify_platforms(['cross-platform'])['status'],'unknown')
+        self.assertEqual(classify_platforms(['dedicated console'])['status'],'unknown')
+
+    def test_channels_and_peripherals_require_concrete_hardware(self):
+        for platform in ['Virtual Console','WiiWare','DSiWare','Nintendo e-Reader',
+                         'PlayStation Store','Xbox Network','Super Game Boy','PlayStation VR2']:
+            with self.subTest(platform=platform):
+                self.assertEqual(classify_platforms([platform])['status'],'unknown')
+                result=classify_platforms(['Nintendo 3DS',platform])
+                self.assertEqual(result['status'],'reported-console-only')
+                self.assertEqual(result['auxiliaryPlatforms'],[platform])
+        self.assertEqual(classify_platforms(['PlayStation 5','Windows','PlayStation VR2'])['status'],'mixed')
+
+    def test_missing_platforms_and_non_string_claims_do_not_qualify(self):
+        for platforms in [None,[],['','  ']]:
+            self.assertEqual(classify_platforms(platforms)['status'],'missing')
+        self.assertEqual(classify_platforms(['Nintendo Switch',None])['status'],'unknown')
+
+    def test_summary_counts_only_distinct_non_steam_records_without_guessing_from_titles(self):
+        records=[
+            {'id':'console','name':'PC Simulator','platforms':['Nintendo Switch']},
+            {'id':'console','platforms':['Nintendo Switch','Virtual Console']},
+            {'id':'pc','name':'Nintendo Adventure','platforms':['Windows']},
+            {'id':'mobile','platforms':['iOS']},
+            {'id':'mixed','platforms':['PlayStation 4','Android']},
+            {'id':'unknown','platforms':['Nintendo Switch','Unrecognized system']},
+            {'id':'missing','platforms':[]},
+            {'id':'steam-123','steamId':123,'platforms':['PlayStation 4']},
+            {'id':'steam-456','platforms':['Nintendo Switch']},
+            {'name':'Missing identity','platforms':['Nintendo Switch']},
+        ]
+        before=copy.deepcopy(records)
+        summary=coverage_summary(records)
+        self.assertEqual(records,before)
+        self.assertEqual(summary['nonSteamRecordCount'],6)
+        self.assertEqual(summary['reportedConsoleOnlyCount'],1)
+        self.assertEqual(summary['mixedPlatformCount'],1)
+        self.assertEqual(summary['nonConsoleCount'],2)
+        self.assertEqual(summary['unresolvedPlatformCount'],1)
+        self.assertEqual(summary['missingPlatformCount'],1)
+        self.assertEqual(summary['consolePlatformCounts'],{'Nintendo Switch':1})
+        self.assertEqual(summary['unknownPlatformCounts'],{'Unrecognized system':1})
+        self.assertEqual(summary['duplicateStableIds'],['console'])
+        self.assertEqual(summary['missingIdentityRecordCount'],1)
+
+    def test_duplicate_identity_combines_negative_evidence(self):
+        summary=coverage_summary([
+            {'id':'same','platforms':['PlayStation 4']},
+            {'id':'same','platforms':['Windows']},
+        ])
+        self.assertEqual(summary['nonSteamRecordCount'],1)
+        self.assertEqual(summary['reportedConsoleOnlyCount'],0)
+        self.assertEqual(summary['mixedPlatformCount'],1)
 
 
 if __name__=='__main__':

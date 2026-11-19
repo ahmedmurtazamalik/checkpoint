@@ -74,7 +74,7 @@ for label, count in Counter(labels).most_common():
 result = {
     'positions': {row['id']: [round(float(value), 2) for value in point] for row, point in zip(rows, points)},
     'regions': regions,
-    'method': 'Cosine UMAP over six independently normalized, IDF-weighted Steam metadata blocks; runtime changes rebuild weighted approximate neighbors and relax the existing map',
+    'method': 'Cosine UMAP over six independently normalized, IDF-weighted tag and genre metadata blocks; runtime changes rebuild weighted approximate neighbors and relax the existing map',
     'parameters': {'n_neighbors': 50, 'min_dist': .15, 'spread': 1.2, 'random_state': 42, 'n_epochs': 400},
     'factors': data['weights'], 'count': len(rows),
     'builtAt': datetime.now(timezone.utc).isoformat(),

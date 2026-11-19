@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {test} from 'node:test';
+import {readCatalog} from '../scripts/catalog-source.mjs';
+import {FACTORS,DEFAULT_WEIGHTS,PRESETS,prepareGames,similarityScore,scoreGames,getRecommendations,audienceScore,receptionScore,matchesFilters} from '../dist/similarity.js';
+import {createRuntime} from '../server/runtime.js';
+import {MAGIC,FORMAT_VERSION,align4,normalize,shardFor} from '../server/packed-format.js';
+
+const fixture=(id,tags,audience=.6)=>({id,name:`Fixture ${id}`,tags,genres:[],platforms:['Nintendo Switch'],year:2000,
+  steamId:null,positive:null,negative:null,reviewCount:null,rating:null,popularity:.6,audience:{score:audience}});
+const only=factor=>Object.fromEntries(FACTORS.map(f=>[f,f===factor?100:0]));
+
+// Build a small actual packed index rather than mocking the server's scorer.
+// This fixture exercises the same binary reader, postings and detail hydration
+// as production without rebuilding or modifying the shared application assets.
+async function packedRuntime(games){
+  const vocabulary=[];let nonzeros=0;
+  for(const game of games)for(const factor of FACTORS){
+    const vector=game._vectors[factor];nonzeros+=vector.keys.length;
+    vector.keys.forEach((key,index)=>{vocabulary[key]=game._terms[factor][index].key;});
+  }
+  const count=games.length,vocabularySize=vocabulary.length,termCount=vocabularySize*FACTORS.length;
+  const counts=new Uint32Array(termCount),knownMasks=new Uint8Array(count);
+  const audiences=new Float32Array(count),receptions=new Float32Array(count),popularities=new Float32Array(count),positives=new Uint32Array(count),years=new Uint16Array(count),ratings=new Float32Array(count);
+  const dictionaries={tags:[],genres:[],platforms:[]},collectionValues={tags:[],genres:[],platforms:[]},collectionOffsets={tags:[0],genres:[0],platforms:[0]};
+  games.forEach((game,index)=>{
+    FACTORS.forEach((factor,f)=>{if(game._vectors[factor].keys.length)knownMasks[index]|=1<<f;for(const key of game._vectors[factor].keys)counts[f*vocabularySize+key]++;});
+    audiences[index]=audienceScore(game);receptions[index]=receptionScore(game);popularities[index]=game._popularity;positives[index]=game.positive||0;years[index]=game.year||0;ratings[index]=game.rating??-1;
+    for(const kind of Object.keys(dictionaries)){
+      for(const value of game[kind]||[]){const label=normalize(value);let key=dictionaries[kind].indexOf(label);if(key<0){key=dictionaries[kind].length;dictionaries[kind].push(label);}collectionValues[kind].push(key);}
+      collectionOffsets[kind].push(collectionValues[kind].length);
+    }
+  });
+  const postingOffsets=new Uint32Array(termCount+1);
+  for(let i=0;i<termCount;i++)postingOffsets[i+1]=postingOffsets[i]+counts[i];
+  const cursor=postingOffsets.slice(0,-1),postingDocs=new Uint32Array(nonzeros),postingValues=new Float32Array(nonzeros);
+  games.forEach((game,index)=>FACTORS.forEach((factor,f)=>game._vectors[factor].keys.forEach((key,k)=>{const slot=cursor[f*vocabularySize+key]++;postingDocs[slot]=index;postingValues[slot]=game._vectors[factor].values[k];})));
+  const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings};
+  for(const kind of Object.keys(dictionaries)){arrays[`${kind}Offsets`]=new Uint32Array(collectionOffsets[kind]);arrays[`${kind}Values`]=new Uint16Array(collectionValues[kind]);}
+  const schema={count,vocabularySize,termCount,nonzeros,sections:{}},types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,f32:Float32Array};let bytes=32;
+  for(const [name,array]of Object.entries(arrays)){bytes=align4(bytes);schema.sections[name]={offset:bytes,length:array.length,type:Object.keys(types).find(type=>array instanceof types[type])};bytes+=array.byteLength;}
+  const packed=new ArrayBuffer(align4(bytes));new Uint32Array(packed,0,8).set([MAGIC,FORMAT_VERSION,count,vocabularySize,termCount,nonzeros,0,0]);
+  for(const [name,array]of Object.entries(arrays))new Uint8Array(packed,schema.sections[name].offset,array.byteLength).set(new Uint8Array(array.buffer,array.byteOffset,array.byteLength));
+  const shards=new Map();
+  for(const game of games){const shard=shardFor(game.id);if(!shards.has(shard))shards.set(shard,{});shards.get(shard)[game.id]={game,query:FACTORS.map(f=>({...game._vectors[f],terms:game._terms[f]}))};}
+  const assets=new Map([['/features',packed],['/index',{rows:games.map(g=>[g.id,g.name,null,g.steamId||null,null,0,null]),dictionaries,vocabulary}]]);
+  for(const [id,shard]of shards)assets.set(`/fixture/details/${id}.json`,shard);
+  const config={manifest:{version:'synthetic-confidence'},base:'/fixture',serverIndexUrl:'/index',schema,featureBytes:packed.byteLength,
+    featureParts:[{url:'/features',offset:0,bytes:packed.byteLength}],defaults:DEFAULT_WEIGHTS,defaultPopularity:.58};
+  return createRuntime(config,async path=>assets.has(path)?new Response(assets.get(path) instanceof ArrayBuffer?assets.get(path):JSON.stringify(assets.get(path))):new Response('Not found',{status:404}));
+}
+
+test('one shared annotation stays uncertain even when both records are sparse',()=>{
+  const games=prepareGames([fixture('single-a',['Sports']),fixture('single-b',['Sports']),fixture('rich',['Fighting','Platformer','Parkour']),fixture('empty',[])]);
+  const weak=similarityScore(games[0],games[1]);
+  assert.ok(weak>0&&weak<.5,`a sole shared genre is weak evidence (${weak})`);
+  assert.equal(weak,similarityScore(games[1],games[0]),'confidence must be symmetric');
+  assert.ok(similarityScore(games[2],games[2])>.99,'several corroborating facts can establish full confidence');
+  assert.equal(similarityScore(games[0],games[3]),0,'absent evidence cannot invent similarity');
+});
+
+test('concept expansion and repeated factors do not multiply the same source fact',()=>{
+  const games=prepareGames([fixture('genre-a',['Metroidvania']),fixture('genre-b',['Metroidvania']),fixture('simple-a',['Sports']),fixture('simple-b',['Sports']),fixture('general-a',['Action']),fixture('general-b',['Action'])]);
+  assert.ok(Math.abs(similarityScore(games[0],games[1])-similarityScore(games[2],games[3]))<1e-12,
+    'one genre expanded into concepts and four factor blocks is still one annotation');
+  assert.ok(similarityScore(games[4],games[5])<similarityScore(games[2],games[3]),'general labels provide less corroboration');
+});
+
+test('nearly disabled factors cannot add substantial confidence',()=>{
+  const games=prepareGames([fixture('q',['Tennis','Sports','Story Rich']),fixture('candidate',['Tennis','Sports','Story Rich'])]);
+  const gameplay=only('gameplay'),tinyStory={...gameplay,story:.001};
+  assert.ok(Math.abs(similarityScore(games[0],games[1],gameplay)-similarityScore(games[0],games[1],tinyStory))<.001);
+});
+
+test('corroborated sport beats a popular generic match while popularity still distinguishes equally supported peers',()=>{
+  const games=prepareGames([fixture('q',['Tennis','Sports']),fixture('specific',['Tennis','Sports'],.28),fixture('generic',['Sports'],.97),fixture('niche',['Tennis','Sports'],.01)]);
+  for(const popularityWeight of [.58,.75]){
+    const ranked=getRecommendations(games[0],games,{popularityWeight},10).map(r=>r.game.id);
+    assert.ok(ranked.indexOf('specific')<ranked.indexOf('generic'),'one generic annotation must not beat the matching sport');
+    assert.ok(ranked.indexOf('specific')<ranked.indexOf('niche'),'audience preference still matters among equally supported matches');
+  }
+  const consoleScore=scoreGames(games[0],games[1],DEFAULT_WEIGHTS,0);
+  const steam={...fixture('steam',['Tennis','Sports']),steamId:123,positive:40000,negative:10000,rating:80};
+  prepareGames([games[0],games[1],steam]);
+  assert.equal(similarityScore(games[0],games[1]),similarityScore(games[0],steam),'missing Steam reviews never change content confidence');
+  assert.ok(consoleScore.similarity>0);
+});
+
+test('packed scoring matches symmetric evidence confidence for sparse and rich metadata under custom weights',async()=>{
+  const games=prepareGames([fixture('q',['Tennis','Sports','Story Rich']),fixture('specific',['Tennis','Sports'],.28),fixture('generic',['Sports'],.97),
+    fixture('general',['Action']),fixture('fighter',['Fighting','Platformer','Parkour']),fixture('related',['Metroidvania','Platformer','Parkour']),fixture('empty',[])]);
+  const runtime=await packedRuntime(games);
+  for(const query of games)for(const options of [{},{popularityWeight:.75},{weights:only('gameplay'),popularityWeight:0},{weights:PRESETS.story},{weights:{...only('gameplay'),story:.001}},{weights:only('atmosphere')}]){
+    const expected=getRecommendations(query,games,options,20),actual=await runtime.recommendations({id:query.id,...options,limit:20});
+    assert.deepEqual(actual.results.map(r=>r.game.id),expected.map(r=>r.game.id),`${query.id}: exact sparse/rich packed ordering`);
+    actual.results.forEach((result,index)=>{
+      assert.ok(Math.abs(result.similarity-expected[index].similarity)<1e-6,'packed confidence similarity');
+      assert.ok(Math.abs(result.score-expected[index].score)<1e-6,'packed confidence final score');
+    });
+  }
+});
+
+test('Nintendo family includes explicit historical hardware in reference and packed filtering',async()=>{
+  const hardware=['Game & Watch series','Famicom Disk System','iQue Player','NES Classic Edition','Super NES Classic Edition'];
+  const query=fixture('query',['Puzzle','Logic','Strategy']);
+  const games=prepareGames([query,...hardware.map((platform,index)=>({...fixture(`nintendo-${index}`,['Puzzle','Logic','Strategy']),platforms:[platform]})),
+    {...fixture('unrelated',['Puzzle','Logic','Strategy']),platforms:['Watch OS']},
+    {...fixture('suffix',['Puzzle','Logic','Strategy']),platforms:['iQue Player emulator']}]);
+  const runtime=await packedRuntime(games),options={filters:{platform:'nintendo'},popularityWeight:0};
+  for(const game of games.slice(1,hardware.length+1))assert.ok(matchesFilters(game,options.filters),`${game.platforms[0]} belongs to Nintendo`);
+  assert.ok(!matchesFilters(games.at(-1),options.filters),'a matching phrase inside an unknown platform cannot qualify');
+  assert.ok(!matchesFilters(games.at(-2),options.filters),'a generic watch is not Game & Watch hardware');
+  const expected=getRecommendations(query,games,options,20),actual=await runtime.recommendations({id:query.id,...options,limit:20});
+  assert.equal(expected.length,hardware.length);
+  assert.deepEqual(actual.results.map(r=>r.game.id),expected.map(r=>r.game.id));
+});
+
+test('real console neighborhoods prefer platform fighters and tennis peers over generic matches',t=>{
+  let source=readCatalog();if(!Array.isArray(source))source=source.games;
+  // During the additive build, the frozen wave is available before canonical
+  // data is replaced. A clean release checkout uses only its tracked catalog.
+  const wave=new URL('../.cache/console-expansion/wave1-catalog.json',import.meta.url);
+  if(!source.some(g=>g.name==='Super Smash Bros. Ultimate')&&fs.existsSync(wave))source=JSON.parse(fs.readFileSync(wave,'utf8'));
+  if(!source.some(g=>g.name==='Super Smash Bros. Ultimate')){t.skip('Console expansion has not been built in this checkout');return;}
+  const games=prepareGames(source),find=name=>{const game=games.find(g=>g.name===name);assert.ok(game,`console benchmark ${name} is present`);return game;};
+  for(const popularityWeight of [.58,.75]){
+    const smash=find('Super Smash Bros. Ultimate'),fighters=getRecommendations(smash,games,{popularityWeight},100);
+    assert.ok(fighters[0].game._tags.includes('fighting'),'a source-tagged fighter should lead the platform-fighting neighborhood');
+    for(const peer of ['PlayStation All-Stars Battle Royale','Brawlhalla']){
+      assert.ok(fighters.some(r=>r.game.name===peer),`platform fighter ${peer} remains discoverable`);
+      assert.ok(scoreGames(smash,find(peer),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(smash,find('Super Mario 3D World'),DEFAULT_WEIGHTS,popularityWeight).score);
+    }
+    const tennis=find('Mario Power Tennis'),sports=getRecommendations(tennis,games,{popularityWeight},100);
+    assert.ok(sports[0].game._tags.includes('tennis'),'a source-tagged tennis peer must lead generic sports even with strong popularity influence');
+    assert.ok(sports.some(r=>r.game.name==='Top Spin 4'),'the matching tennis benchmark remains discoverable');
+    assert.ok(scoreGames(tennis,find('Top Spin 4'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(tennis,find('Pong'),DEFAULT_WEIGHTS,popularityWeight).score);
+  }
+  assert.ok(similarityScore(find('Jet Set Radio Future'),find('Pong'))<.4,'generic Sports alone is insufficient evidence for a strong skating-game match');
+});
