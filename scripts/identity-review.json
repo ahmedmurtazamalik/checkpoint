@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "definition": "Reviewed same-game edition and franchise relationships for runtime discovery. Source catalog records and authored descriptions remain unchanged. A relationship is bound to exact stable IDs, titles, years, and any existing Wikidata identity; a changed source record fails the build until reviewed again.",
+  "editionGroups": [
+    {
+      "key": "batman-arkham-city",
+      "basis": "The original Steam release and its Game of the Year edition are two listings of Arkham City; the latter includes the base game and DLC.",
+      "sources": ["https://store.steampowered.com/app/57400/", "https://store.steampowered.com/app/200260/", "https://www.wikidata.org/wiki/Q288811"],
+      "members": [
+        {"id": "steam-57400", "name": "Batman: Arkham City", "year": 2011, "wikidata": "Q288811"},
+        {"id": "steam-200260", "name": "Batman: Arkham City - Game of the Year Edition", "year": 2012, "wikidata": "Q288811"}
+      ]
+    },
+    {
+      "key": "company-of-heroes-original",
+      "basis": "Relic identifies the Legacy and current Steam apps as two versions of the original Company of Heroes.",
+      "sources": ["https://store.steampowered.com/app/4560/", "https://store.steampowered.com/app/228200/", "https://store.steampowered.com/oldnews/?appids=4560%2C228200&feed=steam_community_announcements"],
+      "members": [
+        {"id": "steam-4560", "name": "Company of Heroes - Legacy Edition", "year": 2007, "wikidata": "Q500851"},
+        {"id": "steam-228200", "name": "Company of Heroes", "year": 2006, "wikidata": "Q500851"}
+      ]
+    },
+    {
+      "key": "operation-flashpoint-cold-war-crisis",
+      "basis": "The two Arma: Cold War Assault Steam apps represent the same Operation Flashpoint game on different operating systems.",
+      "sources": ["https://store.steampowered.com/app/65790/", "https://store.steampowered.com/app/594550/", "https://www.wikidata.org/wiki/Q953953"],
+      "members": [
+        {"id": "steam-65790", "name": "ARMA: Cold War Assault", "year": 2011, "wikidata": "Q953953"},
+        {"id": "steam-594550", "name": "Arma: Cold War Assault Mac/Linux", "year": 2017, "wikidata": "Q953953"}
+      ]
+    },
+    {
+      "key": "splinter-cell-conviction",
+      "basis": "Both Steam app IDs present Splinter Cell: Conviction and share its exact Wikidata game identity.",
+      "sources": ["https://store.steampowered.com/app/33220/", "https://store.steampowered.com/app/33229/", "https://www.wikidata.org/wiki/Q907508"],
+      "members": [
+        {"id": "steam-33220", "name": "Tom Clancy's Splinter Cell Conviction™", "year": 2010, "wikidata": "Q907508"},
+        {"id": "steam-33229", "name": "Tom Clancy's Splinter Cell Conviction™", "year": 2010, "wikidata": "Q907508"}
+      ]
+    },
+    {
+      "key": "openttd",
+      "basis": "The OpenTTD team confirms that its 2021 Steam listing distributes the game first released in 2004.",
+      "franchise": "OpenTTD",
+      "sources": ["https://www.openttd.org/news/2021/02/02/openttd-on-steam", "https://www.openttd.org/news/2024/03/02/social-integration", "https://store.steampowered.com/app/1536610/", "https://www.wikidata.org/wiki/Q725120"],
+      "members": [
+        {"id": "wikidata-Q725120", "name": "OpenTTD", "year": 2004, "wikidata": "Q725120"},
+        {"id": "steam-1536610", "name": "OpenTTD", "year": 2021}
+      ]
+    },
+    {
+      "key": "dwarf-fortress",
+      "basis": "Bay 12 and the Steam publisher identify the graphics release and Classic as versions of Dwarf Fortress.",
+      "franchise": "Dwarf Fortress",
+      "sources": ["https://www.bay12games.com/dwarves/", "https://store.steampowered.com/app/975370/", "https://www.wikidata.org/wiki/Q248810"],
+      "members": [
+        {"id": "wikidata-Q248810", "name": "Dwarf Fortress", "year": 2006, "wikidata": "Q248810"},
+        {"id": "steam-975370", "name": "Dwarf Fortress", "year": 2022}
+      ]
+    }
+  ],
+  "franchiseAssignments": [
+    {"id": "steam-203650", "name": "Sonic the Hedgehog 4 - Episode II", "year": 2012, "franchise": "Sonic the Hedgehog 4", "source": "https://store.steampowered.com/app/203650/"},
+    {"id": "steam-2055290", "name": "Sonic Colors: Ultimate", "year": 2023, "franchise": "Sonic the Hedgehog", "source": "https://store.steampowered.com/app/2055290/"},
+    {"id": "steam-2022670", "name": "SONIC SUPERSTARS", "year": 2023, "franchise": "Sonic the Hedgehog", "source": "https://store.steampowered.com/app/2022670/"},
+    {"id": "steam-785260", "name": "Team Sonic Racing™", "year": 2019, "franchise": "Sonic the Hedgehog", "source": "https://store.steampowered.com/app/785260/"},
+    {"id": "steam-2513280", "name": "SONIC X SHADOW GENERATIONS", "year": 2024, "franchise": "Sonic the Hedgehog", "source": "https://store.steampowered.com/app/2513280/"}
+  ]
+}

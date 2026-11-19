@@ -38,7 +38,7 @@ export async function createRuntime(config,readAsset) {
   // keep cold-start peak memory to one final buffer plus one 8 MiB part.
   for(const part of config.featureParts){const response=await readAsset(part.url);if(!response.ok)throw Error('Recommendation features unavailable');const bytes=await response.arrayBuffer();if(bytes.byteLength!==part.bytes)throw Error('Incomplete recommendation features');destination.set(new Uint8Array(bytes),part.offset);}
   const {rows,dictionaries,vocabulary}=await serverIndexPromise;
-  const evidenceStrength=Float64Array.from(vocabulary,key=>key?.startsWith('tag:')?(GENERAL_TERMS.has(key.slice(4))?.35:1):0);
+  const evidenceStrength=Float64Array.from(vocabulary,key=>key?.startsWith('cue:')?.28:key?.startsWith('tag:')?(GENERAL_TERMS.has(key.slice(4))?.35:1):0);
   const features=decodeFeatures(featureBuffer,config.schema);
   const byId=new Map(rows.map((row,index)=>[row[0],index]));
   const names=rows.map(row=>normalizeSearch(row[1]));
@@ -122,7 +122,8 @@ export async function createRuntime(config,readAsset) {
       }
     }
     // Match the reference model's distinct shared evidence exactly. Visit each
-    // tag's factors in descending weight so its first match is its strongest;
+    // tag or source cue's factors in descending weight so its first match is
+    // its strongest;
     // repeats across factors and generated concepts cannot inflate confidence.
     const evidenceSupport=new Float64Array(rows.length),seenEvidence=new Uint32Array(rows.length);let stamp=0;
     for(const group of evidenceGroups.values()){
@@ -162,6 +163,10 @@ export async function createRuntime(config,readAsset) {
   async function game(id) {
     const {game}=await record(id),franchise=franchises[byId.get(id)];
     const identity=index=>{
+      // Reviewed edition groups are carried in the compact index. They can
+      // join alternate titles/years without changing the source records.
+      const editionKey=rows[index][7];
+      if(typeof editionKey==='string'&&editionKey)return `edition:${editionKey}`;
       const title=normalizeSearch(String(rows[index][1]).replace(/[™®©]/g,'')),year=features.years[index];
       // An unknown release year does not establish an identical edition.
       return year?`${title}\u0000${year}`:`unknown:${rows[index][0]}`;
@@ -183,6 +188,7 @@ export async function createRuntime(config,readAsset) {
     if(!Number.isInteger(limit)||limit<1||limit>30)throw new ApiError('Search limit must be between 1 and 30');
     const q=normalizeSearch(query);if(!q)return {games:[],version:config.manifest.version};
     const words=q.split(/\s+/),ranked=[],matchingTags=new Set();
+    const compareSearch=(a,b)=>b.rank-a.rank||names[a.index].localeCompare(names[b.index])||String(rows[a.index][0]).localeCompare(String(rows[b.index][0]));
     dictionaries.tags.forEach((tag,index)=>{if(tag.includes(q))matchingTags.add(index);});
     for(let index=0;index<rows.length;index++){
       const name=names[index],exact=name===q?100:name.startsWith(q)?60:name.includes(q)?35:words.every(word=>name.includes(word))?20:0;
@@ -190,7 +196,12 @@ export async function createRuntime(config,readAsset) {
       if(!exact&&matchingTags.size)for(let offset=features.tagsOffsets[index];offset<features.tagsOffsets[index+1];offset++)if(matchingTags.has(features.tagsValues[offset])){tagMatch=true;break;}
       const rank=exact+features.popularities[index]*8+(tagMatch?3:0);
       if(rank<=8)continue;
-      ranked.push({index,rank});ranked.sort((a,b)=>b.rank-a.rank||names[a.index].localeCompare(names[b.index]));if(ranked.length>limit)ranked.pop();
+      const result={index,rank},editionKey=rows[index][7];
+      if(typeof editionKey==='string'&&editionKey){
+        const previous=ranked.findIndex(item=>rows[item.index][7]===editionKey);
+        if(previous>=0){if(compareSearch(result,ranked[previous])>=0)continue;ranked.splice(previous,1);}
+      }
+      ranked.push(result);ranked.sort(compareSearch);if(ranked.length>limit)ranked.pop();
     }
     return {games:ranked.map(result=>light(result.index)),version:config.manifest.version};
   }

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readCatalog} from '../scripts/catalog-source.mjs';
+import {applyIdentityReview,readIdentityReview} from '../scripts/identity-review.mjs';
 import {prepareGames,getRecommendations,DEFAULT_WEIGHTS,PRESETS,matchesFilters,getFranchise,audienceScore} from '../dist/similarity.js';
 import {createRuntime,validateOptions,ApiError} from '../server/runtime.js';
 import {createHandler} from '../server/worker.js';
@@ -15,7 +16,7 @@ const asset=async pathname=>{assetReads++;const detail=pathname.includes('/detai
 const env={ASSETS:{fetch:request=>asset(new URL(request.url).pathname)}};
 const runtime=await createRuntime(config,asset);
 const source=readCatalog();
-const games=prepareGames(Array.isArray(source)?source:source.games);
+const games=prepareGames(applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview()).games);
 assert.equal(runtime.stats.count,games.length);
 const query=games.find(game=>game.name==='Hollow Knight')||games[0];
 
@@ -56,6 +57,21 @@ assert.deepEqual((await runtime.recommendations({id:query.id,weights:zeros})).re
 const details=await runtime.game(query.id);
 assert.equal(details.game.name,query.name);
 assert.ok(details.related.every(game=>game.id!==query.id&&game.franchise===details.game.franchise));
+for(const [selected,edition,key] of [
+  ['steam-200260','steam-57400','batman-arkham-city'],
+  ['steam-228200','steam-4560','company-of-heroes-original'],
+  ['steam-65790','steam-594550','operation-flashpoint-cold-war-crisis'],
+  ['steam-33220','steam-33229','splinter-cell-conviction'],
+  ['steam-1536610','wikidata-Q725120','openttd'],
+  ['steam-975370','wikidata-Q248810','dwarf-fortress'],
+]){
+  const detail=await runtime.game(selected);
+  assert.equal(detail.game.editionKey,key);
+  assert.ok(!detail.related.some(game=>game.id===edition),`Related installments should collapse reviewed ${key} editions`);
+}
+assert.equal((await runtime.game('steam-203650')).game.franchise,'Sonic the Hedgehog 4');
+assert.equal(runtime.search('OpenTTD',30).games.filter(game=>['steam-1536610','wikidata-Q725120'].includes(game.id)).length,1);
+assert.equal(runtime.search('Dwarf Fortress',30).games.filter(game=>['steam-975370','wikidata-Q248810'].includes(game.id)).length,1);
 const batman=games.find(game=>game.id==='steam-208650');
 if(batman){
   const identity=game=>`${String(game.name).replace(/[™®©]/g,'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}\u0000${game.year}`;

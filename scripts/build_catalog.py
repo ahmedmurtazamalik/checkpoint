@@ -21,6 +21,7 @@ import sys
 import time
 import urllib.request
 from console_coverage import coverage_summary
+from catalog_corrections import apply_catalog_corrections
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = "FronkonGames/steam-games-dataset"
@@ -442,6 +443,7 @@ def main() -> None:
         calibration_sources.extend(entries)
         multiplatform_sources.append({key: value for key, value in extra.items() if key != "entries"} | stats)
         for key in multiplatform_stats: multiplatform_stats[key] += stats.get(key, 0)
+    correction_stats = apply_catalog_corrections(catalog)
     args.output.mkdir(parents=True, exist_ok=True)
     catalog_bytes = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     (args.output / "games.json").write_bytes(catalog_bytes)
@@ -459,6 +461,7 @@ def main() -> None:
         "steamGames": len(catalog) - multiplatform_stats["addedNonSteamGames"],
         "multiplatform": multiplatform_stats, "additionalSources": multiplatform_sources,
         "consoleCoverage": coverage_summary(catalog),
+        "reviewedPlatformCorrections": correction_stats,
         "editorialConsoleMetadata": {"count": len(annotated_ids), "definition": annotation_data.get("definition"), "gameIds": annotated_ids},
         "popularityDefinition": "Steam: log(1 + positive + negative reviews) / log(1 + maximum eligible reviews). Non-Steam map prominence is a monotonic overlap calibration onto that Steam scale; neutral 0.5 prior with low confidence when evidence is insufficient. Distinct source proxies, not sales, owners, or current players.",
         "ratingDefinition": "100 * positive / (positive + negative). Raw positive-review percentage; null without reviews. Not a critic score.",

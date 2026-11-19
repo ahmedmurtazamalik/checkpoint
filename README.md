@@ -2,10 +2,12 @@
 
 A customizable atlas of real video games, with popularity-aware discovery, separate franchise installments, console platform filters, smooth map transitions, and four original themes.
 
-The current catalog contains 33,049 games, including 2,000 console and handheld
-additions. Its platform audit reports 2,404 source-reported console-only records;
-release histories remain incomplete. Every game has a source-linked discovery
-summary, with the earlier 31,049 catalog records and summaries preserved.
+The current catalog contains 33,549 games, including 2,500 console and handheld
+additions across two reviewed batches. Its platform audit reports 2,902
+source-reported console-only records; release histories remain incomplete.
+Every game has a source-linked discovery summary. The original 31,049 catalog
+records and summaries remain preserved; two first-batch platform records now
+include a publisher-confirmed PC collection release.
 
 ## Run and rebuild
 

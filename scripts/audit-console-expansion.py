@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import gzip
 import hashlib
 import json
@@ -10,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from build_catalog import load_catalog
+from catalog_corrections import apply_catalog_corrections, read_catalog_corrections
 from console_coverage import classify_platforms, coverage_summary
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,11 +43,36 @@ def main():
     by_id = {game['id']: game for game in games}
     old = {game['id']: game for game in baseline}
     errors = []
+    corrections = read_catalog_corrections()
+    allowed_correction_ids = {'wikidata-Q4707360', 'wikidata-Q796643'}
+    correction_entries = {entry['id']: entry for entry in corrections['entries']}
+    if set(correction_entries) != allowed_correction_ids or len(corrections['entries']) != len(allowed_correction_ids):
+        errors.append('Baseline platform correction exceptions changed without audit review')
+    approved_corrections = []
     if len(by_id) != len(games):
         errors.append('Duplicate stable catalog IDs')
+    required_corrections = set()
     for identity, game in old.items():
-        if by_id.get(identity) != game:
-            errors.append(f'Baseline record changed or missing: {identity}')
+        if identity in allowed_correction_ids and identity in correction_entries:
+            expected = copy.deepcopy(game)
+            try:
+                result = apply_catalog_corrections([expected], {'version': 1, 'definition': corrections['definition'],
+                                                                 'entries': [correction_entries[identity]]})
+            except ValueError as error:
+                errors.append(f'Baseline platform correction invalid for {identity}: {error}')
+                continue
+            if result['appliedCorrections']:
+                required_corrections.add(identity)
+            if by_id.get(identity) == expected and result['appliedCorrections']:
+                approved_corrections.append(identity)
+                continue
+            if by_id.get(identity) == expected:
+                continue
+        elif by_id.get(identity) == game:
+            continue
+        errors.append(f'Baseline record changed or missing: {identity}')
+    if set(approved_corrections) != required_corrections:
+        errors.append('Required reviewed baseline platform corrections did not all apply')
     added = [game for game in games if game['id'] not in old]
     for game in added:
         prefix = game['id'] + ': '
@@ -93,12 +120,13 @@ def main():
             if current.get(record['id']) != record:
                 errors.append(f"Baseline authored description changed or missing: {record['id']}")
     report = {
-        'passed': not errors, 'catalogCount': len(games), 'preservedBaselineRecords': len(old),
+        'passed': not errors, 'catalogCount': len(games), 'preservedBaselineRecords': len(old)-len(approved_corrections),
+        'approvedBaselinePlatformCorrections': sorted(approved_corrections),
         'addedRecords': len(added), 'consoleCoverage': coverage,
         'preservedAuthoredDescriptions': preserved_descriptions,
         'catalogSha256': snapshot_hash(args.catalog),
         'baselineSha256': snapshot_hash(args.baseline), 'errors': errors,
-        'limits': 'Validates source-reported platform coverage, source links and unchanged baseline data; does not prove exhaustive release histories, factual accuracy or image availability.',
+        'limits': 'Validates source-reported platform coverage, source links and unchanged baseline data except exact reviewed publisher-backed platform corrections; does not prove exhaustive release histories, factual accuracy or image availability.',
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')

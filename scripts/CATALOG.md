@@ -1,11 +1,12 @@
 # Game catalog
 
-The current export contains 33,049 games: 30,209 eligible Steam games plus
-2,840 separately attributed console and non-Steam games. The November 19
-expansion adds 2,000 source-checked console/handheld records while preserving all
-31,049 earlier catalog records. The platform audit reports 2,404 records with
-only console/handheld hardware in their supplied sources; this is not an
-independent guarantee of exclusivity. The export links 738 Steam
+The current export contains 33,549 games: 30,209 eligible Steam games plus
+3,340 separately attributed console and non-Steam games. The November 19
+expansion adds 2,500 source-checked console/handheld records in two batches
+while preserving all 31,049 original catalog records. Two first-batch records
+received publisher-backed PC platform corrections. The platform audit reports
+2,902 records with only console/handheld hardware in their supplied sources;
+this is not an independent guarantee of exclusivity. The export links 738 Steam
 records to cross-platform source metadata; 628 of those have at least one
 reported platform outside the three Steam desktop operating systems. `dist/data/catalog-meta.json` is the authoritative count and provenance
 record; console coverage is meaningful but not exhaustive.
@@ -218,13 +219,16 @@ annotation guard intentionally does not apply to this export. Correcting that
 guard requires a coordinated catalog/layout rebuild.
 
 Exact IDs avoid unsafe merges but do not guarantee complete deduplication.
-Four known IGDB-slug duplicates refer to existing Steam editions (Arkham City,
-Company of Heroes, Operation Flashpoint/ARMA, and Splinter Cell Conviction).
-OpenTTD also appears as a Wikidata original and a later Steam listing without
-an upstream exact Steam link; Dwarf Fortress has original/classic and later
-Steam-release representations. These need reviewed explicit identity/version
-relationships rather than a global fuzzy-title merge. Console metadata and
-artwork coverage remain partial.
+The source-backed `identity-review.json` maps six known edition pairs, including
+Arkham City, Company of Heroes, Operation Flashpoint/ARMA, Splinter Cell
+Conviction, OpenTTD and Dwarf Fortress. The production runtime uses these exact
+relationships to collapse duplicates in search and related-game results while
+retaining each separately sourced catalog record and map point. It also fills
+reviewed missing Sonic franchise assignments. Other remakes and ambiguous
+series still need exact identity review; console metadata and artwork coverage
+remain partial. `catalog-corrections.json` records the later Windows release of
+two Goemon games in Konami's released Steam collection. Only their platforms
+and correction provenance change; their original descriptions stay intact.
 
 The final platform audit corrected 153 enriched Steam records by removing only
 externally supplied desktop-OS claims. Steam-native OS values, all game IDs,

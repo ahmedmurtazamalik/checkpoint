@@ -43,7 +43,7 @@ async function packedRuntime(games){
   for(const [name,array]of Object.entries(arrays))new Uint8Array(packed,schema.sections[name].offset,array.byteLength).set(new Uint8Array(array.buffer,array.byteOffset,array.byteLength));
   const shards=new Map();
   for(const game of games){const shard=shardFor(game.id);if(!shards.has(shard))shards.set(shard,{});shards.get(shard)[game.id]={game,query:FACTORS.map(f=>({...game._vectors[f],terms:game._terms[f]}))};}
-  const assets=new Map([['/features',packed],['/index',{rows:games.map(g=>[g.id,g.name,null,g.steamId||null,null,0,null]),dictionaries,vocabulary}]]);
+  const assets=new Map([['/features',packed],['/index',{rows:games.map(g=>[g.id,g.name,g.franchise||null,g.steamId||null,null,0,null,g.editionKey||null]),dictionaries,vocabulary}]]);
   for(const [id,shard]of shards)assets.set(`/fixture/details/${id}.json`,shard);
   const config={manifest:{version:'synthetic-confidence'},base:'/fixture',serverIndexUrl:'/index',schema,featureBytes:packed.byteLength,
     featureParts:[{url:'/features',offset:0,bytes:packed.byteLength}],defaults:DEFAULT_WEIGHTS,defaultPopularity:.58};
@@ -60,10 +60,12 @@ test('one shared annotation stays uncertain even when both records are sparse',(
 });
 
 test('concept expansion and repeated factors do not multiply the same source fact',()=>{
-  const games=prepareGames([fixture('genre-a',['Metroidvania']),fixture('genre-b',['Metroidvania']),fixture('simple-a',['Sports']),fixture('simple-b',['Sports']),fixture('general-a',['Action']),fixture('general-b',['Action'])]);
+  const games=prepareGames([fixture('genre-a',['Metroidvania']),fixture('genre-b',['Metroidvania']),fixture('simple-a',['Sports']),fixture('simple-b',['Sports']),fixture('general-a',['Action']),fixture('general-b',['Action']),fixture('brawler-a',['Beat em up']),fixture('brawler-b',['Beat em up'])]);
   assert.ok(Math.abs(similarityScore(games[0],games[1])-similarityScore(games[2],games[3]))<1e-12,
     'one genre expanded into concepts and four factor blocks is still one annotation');
   assert.ok(similarityScore(games[4],games[5])<similarityScore(games[2],games[3]),'general labels provide less corroboration');
+  assert.ok(Math.abs(similarityScore(games[6],games[7])-similarityScore(games[2],games[3]))<1e-12,
+    'the brawler concept remains one source fact for confidence');
 });
 
 test('nearly disabled factors cannot add substantial confidence',()=>{
@@ -84,6 +86,31 @@ test('corroborated sport beats a popular generic match while popularity still di
   prepareGames([games[0],games[1],steam]);
   assert.equal(similarityScore(games[0],games[1]),similarityScore(games[0],steam),'missing Steam reviews never change content confidence');
   assert.ok(consoleScore.similarity>0);
+});
+
+test('factual source descriptions can distinguish skating disciplines without using display summaries',async()=>{
+  const query={...fixture('inline-query',['Sports','Skating']),description:'Players use inline skates to cross the city.'};
+  const inline={...fixture('inline-peer',['Sports','Skating']),description:'Perform tricks in an inline skating game.'};
+  const winter={...fixture('winter',['Sports','Skating']),description:'A winter sports collection includes ice skating.',discoveryDescription:'An inline skating game.'};
+  const comparison={...fixture('comparison',['Sports','Skating']),description:'Unlike inline skating games, players compete on an ice rink.'};
+  const games=prepareGames([query,inline,winter,comparison]);
+  assert.ok(similarityScore(games[0],games[1])>similarityScore(games[0],games[2]));
+  assert.ok(!games[2]._terms.gameplay.some(term=>term.key==='cue:inline skating'),'display summaries never supply mechanic evidence');
+  assert.ok(!games[3]._terms.gameplay.some(term=>term.key==='cue:inline skating'),'comparisons do not assert a mechanic');
+  const runtime=await packedRuntime(games);
+  const actual=await runtime.recommendations({id:query.id,popularityWeight:0,limit:3});
+  assert.equal(actual.results[0].game.id,'inline-peer');
+  const expected=scoreGames(games[0],games[1],DEFAULT_WEIGHTS,0);
+  assert.ok(Math.abs(actual.results[0].similarity-expected.similarity)<1e-6,'packed cue confidence matches the reference model');
+});
+
+test('reviewed genre claims and direct introductions add a platform-fighter cue, while negations do not',()=>{
+  const reviewed={...fixture('reviewed',['Fighting','Platformer']),source:{originalGenres:['platform fighter'],mechanicTagEvidence:[]},description:'A crossover fighting game.'};
+  const direct={...fixture('direct',['Fighting','Platformer']),description:'A platform fighter for local or online matches.'};
+  const negated={...fixture('negated',['Fighting','Platformer']),description:'This is not a platform fighter; it is a story game.'};
+  const games=prepareGames([reviewed,direct,negated]);
+  for(const game of games.slice(0,2))assert.ok(game._terms.gameplay.some(term=>term.key==='cue:platform fighter'));
+  assert.ok(!games[2]._terms.gameplay.some(term=>term.key==='cue:platform fighter'));
 });
 
 test('packed scoring matches symmetric evidence confidence for sparse and rich metadata under custom weights',async()=>{
@@ -115,6 +142,18 @@ test('Nintendo family includes explicit historical hardware in reference and pac
   assert.deepEqual(actual.results.map(r=>r.game.id),expected.map(r=>r.game.id));
 });
 
+test('reviewed edition keys collapse related installments and search aliases',async()=>{
+  const games=prepareGames([
+    {...fixture('standard',['Action','Adventure']),name:'Series 3 Standard',year:2000,franchise:'Series 3',editionKey:'series3:standard'},
+    {...fixture('complete',['Action','Adventure']),name:'Series 3 Complete',year:2001,franchise:'Series 3',editionKey:'series3:standard'},
+    {...fixture('legacy',['Action','Adventure']),name:'Series 3 Legacy',year:1999,franchise:'Series 3',editionKey:'series3:legacy'},
+  ]);
+  const runtime=await packedRuntime(games);
+  assert.deepEqual((await runtime.game('standard')).related.map(game=>game.id),['legacy']);
+  assert.deepEqual(runtime.search('Series 3',10).games.map(game=>game.id),['complete','legacy']);
+  assert.deepEqual(runtime.search('Series 3 Standard',10).games.map(game=>game.id),['standard']);
+});
+
 test('real console neighborhoods prefer platform fighters and tennis peers over generic matches',t=>{
   let source=readCatalog();if(!Array.isArray(source))source=source.games;
   // During the additive build, the frozen wave is available before canonical
@@ -130,10 +169,20 @@ test('real console neighborhoods prefer platform fighters and tennis peers over 
       assert.ok(fighters.some(r=>r.game.name===peer),`platform fighter ${peer} remains discoverable`);
       assert.ok(scoreGames(smash,find(peer),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(smash,find('Super Mario 3D World'),DEFAULT_WEIGHTS,popularityWeight).score);
     }
+    assert.ok(scoreGames(smash,find('Rivals of Aether'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(smash,find('Shrek: Hassle at the Castle'),DEFAULT_WEIGHTS,popularityWeight).score,
+      'a source-described platform fighter should outrank a beat-em-up with a secondary arena mode');
     const tennis=find('Mario Power Tennis'),sports=getRecommendations(tennis,games,{popularityWeight},100);
     assert.ok(sports[0].game._tags.includes('tennis'),'a source-tagged tennis peer must lead generic sports even with strong popularity influence');
     assert.ok(sports.some(r=>r.game.name==='Top Spin 4'),'the matching tennis benchmark remains discoverable');
     assert.ok(scoreGames(tennis,find('Top Spin 4'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(tennis,find('Pong'),DEFAULT_WEIGHTS,popularityWeight).score);
+    const skating=find('Jet Set Radio Future');
+    assert.ok(scoreGames(skating,find('Aggressive Inline'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(skating,find("Nagano Winter Olympics '98"),DEFAULT_WEIGHTS,popularityWeight).score,
+      'an inline-skating peer should outrank a multi-event winter sports game');
+    if(popularityWeight===.58)assert.ok(scoreGames(skating,find('On a Roll'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(skating,find("Nagano Winter Olympics '98"),DEFAULT_WEIGHTS,popularityWeight).score,
+      'the default preference should keep a niche inline-skating peer ahead of generic sports');
+    const brawler=find('Guardian Heroes');
+    assert.ok(scoreGames(brawler,find('Castle Crashers®'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(brawler,find('Diablo III'),DEFAULT_WEIGHTS,popularityWeight).score,
+      'shared beat-em-up combat should outrank a generic action RPG match');
   }
   assert.ok(similarityScore(find('Jet Set Radio Future'),find('Pong'))<.4,'generic Sports alone is insufficient evidence for a strong skating-game match');
 });

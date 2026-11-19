@@ -4,7 +4,7 @@
  * time. Reviews affect ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-19.1';
+export const MODEL_VERSION = '2026-11-19.2';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -32,6 +32,7 @@ const CONCEPTS = [
   // to connect these games to platformers and action RPGs across the map.
   ['traversal combat', ['metroidvania'], { gameplay: 1.1, combat: .6, exploration: 1 }],
   ['platform traversal', ['platformer','2d platformer','3d platformer','precision platformer','puzzle platformer','metroidvania'], { gameplay: 1.2, exploration: 1 }],
+  ['brawler combat', ['beat em up'], { gameplay: 1.6, combat: 1.6 }],
   ['real time melee', ['souls like','soulslike','hack and slash','swordplay','martial arts','melee','beat em up','character action game','spectacle fighter'], { gameplay: 1.1, combat: 1.8 }],
   ['ranged combat', ['fps','third person shooter','top down shooter','twin stick shooter','looter shooter','arena shooter','hero shooter','tactical shooter'], { gameplay: .8, combat: 1.6 }],
   ['turn based battles', ['turn based combat','turn based tactics','tactical rpg','strategy rpg','jrpg'], { gameplay: 1, combat: 1.5 }],
@@ -53,6 +54,20 @@ const FACTOR_DESCRIPTIONS = {
   atmosphere: [ ['dark fantasy', /\bdark fantasy\b/i], ['cyberpunk', /\bcyberpunk\b/i], ['hand drawn', /\bhand.drawn\b/i], ['sci fi', /\b(?:sci.fi|science.fiction)\b/i] ],
   challenge: [ ['difficult', /\b(?:challenging combat|punishing|unforgiving|demanding combat)\b/i] ],
 };
+const SOURCE_MECHANIC_CUES = [
+  ['inline skating', /\binline skat(?:e|es|er|ers|ing)\b/gi],
+  ['platform fighter', /\bplatform fighter\b/gi],
+];
+function positiveMechanicCue(text,pattern) {
+  for(const match of text.matchAll(pattern)) {
+    const preceding=text.slice(Math.max(0,match.index-120),match.index).split(/[.!?\n]/).at(-1);
+    // An article can mention a previous game's genre or say the current game
+    // lacks a mechanic. Only affirmative local phrasing becomes a feature.
+    if(/\b(?:not|never|without|unlike|instead of|rather than|compared (?:to|with)|inspired by|previous game|predecessor|earlier game)\b/i.test(preceding))continue;
+    return true;
+  }
+  return false;
+}
 let vocabularyVersion = 0;
 
 function gameTags(game) {
@@ -70,8 +85,9 @@ function rawFeatures(game) {
   let index = 0;
   for (const tag of normalized) {
     if (!tag) continue;
-    // Steam's tag order is meaningful; a gentler decay preserves secondary tags.
-    const prominence = Math.max(.7, 1 - index++ * .012);
+    // Steam's tag order is meaningful. Give early, specific mechanics more
+    // influence without discarding later evidence in verbose tag lists.
+    const prominence = Math.max(.4, 1 - index++ * .04);
     for (const factor of FACTORS) if (TAGS[factor].has(tag)) {
       add(raw[factor], `tag:${tag}`, prominence * (GENERAL.has(tag) ? .35 : 1));
     }
@@ -82,6 +98,16 @@ function rawFeatures(game) {
     for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength);
   }
   const text = String(game.description || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
+  // Reviewed encyclopedia annotations already exclude comparisons and
+  // negations. Otherwise inspect only the source description's opening text;
+  // authored discovery summaries are display copy and never enter the model.
+  const evidence=game.source?.mechanicTagEvidence;
+  const cueText=Array.isArray(evidence)?evidence.map(item=>String(item.sourceExcerpt||'')).join('\n'):text.slice(0,700);
+  const sourceGenres=new Set((Array.isArray(game.source?.originalGenres)?game.source.originalGenres:[]).map(normalize));
+  for(const [term,pattern] of SOURCE_MECHANIC_CUES)if(!normalized.has(term)&&
+      (positiveMechanicCue(cueText,pattern)||(term==='platform fighter'&&sourceGenres.has(term)))){
+    add(raw.gameplay,`cue:${term}`,.28);labelMap.set(term,term);
+  }
   for (const [factor, terms] of Object.entries(FACTOR_DESCRIPTIONS)) for (const [term, regex] of terms) {
     if (!normalized.has(term) && regex.test(text)) { add(raw[factor], `tag:${term}`, .28); labelMap.set(term, term); }
   }
@@ -112,7 +138,7 @@ export function prepareGames(games) {
       }).sort((a,b) => a[0] - b[0]);
       const norm = Math.sqrt(entries.reduce((sum, e) => sum + e[1] ** 2, 0)) || 1;
       game._vectors[factor] = { keys: entries.map(e => e[0]), values: entries.map(e => e[1] / norm) };
-      game._terms[factor] = entries.map(e => ({ key: e[2], value: e[1] / norm, label: labelMap.get(e[2].replace(/^tag:/, '')) || e[2].replace(/^(?:tag|concept):/, '') }));
+      game._terms[factor] = entries.map(e => ({ key: e[2], value: e[1] / norm, label: labelMap.get(e[2].replace(/^(?:tag|cue):/, '')) || e[2].replace(/^(?:tag|cue|concept):/, '') }));
     }
     game._tags = [...tags];
     game._vocabularyVersion = version;
@@ -149,8 +175,9 @@ export function similarityScore(a, b, weights=DEFAULT_WEIGHTS) {
         if(left.keys[i]===right.keys[j]){
           similarity+=weight*left.values[i]*right.values[j];
           const term=a._terms?.[factor]?.[i]?.key;
-          if(term?.startsWith('tag:')){
-            const support=weight/maximumWeight*(GENERAL.has(term.slice(4))?.35:1);
+          if(term?.startsWith('tag:')||term?.startsWith('cue:')){
+            const strength=term.startsWith('cue:')?.28:(GENERAL.has(term.slice(4))?.35:1);
+            const support=weight/maximumWeight*strength;
             sharedEvidence.set(term,Math.max(sharedEvidence.get(term)||0,support));
           }
           i++;j++;

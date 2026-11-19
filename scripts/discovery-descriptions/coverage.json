@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "total": 33049,
-  "complete": 33049,
+  "total": 33549,
+  "complete": 33549,
   "missing": 0,
   "pending": 0,
   "coveragePercent": 100,
   "allComplete": true,
-  "corpusSha256": "49420b8d4788c0f03503474461e4f04aaef61217c1d7213e7ad104af5c065d7e",
+  "corpusSha256": "750570028ffb474948d23b8e5a271cc2ca535e0ebc9d166ab0e52c164f2b0a44",
   "wordCount": {
     "minimum": 30,
     "maximum": 90,
@@ -64,20 +64,26 @@
     },
     {
       "name": "0008.jsonl",
-      "bytes": 4193576,
+      "bytes": 4192912,
       "records": 3352,
-      "sha256": "15a9ff1892e8f027cd274b5858ab1167b9789c3053bd899b30a97ef66d41d045"
+      "sha256": "86f68ee0482bfe20ef666612ee46210f0cc0dd635dc7a18813c38b5b72d45e1b"
     },
     {
       "name": "0009.jsonl",
-      "bytes": 4108926,
-      "records": 2684,
-      "sha256": "f2202aeda40ec2b85e4812c1528fa8e9e364c26b3a7acc28d1bec0f0fed5562c"
+      "bytes": 4193477,
+      "records": 2757,
+      "sha256": "727b463797bea0000635b79b2c1b91cfcf618535a8ed1b8aaa555b12776d1341"
+    },
+    {
+      "name": "0010.jsonl",
+      "bytes": 628766,
+      "records": 427,
+      "sha256": "d51cebb1a85d4050180682e6f408f1c93c401f01b13cb0f1b6e1e1bf33f7c806"
     }
   ],
   "import": {
-    "inputRecords": 33049,
-    "completeCandidates": 33049,
+    "inputRecords": 33549,
+    "completeCandidates": 33549,
     "rejectedCandidates": 0,
     "selection": "Latest valid complete record by authoredAt, then input order, unless a newer valid needs_research correction withdraws it; exact current catalog ID, name and original-description fingerprint."
   }

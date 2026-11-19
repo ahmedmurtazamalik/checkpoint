@@ -122,6 +122,34 @@ NON_GAME = re.compile(r'\b(expansion pack|downloadable content|season pass|video
 MULTI_GAME_INTRO = re.compile(r'\b(?:are|were)\s+(?:(?:a\s+)?(?:pair|series|collection|compilation)\s+of|two|three|four)\b.{0,140}\b(?:video\s+)?games\b', re.I)
 ARCADE_PLATFORM = re.compile(r'\b(?:arcade|Nintendo\s+VS\.?\s*(?:System)?|PlayChoice(?:-10)?|Nintendo Super System|NAOMI|Atomiswave|Sega\s+(?:Model\s+[123]|ST-V))\b', re.I)
 EXPLICIT_REVIEW_HOLDS = {
+    'Q2884198': {'reason': 'The Genesis and SNES game was cancelled; its first official release is inside a 2026 compilation, not a standalone original-console launch.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Barbie:_Vacation_Adventure'},
+    'Q3013049': {'reason': 'The Game Boy Advance title was developed separately from the GameCube and PlayStation 2 versions under the same name; hold the combined identity.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/The_Adventures_of_Jimmy_Neutron_Boy_Genius:_Attack_of_the_Twonkies'},
+    'Q2933418': {'reason': 'The console release is described as a port of TV Sports: Baseball for home computers, so it does not establish a console-only game.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Cal_Ripken_Jr._Baseball'},
+    'Q3276282': {'reason': 'The article relates the 1996 Mega Drive revision to separate Game Gear, PC Engine and original MSX/PC-98 games; the platform scope needs a distinct source identity before a console-only count.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Mad%C5%8D_Monogatari_I'},
+    'Q3334369': {'reason': 'The article distinguishes a 1993 Game Boy quarterback challenge from a new 1994 multiplatform game under the same title.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/NFL_Quarterback_Club_(video_game)'},
+    'Q3421556': {'reason': 'The Game Boy Color version is identified as a separately developed game alongside the Dreamcast, PlayStation and Nintendo 64 releases; this aggregated identity needs review.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Ready_2_Rumble_Boxing'},
+    'Q3772780': {'reason': 'The Game Boy release is a port of the 1985 MSX computer game Gojira-kun, so it is not console-only.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Godzilla_(1990_video_game)'},
+    'Q3476003': {'reason': 'The source explicitly identifies two different 1995 games under one title, with distinct Sega Genesis and SNES gameplay.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Scooby-Doo_Mystery'},
+    'Q3476647': {'reason': 'The source says the Game Boy release is completely different from the SNES and Genesis game; hold this aggregate identity.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/SeaQuest_DSV_(video_game)'},
+    'Q5104837': {'reason': 'The article identifies the Game Gear title as a remake of Choplifter II rather than the SNES Choplifter III game.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Choplifter_III'},
+    'Q5304288': {'reason': 'The article describes an entirely different Game Boy Advance game from the PlayStation 2, Xbox and GameCube game under this title.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Dr._Muto'},
+    'Q5508636': {'reason': 'This is a compilation of minigames and the source reports an MS-DOS release of a redeveloped version.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Fun_%27n_Games'},
+    'Q7580026': {'reason': 'The Game Boy game is a localized port of the prior NES game M.C. Kids rather than a new installment.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Spot:_The_Cool_Adventure'},
+    'Q7880194': {'reason': 'The source explicitly describes two distinct UFC games, separating the home-console version from the Game Boy Color game.',
+                  'sourceUrl': 'https://en.wikipedia.org/wiki/Ultimate_Fighting_Championship_(video_game)'},
     'Q1090190': {'reason': 'One entity/article combines materially different NES and Game Boy games; hold until distinct source identities can represent them separately.',
                  'sourceUrl': 'https://en.wikipedia.org/wiki/F-1_Race'},
     'Q1773728': {'reason': 'Reported Windows Steam port; absent PC claim in the primary entity cannot establish console-only status.',
@@ -194,6 +222,8 @@ PC_COLLECTION_HOLDS = [
     ('Castlevania Advance Collection', ['Q2562228', 'Q2698085', 'Q2291309', 'Q2607689'], 'https://www.konami.com/games/us/en/topics/1805/'),
     ('Castlevania Dominus Collection', ['Q2287853', 'Q2287900', 'Q2452886', 'Q2247931'], 'https://www.konami.com/games/us/en/topics/2611/'),
     ("Capcom Beat 'Em Up Bundle", ['Q1141946', 'Q2568609', 'Q1985746', 'Q3198012', 'Q1045002', 'Q2862348', 'Q2891790'], 'https://us-store.captown.capcom.com/products/1340551-us'),
+    ('Ganbare Goemon Dai Shugou!', ['Q2882143', 'Q5412547', 'Q5520537'], 'https://www.konami.com/games/goemon/index.php'),
+    ('NEOGEO POCKET COLOR SELECTION Vol. 1 Steam Edition', ['Q7391854', 'Q3282619'], 'https://store.steampowered.com/app/1586350/NEOGEO_POCKET_COLOR_SELECTION_Vol_1_Steam_Edition/'),
 ]
 for collection, qids, source_url in PC_COLLECTION_HOLDS:
     for qid in qids:
@@ -210,6 +240,11 @@ SOURCE_NAME_CORRECTIONS = {
 }
 SOURCE_YEAR_CORRECTIONS = {'Q2906989': 1995, 'Q3060763': 1992, 'Q2397143': 1995, 'Q2757541': 1993}
 SOURCE_PRODUCT_SCOPES = {
+    'Q3099452': {'kind': 'expanded game with original modes',
+                 'contentFocus': 'The new RPG Quest Mode and head-to-head battle mode distinguish Gauntlet IV from its included port of the original arcade game.',
+                 'adaptedContent': 'A four-player port of the original Gauntlet arcade game.',
+                 'definition': 'One expanded console game is counted for its original modes; the bundled arcade port is not counted as a second original title.',
+                 'sourceUrl': 'https://en.wikipedia.org/wiki/Gauntlet_IV'},
     'Q3482220': {'kind': 'expanded game with original scenarios',
                  'contentFocus': 'Books 3 and 4 are new exclusive scenarios continuing the adapted stories.',
                  'adaptedContent': 'Books 1 and 2 adapt Shining Force Gaiden and Shining Force Gaiden II.',

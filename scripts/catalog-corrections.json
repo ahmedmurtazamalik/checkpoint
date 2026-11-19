@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "definition": "Exact, publisher-backed platform corrections applied after the frozen source imports. Original source claims remain in each record; correction provenance identifies the later release. No description, tag, rating or audience field changes.",
+  "entries": [
+    {
+      "id": "wikidata-Q4707360",
+      "name": "The Legend of the Mystical Ninja",
+      "year": 1991,
+      "wikidata": "Q4707360",
+      "sourceRevision": 2570554962,
+      "sourceDescriptionSha256": "b204ccd6dd0ccbfa741590337b896ff65c1200f03ef5a6e648e1b6916d58fd8c",
+      "expectedPlatforms": ["SNES", "Game Boy Advance"],
+      "addPlatform": "Windows",
+      "publisherTitle": "がんばれゴエモン ゆき姫救出絵巻",
+      "collection": "がんばれゴエモン大集合！",
+      "collectionReleased": "2026-07-02",
+      "basis": "Konami lists the 1991 SNES game in the released 13-game collection; the Steam collection specifies Windows 11.",
+      "publisherUrl": "https://www.konami.com/games/goemon/index.php",
+      "publisherEnglishUrl": "https://www.konami.com/games/tgs/en/title/?id=goemon",
+      "storeUrl": "https://store.steampowered.com/app/3652140/"
+    },
+    {
+      "id": "wikidata-Q796643",
+      "name": "Ganbare Goemon 2: Kiteretsu Shōgun Magginesu",
+      "year": 1993,
+      "wikidata": "Q796643",
+      "sourceRevision": 2569552639,
+      "sourceDescriptionSha256": "4b5b22284197feeafa4790e763512449b2809119fc962141ddc2da997b2d1316",
+      "expectedPlatforms": ["SNES", "Game Boy Advance"],
+      "addPlatform": "Windows",
+      "publisherTitle": "がんばれゴエモン2 奇天烈将軍マッギネス",
+      "collection": "がんばれゴエモン大集合！",
+      "collectionReleased": "2026-07-02",
+      "basis": "Konami lists the 1993 SNES game in the released 13-game collection; the Steam collection specifies Windows 11.",
+      "publisherUrl": "https://www.konami.com/games/goemon/index.php",
+      "publisherEnglishUrl": "https://www.konami.com/games/tgs/en/title/?id=goemon",
+      "storeUrl": "https://store.steampowered.com/app/3652140/"
+    }
+  ]
+}

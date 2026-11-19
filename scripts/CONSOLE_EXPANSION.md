@@ -12,6 +12,11 @@ hardware, no reported computer/mobile/arcade release, and no unknown platform.
 Distribution services and peripherals do not establish a release on their own.
 The category describes supplied source claims, not a guarantee that a game's
 release history is exhaustive. Some older records model PC editions separately.
+The second curated batch gives priority to older Sega hardware and other thin
+console/handheld families. Exact-identity holds exclude article records that
+aggregate materially different hardware games, cancelled originals or ordinary
+computer-game ports. A publisher's PC collection roster also holds constituent
+titles when the collection ships the underlying games on Windows.
 
 New additions also require an English Wikipedia article linked by its exact
 Wikidata identity, an attributed narrative, external artwork, a platform infobox,
