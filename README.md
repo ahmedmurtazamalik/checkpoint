@@ -50,6 +50,13 @@ A persistent browser worker downloads the sparse multi-factor neighbor graph onl
 
 The runtime deploys as a Cloudflare Worker with an `ASSETS` binding, generated at `dist/server/index.js` with static files under `dist/client`. Source UI files remain directly under `dist/`; large source catalogs under `dist/data` are build inputs and are not shipped as one browser download. Production preserves the Site identity and access policy in `.openai/hosting.json`.
 
+Before uploading a Sites archive, run `node scripts/prepare-deployment.mjs` and
+pass its returned `projectRoot` to the Sites `package-site.mjs` helper. The clean
+stage contains only the tested client, Worker and hosting metadata. Packaging
+the entire development `dist` also includes the raw catalog and duplicate graph
+inputs, exceeding the host's 256 MiB expanded archive limit. Keep these source
+inputs in the repository; exclude them only from the deployment archive.
+
 ## Data and limitations
 
 The Steam snapshot, open multi-platform additions, field provenance, audience calibration, and refresh commands are described in [scripts/CATALOG.md](scripts/CATALOG.md) and `dist/data/catalog-meta.json`. The additive console and handheld pipeline is documented in [scripts/CONSOLE_EXPANSION.md](scripts/CONSOLE_EXPANSION.md). Its platform audit reports games whose sources list only console hardware; incomplete release histories prevent treating that count as independently verified exclusivity. Availability describes known historical platforms rather than current regional storefront stock. Games with incomplete gameplay metadata have less reliable similarity evidence.
