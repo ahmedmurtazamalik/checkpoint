@@ -324,6 +324,17 @@ class KeyedResponseTests(unittest.TestCase):
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_preserves_source_roles_and_hardware_scope_without_duplicate_prose(self):
+        source = source_record()
+        source["sources"][0].update(objectiveOnly=True, platformScope=["Nintendo DS"],
+                                     reviewedScopeBasis="Only the DS release was reviewed.")
+        projected = RUNNER.model_input_record(source)
+        self.assertNotIn("sources", projected)
+        self.assertEqual(projected["sourceScopes"][0]["platformScope"], ["Nintendo DS"])
+        self.assertTrue(projected["sourceScopes"][0]["objectiveOnly"])
+        self.assertEqual(projected["sourceScopes"][0]["reviewedScopeBasis"], "Only the DS release was reviewed.")
+        self.assertNotIn("text", projected["sourceScopes"][0])
+
     def test_removes_only_duplicate_representations_without_mutating_input(self):
         source = source_record()
         original = copy.deepcopy(source)

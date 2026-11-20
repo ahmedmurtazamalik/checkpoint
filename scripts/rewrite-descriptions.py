@@ -75,6 +75,13 @@ def model_input_record(row):
     result = {key: row[key] for key in fields if key in row}
     sources = row.get("sources")
     if sources:
+        scope_fields = ("metadataOnly", "identityOnly", "objectiveOnly", "factsAreParaphrases",
+                        "platformScope", "reviewedScopeBasis")
+        scopes = [{"url": source.get("url"), "field": source.get("field"), "kind": source.get("kind"),
+                   **{key: source[key] for key in scope_fields if key in source}}
+                  for source in sources if any(key in source for key in scope_fields)]
+        if scopes:
+            result["sourceScopes"] = scopes
         try:
             reconstructed = "\n\n".join(f"[{source['kind']}; {source['field']}; {source['url']}]\n{source['text']}" for source in sources)
         except (KeyError, TypeError):
