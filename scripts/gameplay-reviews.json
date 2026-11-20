@@ -1,0 +1,1475 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-20",
+  "entries": [
+    {
+      "id": "wikidata-Q131007",
+      "name": "World of Warcraft",
+      "year": 2004,
+      "sourceDescriptionSha256": "300b6fa821c0a6200768898602a2f2262c5c12203fbbd77d48b7599f1d1927ea",
+      "addTags": [
+        "Open World",
+        "PvP",
+        "PvE",
+        "Co-op",
+        "Loot",
+        "Crafting"
+      ],
+      "evidence": [
+        {
+          "tag": "Open World",
+          "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/24266319/new-players-starter-guide-welcome-to-world-of-warcraft",
+          "section": "Getting Started",
+          "basis": "The official starter guide describes contested world zones and optional War Mode for open-world player conflict."
+        },
+        {
+          "tag": "PvP",
+          "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/24266319/new-players-starter-guide-welcome-to-world-of-warcraft",
+          "section": "Getting Started",
+          "basis": "War Mode lets players choose to fight other players in contested areas."
+        },
+        {
+          "tag": "PvE",
+          "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/24266319/new-players-starter-guide-welcome-to-world-of-warcraft",
+          "section": "Beginning in Exile's Reach",
+          "basis": "The official guide identifies quests, dungeons and raids with boss encounters as playable progression activities."
+        },
+        {
+          "tag": "Co-op",
+          "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/24266319/new-players-starter-guide-welcome-to-world-of-warcraft",
+          "section": "Beginning in Exile's Reach",
+          "basis": "The guide explains that a Story Mode raid boss can be faced with four friends, in addition to the solo option."
+        },
+        {
+          "tag": "Loot",
+          "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/2737991/the-world-of-warcraft-community-site-just-got-better",
+          "section": "Game Guide: Dungeons and Raids",
+          "basis": "The official game guide documents dungeon and boss loot tables and quest rewards."
+        },
+        {
+          "tag": "Crafting",
+          "sourceUrl": "https://worldofwarcraft.blizzard.com/en-us/news/2737991/the-world-of-warcraft-community-site-just-got-better",
+          "section": "Game Guide: Professions",
+          "basis": "The official profession database documents recipes together with their required reagents, reflecting the item-making profession system."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q165929",
+      "name": "StarCraft",
+      "year": 1998,
+      "sourceDescriptionSha256": "3cda7b3617e84023452358b25f33711f9de6b54c670cd81ad80096f658990f88",
+      "addTags": [
+        "Resource Management",
+        "Base Building",
+        "Military",
+        "Sci-fi"
+      ],
+      "evidence": [
+        {
+          "tag": "Resource Management",
+          "sourceUrl": "https://classic.battle.net/scc/gs/res.shtml",
+          "section": "Resources",
+          "basis": "Workers collect minerals and gas, which constrain troop production and upgrades."
+        },
+        {
+          "tag": "Base Building",
+          "sourceUrl": "https://classic.battle.net/scc/terran/basic.shtml",
+          "section": "Terran Basics",
+          "basis": "The official strategy guide explains constructing production structures, add-ons, bunkers and defensive turrets around the base."
+        },
+        {
+          "tag": "Military",
+          "sourceUrl": "https://classic.battle.net/scc/faq/general.shtml",
+          "section": "General FAQ",
+          "basis": "The official description casts the player as a military leader gathering resources to raise an army."
+        },
+        {
+          "tag": "Sci-fi",
+          "sourceUrl": "https://classic.battle.net/scc/faq/general.shtml",
+          "section": "General FAQ",
+          "basis": "The official premise is a galactic conflict among three species on the edge of known space."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q223341",
+      "name": "League of Legends",
+      "year": 2009,
+      "sourceDescriptionSha256": "4a7c6f64f54cea35804fd043fbca912e57343e9656be9fcb39438584d82bfd18",
+      "addTags": [
+        "Team-Based",
+        "PvP",
+        "Competitive",
+        "Economy"
+      ],
+      "evidence": [
+        {
+          "tag": "Team-Based",
+          "sourceUrl": "https://www.leagueoflegends.com/en-gb/how-to-play/",
+          "section": "What is League of Legends?",
+          "basis": "Two five-champion teams coordinate to destroy the opposing base."
+        },
+        {
+          "tag": "PvP",
+          "sourceUrl": "https://www.leagueoflegends.com/en-gb/how-to-play/",
+          "section": "Destroy the Base",
+          "basis": "Each team wins by overcoming the other team and destroying its Nexus."
+        },
+        {
+          "tag": "Competitive",
+          "sourceUrl": "https://www.leagueoflegends.com/en-gb/how-to-play/",
+          "section": "What is League of Legends?",
+          "basis": "The primary match pits opposing five-player sides against one another for a shared victory objective."
+        },
+        {
+          "tag": "Economy",
+          "sourceUrl": "https://www.leagueoflegends.com/en-gb/how-to-play/",
+          "section": "Power Up Your Champ",
+          "basis": "Champions earn gold during a match and spend it on items, making income and purchases part of progression."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q65059474",
+      "name": "Genshin Impact",
+      "year": 2020,
+      "sourceDescriptionSha256": "f0d4ddc5c614b4002d449c7d90ca5e12a253b85249e790d64a647f108ea6e6ea",
+      "addTags": [
+        "Open World",
+        "Exploration",
+        "Puzzle",
+        "Party-Based RPG",
+        "Co-op"
+      ],
+      "evidence": [
+        {
+          "tag": "Open World",
+          "sourceUrl": "https://genshin.hoyoverse.com/m/en/game",
+          "section": "Your World to Discover",
+          "basis": "The official feature description invites free travel across a large world by climbing, swimming and gliding."
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://genshin.hoyoverse.com/m/en/game",
+          "section": "Your World to Discover",
+          "basis": "Players can leave the main route to find hidden locations and secrets."
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://genshin.hoyoverse.com/m/en/game",
+          "section": "Master the Seven Elements",
+          "basis": "Elemental interactions are used to solve environmental puzzles as well as defeat enemies."
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://blog.playstation.com/2020/08/06/genshin-impact-hits-ps4-this-fall/",
+          "section": "There's no I in TEAM",
+          "basis": "The developer explains constructing a party of four characters and switching between them during combat to combine elemental effects."
+        },
+        {
+          "tag": "Co-op",
+          "sourceUrl": "https://genshin.hoyoverse.com/m/en/game",
+          "section": "Travel Alone or Battle Together",
+          "basis": "The official feature description allows friends to join battles against monsters in the same adventure."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q86919275",
+      "name": "Valorant",
+      "year": 2020,
+      "sourceDescriptionSha256": "edf8505ba5dca95127eea54bd85f862ec1208dc89e9923a73ac17ecb71523902",
+      "addTags": [
+        "Hero Shooter",
+        "Team-Based",
+        "PvP",
+        "Economy",
+        "Competitive"
+      ],
+      "evidence": [
+        {
+          "tag": "Hero Shooter",
+          "sourceUrl": "https://playvalorant.com/en-gb/news/announcements/beginners-guide/",
+          "section": "Agents",
+          "basis": "Players choose an Agent with a distinct ability kit and functional combat role before the gunfight rounds."
+        },
+        {
+          "tag": "Team-Based",
+          "sourceUrl": "https://playvalorant.com/en-gb/news/announcements/beginners-guide/",
+          "section": "Agents",
+          "basis": "Five-player teams benefit from complementary Agent roles and coordinated utility."
+        },
+        {
+          "tag": "PvP",
+          "sourceUrl": "https://playvalorant.com/en-gb/news/announcements/beginners-guide/",
+          "section": "Rounds and Economy",
+          "basis": "Attackers and defenders oppose one another over planting or defusing the Spike."
+        },
+        {
+          "tag": "Economy",
+          "sourceUrl": "https://playvalorant.com/en-gb/news/announcements/beginners-guide/",
+          "section": "Rounds and Economy",
+          "basis": "A pre-round buy phase requires spending a limited credit budget on weapons and skills."
+        },
+        {
+          "tag": "Competitive",
+          "sourceUrl": "https://playvalorant.com/en-gb/news/announcements/beginners-guide/",
+          "section": "Rounds and Economy",
+          "basis": "The main match uses opposed attacking and defending rounds with a shared team objective."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q637137",
+      "name": "Pokémon Red and Blue",
+      "year": 1998,
+      "sourceDescriptionSha256": "3cda7b3617e84023452358b25f33711f9de6b54c670cd81ad80096f658990f88",
+      "addTags": [
+        "Creature Collector",
+        "Trading",
+        "PvP",
+        "Exploration",
+        "Turn-Based Combat",
+        "Party-Based RPG"
+      ],
+      "evidence": [
+        {
+          "tag": "Creature Collector",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Game-Boy/Pokemon-Red-Version-266109.html",
+          "section": "Pokémon Red Version",
+          "basis": "Capturing creatures and filling the Pokédex are explicit goals."
+        },
+        {
+          "tag": "Trading",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Game-Boy/Pokemon-Red-Version-266109.html",
+          "section": "Pokémon Red Version",
+          "basis": "Completing the collection requires trading version-exclusive creatures with other players."
+        },
+        {
+          "tag": "PvP",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Game-Boy/Pokemon-Red-Version-266109.html",
+          "section": "Pokémon Red Version",
+          "basis": "Players can battle their trained teams against friends."
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Game-Boy/Pokemon-Red-Version-266109.html",
+          "section": "Pokémon Red Version",
+          "basis": "The journey involves travelling around Kanto to discover creatures and challenge regional Gyms."
+        },
+        {
+          "tag": "Turn-Based Combat",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Red,_Blue,_and_Yellow",
+          "section": "Gameplay",
+          "basis": "The original Red and Blue battle screen gives turns for selecting moves, items, active-creature switches or escape.",
+          "revisionId": 1385609417
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Red,_Blue,_and_Yellow",
+          "section": "Gameplay",
+          "basis": "The player develops a creature team and can switch which member fights during battles.",
+          "revisionId": 1385609417
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q223381",
+      "name": "Final Fantasy X",
+      "year": 2001,
+      "sourceDescriptionSha256": "8de8ba9d6845ecf8df9bae0f7e66fdf3a5ab72799ab7d5d2241b7e1978a2c3cd",
+      "addTags": [
+        "Turn-Based Combat",
+        "Party-Based RPG",
+        "Magic",
+        "Exploration"
+      ],
+      "evidence": [
+        {
+          "tag": "Turn-Based Combat",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Final_Fantasy_X",
+          "section": "Combat",
+          "basis": "The CTB system pauses while the player selects actions and displays the upcoming turn order.",
+          "revisionId": 1386312767,
+          "sourceSha256": "ece41bb898a33a0430fb414b39494a390121decddc8a65727d7178ef6b9e0a90"
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Final_Fantasy_X",
+          "section": "Combat",
+          "basis": "Up to three party members fight at once, with active members exchangeable for reserves.",
+          "revisionId": 1386312767,
+          "sourceSha256": "ece41bb898a33a0430fb414b39494a390121decddc8a65727d7178ef6b9e0a90"
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Final_Fantasy_X",
+          "section": "Combat",
+          "basis": "Spells and status effects can change turn order and affect allies or enemies.",
+          "revisionId": 1386312767,
+          "sourceSha256": "ece41bb898a33a0430fb414b39494a390121decddc8a65727d7178ef6b9e0a90"
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Final_Fantasy_X",
+          "section": "Gameplay",
+          "basis": "The player navigates Tidus through connected environments, interacting with objects and people and encountering enemies.",
+          "revisionId": 1386312767,
+          "sourceSha256": "ece41bb898a33a0430fb414b39494a390121decddc8a65727d7178ef6b9e0a90"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q817369",
+      "name": "God of War",
+      "year": 2005,
+      "sourceDescriptionSha256": "d3fe020f4c4253c34880309c170e742a06d30ecb2a1eb520ca413e7adddd7ec4",
+      "addTags": [
+        "Hack and Slash",
+        "Melee",
+        "Magic",
+        "Puzzle",
+        "Platformer"
+      ],
+      "evidence": [
+        {
+          "tag": "Hack and Slash",
+          "sourceUrl": "https://en.wikipedia.org/wiki/God_of_War_(2005_video_game)",
+          "section": "Gameplay",
+          "basis": "The original game is explicitly described as action-adventure with hack-and-slash combat."
+        },
+        {
+          "tag": "Melee",
+          "sourceUrl": "https://en.wikipedia.org/wiki/God_of_War_(2005_video_game)",
+          "section": "Combat",
+          "basis": "Kratos uses chained blades and a large secondary sword in close-range combos."
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://en.wikipedia.org/wiki/God_of_War_(2005_video_game)",
+          "section": "Combat",
+          "basis": "Four magical abilities provide ranged or multi-target attacks alongside weapon combat."
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/God_of_War_(2005_video_game)",
+          "section": "Gameplay",
+          "basis": "Progress includes moving boxes and collecting items across areas to solve obstacles."
+        },
+        {
+          "tag": "Platformer",
+          "sourceUrl": "https://en.wikipedia.org/wiki/God_of_War_(2005_video_game)",
+          "section": "Gameplay",
+          "basis": "Traversal requires jumping chasms, climbing, rope swinging and balancing across beams."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q752835",
+      "name": "Silent Hill 2",
+      "year": 2001,
+      "sourceDescriptionSha256": "24f0cfe28f18996ceeff86077c8d9aa086ddc15188393932f153edc2ab945294",
+      "addTags": [
+        "Survival Horror",
+        "Puzzle",
+        "Exploration",
+        "Melee"
+      ],
+      "evidence": [
+        {
+          "tag": "Survival Horror",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Silent_Hill_2",
+          "section": "Introduction and Gameplay",
+          "basis": "The 2001 original is identified as survival horror and uses limited found weapons and health resources against monsters."
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Silent_Hill_2",
+          "section": "Gameplay",
+          "basis": "Progress requires interpreting riddles and finding keys or objects to bypass obstructions."
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Silent_Hill_2",
+          "section": "Gameplay",
+          "basis": "Much of play is navigating the town, reading maps and searching for relevant objects rather than killing every enemy."
+        },
+        {
+          "tag": "Melee",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Silent_Hill_2",
+          "section": "Gameplay",
+          "basis": "The original game provides several melee weapons in addition to firearms."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q213911",
+      "name": "The Legend of Zelda: Ocarina of Time",
+      "year": 1998,
+      "sourceDescriptionSha256": "3cf11e41a0470b9b35486c44568d93913a5532d1702eae31be9d0b9cbdfa958d",
+      "addTags": [
+        "Swordplay",
+        "Archery",
+        "Puzzle",
+        "Exploration",
+        "Time Travel",
+        "Stealth"
+      ],
+      "evidence": [
+        {
+          "tag": "Swordplay",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "section": "Gameplay",
+          "basis": "Link primarily fights with a sword and shield, using targeting to circle opponents."
+        },
+        {
+          "tag": "Archery",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "section": "Gameplay",
+          "basis": "Adult Link can use the Fairy Bow, including attacks while riding his horse."
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "section": "Gameplay",
+          "basis": "Learned ocarina melodies solve puzzles and activate traversal abilities."
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "section": "Gameplay",
+          "basis": "Link explores a central overworld, dungeons and optional objectives to obtain equipment and abilities."
+        },
+        {
+          "tag": "Time Travel",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "section": "Gameplay",
+          "basis": "The player can move between child and adult eras, whose different abilities affect access and progression."
+        },
+        {
+          "tag": "Stealth",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "section": "Gameplay",
+          "basis": "Some sections explicitly require stealth amid the broader exploration and combat."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q838707",
+      "name": "Mario Kart Wii",
+      "year": 2008,
+      "sourceDescriptionSha256": "f41e8abd9000583f67e9d850bb10f10b583e74f431f3ba3224641a3610c0ead2",
+      "addTags": [
+        "Vehicular Combat",
+        "Time Attack",
+        "PvP",
+        "Local Multiplayer"
+      ],
+      "evidence": [
+        {
+          "tag": "Vehicular Combat",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mario_Kart_Wii",
+          "section": "Gameplay",
+          "basis": "Items can attack rival vehicles, defend against attacks or grant speed boosts."
+        },
+        {
+          "tag": "Time Attack",
+          "sourceUrl": "https://iwataasks.nintendo.com/interviews/wii/mariokart/0/4/",
+          "section": "Mario Kart goes global",
+          "basis": "The developers discuss time-trial records and competing against saved ghost performances."
+        },
+        {
+          "tag": "PvP",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Wii/Mario-Kart-Wii-281848.html",
+          "section": "Mario Kart Wii",
+          "basis": "Local players can race or battle one another; the source separately notes that the original online service has ended."
+        },
+        {
+          "tag": "Local Multiplayer",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Wii/Mario-Kart-Wii-281848.html",
+          "section": "Mario Kart Wii",
+          "basis": "Up to four people can play together on the same Wii, independently of the discontinued online service."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q13427106",
+      "name": "Mario Kart 8",
+      "year": 2014,
+      "sourceDescriptionSha256": "9e89cde1191ece72d0791c91166b517a954a88af02fc1f288e2381a2e190ba3c",
+      "addTags": [
+        "Vehicular Combat",
+        "Time Attack",
+        "PvP",
+        "Local Multiplayer"
+      ],
+      "evidence": [
+        {
+          "tag": "Vehicular Combat",
+          "sourceUrl": "https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/manual-WiiU-Mario_Kart_8",
+          "section": "Items and Battle",
+          "basis": "The original Wii U manual describes attacking rival drivers with items and popping opponents' balloons in Battle mode."
+        },
+        {
+          "tag": "Time Attack",
+          "sourceUrl": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/10625/p/603",
+          "section": "Update history",
+          "basis": "Nintendo documents the original Wii U Time Trial mode and its saved configuration."
+        },
+        {
+          "tag": "PvP",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Wii-U-games/Mario-Kart-8-765384.html",
+          "section": "Mario Kart 8",
+          "basis": "Players compete in races and Battle mode against other people."
+        },
+        {
+          "tag": "Local Multiplayer",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Wii-U-games/Mario-Kart-8-765384.html",
+          "section": "Mario Kart 8",
+          "basis": "The Wii U game supports four local players in Grand Prix, VS Race and Battle; this is the original game, not Deluxe-only behavior."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q558753",
+      "name": "Lost Odyssey",
+      "year": 2007,
+      "sourceDescriptionSha256": "16fc1225d76dbd3fa708a8c63055909a2ed8588a7f4693bd446d15e6a28fbc66",
+      "addTags": [
+        "Party-Based RPG",
+        "Crafting",
+        "Magic",
+        "Exploration",
+        "Melee"
+      ],
+      "evidence": [
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Lost_Odyssey",
+          "section": "Gameplay",
+          "basis": "Battles allow up to five controlled party members arranged across front and back rows.",
+          "revisionId": 1374697702
+        },
+        {
+          "tag": "Crafting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Lost_Odyssey",
+          "section": "Gameplay",
+          "basis": "The player synthesizes ring equipment from components and combines rings into stronger versions.",
+          "revisionId": 1374697702
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Lost_Odyssey",
+          "section": "Gameplay",
+          "basis": "Four magic classes cover elemental attacks, healing, status changes and combined spells.",
+          "revisionId": 1374697702
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Lost_Odyssey",
+          "section": "Gameplay",
+          "basis": "The party moves between towns and fields on a world map and later gains ships for broader travel.",
+          "revisionId": 1374697702
+        },
+        {
+          "tag": "Melee",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Lost_Odyssey",
+          "section": "Gameplay",
+          "basis": "Physical attacks use an equipment-dependent timing-ring input for additional effects.",
+          "revisionId": 1374697702
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q81777",
+      "name": "Panzer Dragoon Saga",
+      "year": 1998,
+      "sourceDescriptionSha256": "bbef6b102b6be7e42d701ae64ed841ddb7621a5cca51db21d084e872a5468ede",
+      "addTags": [
+        "Exploration",
+        "Tactical",
+        "Magic",
+        "Character Customization"
+      ],
+      "evidence": [
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Panzer_Dragoon_Saga",
+          "section": "Gameplay",
+          "basis": "The player traverses environments by dragon and explores settlements and locations on foot.",
+          "revisionId": 1384341433
+        },
+        {
+          "tag": "Tactical",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Panzer_Dragoon_Saga",
+          "section": "Battle system",
+          "basis": "The player circles enemies between quadrants to reach weak points and avoid dangerous attack positions.",
+          "revisionId": 1384341433
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Panzer_Dragoon_Saga",
+          "section": "Battle system",
+          "basis": "Dragon berserk abilities spend a dedicated resource to heal, improve attributes or attack.",
+          "revisionId": 1384341433
+        },
+        {
+          "tag": "Character Customization",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Panzer_Dragoon_Saga",
+          "section": "Battle system",
+          "basis": "The dragon can be morphed to redistribute attack, defense, agility and spiritual attributes, with different abilities available by form.",
+          "revisionId": 1384341433
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q2292272",
+      "name": "Skies of Arcadia",
+      "year": 2000,
+      "sourceDescriptionSha256": "6a4d906a8584d14ecc874a302cdacee67917b3be3cee5edb2a81e340447963f5",
+      "addTags": [
+        "Exploration",
+        "Party-Based RPG",
+        "Pirates"
+      ],
+      "evidence": [
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Skies_of_Arcadia",
+          "section": "Gameplay",
+          "basis": "The player charts an initially blank world map, discovers hidden locations and travels by airship.",
+          "revisionId": 1378965972
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Skies_of_Arcadia",
+          "section": "Characters",
+          "basis": "The player controls a party of up to four characters, with mandatory companions and a changing fourth member.",
+          "revisionId": 1378965972
+        },
+        {
+          "tag": "Pirates",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Skies_of_Arcadia",
+          "section": "Introduction and Characters",
+          "basis": "The controlled protagonists are air pirates, and their adventures center on a crew and airship journeys.",
+          "revisionId": 1378965972
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1536626",
+      "name": "Vagrant Story",
+      "year": 2000,
+      "sourceDescriptionSha256": "69649ea9d2f815ee3bb546ce4cbe7b83f86097a8c0e7f5d84588ad244a65a4ce",
+      "addTags": [
+        "Crafting",
+        "Real-Time with Pause",
+        "Puzzle",
+        "Platformer",
+        "Magic",
+        "Time Attack"
+      ],
+      "evidence": [
+        {
+          "tag": "Crafting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vagrant_Story",
+          "section": "Gameplay",
+          "basis": "Workshop systems allow weapons and armor to be created, combined and modified with different materials and affinities.",
+          "revisionId": 1381501223,
+          "sourceSha256": "15f441654f44d8a4af9657ff825f33b13a3f88f3130baad18df0c0748d7b1c6b"
+        },
+        {
+          "tag": "Real-Time with Pause",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vagrant_Story",
+          "section": "Gameplay",
+          "basis": "Navigation occurs in real time while Battle Mode pauses to select attacks and target particular body parts.",
+          "revisionId": 1381501223,
+          "sourceSha256": "15f441654f44d8a4af9657ff825f33b13a3f88f3130baad18df0c0748d7b1c6b"
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vagrant_Story",
+          "section": "Gameplay",
+          "basis": "Ashley moves boxes and cubes to solve spatial obstacles required for progression.",
+          "revisionId": 1381501223,
+          "sourceSha256": "15f441654f44d8a4af9657ff825f33b13a3f88f3130baad18df0c0748d7b1c6b"
+        },
+        {
+          "tag": "Platformer",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vagrant_Story",
+          "section": "Gameplay",
+          "basis": "Jumping and navigating obstacles are explicitly described as platforming elements.",
+          "revisionId": 1381501223,
+          "sourceSha256": "15f441654f44d8a4af9657ff825f33b13a3f88f3130baad18df0c0748d7b1c6b"
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vagrant_Story",
+          "section": "Gameplay",
+          "basis": "Learned Grimoire spells spend magic points to attack, heal or alter affinities.",
+          "revisionId": 1381501223,
+          "sourceSha256": "15f441654f44d8a4af9657ff825f33b13a3f88f3130baad18df0c0748d7b1c6b"
+        },
+        {
+          "tag": "Time Attack",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vagrant_Story",
+          "section": "Gameplay",
+          "basis": "Completed block-puzzle rooms offer an optional ranked challenge for reaching the exit quickly.",
+          "revisionId": 1381501223,
+          "sourceSha256": "15f441654f44d8a4af9657ff825f33b13a3f88f3130baad18df0c0748d7b1c6b"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q845162",
+      "name": "Radiant Historia",
+      "year": 2010,
+      "sourceDescriptionSha256": "25338bd41c06f500cc851a1f92da59796a0473d69dbff42c09c5493a2a00c0f0",
+      "addTags": [
+        "Party-Based RPG",
+        "Turn-Based Combat",
+        "Time Travel",
+        "Branching Narratives",
+        "Multiple Endings",
+        "Puzzle",
+        "Tactical"
+      ],
+      "evidence": [
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Battle system",
+          "basis": "The battle arena places Stocke's three-person party against an enemy group.",
+          "revisionId": 1384343520
+        },
+        {
+          "tag": "Turn-Based Combat",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Battle system",
+          "basis": "Combat queues each unit's selected action and resolves those actions in turn order.",
+          "revisionId": 1384343520
+        },
+        {
+          "tag": "Time Travel",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Time travel",
+          "basis": "The White Chronicle allows movement between alternate timelines at designated points.",
+          "revisionId": 1384343520
+        },
+        {
+          "tag": "Branching Narratives",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Time travel",
+          "basis": "The story records two major timelines and smaller choice-dependent branches that can be revisited.",
+          "revisionId": 1384343520
+        },
+        {
+          "tag": "Multiple Endings",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Time travel",
+          "basis": "Different routes produce bad endings, while completing the relevant quests can unlock an extended ending.",
+          "revisionId": 1384343520
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Gameplay",
+          "basis": "Stocke can manipulate boxes to open paths and solve environmental obstacles.",
+          "revisionId": 1384343520
+        },
+        {
+          "tag": "Tactical",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Radiant_Historia",
+          "section": "Battle system",
+          "basis": "Skills move enemies around a grid to combine targets, trigger traps and improve chained attacks.",
+          "revisionId": 1384343520
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1416303",
+      "name": "The World Ends with You",
+      "year": 2007,
+      "sourceDescriptionSha256": "00a755bb4d52cfeef54ae84c3ca4a51ed436764147b9804ebb76e9f4ccba1a21",
+      "addTags": [
+        "Action RPG",
+        "Party-Based RPG",
+        "Character Customization",
+        "Loot",
+        "Trading"
+      ],
+      "evidence": [
+        {
+          "tag": "Action RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_World_Ends_with_You",
+          "section": "Gameplay",
+          "basis": "The original DS game explicitly combines action role-playing with simultaneous control of Neku and a partner.",
+          "revisionId": 1381537893,
+          "sourceSha256": "8a5ae1ed272bca30a584f181b9a5bb3657e3db288a0d726acf0bb36b5e10cf3f"
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_World_Ends_with_You",
+          "section": "Combat",
+          "basis": "Neku and his partner fight simultaneously on the DS screens and share health, with alternating attacks improving damage.",
+          "revisionId": 1381537893,
+          "sourceSha256": "8a5ae1ed272bca30a584f181b9a5bb3657e3db288a0d726acf0bb36b5e10cf3f"
+        },
+        {
+          "tag": "Character Customization",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_World_Ends_with_You",
+          "section": "Gameplay",
+          "basis": "Equipped clothing and pins alter abilities, while district fashion trends modify their effectiveness.",
+          "revisionId": 1381537893,
+          "sourceSha256": "8a5ae1ed272bca30a584f181b9a5bb3657e3db288a0d726acf0bb36b5e10cf3f"
+        },
+        {
+          "tag": "Loot",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_World_Ends_with_You",
+          "section": "Gameplay",
+          "basis": "Combat awards pins and progression resources, and harder chained encounters improve rewards.",
+          "revisionId": 1381537893,
+          "sourceSha256": "8a5ae1ed272bca30a584f181b9a5bb3657e3db288a0d726acf0bb36b5e10cf3f"
+        },
+        {
+          "tag": "Trading",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Nintendo-DS/The-World-Ends-With-You-273388.html",
+          "section": "The World Ends With You",
+          "basis": "The original DS game includes item and data trading with other users; the source explicitly distinguishes the discontinued Nintendo Wi-Fi features."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q2556701",
+      "name": "Chibi-Robo!",
+      "year": 2005,
+      "sourceDescriptionSha256": "974be1b6c4dad8d60fcdb95b9a7fa0c8eaf10c58d40ebc69ef2d66bacc71ffba",
+      "addTags": [
+        "Sandbox",
+        "Exploration",
+        "Resource Management",
+        "Time Management",
+        "Collectathon",
+        "Crafting"
+      ],
+      "evidence": [
+        {
+          "tag": "Sandbox",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Chibi-Robo!_(video_game)",
+          "section": "Gameplay",
+          "basis": "The house can be navigated with sandbox-style exploration rather than a single sequence of discrete stages.",
+          "revisionId": 1374084668
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Chibi-Robo!_(video_game)",
+          "section": "Gameplay",
+          "basis": "The small robot explores the household to find inhabitants, hidden objects and routes.",
+          "revisionId": 1374084668
+        },
+        {
+          "tag": "Resource Management",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Chibi-Robo!_(video_game)",
+          "section": "Gameplay",
+          "basis": "Movement and actions consume battery charge, forcing route planning around recharging outlets.",
+          "revisionId": 1374084668
+        },
+        {
+          "tag": "Time Management",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Chibi-Robo!_(video_game)",
+          "section": "Gameplay",
+          "basis": "Exploration takes place within timed day or night periods that return the robot home when they expire.",
+          "revisionId": 1374084668
+        },
+        {
+          "tag": "Collectathon",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Chibi-Robo!_(video_game)",
+          "section": "Gameplay",
+          "basis": "Optional sticker, frog-ring and crayon collections contribute rewards alongside other tasks.",
+          "revisionId": 1374084668
+        },
+        {
+          "tag": "Crafting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Chibi-Robo!_(video_game)",
+          "section": "Gameplay",
+          "basis": "Scrap metal is used to build utility robots that assist household traversal.",
+          "revisionId": 1374084668
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q5192278",
+      "name": "Cubivore: Survival of the Fittest",
+      "year": 2002,
+      "sourceDescriptionSha256": "1b55b91f3c6518bd47fe5d1b05d34b450a5a980e81cb55d79920f29e61b74a60",
+      "addTags": [
+        "Hunting",
+        "Melee",
+        "Character Customization"
+      ],
+      "evidence": [
+        {
+          "tag": "Hunting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Cubivore:_Survival_of_the_Fittest",
+          "section": "Gameplay",
+          "basis": "Progress requires attacking and eating other beasts, including stronger targets needed for further mutations.",
+          "revisionId": 1348683188
+        },
+        {
+          "tag": "Melee",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Cubivore:_Survival_of_the_Fittest",
+          "section": "Gameplay",
+          "basis": "Combat uses close attacks, blocks and evasions to expose weak points and tear limbs from opponents.",
+          "revisionId": 1348683188
+        },
+        {
+          "tag": "Character Customization",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Cubivore:_Survival_of_the_Fittest",
+          "section": "Mutation and Mating",
+          "basis": "Consumed colors and selected offspring determine the controlled creature's forms, attributes and available abilities.",
+          "revisionId": 1348683188
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1516526",
+      "name": "Rule of Rose",
+      "year": 2006,
+      "sourceDescriptionSha256": "bb8b16cc76260e156c7e98868bcc5f2b610043ddc9a63159304130c8df8da591",
+      "addTags": [
+        "Survival Horror",
+        "Melee",
+        "Puzzle",
+        "Exploration",
+        "Trading"
+      ],
+      "evidence": [
+        {
+          "tag": "Survival Horror",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Rule_of_Rose",
+          "section": "Gameplay",
+          "basis": "The original is explicitly identified as survival horror and often favors avoiding enemies over fighting.",
+          "revisionId": 1386182948
+        },
+        {
+          "tag": "Melee",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Rule_of_Rose",
+          "section": "Gameplay",
+          "basis": "Jennifer relies mostly on improvised close-range weapons with limited power and reach.",
+          "revisionId": 1386182948
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Rule_of_Rose",
+          "section": "Gameplay",
+          "basis": "Many levels require finding related objects with the dog's scent ability and solving larger item puzzles.",
+          "revisionId": 1386182948
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Rule_of_Rose",
+          "section": "Gameplay",
+          "basis": "Searching environments with Brown reveals required objects and optional health supplies or secrets.",
+          "revisionId": 1386182948
+        },
+        {
+          "tag": "Trading",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Rule_of_Rose",
+          "section": "Gameplay",
+          "basis": "Nonessential objects can be exchanged with NPCs for food, weapons or rarer items.",
+          "revisionId": 1386182948
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1512540",
+      "name": "Haunting Ground",
+      "year": 2005,
+      "sourceDescriptionSha256": "baf4f380d5721045230ec61cba6e67884e59a90007295292a1ee579938a849d7",
+      "addTags": [
+        "Survival Horror",
+        "Stealth",
+        "Crafting",
+        "Exploration"
+      ],
+      "evidence": [
+        {
+          "tag": "Survival Horror",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Haunting_Ground",
+          "section": "Gameplay",
+          "basis": "The original is explicitly described as survival horror focused on escaping pursuers.",
+          "revisionId": 1378707575,
+          "sourceSha256": "7ec9a54a2736aa5ad25ec092ab5a4a21d3986b5f8a8a15c0e64315af26cca09e"
+        },
+        {
+          "tag": "Stealth",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Haunting_Ground",
+          "section": "Gameplay",
+          "basis": "Fiona hides from pursuers, who can hear footsteps and other sounds.",
+          "revisionId": 1378707575,
+          "sourceSha256": "7ec9a54a2736aa5ad25ec092ab5a4a21d3986b5f8a8a15c0e64315af26cca09e"
+        },
+        {
+          "tag": "Crafting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Haunting_Ground",
+          "section": "Gameplay",
+          "basis": "Refining rooms can create consumable items used for healing or attacking.",
+          "revisionId": 1378707575,
+          "sourceSha256": "7ec9a54a2736aa5ad25ec092ab5a4a21d3986b5f8a8a15c0e64315af26cca09e"
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Haunting_Ground",
+          "section": "Gameplay",
+          "basis": "Fiona searches the castle and directs Hewie to investigate suspicious locations or locate items.",
+          "revisionId": 1378707575,
+          "sourceSha256": "7ec9a54a2736aa5ad25ec092ab5a4a21d3986b5f8a8a15c0e64315af26cca09e"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q20982904",
+      "name": "13 Sentinels: Aegis Rim",
+      "year": 2019,
+      "sourceDescriptionSha256": "86e88c8ad800d766a12f83ba84529b4c01df9a17622f8c8e98d1148076dc4bc6",
+      "addTags": [
+        "RTS",
+        "Real-Time with Pause",
+        "Tactical",
+        "Nonlinear",
+        "Dialogue",
+        "Mystery"
+      ],
+      "evidence": [
+        {
+          "tag": "RTS",
+          "sourceUrl": "https://en.wikipedia.org/wiki/13_Sentinels:_Aegis_Rim",
+          "section": "Gameplay",
+          "basis": "Destruction mode directs up to six Sentinels against incoming enemy waves in real time.",
+          "revisionId": 1368348191
+        },
+        {
+          "tag": "Real-Time with Pause",
+          "sourceUrl": "https://en.wikipedia.org/wiki/13_Sentinels:_Aegis_Rim",
+          "section": "Gameplay",
+          "basis": "Combat can be paused to issue movement, combat and support orders.",
+          "revisionId": 1368348191
+        },
+        {
+          "tag": "Tactical",
+          "sourceUrl": "https://en.wikipedia.org/wiki/13_Sentinels:_Aegis_Rim",
+          "section": "Gameplay",
+          "basis": "Sentinel types have different ranges and anti-air or ground roles, requiring deployment to match enemy weaknesses.",
+          "revisionId": 1368348191
+        },
+        {
+          "tag": "Nonlinear",
+          "sourceUrl": "https://en.wikipedia.org/wiki/13_Sentinels:_Aegis_Rim",
+          "section": "Gameplay",
+          "basis": "The player can jump between scenes on a flowchart and use learned keywords to unlock parallel story routes.",
+          "revisionId": 1368348191
+        },
+        {
+          "tag": "Dialogue",
+          "sourceUrl": "https://en.wikipedia.org/wiki/13_Sentinels:_Aegis_Rim",
+          "section": "Gameplay",
+          "basis": "Keywords in the Thought Cloud initiate conversations and internal monologues.",
+          "revisionId": 1368348191
+        },
+        {
+          "tag": "Mystery",
+          "sourceUrl": "https://atlus.com/13sentinels/",
+          "section": "About",
+          "basis": "The publisher describes thirteen intertwining stories in which the player uncovers a wider mystery."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1188513",
+      "name": "Gravity Rush",
+      "year": 2012,
+      "sourceDescriptionSha256": "8c5b70cba51cdf233c7a47462087d45f25d85196410ac6b6eadf3bca9d9e5322",
+      "addTags": [
+        "Traversal",
+        "Melee",
+        "Physics",
+        "Open World",
+        "Exploration"
+      ],
+      "evidence": [
+        {
+          "tag": "Traversal",
+          "sourceUrl": "https://blog.playstation.com/2011/09/16/gravity-rush-for-ps-vita-everything-you-need-to-know/",
+          "section": "Gravity Rush for PS Vita",
+          "basis": "Kat can shift gravity to fall toward distant surfaces and access previously unreachable areas."
+        },
+        {
+          "tag": "Melee",
+          "sourceUrl": "https://blog.playstation.com/2011/09/16/gravity-rush-for-ps-vita-everything-you-need-to-know/",
+          "section": "Gravity Rush for PS Vita",
+          "basis": "Combat centers on kicks and combos enhanced by gravity-directed attacks."
+        },
+        {
+          "tag": "Physics",
+          "sourceUrl": "https://blog.playstation.com/2011/09/16/gravity-rush-for-ps-vita-everything-you-need-to-know/",
+          "section": "Gravity Rush for PS Vita",
+          "basis": "The core mechanic changes gravity's direction to alter movement and attack trajectories."
+        },
+        {
+          "tag": "Open World",
+          "sourceUrl": "https://blog.playstation.com/?p=70774",
+          "section": "Gravity Rush Floats to PS Vita",
+          "basis": "The official announcement explicitly describes a large open world whose traversal is expanded by gravity control."
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://blog.playstation.com/2011/09/16/gravity-rush-for-ps-vita-everything-you-need-to-know/",
+          "section": "Gravity Rush for PS Vita",
+          "basis": "Gravity shifting lets players investigate areas that ordinary ground traversal cannot reach."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q984024",
+      "name": "Fable II",
+      "year": 2008,
+      "sourceDescriptionSha256": "32c562a5da972014de4546b392054be54dc9e1183932a62869705ea362114d5a",
+      "addTags": [
+        "Choices Matter",
+        "Character Customization",
+        "Co-op",
+        "Magic",
+        "Romance",
+        "Economy"
+      ],
+      "evidence": [
+        {
+          "tag": "Choices Matter",
+          "sourceUrl": "https://www.xbox.com/en-us/games/store/1/C2WKJJ9F5936",
+          "section": "Description",
+          "basis": "The official description emphasizes consequential decisions throughout the adventure."
+        },
+        {
+          "tag": "Character Customization",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Fable_II",
+          "section": "Character morphing",
+          "basis": "The protagonist's appearance and abilities change through equipment, progression and choices made during play.",
+          "revisionId": 1386312237,
+          "sourceSha256": "a1e35b9cfb8ac38633f10c33a2903845d2d33440a2dcf5f608012a292496fbc0"
+        },
+        {
+          "tag": "Co-op",
+          "sourceUrl": "https://www.xbox.com/en-us/games/store/1/C2WKJJ9F5936",
+          "section": "Capabilities",
+          "basis": "The released game explicitly supports two-player local cooperative play."
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://www.xbox.com/en-us/games/store/1/C2WKJJ9F5936",
+          "section": "Description",
+          "basis": "The official description identifies becoming a mage as a playable combat path."
+        },
+        {
+          "tag": "Romance",
+          "sourceUrl": "https://www.xbox.com/en-us/games/store/1/C2WKJJ9F5936",
+          "section": "Description",
+          "basis": "The game explicitly allows falling in love and starting a family."
+        },
+        {
+          "tag": "Economy",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Fable_II",
+          "section": "Gameplay",
+          "basis": "The player can buy businesses and property, adjust rents and earn income from owned assets.",
+          "revisionId": 1386312237,
+          "sourceSha256": "a1e35b9cfb8ac38633f10c33a2903845d2d33440a2dcf5f608012a292496fbc0"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1471287",
+      "name": "Blue Dragon",
+      "year": 2006,
+      "sourceDescriptionSha256": "a8803fdf33693fd081c4c22ff42b48f74f4d360717f06d73a57c23a8bede0d6b",
+      "addTags": [
+        "Turn-Based Combat",
+        "Party-Based RPG",
+        "Magic",
+        "Exploration",
+        "Character Customization"
+      ],
+      "evidence": [
+        {
+          "tag": "Turn-Based Combat",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Blue_Dragon_(video_game)",
+          "section": "Combat",
+          "basis": "The turn order is based on character speed, and charging attacks trades later turns for greater power.",
+          "revisionId": 1379293362,
+          "sourceSha256": "51297cd9e0f2ec159afce09337aa7aa596e2157acce20a3869ace4ccb7b4b439"
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Blue_Dragon_(video_game)",
+          "section": "Exploration",
+          "basis": "A controlled party travels the overworld, with all members appearing when battle begins.",
+          "revisionId": 1379293362,
+          "sourceSha256": "51297cd9e0f2ec159afce09337aa7aa596e2157acce20a3869ace4ccb7b4b439"
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Blue_Dragon_(video_game)",
+          "section": "Shadows",
+          "basis": "Shadow classes learn spells and other skills that can be assigned across class builds.",
+          "revisionId": 1379293362,
+          "sourceSha256": "51297cd9e0f2ec159afce09337aa7aa596e2157acce20a3869ace4ccb7b4b439"
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Blue_Dragon_(video_game)",
+          "section": "Exploration",
+          "basis": "The party travels between settlements and dungeons and can avoid or deliberately initiate visible enemy encounters.",
+          "revisionId": 1379293362,
+          "sourceSha256": "51297cd9e0f2ec159afce09337aa7aa596e2157acce20a3869ace4ccb7b4b439"
+        },
+        {
+          "tag": "Character Customization",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Blue_Dragon_(video_game)",
+          "section": "Shadows",
+          "basis": "Players freely change shadow classes outside combat and combine previously learned skills in limited slots.",
+          "revisionId": 1379293362,
+          "sourceSha256": "51297cd9e0f2ec159afce09337aa7aa596e2157acce20a3869ace4ccb7b4b439"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q2383167",
+      "name": "Mother 3",
+      "year": 2006,
+      "sourceDescriptionSha256": "a8803fdf33693fd081c4c22ff42b48f74f4d360717f06d73a57c23a8bede0d6b",
+      "addTags": [
+        "Turn-Based Combat",
+        "Party-Based RPG",
+        "Rhythm",
+        "Magic",
+        "Exploration"
+      ],
+      "evidence": [
+        {
+          "tag": "Turn-Based Combat",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mother_3",
+          "section": "Gameplay",
+          "basis": "The original game uses menu-selected turns for attacks, items, defense and character-specific abilities.",
+          "revisionId": 1385998511,
+          "sourceSha256": "3906836f60dd37ad31055eadac96653d2d29cb568305507333ec018ef3d8522e"
+        },
+        {
+          "tag": "Party-Based RPG",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mother_3",
+          "section": "Gameplay",
+          "basis": "The player controls multiple party members and assigns their individual actions during battle.",
+          "revisionId": 1385998511,
+          "sourceSha256": "3906836f60dd37ad31055eadac96653d2d29cb568305507333ec018ef3d8522e"
+        },
+        {
+          "tag": "Rhythm",
+          "sourceUrl": "https://www.nintendo.co.jp/n08/a3uj/now_walk/index.html",
+          "section": "Sound Battle",
+          "basis": "Nintendo explains that pressing the attack button to the background music's rhythm extends a combo and deals repeated damage."
+        },
+        {
+          "tag": "Magic",
+          "sourceUrl": "https://www.nintendo.co.jp/n08/a3uj/now_walk/index.html",
+          "section": "Special Skills and PSI",
+          "basis": "Nintendo documents psychic abilities that damage enemies or restore allies' health."
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mother_3",
+          "section": "Gameplay",
+          "basis": "The party explores a top-down world, talks with NPCs and makes contact with visible enemies to begin combat.",
+          "revisionId": 1385998511,
+          "sourceSha256": "3906836f60dd37ad31055eadac96653d2d29cb568305507333ec018ef3d8522e"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q852563",
+      "name": "The Legend of Zelda: The Wind Waker",
+      "year": 2002,
+      "sourceDescriptionSha256": "0399a3b8c510d725a38c775123f0668e354267c8d8e048f05b5e6b95af458f1f",
+      "addTags": [
+        "Swordplay",
+        "Puzzle",
+        "Exploration",
+        "Sailing"
+      ],
+      "evidence": [
+        {
+          "tag": "Swordplay",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+          "section": "Gameplay",
+          "basis": "Link fights with a sword and shield using target lock to keep enemies in view.",
+          "revisionId": 1386321820,
+          "sourceSha256": "9c162de7a61b1a9239f17447638fc4274cf564ed328b72a79650d1e1e77c28c5"
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+          "section": "Gameplay",
+          "basis": "Dungeon progression requires solving puzzles and using acquired items to reach new areas.",
+          "revisionId": 1386321820,
+          "sourceSha256": "9c162de7a61b1a9239f17447638fc4274cf564ed328b72a79650d1e1e77c28c5"
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+          "section": "Gameplay",
+          "basis": "The sea contains required and optional islands, dungeons and side activities to discover.",
+          "revisionId": 1386321820,
+          "sourceSha256": "9c162de7a61b1a9239f17447638fc4274cf564ed328b72a79650d1e1e77c28c5"
+        },
+        {
+          "tag": "Sailing",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+          "section": "Wind and sailing",
+          "basis": "The player uses a boat and changes wind direction with learned melodies to travel between islands.",
+          "revisionId": 1386321820,
+          "sourceSha256": "9c162de7a61b1a9239f17447638fc4274cf564ed328b72a79650d1e1e77c28c5"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q732943",
+      "name": "The Legend of Zelda: Majora's Mask",
+      "year": 2000,
+      "sourceDescriptionSha256": "69649ea9d2f815ee3bb546ce4cbe7b83f86097a8c0e7f5d84588ad244a65a4ce",
+      "addTags": [
+        "Time Travel",
+        "Time Management",
+        "Puzzle",
+        "Exploration",
+        "Swordplay",
+        "Archery"
+      ],
+      "evidence": [
+        {
+          "tag": "Time Travel",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask",
+          "section": "Three-day cycle",
+          "basis": "The Song of Time returns the world to the first morning while retaining key equipment and accumulated knowledge.",
+          "revisionId": 1385602544,
+          "sourceSha256": "d8b010ddd091c668625c3ce1f250c6d0289f314d30d84519af20431ac0d5161f"
+        },
+        {
+          "tag": "Time Management",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask",
+          "section": "Three-day cycle",
+          "basis": "NPC schedules and events operate within a repeating three-day deadline, with songs to slow or advance the clock.",
+          "revisionId": 1385602544,
+          "sourceSha256": "d8b010ddd091c668625c3ce1f250c6d0289f314d30d84519af20431ac0d5161f"
+        },
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask",
+          "section": "Gameplay",
+          "basis": "Progress through dungeons requires item use and puzzle solving, including optional fairy challenges.",
+          "revisionId": 1385602544,
+          "sourceSha256": "d8b010ddd091c668625c3ce1f250c6d0289f314d30d84519af20431ac0d5161f"
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask",
+          "section": "Gameplay",
+          "basis": "Link explores the three-dimensional world and dungeons using items and different forms to open routes.",
+          "revisionId": 1385602544,
+          "sourceSha256": "d8b010ddd091c668625c3ce1f250c6d0289f314d30d84519af20431ac0d5161f"
+        },
+        {
+          "tag": "Swordplay",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask",
+          "section": "Gameplay",
+          "basis": "Link uses a sword and shield alongside other equipment for direct combat.",
+          "revisionId": 1385602544,
+          "sourceSha256": "d8b010ddd091c668625c3ce1f250c6d0289f314d30d84519af20431ac0d5161f"
+        },
+        {
+          "tag": "Archery",
+          "sourceUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask",
+          "section": "Gameplay",
+          "basis": "The bow and arrow provide ranged attacks against enemies.",
+          "revisionId": 1385602544,
+          "sourceSha256": "d8b010ddd091c668625c3ce1f250c6d0289f314d30d84519af20431ac0d5161f"
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q1196801",
+      "name": "Pikmin 2",
+      "year": 2004,
+      "sourceDescriptionSha256": "bf355660bc12a69c03243d4e0ab8276f66a95b41f8a1d79f1d48e02133435da2",
+      "addTags": [
+        "Puzzle",
+        "Resource Management",
+        "Collectathon",
+        "Tactical",
+        "Time Management",
+        "Exploration",
+        "Co-op"
+      ],
+      "evidence": [
+        {
+          "tag": "Puzzle",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pikmin_2",
+          "section": "Introduction and Gameplay",
+          "basis": "The game combines real-time strategy with puzzles in which Pikmin types and squad tasks overcome obstacles.",
+          "revisionId": 1364845693,
+          "sourceSha256": "2cf6874a49af96dd5430736c25d778d439021160ba4808c98b5e0757bdc9bb1e"
+        },
+        {
+          "tag": "Resource Management",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Support/Legacy-system/General-game-tips-613206.html",
+          "section": "Deeper underground",
+          "basis": "Cave expeditions require choosing and preserving a finite expedition force because additional Pikmin cannot be produced underground."
+        },
+        {
+          "tag": "Collectathon",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pikmin_2",
+          "section": "Gameplay",
+          "basis": "The overarching objective is recovering all 201 treasures from surface areas and caves.",
+          "revisionId": 1364845693,
+          "sourceSha256": "2cf6874a49af96dd5430736c25d778d439021160ba4808c98b5e0757bdc9bb1e"
+        },
+        {
+          "tag": "Tactical",
+          "sourceUrl": "https://www.nintendo.com/en-gb/Support/Legacy-system/General-game-tips-613206.html",
+          "section": "Double impact",
+          "basis": "Players divide Olimar and Louie into separate squads and choose creatures appropriate to the hazards ahead."
+        },
+        {
+          "tag": "Time Management",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pikmin_2",
+          "section": "Gameplay",
+          "basis": "Surface exploration has a sunset deadline, after which Pikmin left outside are lost, even though the campaign has unlimited days.",
+          "revisionId": 1364845693,
+          "sourceSha256": "2cf6874a49af96dd5430736c25d778d439021160ba4808c98b5e0757bdc9bb1e"
+        },
+        {
+          "tag": "Exploration",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pikmin_2",
+          "section": "Gameplay",
+          "basis": "The player searches several surface regions and multi-level caves for treasure and routes.",
+          "revisionId": 1364845693,
+          "sourceSha256": "2cf6874a49af96dd5430736c25d778d439021160ba4808c98b5e0757bdc9bb1e"
+        },
+        {
+          "tag": "Co-op",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pikmin_2",
+          "section": "Additional modes",
+          "basis": "The optional Challenge Mode allows two players to clear cave stages cooperatively.",
+          "revisionId": 1364845693,
+          "sourceSha256": "2cf6874a49af96dd5430736c25d778d439021160ba4808c98b5e0757bdc9bb1e"
+        }
+      ]
+    }
+  ]
+}
