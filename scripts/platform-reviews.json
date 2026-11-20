@@ -1,0 +1,1585 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-20",
+  "entries": [
+    {
+      "id": "steam-2379780",
+      "name": "Balatro",
+      "year": 2024,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox Series X|S",
+        "iOS",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://www.playbalatro.com/faq",
+          "title": "Balatro official FAQ",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox Series X|S"
+          ],
+          "basis": "The developer/publisher FAQ identifies these console platforms as available.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://balatro.zendesk.com/hc/en-us/articles/37159433248413-Do-I-have-to-buy-the-game-again-to-play-it-on-another-platform",
+          "title": "Balatro official support: purchases across platforms",
+          "platforms": [
+            "iOS",
+            "Android"
+          ],
+          "basis": "Official support describes the separately purchased mobile versions on the iOS App Store and Google Play Store.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-753640",
+      "name": "Outer Wilds",
+      "year": 2020,
+      "mode": "add",
+      "platforms": [
+        "Xbox One",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox Series X|S",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.mobiusdigitalgames.com/press.html",
+          "title": "Mobius Digital press: Outer Wilds release timeline",
+          "platforms": [
+            "Xbox One",
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox Series X|S",
+            "Nintendo Switch"
+          ],
+          "basis": "The developer timeline records the 2019 Xbox and PS4 release, 2022 PS5 and Xbox Series release, and 2023 Switch release; the earlier Xbox release is the Xbox One generation.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-588650",
+      "name": "Dead Cells",
+      "year": 2018,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "Xbox One"
+      ],
+      "sources": [
+        {
+          "url": "https://deadcells.com/products",
+          "title": "Dead Cells official products and release dates",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "Xbox One"
+          ],
+          "basis": "The official products page separately identifies Switch, PlayStation 4 and Xbox One releases dated August 7, 2018.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-553420",
+      "name": "TUNIC",
+      "year": 2022,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 4",
+        "PlayStation 5",
+        "Nintendo Switch",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.youtube.com/watch?v=lyLkt19pUWE",
+          "title": "Finji: TUNIC out now on PlayStation and Nintendo Switch",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5",
+            "Nintendo Switch",
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The publisher launch announcement says the PS4, PS5 and Switch editions are out and identifies the already playable Xbox One and Xbox Series versions.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-646570",
+      "name": "Slay the Spire",
+      "year": 2019,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "Xbox One",
+        "PlayStation 4",
+        "iOS",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://www.megacrit.com/press-kits/slay-the-spire/",
+          "title": "Mega Crit Slay the Spire press kit",
+          "platforms": [
+            "Nintendo Switch",
+            "Xbox One",
+            "PlayStation 4",
+            "iOS",
+            "Android"
+          ],
+          "basis": "The developer press kit explicitly lists Nintendo Switch, Xbox One, PlayStation 4, iOS and Android among the supported platforms.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-813230",
+      "name": "ANIMAL WELL",
+      "year": 2024,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 5",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.animalwell.net/",
+          "title": "ANIMAL WELL official website",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 5",
+            "Xbox Series X|S"
+          ],
+          "basis": "The developer site identifies PlayStation 5, Xbox Series X|S and Switch as released platforms and announces that the game is available.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1562430",
+      "name": "DREDGE",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.team17.com/news/dredge-is-out-now",
+          "title": "Team17: DREDGE is out now",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The March 30, 2023 publisher launch release explicitly names all five console platforms as available.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1868140",
+      "name": "DAVE THE DIVER",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S",
+        "iOS",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://live-jp.nexon.com/news/135996?device=pc",
+          "title": "Nexon: DAVE THE DIVER iOS and Android launch, September 17, 2026",
+          "platforms": [
+            "Nintendo Switch",
+            "iOS",
+            "Android"
+          ],
+          "basis": "The publisher announcement confirms the mobile launch and links the released Nintendo Switch version.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.playstation.com/en-us/games/dave-the-diver/",
+          "title": "PlayStation: DAVE THE DIVER",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The platform holder lists the released base game on PS4 and PS5, dated April 16, 2024.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-GB/games/store/dave-the-diver/9PC1ZMD65L0T",
+          "title": "Xbox: DAVE THE DIVER",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The platform holder lists Xbox One and Xbox Series X|S with a November 20, 2025 release.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1244090",
+      "name": "Sea of Stars",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "Nintendo Switch 2",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S",
+        "iOS",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://seaofstarsgame.co/faq/",
+          "title": "Sea of Stars official FAQ",
+          "platforms": [
+            "Nintendo Switch",
+            "Nintendo Switch 2",
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox One",
+            "Xbox Series X|S",
+            "iOS",
+            "Android"
+          ],
+          "basis": "The studio FAQ identifies released Switch, Switch 2, PS4, PS5, Xbox One and Xbox Series versions, plus App Store and Google Play mobile releases.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://sabotagestudio.com/press-release/but-what-a-beautiful-sunset-it-is-sea-of-stars-sunset-edition-marks-the-final-update-for-the-game-available-now/",
+          "title": "Sabotage Studio: Sea of Stars Sunset Edition available now",
+          "platforms": [
+            "Nintendo Switch 2"
+          ],
+          "basis": "The June 8, 2026 studio announcement explicitly identifies the native Switch 2 port as available, rather than inferring it from backward compatibility.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1055540",
+      "name": "A Short Hike",
+      "year": 2019,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "Xbox One"
+      ],
+      "sources": [
+        {
+          "url": "https://www.ashorthike.com/",
+          "title": "A Short Hike official website",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "Xbox One"
+          ],
+          "basis": "The developer site explicitly identifies Nintendo Switch, PlayStation 4 and Xbox One as available now.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-2246340",
+      "name": "Monster Hunter Wilds",
+      "year": 2025,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 5",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.capcom.co.jp/ir/english/news/html/e260608b.html",
+          "title": "Capcom: Monster Hunter Wilds product details, June 8, 2026",
+          "platforms": [
+            "PlayStation 5",
+            "Xbox Series X|S"
+          ],
+          "basis": "Capcom product details identify the February 28, 2025 base game release on PS5, Xbox Series and PC. The separately described Switch 2 port is still in development and is excluded.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-413150",
+      "name": "Stardew Valley",
+      "year": 2016,
+      "mode": "replace",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Xbox One",
+        "PlayStation 4",
+        "PS Vita",
+        "Nintendo Switch",
+        "Nintendo Switch 2",
+        "iOS",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://www.stardewvalley.net/faq/",
+          "title": "Stardew Valley official FAQ",
+          "platforms": [
+            "Windows",
+            "macOS",
+            "Linux",
+            "Xbox One",
+            "PlayStation 4",
+            "PS Vita",
+            "Nintendo Switch",
+            "iOS",
+            "Android"
+          ],
+          "basis": "The developer FAQ enumerates PC/Mac/Linux, Xbox One, PlayStation 4, PlayStation Vita, Switch, iOS and Android. Xbox 360 appears only as a supported PC controller, not a game release.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/us/store/products/stardew-valley-nintendo-switch-2-edition-switch-2/",
+          "title": "Nintendo: Stardew Valley Nintendo Switch 2 Edition",
+          "platforms": [
+            "Nintendo Switch 2"
+          ],
+          "basis": "The official native Switch 2 product lists a December 25, 2025 release date and identifies Switch 2 as its system.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Replace a contaminated cross-source union with directly evidenced release hardware and Steam desktop OS support. Remove architectures, storefront/device labels and unrelated historical console claims; backward compatibility alone does not establish a native PS5 or Xbox Series release."
+    },
+    {
+      "id": "steam-1145350",
+      "name": "Hades II",
+      "year": 2025,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "Nintendo Switch 2",
+        "PlayStation 5",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.supergiantgames.com/blog/hades2-faq/",
+          "title": "Supergiant Games: Hades II FAQ",
+          "platforms": [
+            "Nintendo Switch",
+            "Nintendo Switch 2",
+            "PlayStation 5",
+            "Xbox Series X|S"
+          ],
+          "basis": "The developer FAQ records Switch and Switch 2 launch on September 25, 2025 and native PS5 and Xbox Series launches on April 14, 2026.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1092790",
+      "name": "Inscryption",
+      "year": 2021,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.inscryption.com/",
+          "title": "Inscryption official website",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox One",
+            "Xbox Series X|S",
+            "Nintendo Switch"
+          ],
+          "basis": "The publisher site names the released PlayStation 4/5, Xbox One/Series and Nintendo Switch editions.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1533420",
+      "name": "Neon White",
+      "year": 2022,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://new.annapurnainteractive.com/en/games/neon-white",
+          "title": "Annapurna Interactive: Neon White",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The publisher lists a released Nintendo Switch version alongside its other platform purchase links.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.playstation.com/en-gb/games/neon-white/",
+          "title": "PlayStation: Neon White",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The platform holder explicitly provides the PS4 and PS5 versions, with a December 13, 2022 release.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-us/games/store/neon-white/9mtgvhf37dfk",
+          "title": "Xbox: Neon White",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The released product lists Xbox One and Xbox Series X|S, dated July 11, 2024.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1147860",
+      "name": "UFO 50",
+      "year": 2024,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-ca/store/products/ufo-50-switch/",
+          "title": "Nintendo: UFO 50",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The released Nintendo Switch product lists August 7, 2025. Its Switch 2 compatibility notice does not establish a separate native Switch 2 port.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-2231450",
+      "name": "Pizza Tower",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/us/store/products/pizza-tower-switch/",
+          "title": "Nintendo: Pizza Tower",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The platform holder identifies a Nintendo Switch release dated August 27, 2024; Switch 2 compatibility is not treated as a native release.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-2138710",
+      "name": "Sifu",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 4",
+        "PlayStation 5",
+        "Nintendo Switch",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.sifugame.com/news/sifu-is-coming-to-xbox-and-steam-alongside-title-update-4-arenas",
+          "title": "Sloclap: Sifu additional-platform announcement",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5",
+            "Nintendo Switch"
+          ],
+          "basis": "The studio announcement identifies the already successful PS4, PS5 and Switch releases before the Xbox launch.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-us/games/store/sifu/9P7PF6ZP3958",
+          "title": "Xbox: Sifu",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The platform holder identifies the released Xbox One and Xbox Series versions dated March 28, 2023.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-986130",
+      "name": "Shadows of Doubt",
+      "year": 2024,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 5",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://fireshinegames.co.uk/customer_support/shadows-of-doubt/",
+          "title": "Fireshine Games: Shadows of Doubt support FAQ",
+          "platforms": [
+            "PlayStation 5",
+            "Xbox Series X|S"
+          ],
+          "basis": "The publisher FAQ explicitly identifies PS5 and Xbox Series X|S as the released console versions.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-2114740",
+      "name": "Blasphemous 2",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 5",
+        "Xbox Series X|S",
+        "PlayStation 4",
+        "Xbox One"
+      ],
+      "sources": [
+        {
+          "url": "https://www.team17.com/news/blasphemous-2-is-out-now-on-pc-and-consoles",
+          "title": "Team17: Blasphemous 2 launch",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 5",
+            "Xbox Series X|S"
+          ],
+          "basis": "The publisher launch release identifies Switch, PS5 and Xbox Series editions as available on August 24, 2023.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.team17.com/news/penance-returns-as-blasphemous-2-heads-to-xbox-one-and-playstation-4",
+          "title": "Team17: Blasphemous 2 Xbox One and PlayStation 4 release",
+          "platforms": [
+            "PlayStation 4",
+            "Xbox One"
+          ],
+          "basis": "The publisher dates both previous-generation versions to November 2, 2023, well before the review cutoff.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.playstation.com/en-us/games/blasphemous-2/",
+          "title": "PlayStation: Blasphemous 2",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The platform holder currently lists both PS4 and PS5 base-game versions, confirming the previous-generation release.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1205520",
+      "name": "Pentiment",
+      "year": 2022,
+      "mode": "add",
+      "platforms": [
+        "Xbox One",
+        "Xbox Series X|S",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.xbox.com/en-US/games/store/pentiment/9NX6K9HN4F4K/0010/9WK6DXPQT3MC",
+          "title": "Xbox: Pentiment",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The released product identifies Xbox One and Xbox Series platforms dated November 15, 2022.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.playstation.com/en-us/games/pentiment/",
+          "title": "PlayStation: Pentiment",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The platform holder lists PS4 and PS5 versions released February 22, 2024.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.obsidian.net/news/obsidian/pentiment-and-grounded-coming-to-additional-platforms-soon",
+          "title": "Obsidian: Pentiment and Grounded additional platforms",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The studio dates the Nintendo Switch release of Pentiment to February 22, 2024; the current game site also documents Switch-specific accessibility behavior.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-607080",
+      "name": "Psychonauts 2",
+      "year": 2021,
+      "mode": "add",
+      "platforms": [
+        "Xbox One",
+        "Xbox Series X|S",
+        "PlayStation 4"
+      ],
+      "sources": [
+        {
+          "url": "https://www.doublefine.com/games/support/psychonauts-2",
+          "title": "Double Fine: Psychonauts 2 support",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S",
+            "PlayStation 4"
+          ],
+          "basis": "The developer lists native supported Xbox One, Xbox Series and PlayStation 4 editions, while listing PS5 separately under backward compatibility.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-590380",
+      "name": "Into the Breach",
+      "year": 2018,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "iOS",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://subsetgames.com/itb_ae.html",
+          "title": "Subset Games: Into the Breach Advanced Edition",
+          "platforms": [
+            "Nintendo Switch",
+            "iOS",
+            "Android"
+          ],
+          "basis": "The developer identifies the Switch release and Android/iOS versions of the same game with Advanced Edition content; mobile access is through Netflix.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1931770",
+      "name": "Chants of Sennaar",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "Xbox One"
+      ],
+      "sources": [
+        {
+          "url": "https://www.focus-entmt.com/en/presskits",
+          "title": "Focus Entertainment: Chants of Sennaar press kit",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "Xbox One"
+          ],
+          "basis": "The publisher identifies Nintendo Switch, PS4 and Xbox One for Chants of Sennaar, with a September 5, 2023 release date.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-962130",
+      "name": "Grounded",
+      "year": 2022,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 4",
+        "PlayStation 5",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://grounded.obsidian.net/news/grounded/fully-yoked",
+          "title": "Obsidian: Grounded Fully Yoked release notes",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5",
+            "Nintendo Switch"
+          ],
+          "basis": "The released 1.4 update notes explicitly say the game can now be played on PS4, PS5 and Nintendo Switch.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1942280",
+      "name": "Brotato",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "Nintendo Switch 2",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/us/store/products/brotato-switch/",
+          "title": "Nintendo: Brotato",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The platform holder identifies the Switch release dated August 3, 2023.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/us/store/products/brotato-nintendo-switch-2-edition-upgrade-pack-switch-2/",
+          "title": "Nintendo: Brotato Nintendo Switch 2 Edition Upgrade Pack",
+          "platforms": [
+            "Nintendo Switch 2"
+          ],
+          "basis": "The product explicitly identifies a native Switch 2 edition upgrade released November 20, 2025; the claim is not based only on compatibility.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://store.playstation.com/en-us/concept/10007282/",
+          "title": "PlayStation: Brotato PS4 and PS5",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The platform holder explicitly includes native PS4 and PS5 versions dated January 30, 2024.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-US/games/store/brotato/9P9VNSQK1W3K",
+          "title": "Xbox: Brotato",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The released product identifies Xbox One and Xbox Series versions dated January 30, 2024.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1337520",
+      "name": "Risk of Rain Returns",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-ca/store/products/risk-of-rain-returns-switch/",
+          "title": "Nintendo: Risk of Rain Returns",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The platform holder identifies the remastered Risk of Rain Returns Nintendo Switch release dated November 8, 2023, rather than the original Risk of Rain.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1940340",
+      "name": "Darkest Dungeon® II",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.darkestdungeon.com/patch-notes/",
+          "title": "Red Hook Studios: Darkest Dungeon II console patch notes",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The November 18, 2025 console update identifies active PS4, PS5 and Switch game builds.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-us/games/store/darkest-dungeon-ii/9N0Q3TGWHG1F",
+          "title": "Xbox: Darkest Dungeon II",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The platform holder identifies Xbox One and Xbox Series releases dated July 15, 2024.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-1497440",
+      "name": "COCOON",
+      "year": 2023,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://new.annapurnainteractive.com/en/games/cocoon",
+          "title": "Annapurna Interactive: COCOON",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The publisher provides the released Nintendo Switch version.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.playstation.com/en-us/games/cocoon/",
+          "title": "PlayStation: COCOON",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The platform holder identifies both PS4 and PS5 versions, released September 29, 2023.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-us/games/store/cocoon/9n3fps4ldhcr",
+          "title": "Xbox: COCOON",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The released product identifies Xbox One and Xbox Series support dated September 29, 2023.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "steam-894020",
+      "name": "Death's Door",
+      "year": 2021,
+      "mode": "add",
+      "platforms": [
+        "Nintendo Switch",
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://www.devolverdigital.com/games/deaths-door",
+          "title": "Devolver Digital: Death's Door",
+          "platforms": [
+            "Nintendo Switch",
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The publisher identifies Xbox One and provides released Switch, PS4/PS5 and Xbox Series purchase links for the same base game.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add explicitly evidenced released platforms omitted from the Steam-led platform list; existing Steam desktop OS claims remain authoritative."
+    },
+    {
+      "id": "wikidata-Q1287714",
+      "name": "Xenoblade Chronicles",
+      "year": 2010,
+      "mode": "replace",
+      "platforms": [
+        "Wii",
+        "New Nintendo 3DS",
+        "Wii U"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Wii/Xenoblade-Chronicles-284070.html",
+          "title": "Xenoblade Chronicles – original Wii and Wii U download",
+          "platforms": [
+            "Wii",
+            "Wii U"
+          ],
+          "basis": "Nintendo lists Wii and Wii U, including a Wii download edition released on Wii U on 5 August 2015. This original downloadable release is retained.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/New-Nintendo-3DS/Xenoblade-Chronicles-3D-961136.html",
+          "title": "Xenoblade Chronicles 3D – New Nintendo 3DS",
+          "platforms": [
+            "New Nintendo 3DS"
+          ],
+          "basis": "The portable release is explicitly for New Nintendo 3DS; Nintendo separately describes it as a version of the Wii game.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/au/news-and-articles/a-beginners-guide-to-xenoblade-chronicles-definitive-edition/",
+          "title": "Nintendo distinguishes original Xenoblade versions from Definitive Edition",
+          "platforms": [],
+          "basis": "Nintendo distinguishes the Wii game and its New Nintendo 3DS version from Definitive Edition, which adds updated graphics, new features and the Future Connected epilogue. The remaster hardware is not assigned to this 2010 original record.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Retain original Wii, Wii U download and portable-release evidence; exclude Switch and Switch 2 platforms belonging to the separately enhanced Definitive Edition.",
+      "sourceDescriptionSha256": "fef2dbc65bd1554deadcda2b8b70d90420bfd49a1e6f86195b463f32fe9a3326",
+      "expectedPlatforms": [
+        "Wii",
+        "New Nintendo 3DS",
+        "Wii U"
+      ],
+      "wikidata": "Q1287714"
+    },
+    {
+      "id": "wikidata-Q15614860",
+      "name": "Xenoblade Chronicles X",
+      "year": 2015,
+      "mode": "replace",
+      "platforms": [
+        "Wii U"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Wii-U-games/Xenoblade-Chronicles-X-766921.html",
+          "title": "Xenoblade Chronicles X – Wii U",
+          "platforms": [
+            "Wii U"
+          ],
+          "basis": "Nintendo identifies this original product as a Wii U game.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/ph/news/article/1xS56aPBkr6CwJPpWKmT5N",
+          "title": "Nintendo: Xenoblade Chronicles X Definitive Edition details",
+          "platforms": [],
+          "basis": "Nintendo identifies the Switch product as Definitive Edition with enhanced visuals, additional story, new characters and a new Skell, separate from the 2015 Wii U release. Its enhanced-edition platforms are excluded from this original record.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Keep the original Wii U record separate from Xenoblade Chronicles X: Definitive Edition and its Switch 2 edition.",
+      "sourceDescriptionSha256": "588f849fb4d8ee5b986ed6c54c1bd8f41d088d57022052018d086d9a0ef5b5e4",
+      "expectedPlatforms": [
+        "Wii U"
+      ],
+      "wikidata": "Q15614860"
+    },
+    {
+      "id": "wikidata-Q16681843",
+      "name": "Uncharted 4: A Thief's End",
+      "year": 2016,
+      "mode": "replace",
+      "platforms": [
+        "PlayStation 4"
+      ],
+      "sources": [
+        {
+          "url": "https://store.playstation.com/en-us/product/UP9000-CUSA00341_00-UNCHARTED0000000/",
+          "title": "UNCHARTED 4: A Thief's End – original PS4 product",
+          "platforms": [
+            "PlayStation 4"
+          ],
+          "basis": "The original 2016 product lists PS4 as its platform. Its PS5 compatibility notice describes playing the PS4 software through backward compatibility.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://blog.playstation.com/2021/09/09/uncharted-legacy-of-thieves-collection-coming-to-ps5-and-pc/",
+          "title": "Naughty Dog: Uncharted Legacy of Thieves is a remastered bundle",
+          "platforms": [],
+          "basis": "Naughty Dog identifies the PS5 and PC collection as remastered versions of Uncharted 4 and The Lost Legacy. Those remaster releases do not establish native platforms for the separately retained original records.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Keep original PS4 software separate from the remastered Legacy of Thieves Collection; backward compatibility does not establish a native PS5 release.",
+      "sourceDescriptionSha256": "ba992bde385af7d1f6d3487d2da16b40514a9c73a6cb9fb86acc894d60b8baa3",
+      "expectedPlatforms": [
+        "PlayStation 4"
+      ],
+      "wikidata": "Q16681843"
+    },
+    {
+      "id": "wikidata-Q28088198",
+      "name": "Uncharted: The Lost Legacy",
+      "year": 2017,
+      "mode": "replace",
+      "platforms": [
+        "PlayStation 4"
+      ],
+      "sources": [
+        {
+          "url": "https://store.playstation.com/en-us/product/UP9000-CUSA07737_00-UNCHD4LOSTLEGACY",
+          "title": "UNCHARTED: The Lost Legacy – original PS4 product",
+          "platforms": [
+            "PlayStation 4"
+          ],
+          "basis": "The original 2017 product lists PS4. The notice allowing this software to play on PS5 is backward compatibility, not a native PS5 edition.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://blog.playstation.com/2021/09/09/uncharted-legacy-of-thieves-collection-coming-to-ps5-and-pc/",
+          "title": "Naughty Dog: Uncharted Legacy of Thieves is a remastered bundle",
+          "platforms": [],
+          "basis": "Naughty Dog identifies the PS5 and PC collection as remastered versions of Uncharted 4 and The Lost Legacy. Those remaster releases do not establish native platforms for the separately retained original records.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Keep original The Lost Legacy separate from its remastered Legacy of Thieves Collection release.",
+      "sourceDescriptionSha256": "4c2fbc5aaffba510169641f09b4cf0aed57dbaf75543eea7ca550cebd2e96a21",
+      "expectedPlatforms": [
+        "PlayStation 4"
+      ],
+      "wikidata": "Q28088198"
+    },
+    {
+      "id": "steam-768520",
+      "name": "Red Solstice 2: Survivors",
+      "year": 2021,
+      "mode": "add",
+      "platforms": [
+        "PlayStation 4",
+        "PlayStation 5",
+        "Xbox One",
+        "Xbox Series X|S"
+      ],
+      "sources": [
+        {
+          "url": "https://theredsolstice.com/console-launch-and-the-new-ultimate-edition/",
+          "title": "Red Solstice 2: Console Launch and the New Ultimate Edition",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5",
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The official 23 January 2025 launch article names PS4, PS5, Xbox One and Xbox Series X|S, with the original base game and previously released DLC. This is a base-game bundle, not evidence of a separately rebuilt remaster.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://store.playstation.com/en-us/product/UP4040-PPSA12645_00-RS2ULTEDITIONPS5",
+          "title": "Red Solstice 2: Survivors Ultimate Edition – PlayStation",
+          "platforms": [
+            "PlayStation 4",
+            "PlayStation 5"
+          ],
+          "basis": "The publisher product page explicitly lists PS4 and PS5 and identifies the included base game and DLC.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.xbox.com/en-us/games/store/red-solstice-2-survivors-ultimate-edition/9ntlsmkmlp0z",
+          "title": "Red Solstice 2: Survivors Ultimate Edition – Xbox",
+          "platforms": [
+            "Xbox One",
+            "Xbox Series X|S"
+          ],
+          "basis": "The publisher product page lists Xbox One and Xbox Series X|S, release 23 January 2025, and the base game with DLC.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Retain console availability of the bundled base game after manual edition review; an Ultimate Edition label alone does not make a DLC bundle a distinct remaster.",
+      "sourceDescriptionSha256": "7772d5ad2922d95616b1da5b5cb6cf9d17b3b8a197a4ab2521b5912cade15320",
+      "expectedPlatforms": [
+        "Windows"
+      ],
+      "wikidata": null,
+      "steamId": 768520
+    },
+    {
+      "id": "wikidata-Q1194825",
+      "name": "Super Metroid",
+      "year": 1994,
+      "mode": "add",
+      "platforms": [
+        "SNES",
+        "Wii",
+        "Wii U",
+        "New Nintendo 3DS",
+        "Super NES Classic Edition",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Super-Nintendo/Super-Metroid-279613.html",
+          "title": "Super Metroid – original and Virtual Console releases",
+          "platforms": [
+            "SNES",
+            "Wii",
+            "Wii U",
+            "New Nintendo 3DS"
+          ],
+          "basis": "Nintendo lists the original SNES game and specific Wii, Wii U and New Nintendo 3DS Virtual Console releases. These rereleases are retained even where the article infobox omits them.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/26387",
+          "title": "Nintendo support: Super NES Classic built-in games",
+          "platforms": [
+            "Super NES Classic Edition"
+          ],
+          "basis": "Nintendo lists Super Metroid among the games built into the Super NES Classic Edition.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/en-gb/News/2026/January/Metroid-games-on-Nintendo-Switch-2-and-Nintendo-Switch-3007214.html",
+          "title": "Nintendo: classic Metroid games through Nintendo Classics",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "Nintendo includes Super Metroid in its Super Nintendo Nintendo Classics selection available with Nintendo Switch Online. This supports the original game within the released Switch collection.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Retain original software released through Virtual Console and Nintendo Classics and on the Super NES Classic; infobox omission is not a retraction.",
+      "sourceDescriptionSha256": "6ac301b236c5b395f12ff8353f35e6c574e864f0a75c760f58861cf6de22f43f",
+      "expectedPlatforms": [
+        "SNES",
+        "New Nintendo 3DS",
+        "Wii U",
+        "Wii"
+      ],
+      "wikidata": "Q1194825"
+    },
+    {
+      "id": "wikidata-Q2529000",
+      "name": "EarthBound",
+      "year": 1994,
+      "mode": "add",
+      "platforms": [
+        "SNES",
+        "Wii U",
+        "New Nintendo 3DS",
+        "Super NES Classic Edition",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Super-Nintendo/EarthBound-771110.html",
+          "title": "EarthBound – original and Virtual Console releases",
+          "platforms": [
+            "SNES",
+            "Wii U",
+            "New Nintendo 3DS"
+          ],
+          "basis": "Nintendo lists SNES, Wii U and New Nintendo 3DS releases of EarthBound, including dated Virtual Console product sections.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://en-americas-support.nintendo.com/app/answers/detail/a_id/26387",
+          "title": "Nintendo support: Super NES Classic built-in games",
+          "platforms": [
+            "Super NES Classic Edition"
+          ],
+          "basis": "Nintendo lists EarthBound among the games built into the Super NES Classic Edition.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=KXQqhRETBeE",
+          "title": "Nintendo of America: EarthBound joins Nintendo Switch Online",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The official 9 February 2022 Nintendo announcement identifies EarthBound as available for Nintendo Switch Online members.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Retain verified original-game Virtual Console, built-in collection and Nintendo Switch Online releases; preserve other source claims pending separate review.",
+      "sourceDescriptionSha256": "1f7f708d639829715af0c13841d5f24aa272116b5d11db51ef2e5edf169ec949",
+      "expectedPlatforms": [
+        "SNES",
+        "Wii U",
+        "New Nintendo 3DS",
+        "Super NES Classic Edition",
+        "Game Boy Advance",
+        "Nintendo Switch"
+      ],
+      "wikidata": "Q2529000"
+    },
+    {
+      "id": "wikidata-Q216995",
+      "name": "Super Mario 64",
+      "year": 1996,
+      "mode": "add",
+      "platforms": [
+        "Nintendo 64",
+        "Wii",
+        "Wii U",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Nintendo-64/Super-Mario-64-269745.html",
+          "title": "Super Mario 64 – original and Virtual Console releases",
+          "platforms": [
+            "Nintendo 64",
+            "Wii",
+            "Wii U"
+          ],
+          "basis": "Nintendo explicitly lists Nintendo 64, Wii and Wii U, with Wii and Wii U Virtual Console release dates of 8 December 2006 and 2 April 2015.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/us/store/products/nintendo-64-nintendo-classics-switch/",
+          "title": "Nintendo 64 Nintendo Classics – Super Mario 64",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The Nintendo Switch edition of the Nintendo 64 Nintendo Classics product explicitly includes the 1996 Super Mario 64 game. Its separate Switch 2 compatibility notice is not treated as a native Switch 2 port.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Add verified original-game Virtual Console and Nintendo Classics releases without importing Super Mario 64 DS remake hardware.",
+      "sourceDescriptionSha256": "ca3f3fa1a826882909bce3d0005cc54eeccf4a8864c85e4e531487f776d3dcd8",
+      "expectedPlatforms": [
+        "Nintendo 64",
+        "Wii U"
+      ],
+      "wikidata": "Q216995"
+    },
+    {
+      "id": "wikidata-Q213911",
+      "name": "The Legend of Zelda: Ocarina of Time",
+      "year": 1998,
+      "mode": "replace",
+      "platforms": [
+        "Nintendo 64",
+        "GameCube",
+        "iQue Player",
+        "Wii",
+        "Wii U",
+        "Nintendo Switch"
+      ],
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
+          "title": "Ocarina of Time original-game article, exact revision",
+          "platforms": [
+            "Nintendo 64",
+            "GameCube",
+            "iQue Player"
+          ],
+          "basis": "The identity-matched original-game article explicitly lists Nintendo 64, GameCube and iQue Player hardware; its separate discussion of remakes does not add remake platforms to this record.",
+          "accessedAt": "2026-11-20",
+          "revision": 1386663386,
+          "sha256": "02754bc536dec17b9447214c9595e99126616db107c73e962bd0e85d369aaf86",
+          "pageId": 165561
+        },
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Nintendo-64/The-Legend-of-Zelda-Ocarina-of-Time-269536.html",
+          "title": "Ocarina of Time – original and Virtual Console releases",
+          "platforms": [
+            "Nintendo 64",
+            "Wii",
+            "Wii U"
+          ],
+          "basis": "Nintendo identifies original Nintendo 64 software and dates its Wii and Wii U Virtual Console releases to 23 February 2007 and 2 July 2015.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/us/store/products/nintendo-64-nintendo-classics-switch/",
+          "title": "Nintendo 64 Nintendo Classics – Ocarina of Time",
+          "platforms": [
+            "Nintendo Switch"
+          ],
+          "basis": "The released Nintendo Switch collection explicitly includes the 1998 Ocarina of Time game, separate from the newer remakes.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.nintendo.com/en-gb/News/2011/Nintendo-s-upcoming-Wii-U-console-features-controller-with-6-2-inch-screen-253331.html",
+          "title": "Nintendo identifies Ocarina of Time 3D as remastered software",
+          "platforms": [],
+          "basis": "Nintendo explicitly describes the Nintendo 3DS Ocarina of Time 3D release as a remastered version. Its Nintendo 3DS platform is excluded from this separate 1998 original record; the original-game Virtual Console and compilation releases remain.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Retain released original-game collections and Virtual Console hardware; remove the Nintendo 3DS remake platform and the Virtual Console distribution-channel label.",
+      "sourceDescriptionSha256": "3cf11e41a0470b9b35486c44568d93913a5532d1702eae31be9d0b9cbdfa958d",
+      "expectedPlatforms": [
+        "Nintendo 64",
+        "GameCube",
+        "Wii",
+        "Virtual Console",
+        "Nintendo 3DS",
+        "iQue Player",
+        "Wii U"
+      ],
+      "wikidata": "Q213911"
+    },
+    {
+      "id": "wikidata-Q223341",
+      "name": "League of Legends",
+      "year": 2009,
+      "mode": "replace",
+      "platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "sources": [
+        {
+          "url": "https://support.riotgames.com/en-us/league-of-legends/performance/minimum-and-recommended-system-requirements-league-of-legends",
+          "title": "Riot: League of Legends supported operating systems",
+          "platforms": [
+            "Windows",
+            "macOS"
+          ],
+          "basis": "Riot explicitly limits League of Legends support to Windows and Mac operating systems and provides their system requirements. Desktop hardware appliances do not create a separate software platform.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.leagueoflegends.com/en-us/download/",
+          "title": "League of Legends official installers",
+          "platforms": [
+            "Windows",
+            "macOS"
+          ],
+          "basis": "Riot distributes the PC product through Windows and Mac installers.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=e2TZAAQmGho",
+          "title": "Riot: League of Legends Wild Rift announcement",
+          "platforms": [],
+          "basis": "The official Wild Rift announcement identifies a separately rebuilt mobile game with redesigned controls, shorter matches and a changed map. Its Android and iOS release claims are not applied to the original 2009 PC game.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Correct the original League of Legends product to its publisher-supported desktop platforms; remove mobile Wild Rift platforms and the TGP Box hardware-appliance label.",
+      "sourceDescriptionSha256": "4a7c6f64f54cea35804fd043fbca912e57343e9656be9fcb39438584d82bfd18",
+      "expectedPlatforms": [
+        "macOS",
+        "Windows",
+        "Android",
+        "iOS",
+        "TGP Box"
+      ],
+      "wikidata": "Q223341"
+    },
+    {
+      "id": "wikidata-Q817369",
+      "name": "God of War",
+      "year": 2005,
+      "mode": "replace",
+      "platforms": [
+        "PlayStation 2"
+      ],
+      "sources": [
+        {
+          "url": "https://www.playstation.com/en-us/god-of-war/",
+          "title": "PlayStation: God of War series original releases",
+          "platforms": [
+            "PlayStation 2"
+          ],
+          "basis": "PlayStation identifies the 2005 God of War original as a PS2 release, separately from the 2018 game and other series entries.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://blog.playstation.com/2010/10/20/god-of-war-collection-on-the-playstation-store-112/",
+          "title": "PlayStation: God of War Collection is remastered HD software",
+          "platforms": [],
+          "basis": "Sony identifies God of War and God of War II in the PS3 Collection as remastered 720p, anti-aliased, 60-frame-per-second versions. These HD products are kept separate from the original 2005 record.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://blog.playstation.com/2014/05/06/god-of-war-collection-out-today-on-ps-vita/",
+          "title": "Santa Monica Studio: God of War Collection on PS Vita",
+          "platforms": [],
+          "basis": "The Vita release is specifically God of War Collection, with touchscreen enhancements and cross-buy for the PS3 collection. Its hardware belongs to that collection product rather than this original release.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://blog.playstation.com/2026/02/12/god-of-war-greek-trilogy-remake-in-development-god-of-war-sons-of-sparta-out-now/",
+          "title": "Santa Monica Studio: original God of War and planned trilogy remake",
+          "platforms": [
+            "PlayStation 2"
+          ],
+          "basis": "The studio confirms the original March 2005 PS2 release and describes the trilogy remake as still early in development, so that announcement adds no released platform to the original.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Keep the exact 2005 PS2 original separate from HD Collection editions, later series games and the announced trilogy remake.",
+      "sourceDescriptionSha256": "d3fe020f4c4253c34880309c170e742a06d30ecb2a1eb520ca413e7adddd7ec4",
+      "expectedPlatforms": [
+        "PlayStation 2",
+        "PS Vita",
+        "PlayStation 3",
+        "PlayStation 4"
+      ],
+      "wikidata": "Q817369"
+    },
+    {
+      "id": "steam-21660",
+      "name": "Street Fighter® IV",
+      "year": 2009,
+      "mode": "replace",
+      "platforms": [
+        "Windows",
+        "Xbox 360",
+        "PlayStation 3",
+        "iOS",
+        "Arcade",
+        "Android"
+      ],
+      "sources": [
+        {
+          "url": "https://www.capcom.co.jp/ir/english/news/pdf/e090223.pdf",
+          "title": "Capcom: Street Fighter IV product details",
+          "platforms": [
+            "Windows",
+            "PlayStation 3",
+            "Xbox 360"
+          ],
+          "basis": "Capcom identifies the original home product platforms as PS3, Xbox 360 and PC. Existing Windows desktop support remains anchored to the original Steam snapshot.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.capcom.co.jp/ir/english/news/html/e090508b.html",
+          "title": "Capcom fiscal 2009 results: Street Fighter IV arcade release",
+          "platforms": [
+            "Arcade"
+          ],
+          "basis": "Capcom reports that it released the Street Fighter IV arcade video game machine during the fiscal year. The arcade hardware label is normalized without implying an Amiga edition.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.capcom.co.jp/ir/english/data/pdf/explanation/2010/2nd/explanation_2010_2nd_06.pdf",
+          "title": "Capcom October 2010 results: Street Fighter IV iPhone launch",
+          "platforms": [
+            "iOS"
+          ],
+          "basis": "Capcom records the start of Street Fighter IV iPhone distribution on 10 March 2010, supporting the original iOS mobile port.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://www.lg.com/global/newsroom/news/corporate/lg-tapped-to-introduce-capcoms-street-fighter-iv-on-upcoming-hd-smartphones/",
+          "title": "LG and Capcom: original Street Fighter IV Android partnership",
+          "platforms": [],
+          "basis": "LG and Capcom announced the original Android mobile conversion in September 2011. This establishes the product identity; the completed 2012 release is separately supported by the revision-pinned release history.",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Street_Fighter_IV",
+          "title": "Street Fighter IV exact-article Android release history",
+          "platforms": [
+            "Android"
+          ],
+          "basis": "The exact game article records an original Street Fighter IV Android mobile release in 2012, first through LG devices and later in Japan. This older port predates the separately named Champion Edition and supports Android without using Champion Edition as evidence.",
+          "accessedAt": "2026-11-20",
+          "revision": 1386321153,
+          "sha256": "d78dfa730d38bcccc2ea0045a78c8171e5f58413915c82b16ac8257b387a1159",
+          "pageId": 13773328
+        },
+        {
+          "url": "https://blog.playstation.com/2015/05/24/the-drop-new-playstation-games-for-5262015/",
+          "title": "PlayStation identifies Ultra Street Fighter IV as the PS4 product",
+          "platforms": [],
+          "basis": "Sony identifies the May 2015 PS4 release specifically as the enhanced Ultra Street Fighter IV with an expanded 44-character roster. That separate edition does not establish a PS4 release of this original Steam product.",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "reason": "Remove the unsupported Amiga platform and the PS4 Ultra edition claim; preserve original PC, console, arcade and documented original mobile-port hardware.",
+      "sourceDescriptionSha256": "998b7f1691cdaea81d69fb1f16c57f5b433a19cefcde67494c5cf6b311389de3",
+      "expectedPlatforms": [
+        "Windows",
+        "Xbox 360",
+        "PlayStation 3",
+        "iOS",
+        "arcade video game machine",
+        "Commodore Amiga",
+        "PlayStation 4"
+      ],
+      "wikidata": "Q914286",
+      "steamId": 21660
+    }
+  ]
+}
