@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-20",
+  "definition": "Explicit unresolved same-core non-console release research. These are narrowly bound acceptance holds, not asserted native PC platforms or confirmed exclusions; gameplay evidence remains usable.",
+  "entries": [
+    {
+      "id": "wikidata-Q2386010",
+      "name": "Heroes of Might and Magic: Quest for the Dragon Bone Staff",
+      "year": 2001,
+      "sourceDescriptionSha256": "371bc2a2cf79b7751c347f02da934157da997c91249b89bc71f45bd7a9ac3927",
+      "status": "research-required",
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original-product introduction describes this PS2 game as an enhanced primarily graphical remake of KingsBounty. Its playable-core relationship to the released nativePC original needs primary-source resolution before this record can count as metadata-ready console-exclusive. Source-backed gameplay facts may be retained; no PC hardware or definitive nonexclusive claim is inferred from this unresolved relationship.",
+      "sources": [
+        {
+          "sourceUrl": "https://en.wikipedia.org/wiki/Heroes_of_Might_and_Magic:_Quest_for_the_Dragon_Bone_Staff",
+          "basis": "Pinned own-product introduction explicitly reports an enhanced remake of KingsBounty, primarily a graphics enhancement with largely unchanged text. This is a research trigger, not independently established primary proof of identical playable core."
+        },
+        {
+          "sourceUrl": "https://www.gamespot.com/reviews/heroes-of-might-and-magic-quest-for-the-dragon-bon/1900-2712934/",
+          "basis": "Actual released PS2 review describes its troop recruitment, bounty targets, puzzle-map search and DragonBoneStaff objective. Useful gameplay evidence does not itself resolve whether the known PC predecessor constitutes the same playable core under the catalog policy."
+        }
+      ],
+      "sourceUrl": "https://en.wikipedia.org/wiki/Heroes_of_Might_and_Magic:_Quest_for_the_Dragon_Bone_Staff",
+      "sourceRevision": 1376454126,
+      "sourceSha256": "4e36484aa8684cefced4ec838978e17c7704d94055094c4e7e4d27a617a8c583"
+    },
+    {
+      "id": "wikidata-Q233753",
+      "name": "Clubhouse Games",
+      "year": 2005,
+      "sourceDescriptionSha256": "be28f80cb06b6211a5013983cab5fffa40528632f4c07f5e13f6437537bf5233",
+      "status": "research-required",
+      "checkedAt": "2026-11-20",
+      "reason": "The selected product infobox combines Nintendo DS with DSiWare, but the own release section identifies the DSi releases as separately named five-game Clubhouse Games Express compilations, not the full original42-game DS product. A DS-only effective scope must be explicitly reviewed; absence of a DSi hardware token after channel parsing is not that review. Keep pending rather than count complete until this exact product/edition scope is resolved.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Clubhouse_Games",
+      "sourceRevision": 1372909387,
+      "sourceSha256": "418693a3dca3b588b146d4906add8f21a1f50361a64c99e86634a212f41f5e00",
+      "sources": [
+        {
+          "sourceUrl": "https://en.wikipedia.org/wiki/Clubhouse_Games",
+          "basis": "Pinned original article platform field links NintendoDSi Software library as DSiWare; its DSiWare section explicitly states original games were re-released in five-game compilations titled ClubhouseGamesExpress and lists the separate products. This is a scope research trigger, not an assertion of an original42-game DSi release."
+        }
+      ]
+    },
+    {
+      "id": "wikidata-Q3342059",
+      "name": "True Swing Golf",
+      "year": 2005,
+      "sourceDescriptionSha256": "d5a75f7530442e6b78348932f58e9a4f33f092f5a54345b4a66d8999c7a50148",
+      "status": "research-required",
+      "checkedAt": "2026-11-20",
+      "reason": "The selected product infobox aggregates the original2005 NintendoDS game with DSiWare. The pinned own article identifies the latter as separately named TrueSwingGolfExpress / A Little Bit of...NintendoTouchGolf, with fewer courses and no original multiplayer/PictoChat features. An original-product-only release scope has not been explicitly reviewed. Retain this exact record pending scope research rather than silently treating a channel-only parse as complete edition reconciliation.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/True_Swing_Golf",
+      "sourceRevision": 1386019770,
+      "sourceSha256": "1531bf88e64c05b8b50e3aa6b20ed4ce9f9acf760bc08957efd518a7a6fc3c12",
+      "sources": [
+        {
+          "sourceUrl": "https://en.wikipedia.org/wiki/True_Swing_Golf",
+          "basis": "The exact original-product platform field is [[Nintendo DS]]<br />[[DSiWare]], and its separate DSiWare release section names the Express subset and explicitly describes fewer courses plus removal of Local/DownloadPlay and in-game PictoChat. This is a product-scope research trigger; no DSi hardware release or PC counterpart is inferred."
+        }
+      ]
+    }
+  ]
+}
