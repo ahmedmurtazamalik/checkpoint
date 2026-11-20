@@ -1,0 +1,773 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-20",
+  "definition": "Source-bound exact own-Wikipedia narrative mode reviews for new candidate profiles. Caller must apply the guarded fields through console_metadata_reviews before assess_game(metadata_reviews=document). These do not alter descriptions or any frozen old overlays. Gardening Mama 2 NPC ambiguity and SPRay scoped minigame-only text remain unresolved and are intentionally excluded.",
+  "entries": [
+    {
+      "id": "wikidata-Q3284576",
+      "name": "Let's Catch",
+      "year": 2008,
+      "sourceDescriptionSha256": "7c1680187d7da6bcb23e448c56cda211c5f8bfd3d22d9a2e771e71f05c3f12d9",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Let%27s_Catch",
+          "sourceRevision": 1360241388,
+          "sourceSha256": "7ed67c5d615a9b3a07e8202296be641d2e3a474318911dea7a8b0469a559d386",
+          "section": "Gameplay",
+          "sectionSha256": "a32652006de95e1c0d026e16270d93270faed49605a0563a76b9bbec06010379",
+          "excerpt": "Story: Single player",
+          "matchStart": 39,
+          "matchEnd": 59,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Let%27s_Catch",
+          "sourceRevision": 1360241388,
+          "sourceSha256": "7ed67c5d615a9b3a07e8202296be641d2e3a474318911dea7a8b0469a559d386",
+          "section": "Gameplay",
+          "sectionSha256": "a32652006de95e1c0d026e16270d93270faed49605a0563a76b9bbec06010379",
+          "excerpt": "Nine Trial: Up to four players.",
+          "matchStart": 231,
+          "matchEnd": 262,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q3852007",
+      "name": "Matt Hazard: Blood Bath and Beyond",
+      "year": 2010,
+      "sourceDescriptionSha256": "f0250fafcf6d804c419b942ba7f56c246531e2c4f2fa3b39475e5d436f0b1b43",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Multiplayer",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Matt_Hazard:_Blood_Bath_and_Beyond",
+          "sourceRevision": 1312072340,
+          "sourceSha256": "8af97c157227a49e4106d7a79075787f879756b6ae1ccec449bd907959096100",
+          "section": "Gameplay",
+          "sectionSha256": "eff9e2104d1aea6f81befdbac79cfe32f7b158a09392dcab7eccdb95905ae6c4",
+          "excerpt": "a two player co-op mode",
+          "matchStart": 584,
+          "matchEnd": 607,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Co-op",
+          "modes": [
+            "Co-op"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Matt_Hazard:_Blood_Bath_and_Beyond",
+          "sourceRevision": 1312072340,
+          "sourceSha256": "8af97c157227a49e4106d7a79075787f879756b6ae1ccec449bd907959096100",
+          "section": "Gameplay",
+          "sectionSha256": "eff9e2104d1aea6f81befdbac79cfe32f7b158a09392dcab7eccdb95905ae6c4",
+          "excerpt": "a two player co-op mode",
+          "matchStart": 584,
+          "matchEnd": 607,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q4016348",
+      "name": "Voltron: Defender of the Universe",
+      "year": 2011,
+      "sourceDescriptionSha256": "c907c5713470144894a33ca3dacbb369ed710d1a398d8ebd60a28bd721cee6cf",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Multiplayer",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Voltron:_Defender_of_the_Universe_(video_game)",
+          "sourceRevision": 1379278523,
+          "sourceSha256": "0b73e9bea0c5bf28097ace01db7540cdcafb20fa07c49426f81cde225759f884",
+          "section": "Gameplay",
+          "sectionSha256": "c733f16e85010bc32d1e330f007eb65981c0f8a69dc6283047dd916f8d443e71",
+          "excerpt": "Up to two players can play on a local machine",
+          "matchStart": 611,
+          "matchEnd": 656,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Co-op",
+          "modes": [
+            "Co-op"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Voltron:_Defender_of_the_Universe_(video_game)",
+          "sourceRevision": 1379278523,
+          "sourceSha256": "0b73e9bea0c5bf28097ace01db7540cdcafb20fa07c49426f81cde225759f884",
+          "section": "Gameplay",
+          "sectionSha256": "c733f16e85010bc32d1e330f007eb65981c0f8a69dc6283047dd916f8d443e71",
+          "excerpt": "The game features cooperative gameplay with up to five players.",
+          "matchStart": 547,
+          "matchEnd": 610,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q105576476",
+      "name": "Wabbit",
+      "year": 1982,
+      "sourceDescriptionSha256": "c12863e8f012d59059b9f0168a9ce13112d19e574a8c4c88ac261c3aea95f6bf",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Wabbit_(video_game)",
+          "sourceRevision": 1349559234,
+          "sourceSha256": "5c3fa6204be5a2ec693bdf7625935aab6f0c96b3ce23236b16b9ae8f179d4300",
+          "section": "Gameplay",
+          "sectionSha256": "7bc8a2116a4515fa04e9723e09f0310baaf6293d55a416f369faa7873eb3641e",
+          "excerpt": "players able to select one or two players",
+          "matchStart": 543,
+          "matchEnd": 584,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Wabbit_(video_game)",
+          "sourceRevision": 1349559234,
+          "sourceSha256": "5c3fa6204be5a2ec693bdf7625935aab6f0c96b3ce23236b16b9ae8f179d4300",
+          "section": "Gameplay",
+          "sectionSha256": "7bc8a2116a4515fa04e9723e09f0310baaf6293d55a416f369faa7873eb3641e",
+          "excerpt": "players able to select one or two players",
+          "matchStart": 543,
+          "matchEnd": 584,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q136735050",
+      "name": "MLB The Show 26",
+      "year": 2026,
+      "sourceDescriptionSha256": "8955ff80972aba1bcac0387ce02321cea99bbaa3579f572d8793c28797ad8833",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/MLB_The_Show_26",
+          "sourceRevision": 1386256562,
+          "sourceSha256": "33925bc106953e426d8c570106e71e7c10596fa31356c62b0a9ac894618b9b40",
+          "section": "Road to the Show",
+          "sectionSha256": "8440dbf12f2a048b703a5906b9e3843e472d30b07bb6f933971b3b3105d17ad3",
+          "excerpt": "The single-player career mode, Road to the Show",
+          "matchStart": 0,
+          "matchEnd": 47,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/MLB_The_Show_26",
+          "sourceRevision": 1386256562,
+          "sourceSha256": "33925bc106953e426d8c570106e71e7c10596fa31356c62b0a9ac894618b9b40",
+          "section": "Diamond Dynasty",
+          "sectionSha256": "c9c3ca0944594227089d2ab5a99627a3e845da86f5718fea1167d5ed49071254",
+          "excerpt": "co-op (2v2/3v3) ladders",
+          "matchStart": 443,
+          "matchEnd": 466,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Co-op",
+          "modes": [
+            "Co-op"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/MLB_The_Show_26",
+          "sourceRevision": 1386256562,
+          "sourceSha256": "33925bc106953e426d8c570106e71e7c10596fa31356c62b0a9ac894618b9b40",
+          "section": "Diamond Dynasty",
+          "sectionSha256": "c9c3ca0944594227089d2ab5a99627a3e845da86f5718fea1167d5ed49071254",
+          "excerpt": "co-op (2v2/3v3) ladders",
+          "matchStart": 443,
+          "matchEnd": 466,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q16267703",
+      "name": "When Vikings Attack!",
+      "year": 2012,
+      "sourceDescriptionSha256": "d87445b0f4df6549f1626e8d30458a3e2147b9ea7bcd94252c3f98f7f08c8639",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Multiplayer",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/When_Vikings_Attack!",
+          "sourceRevision": 1375555406,
+          "sourceSha256": "5d16c53f582ff05e8697141b12b14cbc39bc907494cde3def9d1b74056ef77b9",
+          "section": "Gameplay",
+          "sectionSha256": "8b57f13875c72cb200d9c634c2c90c29a0be1583c55e5ea15632e35b73d12e6d",
+          "excerpt": "The game has a multiplayer option",
+          "matchStart": 790,
+          "matchEnd": 823,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Co-op",
+          "modes": [
+            "Co-op"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/When_Vikings_Attack!",
+          "sourceRevision": 1375555406,
+          "sourceSha256": "5d16c53f582ff05e8697141b12b14cbc39bc907494cde3def9d1b74056ef77b9",
+          "section": "Gameplay",
+          "sectionSha256": "8b57f13875c72cb200d9c634c2c90c29a0be1583c55e5ea15632e35b73d12e6d",
+          "excerpt": "a campaign mode supporting up to four player co-op",
+          "matchStart": 738,
+          "matchEnd": 788,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q6172919",
+      "name": "Jeep Thrills",
+      "year": 2008,
+      "sourceDescriptionSha256": "143996e8bc2ca808331848a37807d01cde5e756ec28ff027e3751388d6a8be8b",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Jeep_Thrills",
+          "sourceRevision": 1360493589,
+          "sourceSha256": "c91768ce199cc57850ecd835892b3fc7e7f6ee6d8b840aae23c97ffaea385cb6",
+          "section": "Introduction",
+          "sectionSha256": "127ca3064a8cab5a404d5234d109064513b3f493081faaadc392da8ed62673c4",
+          "excerpt": "It can be played by 1 or 2 players.",
+          "matchStart": 143,
+          "matchEnd": 178,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Jeep_Thrills",
+          "sourceRevision": 1360493589,
+          "sourceSha256": "c91768ce199cc57850ecd835892b3fc7e7f6ee6d8b840aae23c97ffaea385cb6",
+          "section": "Introduction",
+          "sectionSha256": "127ca3064a8cab5a404d5234d109064513b3f493081faaadc392da8ed62673c4",
+          "excerpt": "It can be played by 1 or 2 players.",
+          "matchStart": 143,
+          "matchEnd": 178,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q7829814",
+      "name": "Towering Inferno",
+      "year": 1982,
+      "sourceDescriptionSha256": "1bb5c1fd296e66909be1b35a2da1041b4a85b85c753c00117d6a3928d2b03856",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Towering_Inferno_(video_game)",
+          "sourceRevision": 1305003844,
+          "sourceSha256": "40f18905e102ff34a2b08bbba3741b06fb07b45692d67caba151e5077906ca2c",
+          "section": "Gameplay",
+          "sectionSha256": "bd62a4cea3dc758e40d6a55adee77b5a237a366fd733a8592cf9838da6656d38",
+          "excerpt": "The game can be played by one or two players.",
+          "matchStart": 363,
+          "matchEnd": 408,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Towering_Inferno_(video_game)",
+          "sourceRevision": 1305003844,
+          "sourceSha256": "40f18905e102ff34a2b08bbba3741b06fb07b45692d67caba151e5077906ca2c",
+          "section": "Gameplay",
+          "sectionSha256": "bd62a4cea3dc758e40d6a55adee77b5a237a366fd733a8592cf9838da6656d38",
+          "excerpt": "The game can be played by one or two players.",
+          "matchStart": 363,
+          "matchEnd": 408,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q115428248",
+      "name": "Pocket Bowling",
+      "year": 1998,
+      "sourceDescriptionSha256": "1b2bf83da739e323c5ad1268cccebc3f83da3957ed8493f99c2938193ed62d3c",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pocket_Bowling",
+          "sourceRevision": 1362367368,
+          "sourceSha256": "fa0a674f3534eb085053f7bb1d79603ba3a36bbe7dc0bbe9e4be93fcb50ddc0d",
+          "section": "Gameplay",
+          "sectionSha256": "37d4b9f60fa91c09230688116d040c615494cd60a582f223ef5b81ba7e7720c7",
+          "excerpt": "'Standard Mode', for one or two players",
+          "matchStart": 448,
+          "matchEnd": 487,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pocket_Bowling",
+          "sourceRevision": 1362367368,
+          "sourceSha256": "fa0a674f3534eb085053f7bb1d79603ba3a36bbe7dc0bbe9e4be93fcb50ddc0d",
+          "section": "Gameplay",
+          "sectionSha256": "37d4b9f60fa91c09230688116d040c615494cd60a582f223ef5b81ba7e7720c7",
+          "excerpt": "'Standard Mode', for one or two players",
+          "matchStart": 448,
+          "matchEnd": 487,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q140937628",
+      "name": "Sled Shred featuring the Jamaican Bobsled Team",
+      "year": 2010,
+      "sourceDescriptionSha256": "1eec38a43af8cc0b7cddf46da6d948c58e61f643f8656cb83608453ad93010bc",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Multiplayer",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Sled_Shred_featuring_the_Jamaican_Bobsled_Team",
+          "sourceRevision": 1368339792,
+          "sourceSha256": "0c27a78f3142c4725568e113e0ca9d60d523fd179aadafce272d63143f5cb2f2",
+          "section": "Gameplay",
+          "sectionSha256": "605a91b3df977c61a4c4d543f2e298a2706f3d169f20135c50d9439057153169",
+          "excerpt": "The game also has a multiplayer mode",
+          "matchStart": 366,
+          "matchEnd": 402,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Co-op",
+          "modes": [
+            "Co-op"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Sled_Shred_featuring_the_Jamaican_Bobsled_Team",
+          "sourceRevision": 1368339792,
+          "sourceSha256": "0c27a78f3142c4725568e113e0ca9d60d523fd179aadafce272d63143f5cb2f2",
+          "section": "Gameplay",
+          "sectionSha256": "605a91b3df977c61a4c4d543f2e298a2706f3d169f20135c50d9439057153169",
+          "excerpt": "work together against computer-controlled opponents",
+          "matchStart": 463,
+          "matchEnd": 514,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q4546897",
+      "name": "10-Pin Bowling",
+      "year": 1999,
+      "sourceDescriptionSha256": "7223947135ffc5fba616c8f995ffa5bcc7bd36703f3ad9778c08fbb6c7470263",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/10-Pin_Bowling_(video_game)",
+          "sourceRevision": 1358229041,
+          "sourceSha256": "22a6643a954a4f23cae7806193a88a2abdf78154a21542a89e4ce65207d0df0c",
+          "section": "Gameplay",
+          "sectionSha256": "e9953d9b4bc2461de452f6b1c4211c61b9fb0c16c7d9fc70f351c7c9aeb65748",
+          "excerpt": "10-Pin Bowling starts with minimal setup for one or two players",
+          "matchStart": 0,
+          "matchEnd": 63,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/10-Pin_Bowling_(video_game)",
+          "sourceRevision": 1358229041,
+          "sourceSha256": "22a6643a954a4f23cae7806193a88a2abdf78154a21542a89e4ce65207d0df0c",
+          "section": "Gameplay",
+          "sectionSha256": "e9953d9b4bc2461de452f6b1c4211c61b9fb0c16c7d9fc70f351c7c9aeb65748",
+          "excerpt": "10-Pin Bowling starts with minimal setup for one or two players",
+          "matchStart": 0,
+          "matchEnd": 63,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q7877787",
+      "name": "Ugly Americans: Apocalypsegeddon",
+      "year": 2011,
+      "sourceDescriptionSha256": "41f18c44000f52114014bbe1e76fe97e3309df506e881e9bc04c3a299f47ceda",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Multiplayer",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Ugly_Americans:_Apocalypsegeddon",
+          "sourceRevision": 1360471095,
+          "sourceSha256": "2e0951f31660c1464f7b776d650089843c18e8ffd5933c04459837107ac1988d",
+          "section": "Gameplay",
+          "sectionSha256": "c54bc22e185066a8ab38f7103791649398329592d510e43f71cc94e6db3d9856",
+          "excerpt": "an online multiplayer mode",
+          "matchStart": 573,
+          "matchEnd": 599,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        },
+        {
+          "field": "modes",
+          "tag": "Co-op",
+          "modes": [
+            "Co-op"
+          ],
+          "sourceUrl": "https://en.wikipedia.org/wiki/Ugly_Americans:_Apocalypsegeddon",
+          "sourceRevision": 1360471095,
+          "sourceSha256": "2e0951f31660c1464f7b776d650089843c18e8ffd5933c04459837107ac1988d",
+          "section": "Gameplay",
+          "sectionSha256": "c54bc22e185066a8ab38f7103791649398329592d510e43f71cc94e6db3d9856",
+          "excerpt": "supports both co-op play",
+          "matchStart": 544,
+          "matchEnd": 568,
+          "basis": "individually-reviewed-explicit-own-product-mode-or-player-capacity",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact original product has no infobox modes field, but its eligible own gameplay narrative explicitly names supported play modes or a one/two-player capacity. This proof does not infer solo play from an upper bound, bot count, singular protagonist or an unrelated product."
+    },
+    {
+      "id": "wikidata-Q16227755",
+      "name": "Dillon's Rolling Western: The Last Ranger",
+      "year": 2013,
+      "sourceDescriptionSha256": "7bb14ed5dae4de2dd0b3715102912f35ec40587ce8fc38d7dfff7ff42fbd059a",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Singleplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "modes",
+          "tag": "Singleplayer",
+          "modes": [
+            "Singleplayer"
+          ],
+          "sourceUrl": "https://www.nintendo.com/en-gb/Games/Nintendo-3DS-download-software/Dillon-s-Rolling-Western-The-Last-Ranger-770872.html",
+          "sourceKind": "supplemental-official-product",
+          "sourceSha256": "523db546ed7e7b30759a6cc23e8e60eb94b8424dd0ffca71275aa84ea4c902ed",
+          "sourceTextSha256": "66d4229c2a0dabf9ff681c313fd48d1af3475d3e3a2617bd038d258b572d9fb9",
+          "section": "Supplemental gameplay: cd87593dea1247dfd3eda282",
+          "sourceField": "Supplemental gameplay: cd87593dea1247dfd3eda282",
+          "sectionSha256": "66d4229c2a0dabf9ff681c313fd48d1af3475d3e3a2617bd038d258b572d9fb9",
+          "excerpt": "Players\n1\nPublisher",
+          "excerptVerified": true,
+          "basis": "explicit-own-official-product-player-capacity",
+          "supplementalSourceId": "cd87593dea1247dfd3eda282",
+          "sourceAcquisitionId": "cd87593dea1247dfd3eda282",
+          "manifestEntrySha256": "0e8a19f15fe79ece2a52bcd9c3779af6be0b070b2e43888bdd7dfd6f7af5693a",
+          "sourceLicense": "Copyright/reuse terms are defined by the original source; no reuse license is inferred.",
+          "sourceArtifactKind": "original-html",
+          "platformScope": [
+            "Nintendo 3DS"
+          ],
+          "reviewedScopeBasis": "The official Nintendo product heading exactly identifies this game and the System line explicitly identifies Nintendo 3DS. The source is the exact original product, not another Tekken or Dillon title. Nintendo product metadata explicitly reports the supported player count."
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact official Nintendo product specifications report the supported one-player or one-to-two-player capacity. The infobox omits this field; no singular protagonist or upper-bound-only text is treated as a solo mode."
+    },
+    {
+      "id": "wikidata-Q2425425",
+      "name": "WildSnake",
+      "year": 1994,
+      "sourceDescriptionSha256": "0c55d7a122cc7bb634bbf5a0245dbb0503d21ff65d58af535d1f411a7fcadbba",
+      "expectedFields": {
+        "modes": null
+      },
+      "fields": {
+        "modes": [
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "sourceUrl": "https://en.wikipedia.org/wiki/WildSnake",
+          "sourceRevision": 1300647293,
+          "sourceSha256": "80c32e08ea680c55610cbe5613e09ad333dcbb5a7fd4bdba9174a6ba116c85f4",
+          "section": "Gameplay",
+          "sectionSha256": "6e3b8abc056b60a295ab8256e7adfaad2429b84792612f1b7feeebb5ee1c1984",
+          "excerpt": "2 player mode",
+          "matchStart": 291,
+          "matchEnd": 304,
+          "basis": "explicit-own-game-two-player-mode",
+          "sourceLicense": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "field": "modes",
+          "tag": "Multiplayer",
+          "modes": [
+            "Multiplayer"
+          ],
+          "sourceField": "Gameplay",
+          "sourceTextSha256": "6e3b8abc056b60a295ab8256e7adfaad2429b84792612f1b7feeebb5ee1c1984",
+          "excerptVerified": true,
+          "platformScope": [
+            "Game Boy",
+            "SNES"
+          ]
+        }
+      ],
+      "checkedAt": "2026-11-20",
+      "reason": "The exact own-game Gameplay section explicitly names a two-player mode. This establishes multiplayer only; no solo mode is inferred from player grammar or an upper capacity."
+    }
+  ]
+}
