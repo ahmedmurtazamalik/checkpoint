@@ -4,8 +4,26 @@ import { test } from 'node:test';
 import {readCatalog} from '../scripts/catalog-source.mjs';
 import { prepareGames, getRecommendations, scoreGames, similarityScore, matchesFilters, getFranchise, audienceScore, receptionScore, DEFAULT_WEIGHTS, PRESETS } from '../dist/similarity.js';
 import { generateLayout } from '../dist/layout-worker.js';
+import {normalize as packedNormalize} from '../server/packed-format.js';
 
 const fixture=(id,name,tags,reviews=10000)=>({id,name,tags,genres:[],platforms:['Windows'],positive:Math.round(reviews*.9),negative:Math.round(reviews*.1),rating:90,popularity:.6,year:2020});
+
+test('source spelling aliases share mechanics without counting duplicate evidence',()=>{
+  const games=prepareGames([
+    fixture('raw','Raw source',['Rogue-like','Rogue-lite','Point & Click','Soulslike']),
+    fixture('canonical','Canonical',['Roguelike','Roguelite','Point and Click','Souls-like']),
+    fixture('duplicates','Aliases repeated',['Rogue-like','Roguelike','Rogue-lite','Roguelite','Point & Click','Point and Click','Soulslike','Souls-like']),
+  ]);
+  for(const tag of ['Rogue-like','Rogue-lite','Point & Click','Soulslike'])assert.ok(games[0]._tags.includes(packedNormalize(tag)));
+  for(const factor of Object.keys(DEFAULT_WEIGHTS)){
+    assert.deepEqual(games[0]._vectors[factor].keys,games[1]._vectors[factor].keys);
+    assert.deepEqual(games[0]._vectors[factor].values,games[1]._vectors[factor].values);
+    assert.deepEqual(games[1]._vectors[factor].keys,games[2]._vectors[factor].keys);
+    assert.deepEqual(games[1]._vectors[factor].values,games[2]._vectors[factor].values);
+  }
+  assert.equal(matchesFilters(games[0],{genres:['Roguelike']}),true);
+  assert.equal(matchesFilters(games[1],{genres:['Rogue-like']}),true);
+});
 
 test('audience preference meaningfully reorders equally similar games without changing similarity',()=>{
   const tags=['Metroidvania','Difficult','Exploration','2D Platformer'];

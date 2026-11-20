@@ -4,7 +4,7 @@
  * time. Reviews affect ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-19.2';
+export const MODEL_VERSION = '2026-11-20.1';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -14,7 +14,8 @@ export const PRESETS = Object.freeze({
   atmosphere: { gameplay: 30, combat: 18, exploration: 48, story: 51, atmosphere: 100, challenge: 15 },
 });
 
-const normalize = value => String(value ?? '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const normalize = value => String(value ?? '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
+  .replace(/\brogue like\b/g,'roguelike').replace(/\brogue lite\b/g,'roguelite').replace(/\bsoulslike\b/g,'souls like');
 const phraseSet = text => new Set(text.split('|').map(normalize));
 const TAGS = {
   gameplay: phraseSet('Metroidvania|Souls-like|Roguelike|Roguelite|Action Roguelike|Traditional Roguelike|Dungeon Crawler|Platformer|2D Platformer|3D Platformer|Precision Platformer|Puzzle Platformer|Action-Adventure|Action RPG|CRPG|JRPG|RPG|Tactical RPG|Strategy RPG|Turn-Based Strategy|Real Time Strategy|RTS|Grand Strategy|4X|Turn-Based Tactics|Tactical|City Builder|Colony Sim|Base Building|Management|Automation|Factory|Farming Sim|Life Sim|Immersive Sim|Walking Simulator|Survival|Survival Crafting|Crafting|Sandbox|Building|Tower Defense|Card Game|Deckbuilding|Roguelike Deckbuilder|Board Game|Auto Battler|MOBA|MMORPG|Battle Royale|Hero Shooter|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Shoot Em Up|Bullet Hell|Looter Shooter|Arena Shooter|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Stealth|Racing|Driving|Racing Sim|Automobile Sim|Flight|Space Sim|Sports|Football|Soccer|Basketball|Fishing|Golf|Rhythm|Music|Puzzle|Logic|Hidden Object|Point and Click|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Dating Sim|Horror|Survival Horror|Adventure|Simulation|Strategy|Action|Casual|Relaxing|Clicker|Idler|Incremental|Party Game|Physics|Destruction|Parkour|Programming|Investigation|Creature Collector|Trading|Collectathon|Extraction Shooter|Hunting|Time Management'),
