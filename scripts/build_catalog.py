@@ -22,6 +22,8 @@ import time
 import urllib.request
 from console_coverage import coverage_summary
 from catalog_corrections import apply_catalog_corrections
+from catalog_enrichment import apply_catalog_enrichment
+from console_metadata_reviews import apply_console_metadata_reviews
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = "FronkonGames/steam-games-dataset"
@@ -411,17 +413,18 @@ def main() -> None:
     multiplatform_sources = []
     multiplatform_stats = {"addedNonSteamGames": 0, "enrichedSteamGames": 0}
     calibration_sources = []
-    for filename in ["wikidata-catalog.json", "igdb-catalog.json", "console-expansion.json"]:
+    for filename in ["wikidata-catalog.json", "igdb-catalog.json", "console-expansion.json", "console-expansion-3.json"]:
         extra_path = Path(__file__).with_name(filename)
         if not extra_path.exists(): continue
         extra = json.loads(extra_path.read_text())
-        if filename == "console-expansion.json" and extra.get("reviewed") is not True:
+        is_console_expansion = filename in {"console-expansion.json", "console-expansion-3.json"}
+        if is_console_expansion and extra.get("reviewed") is not True:
             raise ValueError("Console expansion is pending source review; candidate files cannot enter the catalog")
         for entry in extra.get("entries", []):
             game = entry["game"]
             # Expansion records already carry reviewed, frozen source prose.
             # Legacy name-based benchmark annotations must not replace it.
-            annotation = None if filename == "console-expansion.json" else (annotations.get(annotation_key(game["name"])) or annotation_by_wikidata.get(game.get("externalIds", {}).get("wikidata")))
+            annotation = None if is_console_expansion else (annotations.get(annotation_key(game["name"])) or annotation_by_wikidata.get(game.get("externalIds", {}).get("wikidata")))
             if annotation and (not annotation.get("year") or game.get("year") == annotation["year"]):
                 game["tags"] = list(dict.fromkeys(annotation["tags"] + game.get("tags", [])))
                 game["description"] = annotation["description"]
@@ -444,6 +447,8 @@ def main() -> None:
         multiplatform_sources.append({key: value for key, value in extra.items() if key != "entries"} | stats)
         for key in multiplatform_stats: multiplatform_stats[key] += stats.get(key, 0)
     correction_stats = apply_catalog_corrections(catalog)
+    enrichment_stats = apply_catalog_enrichment(catalog, allow_missing=args.limit > 0 or args.min_reviews > 50 or args.source is not None)
+    console_metadata_stats = apply_console_metadata_reviews(catalog, allow_missing=args.limit > 0 or args.min_reviews > 50 or args.source is not None)
     args.output.mkdir(parents=True, exist_ok=True)
     catalog_bytes = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     (args.output / "games.json").write_bytes(catalog_bytes)
@@ -462,12 +467,14 @@ def main() -> None:
         "multiplatform": multiplatform_stats, "additionalSources": multiplatform_sources,
         "consoleCoverage": coverage_summary(catalog),
         "reviewedPlatformCorrections": correction_stats,
+        "metadataEnrichment": enrichment_stats,
+        "consoleMetadataReview": console_metadata_stats,
         "editorialConsoleMetadata": {"count": len(annotated_ids), "definition": annotation_data.get("definition"), "gameIds": annotated_ids},
         "popularityDefinition": "Steam: log(1 + positive + negative reviews) / log(1 + maximum eligible reviews). Non-Steam map prominence is a monotonic overlap calibration onto that Steam scale; neutral 0.5 prior with low confidence when evidence is insufficient. Distinct source proxies, not sales, owners, or current players.",
         "ratingDefinition": "100 * positive / (positive + negative). Raw positive-review percentage; null without reviews. Not a critic score.",
-        "platformDefinition": "Steam is authoritative for Windows/macOS/Linux support on Steam records. Exact-identity Wikidata/IGDB claims supplement console/mobile and other release platforms only; external desktop-OS claims cannot add support. Non-Steam records retain source platform claims. Historical release platforms do not guarantee current regional purchasing availability.",
+        "platformDefinition": "Steam is authoritative for Windows/macOS/Linux support on Steam records. Exact-identity source imports are followed by released-platform evidence review and publisher-backed corrections. Original platform arrays and review sources remain in per-game metadataEnrichment. Historical release platforms do not guarantee current regional purchasing availability.",
         "franchiseDefinition": "Explicit Steam-app-ID editorial groups in scripts/franchise_overrides.json; absent means unclassified, not necessarily a standalone game.",
-        "tagsDefinition": "Steam: first 24 upstream community tags, retaining source order. Non-Steam: explicit mappings from structured source genres/themes plus separately sourced editorial gameplay annotations for benchmark games. Per-record provenance records original categories and annotation references. No generated reviews or ratings.",
+        "tagsDefinition": "Steam community tags and mapped non-Steam genres retain their source order. Exact-identity gameplay enrichment adds supported mechanics, style and play-mode tags from original factual source descriptions, identity-checked gameplay sections and explicitly scoped game modes. Per-game gameplayEnrichment retains original tags, added tags and source evidence. Authored discovery summaries do not establish mechanics. No generated reviews or ratings.",
         "supplements": [{key: value for key, value in entry.items() if key != "game"} | {"steamId": entry["game"]["steamId"]}
                         for entry in supplements if entry["game"]["steamId"] in found],
         "metadataPatches": [{key: value for key, value in patch.items() if key != "fields"} | {"fields": list(patch["fields"])}
