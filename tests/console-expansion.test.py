@@ -217,7 +217,7 @@ class WikipediaReviewTests(unittest.TestCase):
         self.assertEqual(target['platformReview']['sourcePlatformClassification']['wikipediaOnlyHardware'], ['PlayStation'])
 
     def test_auxiliary_only_source_requires_compatible_concrete_hardware(self):
-        cases = [('WiiWare', 'Wii'), ('DSiWare', 'Nintendo DS'),
+        cases = [('WiiWare', 'Wii'), ('DSiWare', 'Nintendo DSi'),
                  ('Nintendo e-Reader', 'Game Boy Advance'), ('PlayStation VR', 'PlayStation 4')]
         for auxiliary, hardware in cases:
             with self.subTest(auxiliary=auxiliary):
@@ -233,6 +233,16 @@ class WikipediaReviewTests(unittest.TestCase):
                     before = copy.deepcopy(target)
                     self.assertFalse(EXPANSION.apply_wikipedia_review(target, evidence, '2026-11-19T00:00:00Z'))
                     self.assertEqual(target, before)
+
+    def test_dsiware_channel_does_not_establish_an_original_ds_release(self):
+        evidence = wiki()
+        evidence['platformEvidence'] = CORPUS.wikipedia_platform_evidence(
+            '{{Infobox video game|platforms=[[DSiWare]]}}')
+        target = game()
+        target['platforms'] = ['Nintendo DS']
+        before = copy.deepcopy(target)
+        self.assertFalse(EXPANSION.apply_wikipedia_review(target, evidence, '2026-11-19T00:00:00Z'))
+        self.assertEqual(target, before, 'An enhanced-hardware service cannot validate the original DS claim')
 
     def test_unknown_only_infobox_does_not_borrow_console_status_from_wikidata(self):
         evidence = wiki()

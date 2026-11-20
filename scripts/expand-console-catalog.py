@@ -8,10 +8,14 @@ never edits the baseline catalog or manufactures game-specific gameplay facts.
 from __future__ import annotations
 
 import argparse
+import calendar
 import concurrent.futures
+import copy
 import datetime
 import gzip
 import hashlib
+import html
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -26,8 +30,510 @@ from refresh_wikidata import GENRES, PLATFORMS, english_label, fetch, ids, value
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.cache' / 'console-expansion'
+AS_OF = datetime.date(2026, 11, 20)
+HARDWARE_YEARS = {'NES': 1983, 'Famicom Disk System': 1986, 'SNES': 1990, 'Nintendo 64': 1996, 'GameCube': 2001,
+                  'Wii': 2006, 'Wii U': 2012, 'Nintendo Switch': 2017, 'Nintendo Switch 2': 2025,
+                  'Game Boy': 1989, 'Game Boy Color': 1998, 'Game Boy Advance': 2001, 'Nintendo DS': 2004, 'Nintendo DSi': 2008,
+                  'Nintendo 3DS': 2011, 'New Nintendo 3DS': 2014, 'Game & Watch series': 1980, 'iQue Player': 2003,
+                  'NES Classic Edition': 2016, 'Super NES Classic Edition': 2017,
+                  'PlayStation': 1994, 'PlayStation 2': 2000, 'PlayStation 3': 2006, 'PlayStation 4': 2013,
+                  'PlayStation 5': 2020, 'PSP': 2004, 'PS Vita': 2011, 'Xbox': 2001, 'Xbox 360': 2005,
+                  'Xbox One': 2013, 'Xbox Series X|S': 2020, 'Sega Genesis': 1988, 'Sega Master System': 1985,
+                  'Sega Saturn': 1994, 'Dreamcast': 1998, 'Sega CD': 1991, 'Sega 32X': 1994, 'Game Gear': 1990,
+                  'SG-1000': 1983, 'Atari 2600': 1977, 'Atari 5200': 1982, 'Atari 7800': 1986,
+                  'Atari Lynx': 1989, 'Atari Jaguar': 1993, 'Atari Jaguar CD': 1995, 'TurboGrafx-16': 1987,
+                  'PC Engine SuperGrafx': 1989, 'TurboGrafx-CD': 1988, '3DO': 1993, 'Philips CD-i': 1991,
+                  'ColecoVision': 1982, 'Intellivision': 1979, 'Magnavox Odyssey': 1972, 'Magnavox Odyssey 2': 1978,
+                  'Amiga CD32': 1993, 'WonderSwan': 1999, 'WonderSwan Color': 2000, 'Neo Geo AES': 1990,
+                  'Neo Geo CD': 1994, 'Neo Geo Pocket': 1998, 'Neo Geo Pocket Color': 1999,
+                  'Super Cassette Vision': 1984, 'Entex Adventure Vision': 1982, 'Ouya': 2013, 'Zeebo': 2009, 'Gamate': 1990}
+HARDWARE_YEARS['Nvidia Shield TV'] = 2015
+HARDWARE_YEARS.update({'PC-FX': 1994, 'PV-1000': 1983, 'TurboDuo': 1992, 'PlayStation Classic': 2018,
+                       'Philips Videopac+ G7400': 1983, 'PC Engine Super CD-ROM²': 1991,
+                       'Nuon': 2000, 'Nex Playground': 2023, 'Vectrex': 1982})
+# Nintendo's actual follow-up release confirms the first DSi launch date:
+# https://www.nintendo.co.jp/corporate/release/2009/090225.html
+HARDWARE_EARLIEST_DATES = {'Nintendo DSi': datetime.date(2008, 11, 1)}
+_RELEASE_PARSER = None
+
+
+def release_parser():
+    global _RELEASE_PARSER
+    if _RELEASE_PARSER is None:
+        spec = importlib.util.spec_from_file_location('console_expansion_release_parser', ROOT / 'scripts/enrich-release-platforms.py')
+        _RELEASE_PARSER = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_RELEASE_PARSER)
+    return _RELEASE_PARSER
+
+
+def strip_source_notes(text):
+    """Discard annotation children before treating source links as hardware."""
+    text = release_parser().remove_refs(text)
+    ranges = []
+    for match in re.finditer(r'\{\{\s*(?:efn|sfn|sfnp|refn|note|notelist|citation needed|cn|#tag\s*:\s*ref)\b', text, re.I):
+        depth, index = 1, match.end()
+        while depth and index < len(text):
+            pair = text[index:index + 2]
+            if pair == '{{': depth += 1; index += 2
+            elif pair == '}}': depth -= 1; index += 2
+            else: index += 1
+        if not depth:
+            ranges.append((match.start(), index))
+    for start, end in reversed(ranges):
+        text = text[:start] + text[end:]
+    return text
+
+
+def source_dates(raw):
+    """Return source dates with interval precision; future intervals fail closed."""
+    raw = strip_source_notes(raw)
+    plain = release_parser().plain_wikitext(raw)
+    months = '|'.join(datetime.date(2000, month, 1).strftime('%B') for month in range(1, 13))
+    dates = []
+    for year, month, day in re.findall(r'\b(19\d{2}|20\d{2})[|/-](\d{1,2})[|/-](\d{1,2})\b', raw):
+        try:
+            date = datetime.date(int(year), int(month), int(day))
+            dates.append((date, date, 'day', date.isoformat()))
+        except ValueError:
+            pass
+    for year, month in re.findall(r'\b(19\d{2}|20\d{2})[|/-](\d{1,2})(?!\d|[|/-]\d)', raw):
+        try:
+            date = datetime.date(int(year), int(month), 1)
+            end = date.replace(day=calendar.monthrange(date.year, date.month)[1])
+            dates.append((date, end, 'month', date.strftime('%Y-%m')))
+        except ValueError:
+            pass
+    patterns = [(r'\b(?:' + months + r')\s+\d{1,2},?\s+(?:19|20)\d{2}\b', ['%B %d, %Y', '%B %d %Y']),
+                (r'\b\d{1,2}\s+(?:' + months + r')\s+(?:19|20)\d{2}\b', ['%d %B %Y'])]
+    for pattern, formats in patterns:
+        for value in re.findall(pattern, plain, re.I):
+            for format_ in formats:
+                try:
+                    date = datetime.datetime.strptime(value, format_).date()
+                    dates.append((date, date, 'day', date.isoformat()))
+                    break
+                except ValueError:
+                    pass
+    for match in re.finditer(r'\b(?:' + months + r')\s+(?:19|20)\d{2}\b', plain, re.I):
+        if re.search(r'\d{1,2}\s+$', plain[max(0, match.start() - 4):match.start()]):
+            continue
+        value = match.group()
+        if value:
+            date = datetime.datetime.strptime(value, '%B %Y').date()
+            end = date.replace(day=calendar.monthrange(date.year, date.month)[1])
+            dates.append((date, end, 'month', date.strftime('%Y-%m')))
+    for match in re.finditer(r'\b(19\d{2}|20\d{2})(?=\s*(?:[|}]|$))', plain):
+        before = plain[max(0, match.start() - 20):match.start()]
+        after = plain[match.end():]
+        if re.search(r'(?:\d{1,2},?\s+|(?:' + months + r')\s+)$', before, re.I) or re.match(r'[|/-]\d{1,2}[|/-]\d{1,2}\b', after):
+            continue
+        year = int(match.group())
+        dates.append((datetime.date(year, 1, 1), datetime.date(year, 12, 31), 'year', str(year)))
+    return sorted(set(dates))
+
+
+def release_header_pattern(platform):
+    from console_coverage import _CONSOLE_ALIASES
+    aliases = [platform, *_CONSOLE_ALIASES.get(platform, [])]
+    aliases += {'GameCube': ['GC', 'GCN', 'NGC'], 'Nintendo DS': ['DS', 'NDS'], 'Nintendo DSi': ['DSi', 'DSiWare'],
+                'Wii': ['WiiWare'], 'Game Boy Advance': ['GBA'],
+                'Game Boy': ['GB'], 'Game Boy Color': ['GBC'], 'SNES': ['SFC'], 'Nintendo 64': ['N64'],
+                'Sega Genesis': ['MD', 'Genesis', 'Mega Drive/Genesis'], 'PS Vita': ['Vita'],
+                'Xbox Series X|S': ['Xbox Series', 'Series X/S', 'Series X and Series S']}.get(platform, [])
+    suffix = {'Nintendo Switch': r'(?!\s*2\b)', 'Wii': r'(?!\s*U\b)',
+              'Xbox': r'(?!\s*(?:360|One|Series)\b)',
+              'PlayStation': r'(?!\s*(?:[2-5]|Portable|Vita|VR)\b)',
+              'Game Boy': r'(?!\s*(?:Color|Advance|Micro)\b)'}.get(platform, '')
+    prefix = r'(?<!New )' if platform == 'Nintendo 3DS' else ''
+    return prefix + r'(?<!\w)(?:' + '|'.join(re.escape(value) for value in sorted(set(aliases), key=len, reverse=True)) + r')(?!\w)' + suffix
+
+
+def release_hardware_groups(released, platforms):
+    """Adjacent explicit hardware labels can share the following release dates."""
+    parser = release_parser()
+    headers = [header for header in re.finditer(r"'{3,}([^'\n]+)'{3,}", released)
+               if any(re.search(release_header_pattern(platform), parser.plain_wikitext(header.group(1)), re.I)
+                      for platform in platforms)]
+    groups = []
+    for header in headers:
+        gap = released[groups[-1]['headers'][-1].end():header.start()] if groups else None
+        # Only literal punctuation/list separators join labels. A date, prose,
+        # annotation or edition heading between labels begins a new scope.
+        connector = re.sub(r'<br\s*/?>', '', gap or '', flags=re.I)
+        if (groups and re.fullmatch(r'(?:\s|[,/&;+*]|&amp;|\band\b|<br\s*/?>)*', gap, re.I)
+                and re.search(r'[,/&+]|\band\b', connector, re.I)):
+            groups[-1]['headers'].append(header)
+        else:
+            groups.append({'headers': [header]})
+    for index, group in enumerate(groups):
+        group['start'] = group['headers'][0].start()
+        group['dateStart'] = group['headers'][-1].end()
+        group['end'] = groups[index + 1]['headers'][0].start() if index + 1 < len(groups) else len(released)
+        group['platforms'] = [platform for platform in platforms if any(
+            re.search(release_header_pattern(platform), parser.plain_wikitext(header.group(1)), re.I)
+            for header in group['headers'])]
+    return groups
+
+
+def product_infoboxes(raw):
+    # These are Wikipedia template redirects, not product-name aliases.
+    normalized = re.sub(r'(\{\{\s*)Infobox[ _](?:VG|videogame)\b', r'\1Infobox video game', raw, flags=re.I)
+    return release_parser().infoboxes(normalized)
+
+
+def product_platform_field(raw):
+    parser = release_parser()
+    for alias, canonical in {'Nintendo Wii': 'Wii', 'Family Computer Disk System': 'Famicom Disk System',
+                             'Sega Mega Drive/Genesis': 'Sega Genesis', 'Sega Mega-CD': 'Sega CD',
+                             'PC Engine/TurboGrafx-16': 'TurboGrafx-16'}.items():
+        parser.CANONICAL[parser._key(alias)] = canonical
+    for alias, canonical in {'PlayStation Network': 'PlayStation Store', 'PSN': 'PlayStation Store',
+                             'Nintendo eShop': 'Nintendo eShop', 'Xbox Live': 'Xbox Network', 'XBLA': 'Xbox Live Arcade'}.items():
+        parser.AUXILIARY_PLATFORMS[parser._key(alias)] = canonical
+    raw = re.sub(r'</?(?:small|sup|sub|span)\b[^>]*>', '', html.unescape(raw), flags=re.I)
+    # The comma-separated-list template is presentation-equivalent to hlist;
+    # retain every parameter so unknown qualifiers still fail closed.
+    raw = re.sub(r'\{\{\s*cslist\s*\|', '{{hlist|', raw, flags=re.I)
+    platforms, auxiliary, error = parser.platform_field(raw)
+    if error and re.fullmatch(r'unknown-platform-token:[\s()/;,]+', error):
+        # A source such as "Virtual Console (Wii, Wii U)" leaves punctuation
+        # after every explicit link is recognized. Strip punctuation only when
+        # it is the entire unresolved remainder, keeping linked names intact.
+        links = []
+        def protect_link(match):
+            links.append(match[0])
+            return '\x00' + str(len(links) - 1) + '\x00'
+        presentation = re.sub(r'\[\[[^\]]+\]\]', protect_link, raw)
+        presentation = re.sub(r'[()/]', ',', presentation)
+        presentation = re.sub(r'\x00(\d+)\x00', lambda match: links[int(match[1])], presentation)
+        platforms, auxiliary, error = parser.platform_field(presentation)
+    return platforms, auxiliary, error
+
+
+def own_opening_sentence(introduction, title):
+    # An exclamation mark or abbreviation inside the exact title is not the
+    # end of its opening assertion (Start the Party!, Vs.).
+    prefix = len(title) if introduction.casefold().startswith(title.casefold()) else 0
+    return introduction[:prefix] + re.split(r'(?<=[.!?])\s+', introduction[prefix:], maxsplit=1)[0]
+
+
+def selected_original_product(wiki, boxes, raw_boxes):
+    """Select only a uniquely dated main original, never a sibling remake."""
+    if len(boxes) != len(raw_boxes) or not boxes:
+        return None, None, None, 'multiple-or-missing-product-infoboxes'
+    if len(boxes) == 1:
+        return boxes[0], raw_boxes[0], None, None
+    from console_metadata_quality import PRODUCT_SCOPE, select_product_infobox, source_passages, title_text, release_year
+    canonical = re.sub(r'\s*\((?:(?:19|20)\d{2} )?(?:(?:Nintendo|Sega|Atari|PlayStation|Xbox)[^)]* )?video game\)\s*$', '', wiki.get('title', ''))
+    passages = source_passages(wiki)
+    intro = passages[0]['text']
+    first = own_opening_sentence(intro, canonical)
+    opening_year = re.search(r'\b(?:is|was)\s+(?:an?\s+)?(19\d{2}|20\d{2})\b', first[:650])
+    opening_name = re.match(r'\s*' + re.escape(canonical) + r'(?=\s*(?:\(|,|is\b|was\b))', first, re.I) if canonical else None
+    implicit_page_name = re.match(r'\s*(?:is|was)\s+(?:an?\s+)?(?:19|20)\d{2}\b', first, re.I)
+    if not opening_year or not (opening_name or implicit_page_name) or PRODUCT_SCOPE.search(first):
+        return None, None, None, 'multi-product-main-original-not-established'
+    year = int(opening_year[1])
+    selected, basis = select_product_infobox(wiki, boxes, {'name': canonical, 'year': year})
+    if selected is None or release_year(selected) != year:
+        return None, None, None, 'multi-product-main-original-not-unique'
+    index = next(index for index, box in enumerate(boxes) if box is selected)
+    original = raw_boxes[index]
+    selected_title = title_text(selected.get('title') or selected.get('name') or '')
+    if title_key(selected_title) != title_key(canonical):
+        return None, None, None, 'multi-product-selected-title-mismatch'
+    if re.search(r'\b(?:remake|remaster(?:ed)?|definitive|enhanced|HD|deluxe|ultimate|complete edition)\b', selected_title, re.I):
+        return None, None, None, 'multi-product-later-edition-held'
+    image = strip_source_notes(original.get('image') or '').strip()
+    if image.startswith('[[') and image.endswith(']]'):
+        image = image[2:-2].split('|', 1)[0]
+    image = re.sub(r'^(?:File|Image):', '', image, flags=re.I).strip()
+    actual = urllib.parse.unquote(wiki.get('artwork', {}).get('fileUrl', '').rsplit('/', 1)[-1])
+    actual = re.sub(r'^(?:File|Image):', '', actual, flags=re.I).strip()
+    normalize_file = lambda value: unicodedata.normalize('NFC', value.replace('_', ' '))
+    if not image or not actual or normalize_file(image) != normalize_file(actual):
+        return None, None, None, 'multi-product-selected-artwork-not-established'
+    sibling_titles = [title_text(box.get('title') or box.get('name') or '') for i, box in enumerate(boxes) if i != index]
+    retained, discarded, narrative = [], [], []
+    for passage in passages:
+        own = []
+        for paragraph in re.split(r'\n\s*\n', passage['text']):
+            if not paragraph.strip():
+                continue
+            sha = hashlib.sha256(paragraph.encode()).hexdigest()
+            if PRODUCT_SCOPE.search(paragraph) or any(title and title_key(title) != title_key(canonical)
+                    and re.search(r'(?<!\w)' + re.escape(title) + r'(?!\w)', paragraph, re.I) for title in sibling_titles):
+                discarded.append({'section': passage['section'], 'sha256': sha})
+                continue
+            own.append(paragraph)
+            retained.append({'section': passage['section'], 'sha256': sha})
+        if own:
+            narrative.append({'section': passage['section'], 'text': '\n\n'.join(own)})
+    if not narrative or narrative[0]['section'] != 'Introduction' or not narrative[0]['text'].startswith(first):
+        return None, None, None, 'multi-product-own-introduction-not-established'
+    description = '\n\n'.join((('[' + item['section'] + ']\n') if item['section'] != 'Introduction' else '') + item['text'] for item in narrative)
+    selection = {'kind': 'main-article-original', 'selectedInfoboxIndex': index, 'infoboxCount': len(boxes),
+                 'canonicalTitle': canonical, 'mainIntroductionYear': year, 'basis': basis,
+                 'sourceUrl': wiki['sourceUrl'], 'revisionId': wiki['lastRevisionId'],
+                 'sourceSha256': wiki['revisionWikitextSha256'], 'introductionSha256': hashlib.sha256(intro.encode()).hexdigest(),
+                 'selectedInfoboxSha256': hashlib.sha256(json.dumps(original, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
+                 'excludedInfoboxSha256': [hashlib.sha256(json.dumps(box, sort_keys=True, ensure_ascii=False).encode()).hexdigest() for i, box in enumerate(raw_boxes) if i != index],
+                 'imageField': original.get('image'), 'imageFieldSha256': hashlib.sha256((original.get('image') or '').encode()).hexdigest(),
+                 'selectedArtworkFileUrl': wiki['artwork']['fileUrl'],
+                 'narrative': {'sourceTextSha256': wiki.get('sourceTextSha256'), 'selectedTextSha256': hashlib.sha256(description.encode()).hexdigest(),
+                               'retainedParagraphs': retained, 'excludedParagraphs': discarded},
+                 'definition': 'Exact main-page title and opening original year select one original-product infobox. Sibling fields/artwork are excluded; release/remake/DLC narrative scopes remain excluded. Full article port/core review still applies.'}
+    return selected, original, {'selection': selection, 'description': description, 'introduction': narrative[0]['text']}, None
+
+
+def utility_identity_hold(wiki, box):
+    """Creative/reference tools need actual game scope, not console packaging."""
+    genre = release_parser().plain_wikitext(strip_source_notes(box.get('genre') or box.get('genres') or ''))
+    if re.search(r'\b(?:non[- ]game|utility|dictionary|web browser)\b', genre, re.I):
+        return 'source-utility-game-activity-not-established'
+    introduction = wiki.get('introductionText') or ''
+    first = re.split(r'(?<=[.!?])\s+', introduction, maxsplit=1)[0]
+    predicate = re.split(r'\b(?:developed|published|written|produced|by)\b', first, maxsplit=1, flags=re.I)[0]
+    assertion = re.split(r'\b(?:is|was)\b', predicate, maxsplit=1, flags=re.I)
+    if len(assertion) == 2 and re.search(r'\b(?:software|application|utility|browser|dictionary|music creation program|music sequencer)\b', assertion[1], re.I):
+        return 'source-utility-game-activity-not-established'
+    return None
+
+
+def canonical_regional_title(wiki, box):
+    """Resolve explicit regional aliases; never truncate a subtitle wrap."""
+    raw = box.get('title') or ''
+    clean = strip_source_notes(raw)
+    title = release_parser().plain_wikitext(clean).strip()
+    if not re.search(r'<br\s*/?>', clean, re.I):
+        return title, None, None
+    canonical = re.sub(r'\s*\((?:(?:19|20)\d{2} )?(?:(?:Nintendo|Sega|Atari|PlayStation|Xbox)[^)]* )?video game\)\s*$', '', wiki.get('title', ''))
+    if title_key(title) == title_key(canonical):
+        return title, None, None
+    parts = [release_parser().plain_wikitext(part).strip() for part in re.split(r'<br\s*/?>', clean, flags=re.I)]
+    region = r'(?:NA|PAL|JP|US|USA|UK|EU|JPN|North America|Europe|Japan|United States|Australia)'
+    aliases = [re.sub(r'\s*\(' + region + r'\)\s*$', '', part, flags=re.I).strip() for part in parts if part]
+    if not any(title_key(alias) == title_key(canonical) for alias in aliases):
+        return title, None, None
+    from console_metadata_quality import source_passages
+    intro = source_passages(wiki)[0]['text']
+    opening = intro[:1500]
+    cue = re.search(r'\b(?:known|released|titled|named|called|marketed)\b[^.!?\n]{0,100}\b(?:as|in)\b', opening, re.I)
+    explicit_regions = any(re.search(r'\(' + region + r'\)', part, re.I) for part in parts)
+    if not cue:
+        return (None, None, 'source-regional-title-alias-not-established') if explicit_regions else (title, None, None)
+    if not all(re.search(r'(?<!\w)' + re.escape(alias) + r'(?!\w)', opening, re.I) for alias in aliases):
+        return (None, None, 'source-regional-title-alias-not-established') if explicit_regions else (title, None, None)
+    proof = {'canonicalTitle': canonical, 'aliases': aliases, 'sourceUrl': wiki['sourceUrl'],
+             'revisionId': wiki['lastRevisionId'], 'sourceSha256': wiki['revisionWikitextSha256'],
+             'rawTitleField': raw, 'titleFieldSha256': hashlib.sha256(raw.encode()).hexdigest(),
+             'revisionIntroductionSha256': hashlib.sha256(intro.encode()).hexdigest(),
+             'basis': 'An exact regional-title component equals the canonical page title; the own opening explicitly identifies the source title alternatives as aliases. This is not first-line truncation or fuzzy title matching.'}
+    return canonical, proof, None
+
+
+def new_product_source(wiki, qid):
+    """Positive exact-product and dated-hardware evidence for the new batch."""
+    parser = release_parser()
+    if wiki.get('wikidataId') != qid or not wiki.get('lastRevisionId'):
+        return None, 'source-identity-unverified'
+    raw = wiki.get('revisionWikitext') or ''
+    sha = hashlib.sha256(raw.encode()).hexdigest()
+    if not raw or wiki.get('revisionWikitextSha256', sha) != sha:
+        return None, 'missing-or-changed-source-revision'
+    reviews_path = ROOT / 'scripts/console-expansion-3-reviews.json'
+    manual, artwork_review = None, None
+    if reviews_path.exists():
+        document = json.loads(reviews_path.read_text())
+        if any(entry.get('wikidataId') == qid for entry in document.get('holds', [])):
+            return None, 'manual-platform-or-product-scope-hold'
+        manual = next((entry for entry in document.get('entries', []) if entry.get('wikidataId') == qid), None)
+        artwork_review = next((entry for entry in document.get('artworkReviews', []) if entry.get('wikidataId') == qid), None)
+        if artwork_review and (artwork_review.get('expectedRevision') != wiki['lastRevisionId']
+                               or artwork_review.get('expectedWikitextSha256') != sha
+                               or artwork_review.get('expectedFileUrl') != wiki.get('artwork', {}).get('fileUrl')
+                               or artwork_review.get('kind') not in {'box-art', 'screenshot'} or not artwork_review.get('basis')):
+            return None, 'manual-artwork-review-source-changed'
+        if manual:
+            confirmation = manual.get('actualReleaseConfirmation', {})
+            if (manual.get('mode') != 'replace-platforms' or manual.get('expectedRevision') != wiki['lastRevisionId']
+                    or manual.get('expectedWikitextSha256') != sha or confirmation.get('revisionId') != wiki['lastRevisionId']
+                    or not wiki.get('introductionText') or not confirmation.get('basis')
+                    or confirmation.get('sourceUrl') != wiki.get('sourceUrl')
+                    or confirmation.get('introductionSha256') != hashlib.sha256(wiki['introductionText'].encode()).hexdigest()
+                    or not manual.get('sources') or not all(source.get('basis') and str(source.get('url', '')).startswith('https://') for source in manual['sources'])):
+                return None, 'manual-platform-review-source-changed'
+    raw_boxes = product_infoboxes(parser.remove_refs(raw))
+    boxes = product_infoboxes(strip_source_notes(raw))
+    box, original, scoped, selection_error = selected_original_product(wiki, boxes, raw_boxes)
+    if selection_error:
+        return None, selection_error
+    if utility_identity_hold(wiki, box):
+        return None, 'source-utility-game-activity-not-established'
+    product_scope = ' '.join(original.get(key, '') for key in ('title', 'platforms', 'platform', 'released', 'release'))
+    if re.search(r'\b(?:compilation|collections?|trilogy|definitive edition|ultimate edition|complete edition|HD remaster|remastered version|original version)\b', product_scope, re.I):
+        return None, 'mixed-product-or-collection-scope'
+    raw_platforms = box.get('platforms') or box.get('platform') or ''
+    platforms, auxiliary, error = product_platform_field(raw_platforms)
+    if error:
+        return None, error
+    wikipedia_platforms = platforms[:]
+    if manual:
+        platforms = manual['platforms'][:]
+    if platforms and classify_platforms(platforms)['status'] != 'reported-console-only':
+        return None, 'source-non-console-hardware'
+    if not platforms:
+        return None, 'source-no-concrete-hardware'
+    released = box.get('released') or box.get('release') or ''
+    status = parser.release_status(released)
+    if status:
+        return None, status
+    all_dates = source_dates(released)
+    if not all_dates or any(date[1] > AS_OF for date in all_dates):
+        return None, 'missing-future-or-imprecise-release-date'
+    title, title_alias_review, title_error = canonical_regional_title(wiki, original)
+    if title_error:
+        return None, title_error
+    if scoped:
+        title = scoped['selection']['canonicalTitle']
+    if not title or '{{' in title:
+        title = re.sub(r'\s*\((?:(?:19|20)\d{2} )?(?:video game|Nintendo DS video game|Sega video game)\)\s*$', '', wiki.get('title', ''))
+    if not title or not any(character.isalnum() for character in title):
+        return None, 'source-product-name-unresolved'
+    for header in re.finditer(r"'{3,}([^'\n]+)'{3,}", released):
+        label = parser.plain_wikitext(header.group(1)).strip()
+        hardware, _, _ = product_platform_field(header.group(1))
+        if (classify_platforms(hardware)['nonConsolePlatforms']
+                or re.fullmatch(r'(?:Mobile|Mobile phones?|Java ME|J2ME|Feature phones?)', label, re.I)):
+            return None, 'source-non-console-release-block'
+    hardware_groups = release_hardware_groups(released, platforms)
+    proofs = []
+    for platform in platforms:
+        if manual:
+            date = datetime.date.fromisoformat(manual['releaseDate'])
+            if date > AS_OF or date.year < HARDWARE_YEARS.get(platform, 0) or date < HARDWARE_EARLIEST_DATES.get(platform, datetime.date.min):
+                return None, 'manual-platform-release-date-conflict'
+            proofs.append({'platform': platform, 'releaseDate': date.isoformat(), 'precision': 'day',
+                           'sourceUrl': manual['sources'][0]['url'], 'supportingSources': manual['sources'],
+                           'actualReleaseConfirmation': manual['actualReleaseConfirmation'],
+                           'basis': 'Primary platform/date announcement plus exact-revision confirmation of actual release; contradictory source infobox hardware is withheld.'})
+            continue
+        matches = []
+        matched_groups = [group for group in hardware_groups if platform in group['platforms']]
+        for group in matched_groups:
+            matches.extend(source_dates(released[group['dateStart']:group['end']]))
+        if not hardware_groups:
+            matches = all_dates
+        if not matches:
+            return None, 'undated-platform:' + platform
+        date = min(matches)
+        if date[1] > AS_OF or date[0].year < HARDWARE_YEARS.get(platform, 0) or date[0] < HARDWARE_EARLIEST_DATES.get(platform, datetime.date.min):
+            return None, 'platform-release-date-conflict:' + platform
+        proofs.append({'platform': platform, 'releaseDate': date[3], 'precision': date[2],
+                       'sourceUrl': wiki['sourceUrl'], 'revisionId': wiki['lastRevisionId'],
+                       'sourceSha256': sha, 'releaseFieldSha256': hashlib.sha256(released.encode()).hexdigest(),
+                       'basis': 'Exact product platform infobox plus its scoped released-date block; the entire date interval has elapsed by the audit date.'})
+        grouped = [group for group in matched_groups if len(group['headers']) > 1]
+        if grouped:
+            proofs[-1]['releaseScope'] = [{'headers': [header.group(1) for header in group['headers']],
+                                           'platforms': group['platforms'],
+                                           'start': group['start'], 'end': group['end'],
+                                           'text': released[group['start']:group['end']],
+                                           'sha256': hashlib.sha256(released[group['start']:group['end']].encode()).hexdigest(),
+                                           'basis': 'Consecutive explicit hardware labels, separated only by punctuation or list formatting, share the following dated release block.'}
+                                          for group in grouped]
+    return {'name': title, 'year': min(int(proof['releaseDate'][:4]) for proof in proofs), 'platforms': platforms, 'auxiliary': auxiliary,
+            'box': box, 'originalBox': original, 'releaseEvidence': proofs, 'sha256': sha,
+            'wikipediaPlatforms': wikipedia_platforms, 'manualPlatformReview': manual, 'artworkReview': artwork_review,
+            'scopedOriginal': scoped, 'titleAliasReview': title_alias_review}, None
+
+
+def source_genres(field):
+    parser = release_parser()
+    aliases = {re.sub(r'\s+(?:video )?game$', '', key, flags=re.I).casefold(): tags for key, tags in TAXONOMY.items()}
+    aliases.update({'action': ['Action'], 'adventure': ['Adventure'], 'platform': ['Platformer'], 'platformer': ['Platformer'],
+                    'action-adventure': ['Action-Adventure', 'Adventure', 'Action'], 'role-playing': ['RPG'],
+                    'action role-playing': ['Action RPG', 'RPG', 'Action'], 'simulation': ['Simulation'], 'sports': ['Sports']})
+    # These are literal genre equivalents, not evidence of additional controls,
+    # visual styles, settings or modes. The final metadata gate still requires
+    # each game's own objective, specific gameplay, companies and mode proof.
+    aliases.update({name: ['Shooter'] for name in (
+        'vertically scrolling shooter', 'vertically scrolling shooters',
+        'horizontal-scrolling shooter', 'horizontally scrolling shooter',
+        'tube shooter', 'top-down shooter', "shoot 'em ups", "shoot'em up",
+        'shooting gallery', 'shooting gallery game')})
+    aliases.update({name: ['Simulation'] for name in (
+        'space combat simulator', 'space combat simulation', 'combat flight simulation',
+        'air combat simulation', 'flight simulator', 'train simulator',
+        'government simulation', 'pet-raising simulation', 'virtual life',
+        'amateur flight simulator')})
+    aliases.update({name: ['Sports'] for name in (
+        'cue sports', 'horse racing', 'minigolf', 'ten pin bowling', 'bowling',
+        'sports simulation', 'extreme sports')})
+    aliases.update({name: ['Casino'] for name in ('casino', 'gambling', 'slot machine')})
+    aliases.update({name: ['Puzzle'] for name in ('breakout clone', 'block breaker')})
+    aliases.update({name: ['Minigames'] for name in ('mini-game', 'mini-games', 'minigame', 'minigames', 'minigame collection')})
+    aliases.update({'karaoke': ['Music'], 'quiz': ['Trivia'], 'quiz game': ['Trivia'],
+                    'game show': ['Game Show'], 'digital tabletop': ['Board Game'],
+                    'card and board': ['Board Game'], 'mahjong': ['Board Game'],
+                    'card game video game': ['Card Game'], 'photography': ['Photography'],
+                    'pub games': ['Pub Games'], 'versus fighting game': ['Fighting'],
+                    'real time strategy': ['Strategy'], 'turn-based strategy rpg': ['Strategy', 'RPG'],
+                    'puzzle-adventure': ['Puzzle', 'Adventure'], 'puzzle-platform': ['Puzzle', 'Platformer']})
+    values_ = []
+    for link in re.findall(r'\[\[([^\]]+)\]\]', field):
+        values_.extend(link.split('|'))
+    plain = parser.plain_wikitext(strip_source_notes(field))
+    plain = re.sub(r'\{\{\s*(?:plainlist|flatlist|hlist|ubl|unbulleted list)\s*\|?', '', plain, flags=re.I).replace('}}', '')
+    values_.extend(re.split(r'[,;\n|/]', plain))
+    mapped, labels = [], []
+    for value in values_:
+        value = value.strip(" *#{}'")
+        key = re.sub(r'\s+(?:video )?game$', '', value, flags=re.I).casefold()
+        if key in aliases:
+            labels.append(value)
+            mapped.extend(aliases[key])
+    return list(dict.fromkeys(labels)), list(dict.fromkeys(mapped))
+
+
+BROAD_GENRE_TAGS = {'Action', 'Adventure', 'RPG', 'Strategy', 'Simulation', 'Fighting', 'Racing', 'Driving',
+                    'Sports', 'Puzzle', 'Platformer', 'Shooter', 'Music', 'Party Game', 'Horror'}
+
+
+def finalize_new_tags(game, quality, product):
+    """Display proven annotations, retaining broad discovery mappings as history."""
+    game['source'].setdefault('originalMappedTags', game.get('tags', [])[:])
+    game['source'].setdefault('originalMappedGenres', game.get('genres', [])[:])
+    raw_genre = product['box'].get('genre') or product['box'].get('genres') or ''
+    literal_genres = quality.get('associatedFields', {}).get('genre', {}).get('values', [])
+    mapped = list(dict.fromkeys(tag for genre in literal_genres for tag in source_genres(genre)[1]))
+    broad = list(dict.fromkeys(tag for tag in literal_genres + mapped if tag in BROAD_GENRE_TAGS))
+    evidence = quality.get('tagEvidence', [])
+    core = [item['tag'] for item in evidence if item.get('sourceClassification') == 'Platform Fighter']
+    proven = [item['tag'] for item in evidence]
+    modes = [item['tag'] for item in quality.get('modes', [])]
+    game['tags'] = list(dict.fromkeys(core + broad + proven + modes))
+    game['genres'] = list(dict.fromkeys(literal_genres))
+    game['categories'] = list(dict.fromkeys({'Singleplayer': 'Single-player', 'Multiplayer': 'Multi-player', 'Co-op': 'Co-op'}.get(tag, tag) for tag in modes))
+    game['source']['genericGenreTagEvidence'] = {'sourceUrl': game['identityReview']['sourceUrl'],
+                                                'revisionId': game['identityReview']['revisionId'],
+                                                'sourceSha256': product['sha256'],
+                                                'field': raw_genre, 'fieldSha256': hashlib.sha256(raw_genre.encode()).hexdigest(),
+                                                'sourceGenreValues': literal_genres,
+                                                'tags': broad,
+                                                'basis': 'Broad genre parents of the source-established display genre labels. Hidden link-target classifications and original discovery mappings are not display proof. Styles, themes and extra mechanics require their own gameplay tag evidence.'}
+
+
+def apply_established_fields(game, quality):
+    game.setdefault('source', {}).setdefault('originalAssociatedFields', {field: game.get(field) for field in ('developer', 'publisher', 'franchise')})
+    for field in ('developer', 'publisher', 'franchise'):
+        associated = quality.get('associatedFields', {}).get(field, {})
+        game[field] = ', '.join(associated['values']) if associated.get('status') == 'established' and associated.get('values') else None
+
+
 EXTRA_GENRES = {
-    'platform fighter': ['Fighting', 'Platformer', 'Action'],
+    'platform fighter': ['Platform Fighter', 'Fighting', 'Platformer'],
+    'platform fighting': ['Platform Fighter', 'Fighting', 'Platformer'],
     'sim racing': ['Racing', 'Driving', 'Simulation'],
     'fitness video game': ['Fitness', 'Sports'],
     'snowboarding video game': ['Snowboarding', 'Sports'],
@@ -258,7 +764,7 @@ SOURCE_PRODUCT_SCOPES = {
 }
 AUXILIARY_HARDWARE_COMPATIBILITY = {
     'WiiWare': ['Wii'],
-    'DSiWare': ['Nintendo DS', 'Nintendo 3DS', 'New Nintendo 3DS'],
+    'DSiWare': ['Nintendo DSi', 'Nintendo 3DS', 'New Nintendo 3DS'],
     'Nintendo e-Reader': ['Game Boy Advance'],
     'PlayStation VR': ['PlayStation 4'],
     'PlayStation VR2': ['PlayStation 5'],
@@ -292,8 +798,13 @@ MECHANIC_RULES = [
 ]
 MECHANIC_NEGATION_OR_COMPARISON = re.compile(r'\b(?:not|without|lacks?|unlike|compared|rather than|instead of|whereas|similar to|resembles?|resembling|reminiscent of|in contrast|as opposed to|inspired by|as with|in the same way as|in the vein of|mimicked|the other|another game|a separate game|its predecessor|its successor|the sequel|like)\b', re.I)
 CENTRAL_SPORT_RULES = {'tennis', 'basketball', 'baseball', 'soccer', 'snowboarding', 'skateboarding'}
-NON_CONSOLE_TEXT = r'(?:Microsoft Windows|Windows|Linux|macOS|Macintosh|Android|iOS|personal computers?|PCs?(?![- ](?:Engine|FX)\b)|mobile)'
+NON_CONSOLE_TEXT = r'(?:Microsoft Windows|Windows|Linux|macOS|Macintosh|Android|iOS|personal computers?|PCs?(?![- ](?:Engine|FX)\b)|mobile|Steam|GOG(?:\.com)?)'
 PORT_TEXT = re.compile(r'(?:\b(?:port(?:ed)?|remaster(?:ed)?|re-?releas(?:ed|e)|version|available|released|collection)\b.{0,150}\b' + NON_CONSOLE_TEXT + r'\b|\b' + NON_CONSOLE_TEXT + r'\b.{0,150}\b(?:port(?:ed)?|remaster(?:ed)?|re-?releas(?:ed|e)|version|available|released|collection)\b)', re.I)
+CORE_COUNTERPART = re.compile(r'\b(?:remaster(?:ed)?|compilation|collections?|antholog(?:y|ies)|bundl(?:e|ed))\b', re.I)
+NON_CONSOLE_COUNTERPART = re.compile(r'\b' + NON_CONSOLE_TEXT + r'\b', re.I)
+ARCADE_RELEASE_TEXT = re.compile(r'\barcade\s+(?:versions?|releases?|ports?|cabinets?|hardware)\b|'
+                                 r'\b(?:released|ported|published|launched)\b[^.!?\n]{0,75}\b(?:for|in|to|from)\s+(?:the\s+)?arcades?\b|'
+                                 r'\boriginally\b[^.!?\n]{0,40}\barcade\s+(?:video\s+)?game\b', re.I)
 # This exact revision describes an announced Windows port that never shipped.
 # The exception is bound to the full article, not a generic cancellation phrase:
 # changed evidence, identities, revisions, or additional scanner matches fail closed.
@@ -314,8 +825,25 @@ REVIEWED_PORT_EXCLUSIONS = {
 
 def review_article_ports(qid, wiki, full_text, full_hash):
     """Keep unresolved scanner matches and retain narrowly reviewed exclusions."""
-    indicators = list(dict.fromkeys(match.group(0) for match in PORT_TEXT.finditer(full_text)))
+    indicators = list(dict.fromkeys(match.group(0) for pattern in (PORT_TEXT, ARCADE_RELEASE_TEXT) for match in pattern.finditer(full_text)))
+    # A differently named PC collection/remaster may contain the same playable
+    # core while not being a native port of this exact original edition. Such a
+    # release still prevents console exclusivity. Co-occurrence only queues a
+    # source review; it never assigns the other product's release hardware.
+    for paragraph in re.split(r'\n+', full_text):
+        if CORE_COUNTERPART.search(paragraph) and NON_CONSOLE_COUNTERPART.search(paragraph):
+            indicator = 'possible non-console core-game counterpart: ' + paragraph.strip()
+            if indicator not in indicators:
+                indicators.append(indicator)
     reviewed = REVIEWED_PORT_EXCLUSIONS.get(qid)
+    path = ROOT / 'scripts/console-expansion-3-reviews.json'
+    if path.exists():
+        matches = [entry for entry in json.loads(path.read_text()).get('portExclusions', []) if entry.get('wikidataId') == qid]
+        if (len(matches) == 1 and matches[0].get('reason') and matches[0].get('scannerMatches')
+                and matches[0].get('sourceExcerpts') and matches[0].get('sources')
+                and all(isinstance(value, str) and value for key in ('scannerMatches', 'sourceExcerpts') for value in matches[0][key])
+                and all(source.get('basis') and str(source.get('url', '')).startswith('https://') for source in matches[0]['sources'])):
+            reviewed = matches[0]
     if not reviewed or not (
         wiki.get('wikidataId') == qid
         and wiki.get('sourceUrl') == reviewed['sourceUrl']
@@ -333,7 +861,7 @@ def review_article_ports(qid, wiki, full_text, full_hash):
 
 
 def title_key(value):
-    return re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', value).casefold())
+    return ''.join(character for character in unicodedata.normalize('NFKC', value).casefold() if character.isalnum())
 
 
 def base_title_key(value):
@@ -427,7 +955,10 @@ def source_mechanic_tags(wiki):
 def load_entities(cache):
     result = {}
     for path in sorted((cache / 'entities').glob('*.json')):
-        result.update(json.loads(path.read_text()).get('entities', {}))
+        for qid, entity in json.loads(path.read_text()).get('entities', {}).items():
+            previous = result.get(qid)
+            if previous is None or entity.get('lastrevid', 0) > previous.get('lastrevid', 0):
+                result[qid] = entity
     return result
 
 
@@ -435,7 +966,10 @@ def load_discovery(cache):
     main = cache / 'discovery-corrected.json'
     if not main.exists():
         main = cache / 'discovery.json'
-    paths = [main] + [path for path in [cache / 'discovery-seeds.json', cache / 'discovery-sega.json'] if path.exists()]
+    additional = ['discovery-seeds.json', 'discovery-sega.json', 'discovery-subtypes.json',
+                  'discovery-missing-platforms.json', 'discovery-missing-platforms-subtypes.json',
+                  'discovery-untyped-missing-platforms.json', 'discovery-added-hardware.json']
+    paths = [main] + [cache / name for name in additional if (cache / name).exists()]
     merged = {}
     for path in paths:
         for row in json.loads(path.read_text())['results']['bindings']:
@@ -487,6 +1021,71 @@ def load_labels(cache, entities):
                 result[qid] = {'labels': entity.get('labels', {})}
     result.update({qid: {'labels': entity.get('labels', {})} for qid, entity in entities.items() if english_label(entity)})
     return result
+
+
+def prepare_source_acquisition(cache, baseline, output, *, include_platform_disagreements=False):
+    """Skip frozen successes and cache-proven wrong-identity redirects offline."""
+    if output.name in {'console-expansion.json', 'console-expansion-3.json'}:
+        raise ValueError('A source acquisition plan cannot overwrite a published cohort')
+    entities = load_entities(cache)
+    labels = load_labels(cache, entities)
+    discovery, _ = load_discovery(cache)
+    discovered = {row['game']['value'].rsplit('/', 1)[-1] for row in discovery}
+    existing = {game.get('externalIds', {}).get('wikidata') for game in baseline}
+    wanted = {}
+    for qid, entity in entities.items():
+        title = entity.get('sitelinks', {}).get('enwiki', {}).get('title')
+        classification = classify_platforms([english_label(labels.get(value, {})) or value for value in ids(entity, 'P400')])
+        status = classification['status']
+        disagreement = include_platform_disagreements and bool(classification['consolePlatforms'])
+        if ((qid not in discovered and not disagreement) or qid in existing or not title
+                or (status not in {'reported-console-only', 'missing'} and not disagreement) or values(entity, 'P1733')):
+            continue
+        path = cache / 'wikipedia' / (qid + '.json')
+        if path.exists():
+            source = json.loads(path.read_text())
+            if (source.get('wikidataId') == qid and source.get('sourceTextSha256') == hashlib.sha256(source.get('sourceText', '').encode()).hexdigest()
+                    and source.get('artworkChecked') and source.get('platformEvidenceChecked') and source.get('narrativeSectionsChecked')
+                    and source.get('extractorVersion') == 3 and source.get('fullText') and source.get('revisionWikitext')
+                    and source.get('revisionWikitextSha256') == hashlib.sha256(source['revisionWikitext'].encode()).hexdigest()):
+                continue
+        wanted[title] = {'id': 'wikidata-' + qid, 'name': english_label(entity) or title,
+                         'externalIds': {'wikidata': qid}, 'wikipediaTitle': title}
+        if status not in {'reported-console-only', 'missing'}:
+            wanted[title]['platformDisagreementResearch'] = {'reportedPlatformClassification': classification,
+                                                            'wikidataRevision': entity.get('lastrevid'),
+                                                            'definition': 'Research-only source acquisition. A conflicting structured platform is never silently discarded by production selection.'}
+    holds = {}
+    for path in sorted((cache / 'wikipedia/requests').glob('revision-art-platforms-v1-*.json'), key=lambda path: path.stat().st_mtime):
+        raw = path.read_bytes()
+        query = json.loads(raw).get('query', {})
+        aliases = {item['from']: item['to'] for item in query.get('normalized', []) + query.get('redirects', [])}
+        pages = {page.get('title'): page for page in query.get('pages', {}).values()}
+        for title in set(pages) | set(aliases):
+            if title not in wanted:
+                continue
+            target, seen = title, set()
+            while target in aliases and target not in seen:
+                seen.add(target)
+                target = aliases[target]
+            page = pages.get(target)
+            if not page:
+                continue
+            qid = wanted[title]['externalIds']['wikidata']
+            actual = page.get('pageprops', {}).get('wikibase_item')
+            if actual == qid and 'disambiguation' not in page.get('pageprops', {}):
+                holds.pop(qid, None)
+                continue
+            holds[qid] = {'wikidataId': qid, 'expectedArticleTitle': title, 'returnedArticleTitle': target,
+                          'returnedWikidataId': actual, 'revisionId': page.get('lastrevid'),
+                          'sourceUrl': page.get('fullurl') or 'https://en.wikipedia.org/wiki/' + urllib.parse.quote(target.replace(' ', '_')),
+                          'responseCacheFilename': path.name, 'responseSha256': hashlib.sha256(raw).hexdigest(),
+                          'basis': 'The exact Wikidata English sitelink resolves to a different page identity, a missing page or disambiguation. It cannot establish this product metadata.'}
+    pending = [game for game in wanted.values() if game['externalIds']['wikidata'] not in holds]
+    write_json_atomic(output, pending)
+    write_json_atomic(cache / 'source-identity-holds.json', {'version': 1, 'checkedAt': AS_OF.isoformat(), 'entries': list(holds.values())})
+    print(f'Wrote {len(pending):,} unresolved exact source requests; {len(holds):,} cached identity failures held; frozen valid sources skipped.', flush=True)
+    return pending
 
 
 def discover(cache):
@@ -560,7 +1159,200 @@ def acquire(cache, baseline, limit):
     (cache / 'related-labels.json').write_text(json.dumps({qid: {'labels': entity.get('labels', {})} for qid, entity in labels.items()}, ensure_ascii=False))
 
 
-def select(cache, baseline, output, reviewed=True, target=0):
+def read_jsonl_by_id(path, revisions=False):
+    if path is None:
+        return {}
+    result = {}
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        if not entry.get('id') or (entry['id'] in result and not revisions):
+            raise ValueError('Missing or duplicate structured review ID')
+        # The shared review ledger is append-only. The latest review of an ID
+        # supersedes earlier trials; its own immutable job input is still
+        # required and checked against the current source below.
+        result[entry['id']] = entry
+    return result
+
+
+def frozen_gameplay_input(review, review_path, explicit_inputs):
+    if review['id'] in explicit_inputs:
+        return explicit_inputs[review['id']]
+    job = review.get('generation', {}).get('jobId', '')
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', job):
+        raise ValueError('Missing or unsafe structured gameplay job ID')
+    document = json.loads((review_path.parent / 'gameplay-jobs' / job / 'input.json').read_text())
+    matches = [entry for entry in document.get('games', []) if entry.get('id') == review['id']]
+    if len(matches) != 1:
+        raise ValueError('Structured gameplay job lacks one exact frozen input: ' + review['id'])
+    return matches[0]
+
+
+def review_snapshot_differences(frozen, current, review):
+    differences = [field for field in ('id', 'name', 'year', 'wikidataId', 'sourceDescriptionSha256', 'fieldSnapshot')
+                   if frozen.get(field) != current.get(field)]
+    # New Plot/release/alternate-heading sources do not change a previously
+    # cited proof. Check its current text and role instead of the whole array.
+    for index, item in enumerate([review.get('objectiveEvidence')] + review.get('tagEvidence', [])):
+        if not item:
+            continue
+        matches = [source for source in current.get('sources', [])
+                   if source.get('url') == item.get('sourceUrl') and source.get('field') == item.get('sourceField')
+                   and source.get('kind') == item.get('sourceKind')
+                   and hashlib.sha256(source.get('text', '').encode()).hexdigest() == item.get('sourceTextSha256')
+                   and not source.get('metadataOnly') and not (index and source.get('objectiveOnly'))]
+        if not matches:
+            differences.append('cited-source-scope:' + str(item.get('sourceField')))
+    return differences
+
+
+def write_json_atomic(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + '.part')
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+    temporary.replace(path)
+
+
+def validate_production_refresh(output, baseline, cache):
+    if output.name != 'console-expansion-3.json' or not output.exists():
+        return
+    previous = json.loads(output.read_text()).get('entries', [])
+    baseline_ids = {game['id'] for game in baseline}
+    if any(entry['game']['id'] in baseline_ids for entry in previous):
+        raise ValueError('The refresh baseline already includes the published third cohort; use its pre-expansion baseline')
+    unavailable = []
+    for entry in previous:
+        game = entry['game']
+        qid = game['externalIds']['wikidata']
+        path = cache / 'wikipedia' / (qid + '.json')
+        if not path.exists():
+            unavailable.append(game['id']); continue
+        source = json.loads(path.read_text())
+        raw = source.get('revisionWikitext') or ''
+        revision = game.get('identityReview', {}).get('revisionId') or game.get('descriptionSource', {}).get('revisionId')
+        sha = hashlib.sha256(raw.encode()).hexdigest()
+        if (source.get('wikidataId') != qid or not raw or source.get('revisionWikitextSha256') != sha
+                or (revision and source.get('lastRevisionId') != revision)):
+            unavailable.append(game['id'])
+    if unavailable:
+        raise ValueError('Published third-cohort source caches are missing or changed; refusing a partial refresh: ' + ', '.join(unavailable[:5]))
+
+
+NEW_METADATA_REVIEW_FILE = 'scripts/console-expansion-3-metadata-reviews.json'
+NEW_ID_REVIEW_FILE = 'scripts/console-expansion-3-reviews.json'
+
+
+def platform_qualification_snapshot(game):
+    """Stable positive release qualification, excluding acquisition timestamps."""
+    review = game.get('platformReview', {})
+    return {'platforms': game.get('platforms'),
+            'sourcePlatformClassification': review.get('sourcePlatformClassification'),
+            'platformFieldSha256': review.get('platformFieldSha256'),
+            'releaseEvidence': review.get('releaseEvidence'),
+            'articlePortIndicators': review.get('articlePortIndicators')}
+
+
+def platform_qualification_sha256(game):
+    serialized = json.dumps(platform_qualification_snapshot(game), ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(serialized.encode()).hexdigest()
+
+
+def apply_new_external_id_reviews(game, wiki, product, document=None):
+    """Clear only a reviewed foreign slug; never change the selected product."""
+    if document is None:
+        path = ROOT / NEW_ID_REVIEW_FILE
+        document = json.loads(path.read_text()) if path.exists() else {'version': 1}
+    matching = [entry for entry in document.get('externalIdReviews', []) if entry.get('id') == game['id']]
+    if not matching:
+        return
+    if document.get('version') != 1 or len(matching) != 1:
+        raise ValueError('Invalid or duplicate new-cohort external-ID review')
+    entry = matching[0]
+    allowed = {'id', 'name', 'year', 'mode', 'field', 'sourceDescriptionSha256', 'expectedExternalIds',
+               'expectedRevision', 'expectedWikitextSha256', 'expectedPlatformQualificationSha256',
+               'sources', 'reason', 'reviewedAt'}
+    if set(entry) - allowed or entry.get('mode') != 'clear-external-id' or entry.get('field') != 'igdbSlug':
+        raise ValueError('New-cohort external-ID review may only clear igdbSlug')
+    qid = game.get('externalIds', {}).get('wikidata')
+    expected_ids = entry.get('expectedExternalIds', {})
+    raw = wiki.get('revisionWikitext', '')
+    raw_sha = hashlib.sha256(raw.encode()).hexdigest()
+    if (not qid or game['id'] != 'wikidata-' + qid or any(entry.get(key) != game.get(key) for key in ('id', 'name', 'year'))
+            or entry.get('sourceDescriptionSha256') != hashlib.sha256(game.get('description', '').encode()).hexdigest()
+            or not expected_ids.get('igdbSlug') or expected_ids.get('wikidata') != qid
+            or game.get('externalIds') != expected_ids
+            or wiki.get('wikidataId') != qid or not raw or wiki.get('revisionWikitextSha256') != raw_sha
+            or entry.get('expectedRevision') != wiki.get('lastRevisionId')
+            or entry.get('expectedWikitextSha256') != raw_sha
+            or game.get('identityReview', {}).get('revisionId') != wiki.get('lastRevisionId')
+            or game.get('identityReview', {}).get('sourceSha256') != raw_sha):
+        raise ValueError('New-cohort external-ID review source identity changed')
+    snapshot = platform_qualification_snapshot(game)
+    classification = snapshot['sourcePlatformClassification'] or {}
+    platforms = snapshot['platforms'] or []
+    releases = snapshot['releaseEvidence'] or []
+    try:
+        positive_dates = bool(releases) and all(datetime.date.fromisoformat(item.get('releaseDate', '')) <= AS_OF for item in releases)
+    except (TypeError, ValueError):
+        positive_dates = False
+    if (entry.get('expectedPlatformQualificationSha256') != platform_qualification_sha256(game)
+            or not product or product.get('platforms') != platforms
+            or product.get('name') != game['name'] or product.get('year') != game['year']
+            or product.get('sha256') != raw_sha or product.get('releaseEvidence') != releases
+            or classify_platforms(platforms)['status'] != 'reported-console-only'
+            or classification.get('nonConsoleIndicators') or classification.get('unresolvedPlatformTokens')
+            or set(classification.get('recognizedConsolePlatforms', [])) != set(platforms)
+            or snapshot['articlePortIndicators'] or not snapshot['platformFieldSha256']
+            or {item.get('platform') for item in releases} != set(platforms)
+            or not positive_dates
+            or any(item.get('sourceSha256') != raw_sha or item.get('revisionId') != wiki['lastRevisionId']
+                   or not item.get('releaseDate') or item['releaseDate'] > AS_OF.isoformat() for item in releases)):
+        raise ValueError('New-cohort external-ID review console qualification changed')
+    sources = entry.get('sources', [])
+    own_url = wiki.get('sourceUrl')
+    foreign_url = 'https://www.igdb.com/games/' + expected_ids['igdbSlug']
+    if (not entry.get('reason') or entry.get('reviewedAt') != AS_OF.isoformat()
+            or not sources or any(not item.get('basis') or not str(item.get('url', '')).startswith('https://') for item in sources)
+            or not any(item['url'] == own_url for item in sources)
+            or not any(item['url'] in (foreign_url, foreign_url + '/presskit') for item in sources)):
+        raise ValueError('New-cohort external-ID review lacks exact own and foreign source evidence')
+    source = game.get('source', {})
+    if source.get('originalExternalIds', expected_ids) != expected_ids:
+        raise ValueError('New-cohort external-ID review original claims changed')
+    game.setdefault('source', {})['originalExternalIds'] = copy.deepcopy(expected_ids)
+    game['source']['externalIdReviews'] = [{'reviewFile': NEW_ID_REVIEW_FILE, **copy.deepcopy(entry)}]
+    game['externalIds'] = {key: value for key, value in expected_ids.items() if key != 'igdbSlug'}
+
+
+def read_new_metadata_reviews():
+    """New-cohort field corrections remain separate from the frozen old cohort."""
+    path = ROOT / NEW_METADATA_REVIEW_FILE
+    if not path.exists():
+        return {'version': 1, 'entries': []}
+    document = json.loads(path.read_text())
+    if document.get('version') != 1 or not isinstance(document.get('entries'), list):
+        raise ValueError('Invalid new-cohort metadata review ledger')
+    identities = [entry.get('id') for entry in document['entries']]
+    if len(identities) != len(set(identities)) or any(not str(identity).startswith('wikidata-Q') for identity in identities):
+        raise ValueError('New-cohort metadata reviews require unique exact Wikidata IDs')
+    return document
+
+
+def apply_new_metadata_reviews(game, document):
+    """Apply only this exact game's review; the common applier checks all guards."""
+    matching = [entry for entry in document.get('entries', []) if entry.get('id') == game['id']]
+    if not matching:
+        return
+    from console_metadata_reviews import apply_console_metadata_reviews
+    apply_console_metadata_reviews([game], {**document, 'entries': matching}, review_file=NEW_METADATA_REVIEW_FILE)
+
+
+def select(cache, baseline, output, reviewed=True, target=0, complete_metadata=False,
+           gameplay_reviews=None, gameplay_review_input=None):
+    if output.resolve() == (ROOT / 'scripts/console-expansion.json').resolve() and output.exists():
+        raise ValueError('The original published expansion cohort is frozen; choose a separate output path')
+    validate_production_refresh(output, baseline, cache)
     entities = load_entities(cache)
     labels = load_labels(cache, entities)
     discovery, discovery_paths = load_discovery(cache)
@@ -589,8 +1381,15 @@ def select(cache, baseline, output, reviewed=True, target=0):
     pc_index = (reference_full, reference_prefix, reference_metadata)
     pc_holds, pc_allows = [], []
     entries, rejected, unresolved = [], {}, set()
+    quality_reports, quality_candidates = [], []
+    new_metadata_reviews = read_new_metadata_reviews() if complete_metadata else {'version': 1, 'entries': []}
+    identity_hold_path = cache / 'source-identity-holds.json'
+    source_identity_holds = {entry['wikidataId'] for entry in json.loads(identity_hold_path.read_text()).get('entries', [])} if identity_hold_path.exists() else set()
     accepted_title_years, accepted_igdb_slugs = set(), set()
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    structured_reviews = read_jsonl_by_id(gameplay_reviews, revisions=True)
+    frozen_review_inputs = read_jsonl_by_id(gameplay_review_input)
+    invalid_structured_reviews = []
 
     def reject(qid, reason):
         rejected.setdefault(reason, []).append(qid)
@@ -602,17 +1401,29 @@ def select(cache, baseline, output, reviewed=True, target=0):
             reject(qid, 'baseline-wikidata-id'); continue
         original_name = english_label(entity)
         name = SOURCE_NAME_CORRECTIONS.get(qid, {}).get('name') or original_name
-        if not name:
-            reject(qid, 'missing-name'); continue
         platform_ids = ids(entity, 'P400')
         platforms = [english_label(labels.get(value, {})) or value for value in platform_ids]
         classification = classify_platforms(platforms)
-        if classification['status'] != 'reported-console-only':
+        if classification['status'] != 'reported-console-only' and not (complete_metadata and classification['status'] == 'missing'):
             reject(qid, 'platform-' + classification['status']); continue
+        wiki, product = None, None
+        if complete_metadata:
+            wiki_path = cache / 'wikipedia' / f'{qid}.json'
+            if not wiki_path.exists():
+                reject(qid, 'cached-source-identity-hold' if qid in source_identity_holds else 'pending-wikipedia'); continue
+            wiki = json.loads(wiki_path.read_text())
+            product, product_hold = new_product_source(wiki, qid)
+            if product_hold:
+                reject(qid, 'product-review:' + product_hold); continue
+            name = product['name']
+        if not name:
+            reject(qid, 'missing-name'); continue
         release_dates = [value for value in values(entity, 'P577') if isinstance(value, dict) and re.match(r'\+\d{4}-', value.get('time', ''))]
         years = [int(value['time'][1:5]) for value in release_dates]
         reported_year = min(years) if years else None
         year = SOURCE_YEAR_CORRECTIONS.get(qid, reported_year)
+        if product:
+            year = product['year']
         if year is None:
             reject(qid, 'missing-release-year'); continue
         if year and year > datetime.datetime.now(datetime.timezone.utc).year:
@@ -658,6 +1469,9 @@ def select(cache, baseline, output, reviewed=True, target=0):
                                   if re.search(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', original_description, re.I)), None) if not tags else None
         if description_genre:
             tags = DESCRIPTION_GENRES[description_genre][:]
+        infobox_genres, infobox_tags = source_genres(product['box'].get('genre') or product['box'].get('genres') or '') if product else ([], [])
+        if infobox_tags:
+            tags = list(dict.fromkeys(tags + infobox_tags))
         if not tags:
             reject(qid, 'unmapped-genre'); continue
         source_url = 'https://en.wikipedia.org/wiki/' + urllib.parse.quote(title.replace(' ', '_'))
@@ -687,6 +1501,28 @@ def select(cache, baseline, output, reviewed=True, target=0):
         if qid in SOURCE_YEAR_CORRECTIONS:
             game['source']['releaseYearCorrection'] = {'reportedWikidataYear': reported_year, 'year': year,
                                                        'sourceUrl': source_url, 'definition': 'Exact identity-checked source introduction reports the earlier original release; original P577 statements remain retained.'}
+        if product:
+            if classification['status'] == 'missing':
+                game['source']['structuredPlatformsAbsent'] = {'definition': 'No P400 claims were present. Console hardware and release dates are established positively by the exact identity-checked product infobox; absence of structured claims is not used as release evidence.'}
+            game['identityReview'] = {'originalWikidataLabel': original_name, 'name': name, 'sourceTitle': wiki['title'],
+                                      'sourceInfoboxTitle': product['box'].get('title'), 'sourceUrl': wiki['sourceUrl'],
+                                      'revisionId': wiki['lastRevisionId'], 'sourceSha256': product['sha256'],
+                                      'basis': 'Exact Wikidata-linked one-product article and its product infobox establish the displayed identity.'}
+            if product.get('scopedOriginal'):
+                game['identityReview']['productSelection'] = product['scopedOriginal']['selection']
+                game['identityReview']['basis'] = 'Exact main-page title and original opening year select one unique original-product infobox; sibling products are not merged.'
+            if product.get('titleAliasReview'):
+                game['identityReview']['titleAliasReview'] = product['titleAliasReview']
+            game['yearReview'] = {'reportedWikidataYear': reported_year, 'year': year, 'sourceUrl': wiki['sourceUrl'],
+                                  'revisionId': wiki['lastRevisionId'], 'sourceSha256': product['sha256'],
+                                  'releaseField': product['box'].get('released') or product['box'].get('release'),
+                                  'basis': 'Earliest source-reported actual release date across the positively dated product hardware.'}
+            if infobox_genres:
+                game['source']['genreInfoboxEvidence'] = {'sourceUrl': wiki['sourceUrl'], 'revisionId': wiki['lastRevisionId'],
+                                                         'field': product['box'].get('genre') or product['box'].get('genres'),
+                                                         'labels': infobox_genres, 'mappedTags': infobox_tags}
+                if not game['genres']:
+                    game['genres'] = infobox_tags[:1]
         steam_ids = [int(value) for value in values(entity, 'P1733') if str(value).isdigit()]
         if steam_ids:
             # Presence of any Steam store identifier warrants review even if it
@@ -703,9 +1539,84 @@ def select(cache, baseline, output, reviewed=True, target=0):
             wiki_path = cache / 'wikipedia' / f'{qid}.json'
             if not wiki_path.exists():
                 reject(qid, 'pending-wikipedia'); continue
-            wiki = json.loads(wiki_path.read_text())
-            if not apply_wikipedia_review(game, wiki, now):
+            wiki = wiki or json.loads(wiki_path.read_text())
+            review_wiki = wiki
+            if product:
+                review_wiki = copy.deepcopy(wiki)
+                cleaned = strip_source_notes(product['originalBox'].get('platforms') or product['originalBox'].get('platform') or '')
+                review_wiki['platformEvidence'] = {**wiki.get('platformEvidence', {}), 'raw': cleaned,
+                                                   'plainText': release_parser().plain_wikitext(cleaned), 'pcOrMobileIndicators': []}
+                if product.get('scopedOriginal'):
+                    scoped = product['scopedOriginal']
+                    review_wiki['sourceText'] = scoped['description']
+                    review_wiki['sourceTextSha256'] = hashlib.sha256(scoped['description'].encode()).hexdigest()
+                    review_wiki['introductionText'] = scoped['introduction']
+            if not apply_wikipedia_review(game, review_wiki, now):
                 reject(qid, 'wikipedia-review-gate'); continue
+            if product:
+                if product.get('artworkReview'):
+                    artwork_review = product['artworkReview']
+                    if any(artwork_review.get(key) != game.get(key) for key in ('name', 'year')) or artwork_review.get('gameId') != game['id']:
+                        reject(qid, 'manual-artwork-review-product-changed'); continue
+                    game['artworkSource']['kind'] = artwork_review['kind']
+                    game['artworkSource']['productScopeReview'] = artwork_review
+                game['platforms'] = product['platforms'][:]
+                game['platformReview']['releaseEvidence'] = product['releaseEvidence']
+                if product.get('scopedOriginal'):
+                    selection = product['scopedOriginal']['selection']
+                    game['platformReview']['productSelection'] = selection
+                    game['descriptionSource']['productSelection'] = selection['narrative']
+                game['platformReview']['platformFieldSha256'] = hashlib.sha256((product['originalBox'].get('platforms') or product['originalBox'].get('platform') or '').encode()).hexdigest()
+                game['platformReview']['annotationPolicy'] = 'Citation, efn, note and #tag:ref children excluded before hardware extraction; original revision retained by hash.'
+                legacy_classification = game['platformReview']['sourcePlatformClassification']
+                game['platformReview']['legacyParserClassification'] = legacy_classification
+                game['platformReview']['sourcePlatformClassification'] = {**legacy_classification,
+                                                                         'recognizedConsolePlatforms': product['wikipediaPlatforms'],
+                                                                         'unresolvedPlatformTokens': [], 'nonConsoleIndicators': []}
+                if product.get('manualPlatformReview'):
+                    game['platformReview']['primaryPlatformReview'] = product['manualPlatformReview']
+                apply_new_external_id_reviews(game, wiki, product)
+                apply_new_metadata_reviews(game, new_metadata_reviews)
+                from console_metadata_quality import assess_game
+                quality = assess_game(game, cache_directories=[cache / 'wikipedia', ROOT / '.cache/release-platforms/wikipedia'],
+                                      metadata_reviews=new_metadata_reviews)
+                if game['id'] in structured_reviews:
+                    from console_metadata_quality import merge_validated_review, prepare_review_input
+                    try:
+                        frozen_input = frozen_gameplay_input(structured_reviews[game['id']], gameplay_reviews, frozen_review_inputs)
+                        # Reconstruct the precise reviewer snapshot after its
+                        # source-established fields and automatic tags were filled.
+                        current_snapshot = copy.deepcopy(game)
+                        apply_established_fields(current_snapshot, quality)
+                        current_snapshot['tags'] = list(dict.fromkeys(current_snapshot['tags'] + [item['tag'] for item in quality.get('tagEvidence', []) + quality.get('modes', [])]))
+                        expected_input = prepare_review_input(current_snapshot, [cache / 'wikipedia', ROOT / '.cache/release-platforms/wikipedia'],
+                                                              metadata_reviews=new_metadata_reviews)
+                        differences = review_snapshot_differences(frozen_input, expected_input, structured_reviews[game['id']])
+                        if differences:
+                            raise ValueError('frozen-review-input-changed:' + ','.join(differences))
+                        quality = merge_validated_review(quality, structured_reviews[game['id']], frozen_input)
+                    except (ValueError, OSError) as error:
+                        reason = str(error)
+                        invalid_structured_reviews.append({'id': game['id'], 'name': game['name'], 'reason': reason,
+                                                           'generation': structured_reviews[game['id']].get('generation', {})})
+                        quality['reviewedGameplay'] = {'status': 'invalid-review', 'concerns': [reason],
+                                                       'generation': structured_reviews[game['id']].get('generation', {})}
+                        quality['quality']['holds'] = list(dict.fromkeys(quality['quality']['holds'] + ['structured-review-validation:' + reason]))
+                        quality['quality']['readyForAuthoring'] = False
+                if quality.get('reviewedGameplay', {}).get('status') != 'ready':
+                    # Automatic extraction supplies candidate facts. Published
+                    # readiness additionally requires a complete source review.
+                    if not quality.get('reviewedGameplay'):
+                        quality['reviewedGameplay'] = {'status': 'not-reviewed', 'concerns': []}
+                        quality['quality']['holds'] = list(dict.fromkeys(quality['quality']['holds'] + ['structured-gameplay-review-required']))
+                    quality['quality']['readyForAuthoring'] = False
+                quality_reports.append(quality)
+                game['metadataQuality'] = quality
+                apply_established_fields(game, quality)
+                finalize_new_tags(game, quality, product)
+                quality_candidates.append({'game': copy.deepcopy(game)})
+                if not quality.get('quality', {}).get('readyForAuthoring'):
+                    reject(qid, 'metadata-quality-hold'); continue
             game['platformReview']['pcCatalogTitleReview'] = {'sourceUrl': reference_metadata['sourceUrl'],
                                                               'checkedGameCount': reference_metadata.get('gameCount'),
                                                               'definition': reference_metadata['definition'],
@@ -720,19 +1631,54 @@ def select(cache, baseline, output, reviewed=True, target=0):
     result = {'source': 'Wikidata and Wikipedia', 'fetchedAt': now,
               'definition': 'Additive candidates with recognized console/handheld platform claims. Final entries require identity-checked Wikipedia narrative, linked artwork, platform infobox and conservative PC/mobile port review. This is source-reported coverage, not independently verified exclusivity.',
               'reviewed': reviewed, 'acquiredEntityCount': len(entities),
+              'completeMetadata': complete_metadata,
+              'invalidStructuredReviews': invalid_structured_reviews,
               'explicitReviewHolds': EXPLICIT_REVIEW_HOLDS,
               'pcTitleReview': {**reference_metadata, 'heldCandidateCount': len(pc_holds), 'sourceBackedUnrelatedTitleAllowCount': len(pc_allows)},
               'discovery': {'cacheFilenames': [path.name for path in discovery_paths],
                             'definition': 'Broad public discovery followed by per-record platform, identity, narrative and artwork gates; discovery membership alone never establishes console status.'},
               'rejectionCounts': {reason: len(qids) for reason, qids in sorted(rejected.items())},
               'entries': entries}
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+    if output.name == 'console-expansion-3.json' and output.exists():
+        previous = {entry['game']['id']: entry['game'] for entry in json.loads(output.read_text()).get('entries', [])}
+        current = {entry['game']['id']: entry['game'] for entry in entries}
+        manual_holds = json.loads((ROOT / 'scripts/console-expansion-3-reviews.json').read_text()).get('holds', [])
+        explicitly_held = {'wikidata-' + entry['wikidataId'] for entry in manual_holds}
+        missing = set(previous) - set(current) - explicitly_held
+        if missing:
+            raise ValueError('Published third-cohort records were not reproduced; write a cache review output before publishing removals: ' + ', '.join(sorted(missing)[:5]))
+        changed = [identity for identity in set(previous) & set(current)
+                   if any(previous[identity].get(field) != current[identity].get(field) for field in ('name', 'year', 'description'))]
+        if changed:
+            raise ValueError('Published third-cohort source identities/prose changed; review separately before publishing: ' + ', '.join(sorted(changed)[:5]))
+    write_json_atomic(output, result)
     (cache / 'rejected.json').write_text(json.dumps(rejected, indent=2) + '\n')
     (cache / 'missing-genre-ids.json').write_text(json.dumps(sorted(unresolved)) + '\n')
     (cache / 'steam-title-review.json').write_text(json.dumps({'reference': reference_metadata, 'reviewHolds': pc_holds, 'sourceBackedAllows': pc_allows}, ensure_ascii=False, indent=2) + '\n')
+    if complete_metadata:
+        write_json_atomic(output.parent / 'metadata-quality-review.json', {'asOf': AS_OF.isoformat(), 'reports': quality_reports})
+        write_json_atomic(output.parent / 'quality-candidates.json', {'version': 1, 'productionReady': False,
+                                                                     'definition': 'Positive product/platform/art/source gates passed; metadata objective or specific-fact holds still require independent source review.',
+                                                                     'entries': quality_candidates})
     print(f'Wrote {len(entries):,} {"reviewed" if reviewed else "pending-review"} candidates to {output}', flush=True)
     return result
+
+
+def primary_compilation_identity(first_sentence):
+    """Distinguish a collection/series from a game belonging to a series."""
+    assertion = re.search(r'\bis\s+(?:an?|the)\s+', first_sentence, re.I)
+    if not assertion:
+        return False
+    predicate = first_sentence[assertion.end():]
+    kind = re.search(r'\b(?:(?:video[ -])?game\s+compilation|video[ -]game\s+(?:series|franchise)|compilation of|collection of\s+(?:video\s+)?games|downloadable content|expansion pack|season pass)\b', predicate, re.I)
+    if not kind or kind.start() > 75:
+        return False
+    # "is the fourth installment of the ... video game series" identifies
+    # one game. A second "is" after its developer cannot change that identity.
+    before_kind = predicate[:kind.start()]
+    if re.search(r'\b(?:installment|instalment|entry|edition|sequel|prequel|developed|published|created|produced)\b|\band\s+is\b', before_kind, re.I):
+        return False
+    return True
 
 
 def apply_wikipedia_review(game, wiki, now):
@@ -745,7 +1691,7 @@ def apply_wikipedia_review(game, wiki, now):
         return False
     introduction = wiki.get('introductionText') or text[:2000]
     first_sentence = re.split(r'(?<=[.!?])\s+', introduction, maxsplit=1)[0]
-    primary_compilation = re.search(r'\bis\s+(?:an?|the)\s+.{0,75}\b(?:(?:video[ -])?game\s+compilation|video[ -]game\s+(?:series|franchise)|compilation of|collection of\s+(?:video\s+)?games|downloadable content|expansion pack|season pass)\b', first_sentence, re.I)
+    primary_compilation = primary_compilation_identity(first_sentence)
     if MULTI_GAME_INTRO.search(introduction) or primary_compilation or re.search(r'(?:^|[.!?]\s+)A compilation of\b', introduction[:1200], re.I):
         return False
     if re.search(r'\b(?:is|was)\s+(?:an?|the)\s+(?:[\w-]+\s+){0,4}(?:upcoming|unreleased|cancelled|canceled|planned)\b', introduction[:800], re.I):
@@ -757,7 +1703,7 @@ def apply_wikipedia_review(game, wiki, now):
     # The same console-only scope also excludes arcade and historical computer
     # platforms. Inspect the retained field, including link targets/labels, rather
     # than treating a PC/mobile-only indicator list as exhaustive evidence.
-    raw_platforms = re.sub(r'<!--[\s\S]*?-->|<ref\b[^>]*>[\s\S]*?</ref\s*>|<ref\b[^>]*/\s*>', '', evidence.get('raw', ''), flags=re.I)
+    raw_platforms = re.sub(r'<!--[\s\S]*?-->|<ref\b[^>]*/\s*>|<ref\b[^>]*>[\s\S]*?</ref\s*>', '', evidence.get('raw', ''), flags=re.I)
     platform_tokens = []
     for link in re.findall(r'\[\[([^\]]+)\]\]', raw_platforms):
         platform_tokens.extend(re.sub(r'\s*\((?:console|video game console|handheld game console)\)$', '', part.strip(), flags=re.I) for part in link.split('|'))
@@ -848,22 +1794,37 @@ def apply_wikipedia_review(game, wiki, now):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, default=CACHE)
-    frozen_baseline = CACHE / 'baseline' / 'games.json.gz'
+    third_baseline = ROOT / '.cache/console-expansion-3/baseline/games.json.gz'
+    frozen_baseline = third_baseline if third_baseline.exists() else CACHE / 'baseline' / 'games.json.gz'
     parser.add_argument('--baseline', type=Path, default=frozen_baseline if frozen_baseline.exists() else ROOT / 'dist/data/games.json.gz')
     parser.add_argument('--output', type=Path, help='Defaults to the reviewed production source; --candidates defaults to the ignored cache')
     parser.add_argument('--acquire', action='store_true')
     parser.add_argument('--candidates', action='store_true', help='Write pending-review handoff; never suitable for production')
     parser.add_argument('--limit', type=int, default=0, help='Limit new metadata acquisitions; zero means all discovered candidates')
     parser.add_argument('--target', type=int, default=0, help='Maximum accepted records, ordered by encyclopedia coverage')
+    parser.add_argument('--complete-metadata', action='store_true', help='New cohort only: require positively dated product hardware, corrected source identity/year and complete metadata quality')
+    parser.add_argument('--gameplay-reviews', type=Path, help='Validated structured gameplay reviews, JSONL; cannot clear identity/modes/associated-field holds')
+    parser.add_argument('--gameplay-review-input', type=Path, help='Exact frozen JSONL input used by the structured gameplay reviewer')
+    parser.add_argument('--prepare-source-acquisition', action='store_true', help='Write only unresolved source-fetch inputs, excluding valid caches and exact cached identity failures')
+    parser.add_argument('--include-platform-disagreements', action='store_true', help='Source acquisition only: also research console claims with conflicting/unknown P400 labels; does not permit production selection')
     parser.add_argument('--seed-titles', type=Path, default=ROOT / 'scripts/console-expansion-seeds.json', help='Exact editorial article-title lookup seeds; all ordinary review gates still apply')
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
     baseline = read_baseline(args.baseline)
+    if args.prepare_source_acquisition:
+        prepare_source_acquisition(args.cache, baseline, args.output or args.cache / 'source-acquisition-games.json',
+                                   include_platform_disagreements=args.include_platform_disagreements)
+        return
     if args.acquire:
         acquire_seed_entities(args.cache, args.seed_titles)
         acquire(args.cache, baseline, args.limit)
-    output = args.output or (args.cache / 'candidates.json' if args.candidates else ROOT / 'scripts/console-expansion.json')
-    select(args.cache, baseline, output, reviewed=not args.candidates, target=args.target)
+    output = args.output or (args.cache / 'candidates.json' if args.candidates else ROOT / 'scripts' / ('console-expansion-3.json' if args.complete_metadata else 'console-expansion.json'))
+    if output.resolve() == (ROOT / 'scripts/console-expansion.json').resolve() and output.exists():
+        raise ValueError('The original published expansion cohort is frozen; choose a separate output path')
+    if output.name == 'console-expansion-3.json' and (args.candidates or not args.complete_metadata):
+        raise ValueError('The third production cohort requires reviewed --complete-metadata selection')
+    select(args.cache, baseline, output, reviewed=not args.candidates, target=args.target, complete_metadata=args.complete_metadata,
+           gameplay_reviews=args.gameplay_reviews, gameplay_review_input=args.gameplay_review_input)
 
 
 if __name__ == '__main__':
