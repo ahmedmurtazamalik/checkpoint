@@ -1,0 +1,3107 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-20",
+  "entries": [
+    {
+      "wikidataId": "Q953541",
+      "mode": "replace-platforms",
+      "name": "WWE SmackDown vs. Raw 2011",
+      "year": 2010,
+      "expectedRevision": 1386323464,
+      "expectedWikitextSha256": "7dc799f89fbbb5a34aeedf97d722cd2829c77e145754be639a870ec3db8a6c6e",
+      "platforms": [
+        "PlayStation 2",
+        "PlayStation 3",
+        "PSP",
+        "Xbox 360",
+        "Wii"
+      ],
+      "releaseDate": "2010-10-26",
+      "sources": [
+        {
+          "url": "https://www.wwe.com/inside/thq/sdvsraw2011/exclusives/sdraw11",
+          "title": "WWE SmackDown vs. Raw 2011 arrives Oct. 26",
+          "basis": "The official launch announcement lists Xbox 360, PlayStation 3, PlayStation 2, PSP and Wii for October 26, 2010. The exact product introduction independently confirms their actual October 2010 release; its PS4 infobox claim conflicts with these sources and predates that hardware."
+        }
+      ],
+      "actualReleaseConfirmation": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/WWE_SmackDown_vs._Raw_2011",
+        "revisionId": 1386323464,
+        "introductionSha256": "77b3dd023141ecf1cfff9be9e6be5cf821f4f8a2a916d17df25615b2dc45330e",
+        "basis": "The exact-QID article identifies Yuke’s and THQ, lists the five original consoles, and reports their actual worldwide October 2010 release. The Japanese PS3 and Xbox 360 release followed in February 2011."
+      }
+    }
+  ],
+  "holds": [
+    {
+      "wikidataId": "Q846944",
+      "reason": "TigerWoodsPGATour09 has an official same-name mobile release with connected console functionality; resolve product-edition distinction instead of declaring no-mobile from incompleteinfobox. Sourceyear2007alsoincorrect; consolelaunch2008.",
+      "sources": [
+        {
+          "url": "https://s204.q4cdn.com/701424631/files/doc_news/2008/11/1/346406.pdf",
+          "title": "EA Connects Mobile Phone and Console Platforms With Release of Tiger Woods PGA Tour09",
+          "basis": "EA official November2008release states launched for mobilephones and integrates EA SPORTS GamerNet withXbox360/PS3 consoleversions."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q5554520",
+      "reason": "The exact1987FCoriginal is included in the alreadyreleasedWindowsUndyingMoonDeluxe bundle. NativePCcollectionavailability excludes it under thiscohortpolicy.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1323470/GetsuFumaDen_Undying_Moon/?curator_clanid=4687556&l=english",
+          "title": "GetsuFumaDen UndyingMoon Steam",
+          "basis": "Publisher store includes bonus1987FCoriginal withEnglishmenu andquicksave andrequiresWindows10."
+        },
+        {
+          "url": "https://www.konami.com/games/eu/fr/topics/16311/",
+          "title": "PC version1.0 released for GetsuFumaDen UndyingMoon",
+          "basis": "Konami actual2022fullPCrelease announcement explicitly includes port of1987Famicomoriginal inDeluxeedition."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q10302032",
+      "reason": "Exactarticle identifiesoriginalIndy500 renamedRace/Race500 inAtari50, an officialreleasedPCcollection. Hold until reviewed originalalias+collection platform evidence is applied; do notpublish console-only becauseinfoboxomitscollection.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari50 official game roster",
+          "basis": "Publisher original2600roster includesRace, theSearsalias identifiedinexactIndy500sourcearticle."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Indy_500_(1977_video_game)",
+          "title": "Indy500 exactproduct article",
+          "basis": "Opening identifies1977Atari2600game andexplicitlystatesrereleasesasRaceandRace500inAtari50."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q10290923",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Grand Prix in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2178989",
+      "reason": "The exact original Atari Karts is included in the released native Windows Atari 50 collection. Do not count an incomplete original infobox as console exclusivity.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari 50 official original-game roster",
+          "basis": "The publisher explicitly lists Atari Karts under Atari Jaguar among the playable original games."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/",
+          "title": "Atari 50 publisher Steam storefront",
+          "basis": "The collection was released in November 2022 with Windows operating-system requirements."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q18274877",
+      "reason": "The exact original Fatal Run is included in the released native Windows Atari 50 collection. Do not count an incomplete original infobox as console exclusivity.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari 50 official original-game roster",
+          "basis": "The publisher explicitly lists Fatal Run under Atari 2600 and Atari 7800 among the playable original games."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/",
+          "title": "Atari 50 publisher Steam storefront",
+          "basis": "The collection was released in November 2022 with Windows operating-system requirements."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q5256308",
+      "reason": "The exact original Demons to Diamonds is included in the released native Windows Atari 50 collection. Do not count an incomplete original infobox as console exclusivity.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari 50 official original-game roster",
+          "basis": "The publisher explicitly lists Demons to Diamonds under Atari 2600 among the playable original games."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/",
+          "title": "Atari 50 publisher Steam storefront",
+          "basis": "The collection was released in November 2022 with Windows operating-system requirements."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7268434",
+      "reason": "The exact original Quadrun is included in the released native Windows Atari 50 collection. Do not count an incomplete original infobox as console exclusivity.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari 50 official original-game roster",
+          "basis": "The publisher explicitly lists Quadrun under Atari 2600 among the playable original games."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/",
+          "title": "Atari 50 publisher Steam storefront",
+          "basis": "The collection was released in November 2022 with Windows operating-system requirements."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q475055",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Chopper Command in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2527852",
+      "name": "Laser Blast",
+      "reason": "Historical Activision Anthology computer/mobile collection inclusion needs exact original-game roster research. Hold until this same-core counterpart question is resolved; current console-only infobox is insufficient.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Activision_Anthology",
+          "title": "Activision Anthology",
+          "basis": "The historical native computer and mobile collection roster is a research lead. This hold does not treat modern cloud streaming as a native PC release."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q5305511",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Dragster in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7441601",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Seaquest in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2788606",
+      "name": "Oink!",
+      "reason": "Historical Activision Anthology computer/mobile collection inclusion needs exact original-game roster research. Hold until this same-core counterpart question is resolved; current console-only infobox is insufficient.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Activision_Anthology",
+          "title": "Activision Anthology",
+          "basis": "The historical native computer and mobile collection roster is a research lead. This hold does not treat modern cloud streaming as a native PC release."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q5455016",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Fishing Derby in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q16267626",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Sky Jinks in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2741292",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Oystron in its game roster credits (printed pages 14–15); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7201691",
+      "reason": "Playable original included in a historical native Windows collection; excludes console-only coverage.",
+      "sources": [
+        {
+          "url": "https://manuals.plus/m/4744fca555cb2a44cd75ec6d319974f62daa0b0770dfcf368d9bef32e7c4835d.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual",
+          "basis": "The original Activision Anthology: Remix Edition PC manual lists Plaque Attack in its game roster (printed pages 8–11); its installation section requires Windows 98 SE/ME/2000/XP and its Classic mode emulates the original Atari 2600 gameplay. This is released local PC software, rather than cloud streaming."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2600361",
+      "name": "Metal Gear: Ghost Babel",
+      "reason": "Original Game Boy Color game is playable in the actually released Windows Metal Gear Solid: Master Collection Vol. 2. The playable core is not console exclusive.",
+      "sources": [
+        {
+          "url": "https://www.konami.com/games/us/en/topics/3378/",
+          "title": "METAL GEAR SOLID: MASTER COLLECTION Vol.2 launches August 27, 2026",
+          "basis": "Konami actual August 27, 2026 launch announcement identifies the playable original Metal Gear: Ghost Babel in the Windows collection alongside Metal Gear Solid 4 and Peace Walker HD."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2445378",
+      "name": "Sonic Blast",
+      "reason": "The original Game Gear game is playable in the released Windows Sonic Origins Plus collection. Distinct Genesis games are not inferred from this roster.",
+      "sources": [
+        {
+          "url": "https://asia.sega.com/SonicOrigins/en/plus/",
+          "title": "Sonic Origins Plus",
+          "basis": "SEGA explicitly lists Sonic Blast among the 12 original Game Gear games included in Sonic Origins Plus."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1794960/",
+          "title": "Sonic Origins on Steam",
+          "basis": "The publisher Steam release establishes Windows availability of the collection with its Plus Game Gear content."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q4034859",
+      "name": "Barnstorming",
+      "year": 1982,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Barnstorming. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Barnstorming_(video_game)",
+        "sourceRevision": 1379875761,
+        "sourceSha256": "7841cc85fac4350495492f452c03b5d517128f2bee418ef078a0718a5612224a"
+      }
+    },
+    {
+      "wikidataId": "Q5174042",
+      "name": "Cosmic Ark",
+      "year": 1982,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Cosmic Ark. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Cosmic_Ark",
+        "sourceRevision": 1329353668,
+        "sourceSha256": "e86ad6a5be73b12d0063d07d9be9e2636f579a7fb54c7143bcec0d07dedc8b31"
+      }
+    },
+    {
+      "wikidataId": "Q344361",
+      "name": "Tennis",
+      "year": 1981,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Tennis. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Tennis_(1981_video_game)",
+        "sourceRevision": 1382178247,
+        "sourceSha256": "d666c1cb7d3071acadb5c906ea39284689224a44455bd1efbb73eea589a2339e"
+      }
+    },
+    {
+      "wikidataId": "Q4951720",
+      "name": "Boxing",
+      "year": 1980,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Boxing. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Boxing_(1980_video_game)",
+        "sourceRevision": 1331542051,
+        "sourceSha256": "a7f8f6b19b7eff2d39ae352276705365b313361ee768fbfcac5e52e7d8878b76"
+      }
+    },
+    {
+      "wikidataId": "Q10261337",
+      "name": "Crackpots",
+      "year": 1983,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Crackpots. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Crackpots",
+        "sourceRevision": 1377001110,
+        "sourceSha256": "2062326731d2bc416a61723926fd1dd83dddfc4a0072cefa4a9887f799b89dab"
+      }
+    },
+    {
+      "wikidataId": "Q22908982",
+      "name": "Spider Fighter",
+      "year": 1983,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Spider Fighter. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Spider_Fighter",
+        "sourceRevision": 1381094270,
+        "sourceSha256": "b19f063d1ea7bb91ebe7a1fa887e7ef9f56cfb887b47a1440095c773e0576d9d"
+      }
+    },
+    {
+      "wikidataId": "Q259486",
+      "name": "Private Eye",
+      "year": 1984,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Private Eye. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Private_Eye_(1984_video_game)",
+        "sourceRevision": 1355825955,
+        "sourceSha256": "b911128652b8b58c685141190cf98866e66e23826a61d2e780c5e9c5c5ac5a6d"
+      }
+    },
+    {
+      "wikidataId": "Q5501239",
+      "name": "Freeway",
+      "year": 1981,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Freeway. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Freeway_(video_game)",
+        "sourceRevision": 1355701592,
+        "sourceSha256": "818bb0d22fe33fa86334af0b058a7dcc3be0a27e7745bad028efc8cb1a0c1824"
+      }
+    },
+    {
+      "wikidataId": "Q56351311",
+      "name": "Riddle of the Sphinx",
+      "year": 1982,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Riddle of the Sphinx. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Riddle_of_the_Sphinx_(video_game)",
+        "sourceRevision": 1377611179,
+        "sourceSha256": "9dcd7419ac54a6cb70e0179681e361ab4794b5b0c38ea22389bad1d3d9c704a1"
+      }
+    },
+    {
+      "wikidataId": "Q7241701",
+      "name": "Pressure Cooker",
+      "year": 1983,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Pressure Cooker. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Pressure_Cooker_(video_game)",
+        "sourceRevision": 1363902566,
+        "sourceSha256": "be2c56ae0460ee3b1dbfcdb84565888d60d365ed710bfebaa02985db55ec068b"
+      }
+    },
+    {
+      "wikidataId": "Q7535140",
+      "name": "Skiing",
+      "year": 1980,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Skiing. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Skiing_(Atari_2600_video_game)",
+        "sourceRevision": 1319821873,
+        "sourceSha256": "9e8a330bf10b1a1f8eb2b95e5dd68f7466989599e85a2230403f0f8eee3f62be"
+      }
+    },
+    {
+      "wikidataId": "Q126080176",
+      "name": "Quick Step",
+      "year": 1983,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Quick Step. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Quick_Step_(video_game)",
+        "sourceRevision": 1355908578,
+        "sourceSha256": "205a628b32730875e75d80afaceba68707931cfdac4b79d10dbd483334e1e42b"
+      }
+    },
+    {
+      "wikidataId": "Q140354863",
+      "name": "Checkers",
+      "year": 1980,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Checkers. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Checkers_(1980_video_game)",
+        "sourceRevision": 1365373751,
+        "sourceSha256": "1cfeccd8af718762f33303cc8abea3f5285e25804c4963ff6735d05c7752bf36"
+      }
+    },
+    {
+      "wikidataId": "Q5985284",
+      "name": "Ice Hockey",
+      "year": 1981,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Ice Hockey. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Ice_Hockey_(1981_video_game)",
+        "sourceRevision": 1382411279,
+        "sourceSha256": "6e46e3e46b8350d150af88bc7232d2ed76496531035ab620f6c7ff9d9304d54e"
+      }
+    },
+    {
+      "wikidataId": "Q7534105",
+      "name": "Skate Boardin'",
+      "year": 1987,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Skate Boardin'. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Skate_Boardin%27",
+        "sourceRevision": 1360289042,
+        "sourceSha256": "5f1eeb59ad54d5b6e1cb7008dfcbad39710684a2ffb755c6bca99c6a555f48ca"
+      }
+    },
+    {
+      "wikidataId": "Q133226198",
+      "name": "Cosmic Commuter",
+      "year": 1985,
+      "reason": "Playable original Atari 2600 game is included in a released native Windows collection; exclude from console-exclusive coverage.",
+      "sources": [
+        {
+          "url": "https://www.mocagh.org/forsale/actanthology-manual.pdf",
+          "title": "Activision Anthology: Remix Edition original PC manual (museum-preserved manufacturer artifact)",
+          "basis": "The original publisher manual’s illustrated game roster (printed pages 8–11) identifies Cosmic Commuter. Its installation requirements explicitly support Windows 98 SE/ME/2000/XP; Classic mode plays the original Atari 2600 game. This is local PC software, not cloud streaming.",
+          "sourceSha256": "61c54f6893a0ff8331ad2cb22149c577cabc7d18408097bb412ffb5beb502f95"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Cosmic_Commuter",
+        "sourceRevision": 1380933084,
+        "sourceSha256": "f9a46ca0be46eab60f6cdfae7867464bf0fe183d9a53b7726920b5643277207b"
+      }
+    },
+    {
+      "wikidataId": "Q1166144",
+      "name": "Dark Arms: Beast Buster 1999",
+      "year": 1999,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2021/093002/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies Dark Arms: Beast Buster 1999 in the playable roster for Selection Vol.1 and announces its actual Steam release on 2021-09-30."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1586350/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Dark_Arms:_Beast_Buster_1999",
+        "sourceRevision": 1376453876,
+        "sourceSha256": "aa8f9942bc5b29083818b2c9ce87ba4e12c39fec4d4bdbe7016ae338b316f0c0"
+      }
+    },
+    {
+      "wikidataId": "Q6822704",
+      "name": "Metal Slug 2nd Mission",
+      "year": 2000,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2021/093002/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies Metal Slug 2nd Mission in the playable roster for Selection Vol.1 and announces its actual Steam release on 2021-09-30."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1586350/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Metal_Slug_2nd_Mission",
+        "sourceRevision": 1381031089,
+        "sourceSha256": "393534c765b152174e85db9333371def913ff598b4a5bcc5d7fdabe209c44e51"
+      }
+    },
+    {
+      "wikidataId": "Q105435312",
+      "name": "Fatal Fury: First Contact",
+      "year": 1999,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2021/093002/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies Fatal Fury: First Contact in the playable roster for Selection Vol.1 and announces its actual Steam release on 2021-09-30."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1586350/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Fatal_Fury:_First_Contact",
+        "sourceRevision": 1379237930,
+        "sourceSha256": "07a98db55d2012fcb9f9fb4cbb9dc978d46f8ac97c47263f18bf3abadecd929f"
+      }
+    },
+    {
+      "wikidataId": "Q803895",
+      "name": "Biomotor Unitron",
+      "year": 1999,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2022/111001/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies Biomotor Unitron in the playable roster for Selection Vol.2 and announces its actual Steam release on 2022-11-09."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1983850/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Biomotor_Unitron",
+        "sourceRevision": 1360717470,
+        "sourceSha256": "9ee9d1d98009c8e7df68f95ee098f7d2115d8d79de69c6f4a571ba4343fe5551"
+      }
+    },
+    {
+      "wikidataId": "Q134983826",
+      "name": "The King Of Fighters: Battle De Paradise",
+      "year": 2000,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2022/111001/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies The King Of Fighters: Battle De Paradise in the playable roster for Selection Vol.2 and announces its actual Steam release on 2022-11-09."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1983850/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/The_King_of_Fighters:_Battle_de_Paradise",
+        "sourceRevision": 1380347351,
+        "sourceSha256": "d8173d3a616c23d0017990dcc30ab917e1f057c5c455f46b162c8d47557f6624"
+      }
+    },
+    {
+      "wikidataId": "Q16259054",
+      "name": "Pocket Tennis Color",
+      "year": 1999,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2022/111001/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies Pocket Tennis Color in the playable roster for Selection Vol.2 and announces its actual Steam release on 2022-11-09."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1983850/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Pocket_Tennis_Color",
+        "sourceRevision": 1271602199,
+        "sourceSha256": "311e4fc52d72e5fd3387765337ddf406909fe6a27260a1e45d5e6201a2877ffd"
+      }
+    },
+    {
+      "wikidataId": "Q29830650",
+      "name": "Puzzle Link 2",
+      "year": 1999,
+      "reason": "The playable original Neo Geo Pocket Color game is included in a released native Windows collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.snk-corp.co.jp/us/press/2022/111001/",
+          "title": "SNK original Neo Geo Pocket Color Selection Steam launch and exact roster",
+          "basis": "SNK identifies Puzzle Link 2 in the playable roster for Selection Vol.2 and announces its actual Steam release on 2022-11-09."
+        },
+        {
+          "url": "https://store.steampowered.com/app/1983850/",
+          "title": "SNK publisher Steam storefront and operating-system requirements",
+          "basis": "The released collection lists the exact original title in its playable roster and requires Windows; these are complete handheld games, rather than nonplayable video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Puzzle_Link_2",
+        "sourceRevision": 1255956476,
+        "sourceSha256": "7f8da459af86326a9a799e66bcfc9c0248c105f152c9c0c5188801a0972933dc"
+      }
+    },
+    {
+      "wikidataId": "Q4833647",
+      "name": "B-17 Bomber",
+      "year": 1982,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intyrocks.html",
+          "title": "Intellivision Rocks publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list B-17 Bomber in the playable Intellivision Rocks roster, document its 2001 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/B-17_Bomber_(video_game)",
+        "sourceRevision": 1355038442,
+        "sourceSha256": "e726d28f6671ada2bf5bfd931cd21ea301de8faaea634fa6e687527f9b7329cf"
+      }
+    },
+    {
+      "wikidataId": "Q30611814",
+      "name": "Beauty & the Beast",
+      "year": 1982,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intyrocks.html",
+          "title": "Intellivision Rocks publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Beauty & the Beast in the playable Intellivision Rocks roster, document its 2001 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Beauty_%26_the_Beast_(1982_video_game)",
+        "sourceRevision": 1317682299,
+        "sourceSha256": "e3326667f95825ebf67c4381f69f1ae8e2c19d4d7db9d1ae3cb796cbb71e0e63"
+      }
+    },
+    {
+      "wikidataId": "Q4456719",
+      "name": "Happy Trails",
+      "year": 1983,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intyrocks.html",
+          "title": "Intellivision Rocks publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Happy Trails in the playable Intellivision Rocks roster, document its 2001 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Happy_Trails_(video_game)",
+        "sourceRevision": 1275938951,
+        "sourceSha256": "648f63660590dce9cc37d07c8b56ffb016cd0d9f0bb93eaea0f979b91481e639"
+      }
+    },
+    {
+      "wikidataId": "Q28126668",
+      "name": "Worm Whomper",
+      "year": 1983,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intyrocks.html",
+          "title": "Intellivision Rocks publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Worm Whomper in the playable Intellivision Rocks roster, document its 2001 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Worm_Whomper",
+        "sourceRevision": 1331408183,
+        "sourceSha256": "0d3f21064810e18ff3ecd0ffc9de1c38f27a0cb766424c3b4debb1fe1917c6da"
+      }
+    },
+    {
+      "wikidataId": "Q4940427",
+      "name": "Bomb Squad",
+      "year": 1982,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intyrocks.html",
+          "title": "Intellivision Rocks publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Bomb Squad in the playable Intellivision Rocks roster, document its 2001 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Bomb_Squad_(video_game)",
+        "sourceRevision": 1375664064,
+        "sourceSha256": "47fd40d3d5d51c4940a266744f8f8ab9a8d1a8bb6bb29f48417e0f39c39cd581"
+      }
+    },
+    {
+      "wikidataId": "Q6044211",
+      "name": "Intellivision World Series Baseball",
+      "year": 1983,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intyrocks.html",
+          "title": "Intellivision Rocks publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Intellivision World Series Baseball in the playable Intellivision Rocks roster, document its 2001 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Intellivision_World_Series_Baseball",
+        "sourceRevision": 1369602400,
+        "sourceSha256": "5408c80075bdb759bf7e4e223f7c354f8c16c26075ab83f255b4861b463c3046"
+      }
+    },
+    {
+      "wikidataId": "Q4793691",
+      "name": "Armor Battle",
+      "year": 1979,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Armor Battle in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Armor_Battle",
+        "sourceRevision": 1329357750,
+        "sourceSha256": "ee5f2c147a84aab7f0fb175379bd1ffb4958139c65329b8e92add8ae0d79b2dd"
+      }
+    },
+    {
+      "wikidataId": "Q4826111",
+      "name": "Auto Racing",
+      "year": 1980,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Auto Racing in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Auto_Racing_(video_game)",
+        "sourceRevision": 1342198037,
+        "sourceSha256": "48aa474fa126bc0e870ed103599170364f2c2154cc762f19d1c1a6ad539afb71"
+      }
+    },
+    {
+      "wikidataId": "Q4951716",
+      "name": "Boxing",
+      "year": 1981,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Boxing in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Boxing_(1981_video_game)",
+        "sourceRevision": 1372996571,
+        "sourceSha256": "3c66245905b4468407a629873d3000f1a9145a1d23f0b453adcd6ee6cab317cc"
+      }
+    },
+    {
+      "wikidataId": "Q7630661",
+      "name": "Sub Hunt",
+      "year": 1982,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Sub Hunt in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Sub_Hunt",
+        "sourceRevision": 1308572289,
+        "sourceSha256": "ece7b24a12048fa6155fdaaeb25ae5f5e6fac42bee812e75fa292f60a630bda4"
+      }
+    },
+    {
+      "wikidataId": "Q105906538",
+      "name": "Thunder Castle",
+      "year": 1986,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Thunder Castle in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Thunder_Castle",
+        "sourceRevision": 1376097335,
+        "sourceSha256": "afaa08ed723347045f8893c391455c70015aec7d613b986ae30d6c5fe255d0e6"
+      }
+    },
+    {
+      "wikidataId": "Q20874798",
+      "name": "Horse Racing",
+      "year": 1980,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Horse Racing in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Horse_Racing_(video_game)",
+        "sourceRevision": 1368048521,
+        "sourceSha256": "827a3d8d8ceab4a59e2be65f4ad3d113f02e1d12a8c022a73e43962d1efc1259"
+      }
+    },
+    {
+      "wikidataId": "Q6917989",
+      "name": "Motocross",
+      "year": 1983,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Lives! publisher release and exact playable roster",
+          "basis": "The original creators and collection publisher list Motocross in the playable Intellivision Lives! roster, document its 1998 Windows/Mac CD-ROM release, and explicitly state that original cartridge code plays on the computer. This is a playable original rather than video material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Motocross_(video_game)",
+        "sourceRevision": 1373324148,
+        "sourceSha256": "183fcc01b4a3019456ba3fb189221e1c720e273c026805a9a5ee759c57682047"
+      }
+    },
+    {
+      "wikidataId": "Q56276940",
+      "name": "Stellar Track",
+      "year": 1981,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.gamespress.com/Acclaimed-Interactive-Experience-Atari-50-The-Anniversary-Celebration-",
+          "title": "Atari 50: The Wider World of Atari publisher release and exact playable roster",
+          "basis": "Atari and Digital Eclipse’s distributed launch announcement lists the Atari 2600 original Stellar Track in the playable DLC roster and confirms actual PC availability on 2024-09-26."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Stellar_Track",
+        "sourceRevision": 1357011322,
+        "sourceSha256": "d0acc80c4ee4e29cfa69c71a00fab5e2bf971f268db44fcb877d56148fc664f9"
+      }
+    },
+    {
+      "wikidataId": "Q105749532",
+      "name": "Submarine Commander",
+      "year": 1982,
+      "reason": "The playable original was released in a native computer collection and is outside console-exclusive scope.",
+      "sources": [
+        {
+          "url": "https://www.gamespress.com/Acclaimed-Interactive-Experience-Atari-50-The-Anniversary-Celebration-",
+          "title": "Atari 50: The Wider World of Atari publisher release and exact playable roster",
+          "basis": "Atari and Digital Eclipse’s distributed launch announcement lists the Atari 2600 original Submarine Commander in the playable DLC roster and confirms actual PC availability on 2024-09-26."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Submarine_Commander_(1982_video_game)",
+        "sourceRevision": 1374836330,
+        "sourceSha256": "f055ac4965b7220e3a2137230a4723b5f3d3ff5fc4b9eab2a28f6ab2d04d97a1"
+      }
+    },
+    {
+      "wikidataId": "Q6335179",
+      "reason": "The exact source describes creative, reference or utility software. Hold outside the games collection until actual game activities, rather than audio creation/reference functions alone, are established.",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/KORG_DS-10",
+        "sourceRevision": 1355820203,
+        "sourceSha256": "5e7b95b45e5ccf7ad745a1faac25d8995e89ba6bb2828870d27f01fb72965d4f"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KORG_DS-10",
+          "title": "KORG DS-10",
+          "basis": "The exact identity-checked opening classifies the product as music creation/sequencer software, a music application, a multimedia utility or a dictionary; console-only packaging does not establish game scope."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q16259723",
+      "reason": "The exact source describes creative, reference or utility software. Hold outside the games collection until actual game activities, rather than audio creation/reference functions alone, are established.",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Kanji_Sonomama_Rakubiki_Jiten_DS",
+        "sourceRevision": 1330307636,
+        "sourceSha256": "13bddcebbe32434b17c879f2506edae5a2aa48863daf8c7ea2119efe86854cba"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Kanji_Sonomama_Rakubiki_Jiten_DS",
+          "title": "Kanji Sonomama Rakubiki Jiten DS",
+          "basis": "The exact identity-checked opening classifies the product as music creation/sequencer software, a music application, a multimedia utility or a dictionary; console-only packaging does not establish game scope."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q8043365",
+      "reason": "The exact source describes creative, reference or utility software. Hold outside the games collection until actual game activities, rather than audio creation/reference functions alone, are established.",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Xbox_Music_Mixer",
+        "sourceRevision": 1347643856,
+        "sourceSha256": "60019b63076ae91c1005981b56224eca4693d8e465528e8b1e1858da731c6775"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Xbox_Music_Mixer",
+          "title": "Xbox Music Mixer",
+          "basis": "The exact identity-checked opening classifies the product as music creation/sequencer software, a music application, a multimedia utility or a dictionary; console-only packaging does not establish game scope."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q3806382",
+      "reason": "The exact source describes creative, reference or utility software. Hold outside the games collection until actual game activities, rather than audio creation/reference functions alone, are established.",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Jam_Sessions",
+        "sourceRevision": 1360541475,
+        "sourceSha256": "21778730f4dfb2f0df5e5eaed09530dc3c4efb7aba25b9a8a68347bdbd1928e0"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Jam_Sessions",
+          "title": "Jam Sessions",
+          "basis": "The exact identity-checked opening classifies the product as music creation/sequencer software, a music application, a multimedia utility or a dictionary; console-only packaging does not establish game scope."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q117705119",
+      "reason": "The exact source describes creative, reference or utility software. Hold outside the games collection until actual game activities, rather than audio creation/reference functions alone, are established.",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Music_(video_game)",
+        "sourceRevision": 1278267739,
+        "sourceSha256": "c0daf68f3d28745676d0fcea0a4940fac99c9eb4f72ff148c5bdd01827a0c9cd"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Music_(video_game)",
+          "title": "Music (video game)",
+          "basis": "The exact identity-checked opening classifies the product as music creation/sequencer software, a music application, a multimedia utility or a dictionary; console-only packaging does not establish game scope."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7836478",
+      "reason": "The exact source describes creative, reference or utility software. Hold outside the games collection until actual game activities, rather than audio creation/reference functions alone, are established.",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Traxxpad",
+        "sourceRevision": 1379283471,
+        "sourceSha256": "2f1a7e9cb14391b75098980546f56ca54965531de35b22acbced732925130275"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Traxxpad",
+          "title": "Traxxpad",
+          "basis": "The exact identity-checked opening classifies the product as music creation/sequencer software, a music application, a multimedia utility or a dictionary; console-only packaging does not establish game scope."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q11587521",
+      "reason": "Raw product title concatenates regional/native titles or names a multi-game cartridge. The exact canonical product name and scope need an explicit source-bound review before publishing; do not truncate a displayed line without proof.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/LifeSigns:_Surgical_Unit",
+          "title": "LifeSigns: Surgical Unit",
+          "basis": "Identity-checked original title field and opening require review of the regional/native aliases or multi-game cartridge scope."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/LifeSigns:_Surgical_Unit",
+        "sourceRevision": 1351172570,
+        "sourceSha256": "c8cbbee07a17840b3a7fe7559347f80733418ed9f30b31ca92d8fc1e9daade61"
+      }
+    },
+    {
+      "wikidataId": "Q5297127",
+      "reason": "Raw product title concatenates regional/native titles or names a multi-game cartridge. The exact canonical product name and scope need an explicit source-bound review before publishing; do not truncate a displayed line without proof.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Doomsday_Warrior_(video_game)",
+          "title": "Doomsday Warrior (video game)",
+          "basis": "Identity-checked original title field and opening require review of the regional/native aliases or multi-game cartridge scope."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Doomsday_Warrior_(video_game)",
+        "sourceRevision": 1367420449,
+        "sourceSha256": "b6c7cc134bf00e9d566db160010e107835a96571240736634678fbab7f083a04"
+      }
+    },
+    {
+      "wikidataId": "Q7754421",
+      "reason": "Raw product title concatenates regional/native titles or names a multi-game cartridge. The exact canonical product name and scope need an explicit source-bound review before publishing; do not truncate a displayed line without proof.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/The_Note_(video_game)",
+          "title": "The Note (video game)",
+          "basis": "Identity-checked original title field and opening require review of the regional/native aliases or multi-game cartridge scope."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/The_Note_(video_game)",
+        "sourceRevision": 1382352252,
+        "sourceSha256": "e032673aaf572a9710a4896f742bbe528756dfc79049602341c79cd64b038666"
+      }
+    },
+    {
+      "wikidataId": "Q7278984",
+      "reason": "Raw product title concatenates regional/native titles or names a multi-game cartridge. The exact canonical product name and scope need an explicit source-bound review before publishing; do not truncate a displayed line without proof.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Race_%E2%80%93_Spin-out_%E2%80%93_Cryptogram",
+          "title": "Race – Spin-out – Cryptogram",
+          "basis": "Identity-checked original title field and opening require review of the regional/native aliases or multi-game cartridge scope."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Race_%E2%80%93_Spin-out_%E2%80%93_Cryptogram",
+        "sourceRevision": 1367552194,
+        "sourceSha256": "e0fcca93bb928c1f80c6b43f2b620682ca67fb5356d48b123d0266ae53014e3d"
+      }
+    },
+    {
+      "wikidataId": "Q104875807",
+      "name": "Cave Story 3D",
+      "year": 2011,
+      "reason": "Faithful same-core graphical remaster of the playable original already released on native PC; do not count as console-exclusive under the core-game policy. Exact Nintendo3DS edition hardware remains separately scoped.",
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Nintendo-3DS-games/Cave-Story-3D-273984.html",
+          "title": "Nintendo Cave Story 3D released product page",
+          "basis": "Nintendo labels the released 2011 Nintendo3DS product a remaster of the original Cave Story and describes its same Mimiga-rescue story, side-scrolling exploration, shooting, weapon upgrades and endings."
+        },
+        {
+          "url": "https://nisamerica.com/nart/pbombs/2011/177/CaveStory3DNARelease111108pb.pdf",
+          "title": "NIS America Cave Story3D actual NorthAmerican launch release November8,2011",
+          "basis": "Publisher confirms actual shipping and describes the original tale with added content, a selectable classic2D mode and the proven original action/exploration presented with stereoscopic graphics. These are presentation/added-content changes to the same playable core, not a substantially different new game."
+        },
+        {
+          "url": "https://store.steampowered.com/app/200900/Cave_Story/",
+          "title": "Nicalis Cave Story+ released native Windows store product",
+          "basis": "Publisher storefront confirms a November22,2011 release with Windows system requirements and the same amnesiac protagonist, Mimiga-rescue campaign, original graphics option, weapons and side-scrolling exploration. It is playable PC software, not cutscene or soundtrack material."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Cave_Story_3D",
+        "sourceRevision": 1384076077,
+        "sourceSha256": "c589e3334262a9e9d77a1b9c8b02717b97cfa42e805d40af8966d0afbb8ab09e"
+      }
+    },
+    {
+      "wikidataId": "Q7572502",
+      "name": "Space Spartans",
+      "year": 1982,
+      "reason": "The exact original playable core has an officially released native-PC re-release or collection inclusion; exclude console-only coverage under the core-game policy while retaining its exact original console hardware.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Productions: Intellivision Lives Windows/Mac CD-ROM",
+          "basis": "The original publisher/developers list Space Spartans under the included Intellivoice games in their released 1998/2002 Windows/Mac CD-ROM collection. The page states that the collection plays actual original cartridge game code and specifies Windows95 and MacOS7.5 system requirements.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "cb51968e54e95d50447acaaa0f4c0a72e354b90410f7eebe67cec3c4bd1ba589"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Space_Spartans",
+        "sourceRevision": 1329513575,
+        "sourceSha256": "92b20aa67fab6b5e46de26236829742bf5d14b916d29ddc5cca65b98c22eabb6"
+      },
+      "expectedPlatforms": [
+        "Intellivision"
+      ]
+    },
+    {
+      "wikidataId": "Q112578088",
+      "name": "Royal Dealer",
+      "year": 1982,
+      "reason": "The exact original playable core has an officially released native-PC re-release or collection inclusion; exclude console-only coverage under the core-game policy while retaining its exact original console hardware.",
+      "sources": [
+        {
+          "url": "https://history.blueskyrangers.com/intellivision-productions/intylives.html",
+          "title": "Intellivision Productions: Intellivision Lives Windows/Mac CD-ROM",
+          "basis": "The original publisher/developers list Royal Dealer under the included Gaming Network games in their released 1998/2002 Windows/Mac CD-ROM collection. The page states that the collection plays actual original cartridge game code and specifies Windows95 and MacOS7.5 system requirements.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "cb51968e54e95d50447acaaa0f4c0a72e354b90410f7eebe67cec3c4bd1ba589"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Royal_Dealer",
+        "sourceRevision": 1384760365,
+        "sourceSha256": "e8ac31e5d2757a97a990dc4cbdc5ec6ed9fc106f20d268b36f76eebd1b07001c"
+      },
+      "expectedPlatforms": [
+        "Intellivision"
+      ]
+    },
+    {
+      "wikidataId": "Q105639732",
+      "name": "Radar Lock",
+      "year": 1989,
+      "reason": "The exact original playable core has an officially released native-PC re-release or collection inclusion; exclude console-only coverage under the core-game policy while retaining its exact original console hardware.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront lists Radar Lock - 2600 in its full playable game list. It records an actual March24,2016 release and Windows,macOS,Linux system requirements; the current delisting notice does not undo that released native-PC availability.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Radar_Lock",
+        "sourceRevision": 1374820986,
+        "sourceSha256": "9d87abc80500a31563a16fff02df295f88f745b07dc2cb5ac5e3a3d6477c3546"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q105763900",
+      "name": "Slot Machine",
+      "year": 1979,
+      "reason": "The exact original playable core has an officially released native-PC re-release or collection inclusion; exclude console-only coverage under the core-game policy while retaining its exact original console hardware.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront lists Slot Machine - 2600 in its full playable game list. It records an actual March24,2016 release and Windows,macOS,Linux system requirements; the current delisting notice does not undo that released native-PC availability.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Slot_Machine_(video_game)",
+        "sourceRevision": 1299026731,
+        "sourceSha256": "0782d304be87fe743fe5c8a8cfdcff6a4bf5d5fd33060f06378eb1dfe4b12649"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q3538255",
+      "name": "Traysia",
+      "year": 1992,
+      "reason": "The exact original playable core has an officially released native-PC re-release or collection inclusion; exclude console-only coverage under the core-game policy while retaining its exact original console hardware.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/4365530/Traysia/",
+          "title": "Ratalaika/Shinyuden Traysia publisher Steam storefront",
+          "basis": "The Ratalaika/Shinyuden publisher storefront records an actual April24,2026 Windows release and explicitly identifies it as the re-release of the original1992 home-console Traysia. Its same Roy/Salon/Johanna five-scenario campaign, original manual/box gallery, rewind and save states establish a playable faithful original-core re-release rather than a substantially different remake.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "9af5369bd52d0bf127719dcf922a8b51692e7b19505d77844f57a2525b91dde8"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Traysia",
+        "sourceRevision": 1380962459,
+        "sourceSha256": "8c0dc938b8751e4d319e006a411eaae5a1641b8711d6f476e6f595ae312ba9a8"
+      },
+      "expectedPlatforms": [
+        "Sega Genesis"
+      ]
+    },
+    {
+      "wikidataId": "Q7927865",
+      "name": "Video Olympics",
+      "year": 1977,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Video Olympics - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Video_Olympics",
+        "sourceRevision": 1308561935,
+        "sourceSha256": "3d3d6e03c26c939e2b3d7e1a556c2a56d34375291f851298fffa6710fa178be5"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q105615126",
+      "name": "Home Run",
+      "year": 1978,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Homerun - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Home_Run_(video_game)",
+        "sourceRevision": 1354919637,
+        "sourceSha256": "ed3cd64cd129973a3d36f99fcadfee157a86c612c9023e942b7dc1d505c26c0f"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q105675584",
+      "name": "RealSports Soccer",
+      "year": 1983,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists RealSports Soccer - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/RealSports_Soccer",
+        "sourceRevision": 1365191755,
+        "sourceSha256": "73d7fdd9d88b8c4d185c67ad7a5590bfb9cb968108d1abfbea94c4fa7e495af2"
+      },
+      "expectedPlatforms": [
+        "Atari 2600",
+        "Atari 5200"
+      ]
+    },
+    {
+      "wikidataId": "Q123920433",
+      "name": "Super Football",
+      "year": 1989,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Super Football - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Super_Football",
+        "sourceRevision": 1374791652,
+        "sourceSha256": "a1aad8b50c28c304633ff2a38f08afe655e0014f4deea997dadc0cfe56f1823e"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q5862408",
+      "name": "Flag Capture",
+      "year": 1978,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Flag capture - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Flag_Capture",
+        "sourceRevision": 1375823021,
+        "sourceSha256": "91c352eb0353f7c54f429ee7c0c8c705e5ec0a8da03b93d9f170af9c4ee9d55a"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q7078998",
+      "name": "Off the Wall",
+      "year": 1989,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Off the Wall - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Off_the_Wall_(1989_video_game)",
+        "sourceRevision": 1374789952,
+        "sourceSha256": "2a693d55ad4edae4661a3e86a709e0476858c8665d3b157df102266707893611"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q7300820",
+      "name": "RealSports Boxing",
+      "year": 1987,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists RealSports Boxing - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/RealSports_Boxing",
+        "sourceRevision": 1305423676,
+        "sourceSha256": "5a38e8a0151a4b6ec7e82869d03eb129516f7d3a4292904ed7e940aee2ceaf88"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q141450798",
+      "name": "Sprintmaster",
+      "year": 1989,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Sprint Master - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Sprintmaster",
+        "sourceRevision": 1374832330,
+        "sourceSha256": "c48a18f6140ccb8d259fe43a1eaa665e0ee3157dd5654fd06cb17c6ec6354f4a"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q5299751",
+      "name": "Double Dunk",
+      "year": 1989,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Double Dunk - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Double_Dunk",
+        "sourceRevision": 1374610521,
+        "sourceSha256": "9ae3b3a929adb4020ebe025f6047623c0fb4425cf9c8321cdb40b8126bf2ab4d"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q55623207",
+      "name": "Miniature Golf",
+      "year": 1979,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Miniature Golf - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Miniature_Golf_(video_game)",
+        "sourceRevision": 1352386805,
+        "sourceSha256": "8c6340d74bc6ed09c9bbe409bc17f284cc3f353b3729d280462a01ce77bfc8a8"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q5287827",
+      "name": "Dodge 'Em",
+      "year": 1980,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Dodge-Em 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Dodge_%27Em",
+        "sourceRevision": 1329248290,
+        "sourceSha256": "6fb069f44db7601e0c34632c668420ac58c5eff0b95de4b6c3644cdd69bb5b78"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q4656920",
+      "name": "A Game of Concentration",
+      "year": 1978,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Concentration - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion. The exact original article explicitly identifies Concentration as an alias of A Game of Concentration, the Atari2600 keypad game.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/A_Game_of_Concentration",
+        "sourceRevision": 1381197830,
+        "sourceSha256": "ce9fb2b80a7096a7e9be4707b0b75d398077e50f7572876797c172175b9231ae"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q7161823",
+      "name": "Pelé's Soccer",
+      "year": 1981,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/400020/Atari_Vault/",
+          "title": "Atari Vault publisher Steam storefront and full game list",
+          "basis": "Atari publisher storefront explicitly lists Championship Soccer - 2600 in the full playable game list, records its actual March24,2016 collection release, and specifies Windows/macOS/Linux requirements. The current delisting notice does not undo this released native-PC inclusion. The exact original article explicitly identifies Championship Soccer as the original name of Pele’s Soccer and the name retained in modern collections for trademark reasons.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "129ca7e949547d3c8072ccb604a4ad08abdc35197039b6d32b657df16eaa0b0d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Pel%C3%A9%27s_Soccer",
+        "sourceRevision": 1382910423,
+        "sourceSha256": "5ade34880bcacda1d3436ce457d6f56fc079f849251dd954e382485fa4835203"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q3284186",
+      "name": "Air Raiders",
+      "year": 1982,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1104680/",
+          "title": "Atari Vault 50 Game Add-On Pack publisher Steam full roster",
+          "basis": "Atari publisher storefront explicitly lists Air Raiders under the Atari 2600 playable originals in the 50 Game Add-On Pack, records the actual November26,2019 release, and specifies Windows/macOS/Linux requirements. Original manuals and boxes accompany the playable games; this is not a video-only exhibit or cloud service.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "9d763448982de61294ae85dcb744889fbd0c605c96b68358b9d5677831d8992d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Air_Raiders",
+        "sourceRevision": 1381250201,
+        "sourceSha256": "4cec7a285e5b0c749aeabcc5e1d2c3c32524705a08d12d1b9e3309cf64eccf80"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q15906686",
+      "name": "Countermeasure",
+      "year": 1983,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1104680/",
+          "title": "Atari Vault 50 Game Add-On Pack publisher Steam full roster",
+          "basis": "Atari publisher storefront explicitly lists Countermeasure under the Atari 5200 playable originals in the 50 Game Add-On Pack, records the actual November26,2019 release, and specifies Windows/macOS/Linux requirements. Original manuals and boxes accompany the playable games; this is not a video-only exhibit or cloud service.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "9d763448982de61294ae85dcb744889fbd0c605c96b68358b9d5677831d8992d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Countermeasure_(video_game)",
+        "sourceRevision": 1371123373,
+        "sourceSha256": "0b354558f7fe4a679e6418581fe72f26ca0680863abcb5ef50ebf3f30aad26f7"
+      },
+      "expectedPlatforms": [
+        "Atari 5200"
+      ]
+    },
+    {
+      "wikidataId": "Q4793690",
+      "name": "Armor Ambush",
+      "year": 1982,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1104680/",
+          "title": "Atari Vault 50 Game Add-On Pack publisher Steam full roster",
+          "basis": "Atari publisher storefront explicitly lists Armor Ambush under the Atari 2600 playable originals in the 50 Game Add-On Pack, records the actual November26,2019 release, and specifies Windows/macOS/Linux requirements. Original manuals and boxes accompany the playable games; this is not a video-only exhibit or cloud service.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "9d763448982de61294ae85dcb744889fbd0c605c96b68358b9d5677831d8992d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Armor_Ambush",
+        "sourceRevision": 1308635186,
+        "sourceSha256": "9c114a6ff5824fccea611defc84dc181850f6fbb2b9b18301ead570e07ff0329"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q141448697",
+      "name": "MotoRodeo",
+      "year": 1990,
+      "reason": "Exact original playable hardware version is included in an officially released native-PC collection; outside console-exclusive scope under the core-game policy. Original hardware is retained as product history.",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1104680/",
+          "title": "Atari Vault 50 Game Add-On Pack publisher Steam full roster",
+          "basis": "Atari publisher storefront explicitly lists Motorodeo under the Atari 2600 playable originals in the 50 Game Add-On Pack, records the actual November26,2019 release, and specifies Windows/macOS/Linux requirements. Original manuals and boxes accompany the playable games; this is not a video-only exhibit or cloud service.",
+          "accessedAt": "2026-11-20",
+          "sourceSha256": "9d763448982de61294ae85dcb744889fbd0c605c96b68358b9d5677831d8992d"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/MotoRodeo",
+        "sourceRevision": 1383433482,
+        "sourceSha256": "1ad4f89281660c0eeb03159f2b5e898a839ff2b3bf06be09863897e55a948d67"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ]
+    },
+    {
+      "wikidataId": "Q25420238",
+      "name": "Scrapyard Dog",
+      "year": 1990,
+      "reason": "The exact original playable hardware versions are included in the officially released native Windows Atari50 collection; exclude console-only coverage under the core-game policy while preserving original hardware history.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari50 official publisher playable-game roster (indexed public page)",
+          "basis": "The publicly indexed original publisher product page lists Scrapyard Dog under Atari7800 and AtariLynx, within its curated playable classics roster. The publisher page explicitly describes emulation of original games and offers Steam purchase. An independent Codex automated audit reproduced the exact section entries; current direct access to this old product URL redirects to an account page, so this evidence is an honestly identified public web-search receipt rather than a raw publisher HTML capture.",
+          "artifactKind": "indexed-public-web-receipt",
+          "receiptSha256": "4d9e7490049fda4d65275cb780968feffeac5881e77c23945bccd2df03dd43b3",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/Atari_50_The_Anniversary_Celebration/",
+          "title": "Atari50 publisher Steam released Windows package",
+          "basis": "Atari publisher storefront confirms the actual November11,2022 release of its playable original-game collection and native Windows operating-system requirements.",
+          "sourceSha256": "bcab32c4520ab38c3e42d0b28d7fefa58ff54a78882b35ace2ca5b789bdaba8e",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Scrapyard_Dog",
+        "sourceRevision": 1379112209,
+        "sourceSha256": "e15337d76f850524dfee073e4fe3377805f9c947f81a4631859d673c7dd1276f"
+      },
+      "expectedPlatforms": [
+        "Atari 7800",
+        "Atari Lynx"
+      ]
+    },
+    {
+      "wikidataId": "Q4867758",
+      "name": "Basketbrawl",
+      "year": 1990,
+      "reason": "The exact original playable hardware versions are included in the officially released native Windows Atari50 collection; exclude console-only coverage under the core-game policy while preserving original hardware history.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari50 official publisher playable-game roster (indexed public page)",
+          "basis": "The publicly indexed original publisher product page lists Basketbrawl under Atari7800 and AtariLynx, within its curated playable classics roster. The publisher page explicitly describes emulation of original games and offers Steam purchase. An independent Codex automated audit reproduced the exact section entries; current direct access to this old product URL redirects to an account page, so this evidence is an honestly identified public web-search receipt rather than a raw publisher HTML capture.",
+          "artifactKind": "indexed-public-web-receipt",
+          "receiptSha256": "4d9e7490049fda4d65275cb780968feffeac5881e77c23945bccd2df03dd43b3",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/Atari_50_The_Anniversary_Celebration/",
+          "title": "Atari50 publisher Steam released Windows package",
+          "basis": "Atari publisher storefront confirms the actual November11,2022 release of its playable original-game collection and native Windows operating-system requirements.",
+          "sourceSha256": "bcab32c4520ab38c3e42d0b28d7fefa58ff54a78882b35ace2ca5b789bdaba8e",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Basketbrawl",
+        "sourceRevision": 1378780161,
+        "sourceSha256": "e024cdb328daa6e6b72e4714874f54d01c23746e74f62b0e45b8e6a3ac66e3e1"
+      },
+      "expectedPlatforms": [
+        "Atari 7800",
+        "Atari Lynx"
+      ]
+    },
+    {
+      "wikidataId": "Q65040539",
+      "name": "Malibu Bikini Volleyball",
+      "year": 1993,
+      "reason": "The exact original playable hardware versions are included in the officially released native Windows Atari50 collection; exclude console-only coverage under the core-game policy while preserving original hardware history.",
+      "sources": [
+        {
+          "url": "https://atari.com/products/atari-50th-the-anniversary-celebration",
+          "title": "Atari50 official publisher playable-game roster (indexed public page)",
+          "basis": "The publicly indexed original publisher product page lists Malibu Bikini Volleyball under AtariLynx, within its curated playable classics roster. The publisher page explicitly describes emulation of original games and offers Steam purchase. An independent Codex automated audit reproduced the exact section entries; current direct access to this old product URL redirects to an account page, so this evidence is an honestly identified public web-search receipt rather than a raw publisher HTML capture.",
+          "artifactKind": "indexed-public-web-receipt",
+          "receiptSha256": "4d9e7490049fda4d65275cb780968feffeac5881e77c23945bccd2df03dd43b3",
+          "accessedAt": "2026-11-20"
+        },
+        {
+          "url": "https://store.steampowered.com/app/1919470/Atari_50_The_Anniversary_Celebration/",
+          "title": "Atari50 publisher Steam released Windows package",
+          "basis": "Atari publisher storefront confirms the actual November11,2022 release of its playable original-game collection and native Windows operating-system requirements.",
+          "sourceSha256": "bcab32c4520ab38c3e42d0b28d7fefa58ff54a78882b35ace2ca5b789bdaba8e",
+          "accessedAt": "2026-11-20"
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Malibu_Bikini_Volleyball",
+        "sourceRevision": 1381520968,
+        "sourceSha256": "0149b62bb50d265be0f802881bffe1021d524bd8f4e61ef82c59cd6fa8ad614e"
+      },
+      "expectedPlatforms": [
+        "Atari Lynx"
+      ]
+    },
+    {
+      "wikidataId": "Q21772566",
+      "name": "Tony Hawk's Underground 2: Remix",
+      "year": 2005,
+      "reason": "Console-only eligibility requires reviewed original-core scope: the PSP Remix is described as an enhanced port of TonyHawkUnderground2, whose base game had a PC release. Added levels alone do not establish a substantially different core. Hold publication pending primary edition/PC evidence; this entry does not assert a native Windows release of the exact PSP edition.",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Tony_Hawk%27s_Underground_2:_Remix",
+          "title": "Tony Hawk's Underground 2: Remix exact-product source",
+          "basis": "The identity-checked product introduction identifies the PSP Remix as an enhanced port of the base TonyHawkUnderground2. Its same-core relationship needs a primary-source release-scope review before console-exclusivity classification."
+        }
+      ],
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Tony_Hawk%27s_Underground_2:_Remix",
+        "sourceRevision": 1332011023,
+        "sourceSha256": "9c0f905a2931ade2093df9239b128ddbd43003b9e8f4d1d6b01d9ee7741b33f3"
+      },
+      "expectedPlatforms": [
+        "PSP"
+      ],
+      "eligibilityStatus": "pending-primary-core-release-review"
+    },
+    {
+      "wikidataId": "Q4039057",
+      "name": "Full Auto 2: Battlelines",
+      "year": 2006,
+      "expectedRevision": 1379682053,
+      "expectedWikitextSha256": "72607318c14d7f10ecbcbbe9c91d84c65c147845c562c782e4ffd7d7d78e8603",
+      "reason": "The record combines PS3 and PSP versions developed by different studios. The supplied gameplay and differing synopsis passages are not scoped by platform and do not establish a shared playable core. Platform-specific gameplay evidence or separate release scopes are needed.",
+      "sources": [
+        {
+          "url": "https://www.shacknews.com/article/46212/full-auto-2-battlelines-psp",
+          "title": "FullAuto2Battlelines PSP actual-launch developer interview",
+          "kind": "developer-interview",
+          "publishedAt": "2007-03-20",
+          "sourceSha256": "8db85b9bbbdfecf85bea0cf37637e27f4a8b7980feec90d640f8714c42e751d6",
+          "basis": "DeepFriedEntertainment designer/artdirectorRussellRice explains that the PSP version was built anew as a stand-alone game; its entire world and morethan50events are unique to PSP. It shares somecars/weapons and eventobjective types withPS3 but is not a port. The interview reports actual PSP shipping thatday and existing PS3availability."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Full_Auto_2:_Battlelines",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The record combines PS3 and PSP versions developed by different studios. The supplied gameplay and differing synopsis passages are not scoped by platform and do not establish a shared playable core. Platform-specific gameplay evidence or separate release scopes are needed."
+        }
+      ],
+      "id": "wikidata-Q4039057",
+      "sourceDescriptionSha256": "ddd44288db95554805deca6a0b3ea2716ec4b6c654e077748e13b3b6c3c2ea53",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Full_Auto_2:_Battlelines",
+        "sourceRevision": 1379682053,
+        "sourceSha256": "72607318c14d7f10ecbcbbe9c91d84c65c147845c562c782e4ffd7d7d78e8603"
+      },
+      "expectedPlatforms": [
+        "PlayStation 3",
+        "PSP"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q4039057",
+        "igdbSlug": "full-auto-2-battlelines"
+      },
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T12:57:44Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The record combines PS3 and PSP versions developed by different studios. The supplied gameplay and differing synopsis passages are not scoped by platform and do not establish a shared playable core. Platform-specific gameplay evidence or separate release scopes are needed."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T125308227126-30430c62264addf4",
+          "sourceInputHash": "db292d76e2a396376d6221b026428e56125dbaf50cea593cb11c2bc312d13274",
+          "promptSha256": "5c1945d1a88df38f5b3d956a5ddd0a52c7e0d690d72e6cfe12cc36a961cc3cdf",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T125308227126-30430c62264addf4/input.json"
+      }
+    },
+    {
+      "wikidataId": "Q7578969",
+      "id": "wikidata-Q7578969",
+      "name": "SpongeBob's Boating Bash",
+      "year": 2010,
+      "sourceDescriptionSha256": "453a8d9bdb5c847346f4c269d88c3923b9a51a37a3f75f6dbe3a61f0369b9d9d",
+      "expectedRevision": 1380294613,
+      "expectedWikitextSha256": "d39f59ee42f0b0c2f9f53fd8f54a1317989a7e3a125cb77edc7c901528517531",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/SpongeBob%27s_Boating_Bash",
+        "sourceRevision": 1380294613,
+        "sourceSha256": "d39f59ee42f0b0c2f9f53fd8f54a1317989a7e3a125cb77edc7c901528517531"
+      },
+      "expectedPlatforms": [
+        "Wii",
+        "Nintendo DS"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q7578969",
+        "igdbSlug": "spongebob-s-boating-bash"
+      },
+      "reason": "The record combines ImPulse Games' Wii version and Firebrand Games' Nintendo DS version, but the gameplay passage does not identify which release its D.R.I.V.E. objectives cover or establish shared core gameplay across these separately developed hardware versions.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:03:44Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The record combines ImPulse Games' Wii version and Firebrand Games' Nintendo DS version, but the gameplay passage does not identify which release its D.R.I.V.E. objectives cover or establish shared core gameplay across these separately developed hardware versions."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T125744385344-1fc7dd4fde8ec777",
+          "sourceInputHash": "b5d6076d9ecee35692ccafcb9a39126ebb0855fee7cb43d863a16b2dd650dc94",
+          "promptSha256": "f977c8d80380d0e20ebeb1c20d60ba17f0d9a31a31ba7147b2a1c9e4714cd4ef",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T125744385344-1fc7dd4fde8ec777/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/SpongeBob%27s_Boating_Bash",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The record combines ImPulse Games' Wii version and Firebrand Games' Nintendo DS version, but the gameplay passage does not identify which release its D.R.I.V.E. objectives cover or establish shared core gameplay across these separately developed hardware versions."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q13580398",
+      "id": "wikidata-Q13580398",
+      "name": "Bugs Bunny: Crazy Castle 3",
+      "year": 1997,
+      "sourceDescriptionSha256": "927664876f38aace32cf2337021736e43bfeca401842243e238a3093e901a80e",
+      "expectedRevision": 1383344049,
+      "expectedWikitextSha256": "7f6326f16b9018a4ee194d4686f46877bd9fe1cba0759c3d4dee57fe59f3cf27",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Bugs_Bunny:_Crazy_Castle_3",
+        "sourceRevision": 1383344049,
+        "sourceSha256": "7f6326f16b9018a4ee194d4686f46877bd9fe1cba0759c3d4dee57fe59f3cf27"
+      },
+      "expectedPlatforms": [
+        "Game Boy",
+        "Game Boy Color"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q13580398",
+        "igdbSlug": "bugs-bunny-crazy-castle-3"
+      },
+      "reason": "The snapshot combines the Bugs Bunny: Crazy Castle 3 name with 1997 and both Game Boy platforms. The source identifies the 1997 Game Boy release as Soreyuke!! Kid: Go! Go! Kid starring Kid Klown, and dates the named Bugs Bunny Game Boy Color remake to 1999. Resolve the intended edition and release year.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:03:54Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The snapshot combines the Bugs Bunny: Crazy Castle 3 name with 1997 and both Game Boy platforms. The source identifies the 1997 Game Boy release as Soreyuke!! Kid: Go! Go! Kid starring Kid Klown, and dates the named Bugs Bunny Game Boy Color remake to 1999. Resolve the intended edition and release year."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T125746019248-4c680410beacf35c",
+          "sourceInputHash": "b8a58f6e9b974a77e55306b00155c7f22848b428041716f7e6ab9b782747c1b5",
+          "promptSha256": "be996e91ecea6b84eb9f1131a1c853668f84992559a9ec263bb6addaa29c2617",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T125746019248-4c680410beacf35c/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Bugs_Bunny:_Crazy_Castle_3",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The snapshot combines the Bugs Bunny: Crazy Castle 3 name with 1997 and both Game Boy platforms. The source identifies the 1997 Game Boy release as Soreyuke!! Kid: Go! Go! Kid starring Kid Klown, and dates the named Bugs Bunny Game Boy Color remake to 1999. Resolve the intended edition and release year."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q3421384",
+      "id": "wikidata-Q3421384",
+      "name": "Razor Freestyle Scooter",
+      "year": 2000,
+      "sourceDescriptionSha256": "3a6e5191159ecc0677cc1bb000b7459d42893caf18f30e6bbebb2ba5af163b96",
+      "expectedRevision": 1345804478,
+      "expectedWikitextSha256": "8e037a98b364bd9198adb8a366f5acfaf8fed14a9c3b7ac33b5ecc8e64ef3d55",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Razor_Freestyle_Scooter",
+        "sourceRevision": 1345804478,
+        "sourceSha256": "8e037a98b364bd9198adb8a366f5acfaf8fed14a9c3b7ac33b5ecc8e64ef3d55"
+      },
+      "expectedPlatforms": [
+        "PlayStation",
+        "Game Boy Color",
+        "Dreamcast",
+        "Game Boy Advance",
+        "Nintendo 64"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q3421384",
+        "igdbSlug": "razor-freestyle-scooter"
+      },
+      "reason": "The record combines separately developed PlayStation, Game Boy Color/Game Boy Advance, and Dreamcast/Nintendo 64 versions, but the gameplay passage is unscoped. It does not establish which releases share the described ten-character, three-environment, 45-move stunt and rescue structure; platform-scoped evidence is needed to establish a shared core or separate the adaptations.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:05:15Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The record combines separately developed PlayStation, Game Boy Color/Game Boy Advance, and Dreamcast/Nintendo 64 versions, but the gameplay passage is unscoped. It does not establish which releases share the described ten-character, three-environment, 45-move stunt and rescue structure; platform-scoped evidence is needed to establish a shared core or separate the adaptations."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T125929367938-2622fbed9dc48665",
+          "sourceInputHash": "9771bffe1489a8022efd00dfa5375d104bf2d62010862d9979a3aceea7a25d37",
+          "promptSha256": "330d06d5992a34ffd85435b82cf798bdfd969bad81e67abd9ceeeaae9aa66361",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T125929367938-2622fbed9dc48665/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Razor_Freestyle_Scooter",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The record combines separately developed PlayStation, Game Boy Color/Game Boy Advance, and Dreamcast/Nintendo 64 versions, but the gameplay passage is unscoped. It does not establish which releases share the described ten-character, three-environment, 45-move stunt and rescue structure; platform-scoped evidence is needed to establish a shared core or separate the adaptations."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q2792119",
+      "id": "wikidata-Q2792119",
+      "name": "X-Bladez: Inline Skater",
+      "year": 2002,
+      "sourceDescriptionSha256": "5a5f66654c4bec187ff82ad6d9a1349c45f24f70acd31b2ea565e3decbf274d8",
+      "expectedRevision": 1375395579,
+      "expectedWikitextSha256": "7c81589005a2921b9b41d9a29e598afbad02b0a1fa0a4337b4a3ff5e46b0f123",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/X-Bladez:_Inline_Skater",
+        "sourceRevision": 1375395579,
+        "sourceSha256": "7c81589005a2921b9b41d9a29e598afbad02b0a1fa0a4337b4a3ff5e46b0f123"
+      },
+      "expectedPlatforms": [
+        "PlayStation",
+        "Game Boy Advance"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q2792119",
+        "igdbSlug": "x-bladez-inline-skater"
+      },
+      "reason": "The record combines the Vision Scape Interactive PlayStation release and the separately developed Game Boy Advance version by The Code Monkeys. The gameplay passage does not identify which version it describes or establish shared core gameplay across these hardware adaptations.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:10:36Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The record combines the Vision Scape Interactive PlayStation release and the separately developed Game Boy Advance version by The Code Monkeys. The gameplay passage does not identify which version it describes or establish shared core gameplay across these hardware adaptations."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T130515211151-b327c8ef28d95693",
+          "sourceInputHash": "195d215bb70909fe682c55de0fb450a5ea538afd85d9fca944d22f7a67852ec6",
+          "promptSha256": "9d742ab8e0ddf2f1eaacc077b7cb92946cd61518dec2fcb158542b5302951bda",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T130515211151-b327c8ef28d95693/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/X-Bladez:_Inline_Skater",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The record combines the Vision Scape Interactive PlayStation release and the separately developed Game Boy Advance version by The Code Monkeys. The gameplay passage does not identify which version it describes or establish shared core gameplay across these hardware adaptations."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q8041467",
+      "id": "wikidata-Q8041467",
+      "name": "X-Men: Gamesmaster's Legacy",
+      "year": 1995,
+      "sourceDescriptionSha256": "697fbc842dc974a63451be762024614db02a410a3a732703caf68c5e51823d6b",
+      "expectedRevision": 1351634921,
+      "expectedWikitextSha256": "27cf70e82432509c59c04895a78437c66e3febd518edb39fc488bb07a3173d67",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/X-Men:_Gamesmaster%27s_Legacy",
+        "sourceRevision": 1351634921,
+        "sourceSha256": "27cf70e82432509c59c04895a78437c66e3febd518edb39fc488bb07a3173d67"
+      },
+      "expectedPlatforms": [
+        "Game Gear"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q8041467",
+        "igdbSlug": "x-men-gamesmasters-legacy"
+      },
+      "reason": "The permitted introduction/gameplay evidence gives a broad action classification and lists playable characters, stages, rescues, and bosses, but does not establish a specific gameplay or visual-style tag. Platforming or combat mechanics cannot be inferred from those lists, and the comic-storyline basis does not establish a comic-book visual style.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:11:21Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The permitted introduction/gameplay evidence gives a broad action classification and lists playable characters, stages, rescues, and bosses, but does not establish a specific gameplay or visual-style tag. Platforming or combat mechanics cannot be inferred from those lists, and the comic-storyline basis does not establish a comic-book visual style."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T130348144225-960a2b0e23da564b",
+          "sourceInputHash": "18bfc4d0556447dd4fdd4a05a00fddca8453f1a6daa621076d610b4422423151",
+          "promptSha256": "5625fb0761b2a131af31897b625c405225ba95e0775c70284da1e47e62088d06",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T130348144225-960a2b0e23da564b/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/X-Men:_Gamesmaster%27s_Legacy",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The permitted introduction/gameplay evidence gives a broad action classification and lists playable characters, stages, rescues, and bosses, but does not establish a specific gameplay or visual-style tag. Platforming or combat mechanics cannot be inferred from those lists, and the comic-storyline basis does not establish a comic-book visual style."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q11386495",
+      "id": "wikidata-Q11386495",
+      "name": "Ore no Shikabane o Koete Yuke",
+      "year": 1999,
+      "sourceDescriptionSha256": "b1c1e0b548e460aed0dc0ad4057a2e46b0427fcc4f26097edd265536188f9778",
+      "expectedRevision": 1386503541,
+      "expectedWikitextSha256": "6ac23ec491b79021a6fad05f856c364d27bcbd333b0def472d6a1ff966c92a20",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Ore_no_Shikabane_o_Koete_Yuke",
+        "sourceRevision": 1386503541,
+        "sourceSha256": "6ac23ec491b79021a6fad05f856c364d27bcbd333b0def472d6a1ff966c92a20"
+      },
+      "expectedPlatforms": [
+        "PlayStation",
+        "PSP"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q11386495",
+        "igdbSlug": "ore-no-shikabane-wo-koete-yuke"
+      },
+      "reason": "The frozen platform list combines the 1999 PlayStation original with the explicitly identified 2011 PSP remake. The release-history evidence documents changed battle mechanics, redrawn graphics, and a greatly expanded scenario. The original and remake need separate scope before gameplay annotations can be assigned to this combined record.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:11:21Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The frozen platform list combines the 1999 PlayStation original with the explicitly identified 2011 PSP remake. The release-history evidence documents changed battle mechanics, redrawn graphics, and a greatly expanded scenario. The original and remake need separate scope before gameplay annotations can be assigned to this combined record."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T130348144225-960a2b0e23da564b",
+          "sourceInputHash": "f82faf111bb3d29c8eb7dc4afd3db746d9825899a3ed0ef30b7332a646734a3c",
+          "promptSha256": "5625fb0761b2a131af31897b625c405225ba95e0775c70284da1e47e62088d06",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T130348144225-960a2b0e23da564b/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ore_no_Shikabane_o_Koete_Yuke",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The frozen platform list combines the 1999 PlayStation original with the explicitly identified 2011 PSP remake. The release-history evidence documents changed battle mechanics, redrawn graphics, and a greatly expanded scenario. The original and remake need separate scope before gameplay annotations can be assigned to this combined record."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q4654948",
+      "id": "wikidata-Q4654948",
+      "name": "ATV: Quad Power Racing",
+      "year": 2000,
+      "sourceDescriptionSha256": "806cb79e270ce226e448d150b824880e8615797a8999d7a15c2a5db58057cae8",
+      "expectedRevision": 1376715289,
+      "expectedWikitextSha256": "91db6154d091e9160644cff1caa9be88417fc93a581b403b95854d465cb9fecf",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/ATV:_Quad_Power_Racing",
+        "sourceRevision": 1376715289,
+        "sourceSha256": "91db6154d091e9160644cff1caa9be88417fc93a581b403b95854d465cb9fecf"
+      },
+      "expectedPlatforms": [
+        "PlayStation",
+        "Game Boy Advance"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q4654948",
+        "igdbSlug": "atv-quad-power-racing"
+      },
+      "reason": "The record combines the 2000 PlayStation release by Climax Development with the 2002 Game Boy Advance version by Tantalus Interactive. The unscoped gameplay passage includes split-screen racing but does not establish which mechanics or objective are shared with the separately developed GBA version. Release-specific evidence or separate scopes are needed.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:14:09Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The record combines the 2000 PlayStation release by Climax Development with the 2002 Game Boy Advance version by Tantalus Interactive. The unscoped gameplay passage includes split-screen racing but does not establish which mechanics or objective are shared with the separately developed GBA version. Release-specific evidence or separate scopes are needed."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T130833400161-79aa4a73ee0f108d",
+          "sourceInputHash": "9a6c0119dcd5c1434dea661604eb5b41da1f7b58c6f985b1ed1980961c0f5d43",
+          "promptSha256": "d3d7d91649f11dc99b5f733c3fbea1cbdfbc82fb0b0d7a346918c0bff551e028",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T130833400161-79aa4a73ee0f108d/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/ATV:_Quad_Power_Racing",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The record combines the 2000 PlayStation release by Climax Development with the 2002 Game Boy Advance version by Tantalus Interactive. The unscoped gameplay passage includes split-screen racing but does not establish which mechanics or objective are shared with the separately developed GBA version. Release-specific evidence or separate scopes are needed."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q5054142",
+      "id": "wikidata-Q5054142",
+      "name": "Raid 2020",
+      "year": 1989,
+      "sourceDescriptionSha256": "d69fd395189a8c0bc4ee47cbbb3b209a1792566820fdbcbfae4e634792cb3201",
+      "expectedRevision": 1361157560,
+      "expectedWikitextSha256": "13fb1019f7d836e9b403c891242e5cac2dc2a5488e9e9a769c7c3962165dcea6",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Raid_2020",
+        "sourceRevision": 1361157560,
+        "sourceSha256": "13fb1019f7d836e9b403c891242e5cac2dc2a5488e9e9a769c7c3962165dcea6"
+      },
+      "expectedPlatforms": [
+        "NES"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q5054142",
+        "igdbSlug": "raid-2020"
+      },
+      "reason": "The introduction credits Dan Burke and Frank Waung with development and says the game was sold to Color Dreams, while the infobox and frozen developer field credit Color Dreams. The supplied evidence does not reconcile these development attributions.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:14:32Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The introduction credits Dan Burke and Frank Waung with development and says the game was sold to Color Dreams, while the infobox and frozen developer field credit Color Dreams. The supplied evidence does not reconcile these development attributions."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T130946013987-d753c11a5a412577",
+          "sourceInputHash": "786408f7c87788062f5a506ce4443b9d1774dc6e2b1502d00b32d4b71d1fe229",
+          "promptSha256": "7a14a9f4546981594f9b90a22a61e7b0fa86a33ce557cfdd919deb389fae831f",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T130946013987-d753c11a5a412577/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Raid_2020",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The introduction credits Dan Burke and Frank Waung with development and says the game was sold to Color Dreams, while the infobox and frozen developer field credit Color Dreams. The supplied evidence does not reconcile these development attributions."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7100014",
+      "id": "wikidata-Q7100014",
+      "name": "Orbient",
+      "year": 2006,
+      "sourceDescriptionSha256": "df09dd31286f25047dcd217f4f30ca51ac1e9717191a81e47c10d8c85d9e4c2f",
+      "expectedRevision": 1323164245,
+      "expectedWikitextSha256": "8f7ee7ac1d8aa7d9dd329f9681c024ddb6dbca0f114b49b85ab4a1666af54316",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Orbient",
+        "sourceRevision": 1323164245,
+        "sourceSha256": "8f7ee7ac1d8aa7d9dd329f9681c024ddb6dbca0f114b49b85ab4a1666af54316"
+      },
+      "expectedPlatforms": [
+        "Game Boy Advance"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q7100014",
+        "igdbSlug": "art-style-orbient"
+      },
+      "reason": "The snapshot combines the WiiWare remake Orbient's name and Art Style identity with the 2006 Game Boy Advance original Orbital's year and platform. The source dates the first WiiWare release to 2008 and distinguishes version-specific mechanics, including gray-star growth and black holes. Resolve the intended edition before annotating.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:17:36Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The snapshot combines the WiiWare remake Orbient's name and Art Style identity with the 2006 Game Boy Advance original Orbital's year and platform. The source dates the first WiiWare release to 2008 and distinguishes version-specific mechanics, including gray-star growth and black holes. Resolve the intended edition before annotating."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T131121360173-5c202d20b655f49f",
+          "sourceInputHash": "c97a625f45aea59049433bece54f17cd8de54316ea10f1780ec14cac6aeec2bf",
+          "promptSha256": "6f0430c756c28484a737d9590f48c93238395d0025d60f931f75edd2683303c3",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T131121360173-5c202d20b655f49f/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Orbient",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The snapshot combines the WiiWare remake Orbient's name and Art Style identity with the 2006 Game Boy Advance original Orbital's year and platform. The source dates the first WiiWare release to 2008 and distinguishes version-specific mechanics, including gray-star growth and black holes. Resolve the intended edition before annotating."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q8041470",
+      "id": "wikidata-Q8041470",
+      "name": "X-Men: Mojo World",
+      "year": 1996,
+      "sourceDescriptionSha256": "99c0bc9060850d325967229c0c01c5a7ef06b8e99edb52652c52b086595f789c",
+      "expectedRevision": 1332399326,
+      "expectedWikitextSha256": "2c7bf12307520ff87e300aaca98885bef8f47f9a22cc2dd69798cdf5fdee5ec3",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/X-Men:_Mojo_World",
+        "sourceRevision": 1332399326,
+        "sourceSha256": "2c7bf12307520ff87e300aaca98885bef8f47f9a22cc2dd69798cdf5fdee5ec3"
+      },
+      "expectedPlatforms": [
+        "Game Gear",
+        "Sega Master System"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q8041470",
+        "igdbSlug": "x-men-mojo-world"
+      },
+      "reason": "The supplied gameplay establishes rescuing captured teammates and lists bosses, but does not establish a specific permitted gameplay or visual-style taxonomy label beyond the excluded broad Action category.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:19:08Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The supplied gameplay establishes rescuing captured teammates and lists bosses, but does not establish a specific permitted gameplay or visual-style taxonomy label beyond the excluded broad Action category."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T131409841668-b20e51bc91afb1b6",
+          "sourceInputHash": "95d2b04e21d8b2e4b422d359cc73cea37a11b488445d23b295d71f60f3e68564",
+          "promptSha256": "c59f06b8e4fa29ff14b23d7003486969dc01ded7529c2f262f45491f7bda38bd",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T131409841668-b20e51bc91afb1b6/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/X-Men:_Mojo_World",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The supplied gameplay establishes rescuing captured teammates and lists bosses, but does not establish a specific permitted gameplay or visual-style taxonomy label beyond the excluded broad Action category."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7690375",
+      "id": "wikidata-Q7690375",
+      "name": "Taz",
+      "year": 1983,
+      "sourceDescriptionSha256": "1b0ce479cf3d31d692b583fb284e344bbfc14c07e359348588d889a86a8e17da",
+      "expectedRevision": 1356195057,
+      "expectedWikitextSha256": "1f5b03f32b8845b5460334068070418f15940fc9f6cc65cc46d2e514264e1f8c",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Taz_(video_game)",
+        "sourceRevision": 1356195057,
+        "sourceSha256": "1f5b03f32b8845b5460334068070418f15940fc9f6cc65cc46d2e514264e1f8c"
+      },
+      "expectedPlatforms": [
+        "Atari 2600"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q7690375",
+        "igdbSlug": "taz"
+      },
+      "reason": "Additional evidence is needed for a useful specific taxonomy label: the supplied gameplay establishes lane switching to eat food and avoid dynamite, but its only explicit genre is the excluded broad Action category.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:19:12Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "Additional evidence is needed for a useful specific taxonomy label: the supplied gameplay establishes lane switching to eat food and avoid dynamite, but its only explicit genre is the excluded broad Action category."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T131254973904-5231412089ccf66c",
+          "sourceInputHash": "73e5f1ccc638ca8ae6e34ddb4477d95d2c49f639220da6f617a8a162e8da590b",
+          "promptSha256": "1a82bd9a14b88c5fd7e404f3983e6505b4ac3dbe1dc5d74ce7a67a2bb4963f2d",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T131254973904-5231412089ccf66c/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Taz_(video_game)",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: Additional evidence is needed for a useful specific taxonomy label: the supplied gameplay establishes lane switching to eat food and avoid dynamite, but its only explicit genre is the excluded broad Action category."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7718244",
+      "id": "wikidata-Q7718244",
+      "name": "The Black Bass",
+      "year": 1988,
+      "sourceDescriptionSha256": "d8b114c3d3b44599841ba21f673a2988046d6020ad601a03bb371cf11028f9d3",
+      "expectedRevision": 1328120081,
+      "expectedWikitextSha256": "0ac304a43622513aedca5433e1582e8a906ac96746e3c2f8a0c1ee2909f4777f",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/The_Black_Bass_(1988_video_game)",
+        "sourceRevision": 1328120081,
+        "sourceSha256": "0ac304a43622513aedca5433e1582e8a906ac96746e3c2f8a0c1ee2909f4777f"
+      },
+      "expectedPlatforms": [
+        "NES"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q7718244",
+        "igdbSlug": "the-black-bass"
+      },
+      "reason": "The source contradicts itself on the developer: the introduction credits HOT・B, while the exact-product infobox and frozen developer field credit Another.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:19:12Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The source contradicts itself on the developer: the introduction credits HOT・B, while the exact-product infobox and frozen developer field credit Another."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T131254973904-5231412089ccf66c",
+          "sourceInputHash": "509bbd355990bc1749d36255b5e3bf9168e04d41e7126408c3c3817964571ed8",
+          "promptSha256": "1a82bd9a14b88c5fd7e404f3983e6505b4ac3dbe1dc5d74ce7a67a2bb4963f2d",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T131254973904-5231412089ccf66c/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/The_Black_Bass_(1988_video_game)",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The source contradicts itself on the developer: the introduction credits HOT・B, while the exact-product infobox and frozen developer field credit Another."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q5439905",
+      "id": "wikidata-Q5439905",
+      "name": "Feda: The Emblem of Justice",
+      "year": 1994,
+      "sourceDescriptionSha256": "28f8d05141a33283958343393d7d71226a8a42d4c6342a095f8662d89b291cb1",
+      "expectedRevision": 1364548041,
+      "expectedWikitextSha256": "fdaaa7f9e808b4c205f36af86f1a96d002ae62a57e7efee63f7199bd7b814bc2",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Feda:_The_Emblem_of_Justice",
+        "sourceRevision": 1364548041,
+        "sourceSha256": "fdaaa7f9e808b4c205f36af86f1a96d002ae62a57e7efee63f7199bd7b814bc2"
+      },
+      "expectedPlatforms": [
+        "SNES",
+        "Sega Saturn"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q5439905",
+        "igdbSlug": "feda-the-emblem-of-justice"
+      },
+      "reason": "The platform list combines the 1994 Super Famicom title with the 1996 Saturn edition titled Feda Remake!. The supplied evidence does not resolve whether that remake preserves the original playable core or establish which edition the gameplay passages cover.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:23:24Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The platform list combines the 1994 Super Famicom title with the 1996 Saturn edition titled Feda Remake!. The supplied evidence does not resolve whether that remake preserves the original playable core or establish which edition the gameplay passages cover."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T131908581473-a5fbc64c0c46699e",
+          "sourceInputHash": "a64dee154b4009cc93c93c24acbf8fd3e809f38e0390f498ed30bd3872c749fe",
+          "promptSha256": "2c736536a3b6b5e2ddd46b1caf3216f4491e4f867d2d1d3b587d92c0fd520fc0",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T131908581473-a5fbc64c0c46699e/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Feda:_The_Emblem_of_Justice",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The platform list combines the 1994 Super Famicom title with the 1996 Saturn edition titled Feda Remake!. The supplied evidence does not resolve whether that remake preserves the original playable core or establish which edition the gameplay passages cover."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q67388656",
+      "id": "wikidata-Q67388656",
+      "name": "Top Gear Pocket",
+      "year": 1999,
+      "sourceDescriptionSha256": "f1cde9b182b2fd93241c399c7d533c8339d5aba1ad557a021444b88ad9b661e6",
+      "expectedRevision": 1355267161,
+      "expectedWikitextSha256": "c00de7d57d2a95f4996fcc11c7559e1d474b9e15fc517339cdd051c7c931a3a8",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Top_Gear_Pocket",
+        "sourceRevision": 1355267161,
+        "sourceSha256": "c00de7d57d2a95f4996fcc11c7559e1d474b9e15fc517339cdd051c7c931a3a8"
+      },
+      "expectedPlatforms": [
+        "Game Boy Color"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q67388656",
+        "igdbSlug": "top-gear-pocket"
+      },
+      "reason": "Developer attribution conflicts: fieldSnapshot and the infobox credit Vision Works, while the introduction credits Kemco. The supplied evidence does not explain these different credits.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:27:20Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "Developer attribution conflicts: fieldSnapshot and the infobox credit Vision Works, while the introduction credits Kemco. The supplied evidence does not explain these different credits."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T132144858856-c5d4e69193908542",
+          "sourceInputHash": "83f895cc5c205e8de52a3744a4d572e02e9f3863f0440b21f0d0e9efab10e35a",
+          "promptSha256": "011aaa7f4e7c7e136c04c4ae6351fbb80f8678926b621818a948773c25f53176",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T132144858856-c5d4e69193908542/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Top_Gear_Pocket",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: Developer attribution conflicts: fieldSnapshot and the infobox credit Vision Works, while the introduction credits Kemco. The supplied evidence does not explain these different credits."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q67388756",
+      "id": "wikidata-Q67388756",
+      "name": "Top Gear Pocket 2",
+      "year": 1999,
+      "sourceDescriptionSha256": "61468019d0d04d8a573877a35016a609b4aa33fbc28f646e62c09c4757a7e118",
+      "expectedRevision": 1355267068,
+      "expectedWikitextSha256": "98f476e3b43359125ebbe4255f60160e326e5f0b93da5870a95af5e0c3d34ad2",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Top_Gear_Pocket_2",
+        "sourceRevision": 1355267068,
+        "sourceSha256": "98f476e3b43359125ebbe4255f60160e326e5f0b93da5870a95af5e0c3d34ad2"
+      },
+      "expectedPlatforms": [
+        "Game Boy Color"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q67388756",
+        "igdbSlug": "top-gear-pocket-2"
+      },
+      "reason": "Developer attribution conflicts: fieldSnapshot and the infobox credit Vision Works, while the introduction credits Kemco. The supplied evidence does not explain these different credits.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:27:20Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "Developer attribution conflicts: fieldSnapshot and the infobox credit Vision Works, while the introduction credits Kemco. The supplied evidence does not explain these different credits."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T132144858856-c5d4e69193908542",
+          "sourceInputHash": "e7017767adbe2c679d02bb9cb0016c6fff0ba5848d6e908ea6ce1dd80f94577d",
+          "promptSha256": "011aaa7f4e7c7e136c04c4ae6351fbb80f8678926b621818a948773c25f53176",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T132144858856-c5d4e69193908542/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Top_Gear_Pocket_2",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: Developer attribution conflicts: fieldSnapshot and the infobox credit Vision Works, while the introduction credits Kemco. The supplied evidence does not explain these different credits."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q7642648",
+      "id": "wikidata-Q7642648",
+      "name": "Super Play Action Football",
+      "year": 1992,
+      "sourceDescriptionSha256": "d40c3d1bed02cc44e274cd5849a8c27e4aafe0ac13c7da076252aa508748465e",
+      "expectedRevision": 1341045960,
+      "expectedWikitextSha256": "528743d4b25e1d4a9cfcca34d4f474e5d1ab25af7f39460834600e51e1fc1ead",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Super_Play_Action_Football",
+        "sourceRevision": 1341045960,
+        "sourceSha256": "528743d4b25e1d4a9cfcca34d4f474e5d1ab25af7f39460834600e51e1fc1ead"
+      },
+      "expectedPlatforms": [
+        "SNES"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q7642648",
+        "igdbSlug": "super-play-action-football"
+      },
+      "reason": "The supplied introduction says Nintendo developed the game, while the infobox and snapshot credit TOSE; these conflicting developer credits are unresolved.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:27:46Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The supplied introduction says Nintendo developed the game, while the infobox and snapshot credit TOSE; these conflicting developer credits are unresolved."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T132207405743-bb3e8dfd48869171",
+          "sourceInputHash": "aea63e5be1f17c1fc24fc4342138ef4f38c5615e7f0df947ef149c6cd83516a2",
+          "promptSha256": "277717c9084b89221b1a59c2bab8aa5239105592f62d4b4e7fd33460d8af0ac2",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T132207405743-bb3e8dfd48869171/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Super_Play_Action_Football",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The supplied introduction says Nintendo developed the game, while the infobox and snapshot credit TOSE; these conflicting developer credits are unresolved."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q141738035",
+      "id": "wikidata-Q141738035",
+      "name": "The Drug Store",
+      "year": 1998,
+      "sourceDescriptionSha256": "1941daa999ba95d815c388f7d6ba6be181ca0e5e39456f1996bef2a60f7ec726",
+      "expectedRevision": 1380352256,
+      "expectedWikitextSha256": "8ac6f817464334bf0cd9298cbc25dee69436c491fb34819ac40a9e6a51c65e76",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/The_Drug_Store",
+        "sourceRevision": 1380352256,
+        "sourceSha256": "8ac6f817464334bf0cd9298cbc25dee69436c491fb34819ac40a9e6a51c65e76"
+      },
+      "expectedPlatforms": [
+        "PlayStation"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q141738035"
+      },
+      "reason": "The detailed gameplay passage explicitly describes The Conveni, while this record is its spin-off The Drug Store. The remaining evidence does not establish this exact game's core player activity, so the passage's applicability needs verification.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:29:27Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "The detailed gameplay passage explicitly describes The Conveni, while this record is its spin-off The Drug Store. The remaining evidence does not establish this exact game's core player activity, so the passage's applicability needs verification."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T132429658201-3497f5a1297d0655",
+          "sourceInputHash": "7fc4e6bc3855ec87efcd7ae63fbc419b2e3909374c44a43b2a0d942f285e8782",
+          "promptSha256": "f123d52f3071f2e217781a022d0e5a8be54f3a1cf71248ba39dfa814db5dc0e2",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T132429658201-3497f5a1297d0655/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/The_Drug_Store",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: The detailed gameplay passage explicitly describes The Conveni, while this record is its spin-off The Drug Store. The remaining evidence does not establish this exact game's core player activity, so the passage's applicability needs verification."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q4940654",
+      "id": "wikidata-Q4940654",
+      "name": "Bomberman Ultra",
+      "year": 2009,
+      "sourceDescriptionSha256": "350f00f3f2fd0a03c53244e6146081af348f987bbca5676ea96a611afad81c82",
+      "expectedRevision": 1348883463,
+      "expectedWikitextSha256": "d2f98af3e0539bc093f5fb2621fe81a62dcd5b771dd8683f83d9d7d6ca812390",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Bomberman_Ultra",
+        "sourceRevision": 1348883463,
+        "sourceSha256": "d2f98af3e0539bc093f5fb2621fe81a62dcd5b771dd8683f83d9d7d6ca812390"
+      },
+      "expectedPlatforms": [
+        "PlayStation 3"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q4940654",
+        "igdbSlug": "bomberman-ultra"
+      },
+      "reason": "Developer and publisher credits conflict: the snapshot and Wikipedia infobox name Hudson Soft, while the exact-product WorthPlaying review names Hudson Entertainment for both. The supplied evidence does not reconcile these credits.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20T13:25:10Z",
+      "structuredReview": {
+        "status": "needs_research",
+        "concerns": [
+          "Developer and publisher credits conflict: the snapshot and Wikipedia infobox name Hudson Soft, while the exact-product WorthPlaying review names Hudson Entertainment for both. The supplied evidence does not reconcile these credits."
+        ],
+        "generation": {
+          "provider": "codex-cli",
+          "method": "console-gameplay-review-v1",
+          "jobId": "20261120T132434427545-ef9d5b832517e877",
+          "sourceInputHash": "52b7cb0875b830f6633d7a3aaf3a6b3f38e7d376ae54ea054fa6b02c603c5fd3",
+          "promptSha256": "25e6780900f7364d3f993c969c501c4a99e9f14b121e284362ae9a5a1fa3adb0",
+          "searchEnabled": false,
+          "observedToolCalls": 0,
+          "internalSubagentsEnabled": false,
+          "appToolsEnabled": false,
+          "model": "configured Codex model",
+          "serviceTier": "default",
+          "speedMode": "standard",
+          "serviceTierScope": "request"
+        },
+        "sourceInput": ".cache/console-expansion-3/gameplay-jobs/20261120T132434427545-ef9d5b832517e877/input.json"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Bomberman_Ultra",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: Developer and publisher credits conflict: the snapshot and Wikipedia infobox name Hudson Soft, while the exact-product WorthPlaying review names Hudson Entertainment for both. The supplied evidence does not reconcile these credits."
+        },
+        {
+          "url": "https://worthplaying.com/article/2009/7/12/reviews/63269-psn-review-bomberman-ultra/",
+          "title": "Exact-product frozen source used by the structured review",
+          "basis": "The exact frozen source-only review records this unresolved concern: Developer and publisher credits conflict: the snapshot and Wikipedia infobox name Hudson Soft, while the exact-product WorthPlaying review names Hudson Entertainment for both. The supplied evidence does not reconcile these credits."
+        }
+      ]
+    },
+    {
+      "wikidataId": "Q6651497",
+      "id": "wikidata-Q6651497",
+      "name": "Little Red Riding Hood's Zombie BBQ",
+      "year": 2008,
+      "sourceDescriptionSha256": "dd207b291d8cfdbe2c3f609fff41f0767454e272fc2625a02450f4d60493f244",
+      "expectedRevision": 1353488004,
+      "expectedWikitextSha256": "33773a1eb75ecb92c97c3f65462622f2c158a766f4d1560564f2d834dac37bc5",
+      "sourceIdentity": {
+        "sourceUrl": "https://en.wikipedia.org/wiki/Little_Red_Riding_Hood%27s_Zombie_BBQ",
+        "sourceRevision": 1353488004,
+        "sourceSha256": "33773a1eb75ecb92c97c3f65462622f2c158a766f4d1560564f2d834dac37bc5"
+      },
+      "expectedPlatforms": [
+        "Nintendo DS"
+      ],
+      "expectedExternalIds": {
+        "wikidata": "Q6651497",
+        "igdbSlug": "little-red-riding-hoods-zombie-bbq"
+      },
+      "reason": "The selected platform field explicitly includes Nintendo DSi, but its DSiWare Europe release date is October31,2008, before the first DSi hardware launch and before its European availability. Hold pending an exact released-product/date correction; do not borrow the ordinary DS date.",
+      "eligibilityStatus": "pending-exact-product-source-review",
+      "reviewedAt": "2026-11-20",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Little_Red_Riding_Hood%27s_Zombie_BBQ",
+          "title": "Little Red Riding Hood’s Zombie BBQ exact selected source",
+          "basis": "The selected raw release field labels the European DSiWare date October31,2008; the platform field explicitly lists both Nintendo DS and Nintendo DSi."
+        },
+        {
+          "url": "https://www.nintendo.co.jp/corporate/release/2009/090225.html",
+          "title": "Nintendo actual DSi launch follow-up",
+          "basis": "Nintendo reports the actual Japanese DSi launch November1,2008, and says it remained Japan-only as ofFebruary25,2009. The European launch was scheduled April3,2009. The source DSiWare2008date cannot establish an actual release."
+        }
+      ]
+    }
+  ],
+  "definition": "Exact-source manual corrections and conservative holds for the third console cohort; no original catalog source file is modified.",
+  "artworkReviews": [
+    {
+      "gameId": "wikidata-Q1159015",
+      "wikidataId": "Q1159015",
+      "name": "High School Musical: Makin' the Cut!",
+      "year": 2007,
+      "expectedRevision": 1370046984,
+      "expectedWikitextSha256": "0bf696265a2f779997d14dbdd89789f935072ee2ec9e46a2ec3ff1ca351a36c7",
+      "expectedFileUrl": "https://en.wikipedia.org/wiki/File:High_School_Musical_-_Makin%27_the_Cut%21_%28game_box_art%29.jpg",
+      "kind": "box-art",
+      "sourceUrl": "https://en.wikipedia.org/wiki/High_School_Musical:_Makin%27_the_Cut!",
+      "basis": "The cached exact-product infobox points to an older file name. The public Wikipedia File-namespace query explicitly redirects that file to the current pageimages file for the same game box artwork.",
+      "sourceImageField": "HSMDS.jpg",
+      "fileRedirectApiUrl": "https://en.wikipedia.org/w/api.php?action=query&titles=File%3AHSMDS.jpg%7CFile%3ABarkley2.jpg&prop=imageinfo&iiprop=url%7Cextmetadata%7Ctimestamp%7Csha1&redirects=1&format=json",
+      "fileRedirectResponseSha256": "d3e7a4d15c1931c3e5dc71bb54624c7cb2cdf36247e02390c9a377e165e0e77c"
+    },
+    {
+      "gameId": "wikidata-Q2884600",
+      "wikidataId": "Q2884600",
+      "name": "Barkley Shut Up and Jam 2",
+      "year": 1995,
+      "expectedRevision": 1333762976,
+      "expectedWikitextSha256": "0cdb0304ce467d8471d3b72d3d44a9d937edbf10a6e4ce9548ef25e0f6273804",
+      "expectedFileUrl": "https://en.wikipedia.org/wiki/File:Barkley_Shut_Up_and_Jam%21_2_%28game_box_art%29.jpg",
+      "kind": "box-art",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Barkley_Shut_Up_and_Jam_2",
+      "basis": "The cached exact-product infobox points to an older file name. The public Wikipedia File-namespace query explicitly redirects that file to the current pageimages file for the same game box artwork.",
+      "sourceImageField": "Barkley2.jpg",
+      "fileRedirectApiUrl": "https://en.wikipedia.org/w/api.php?action=query&titles=File%3AHSMDS.jpg%7CFile%3ABarkley2.jpg&prop=imageinfo&iiprop=url%7Cextmetadata%7Ctimestamp%7Csha1&redirects=1&format=json",
+      "fileRedirectResponseSha256": "d3e7a4d15c1931c3e5dc71bb54624c7cb2cdf36247e02390c9a377e165e0e77c"
+    },
+    {
+      "gameId": "wikidata-Q138683661",
+      "wikidataId": "Q138683661",
+      "name": "Gigolo",
+      "year": 1982,
+      "expectedRevision": 1375190616,
+      "expectedWikitextSha256": "78b8e5e9f68c165af4669b319e8cfd88e5eaf2675be0d793289e4493bbe63dfd",
+      "expectedFileUrl": "https://en.wikipedia.org/wiki/File:Gigolo_Atari_2600.png",
+      "kind": "screenshot",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Gigolo_(video_game)",
+      "basis": "The exact-product article has an empty infobox image, but its leading body image is the same Gigolo Atari2600 file linked by pageimages. The source caption explicitly identifies it as Gigolo on Atari2600. It is a gameplay screenshot of this product, rather than a box-cover claim.",
+      "sourceCaption": "Gigolo on the Atari 2600"
+    },
+    {
+      "gameId": "wikidata-Q3925980",
+      "wikidataId": "Q3925980",
+      "name": "Purr Pals",
+      "year": 2007,
+      "expectedRevision": 1384123118,
+      "expectedWikitextSha256": "5b6b9a885008d6351a3d019b54c3658e9587807bb913042f03b7f23db584cd0e",
+      "expectedFileUrl": "https://en.wikipedia.org/wiki/File:Purr_Pals_%28video_game_box_art%29.jpg",
+      "kind": "box-art",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Purr_Pals",
+      "basis": "The cached exact-product infobox points to File:Purr.jpg. The public Wikipedia File-namespace API explicitly redirects that exact file to File:Purr Pals (video game box art).jpg, matching the current pageimages artwork for this game.",
+      "sourceImageField": "Purr.jpg",
+      "fileRedirectApiUrl": "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&titles=File%3APurr.jpg&redirects=1&prop=info&inprop=url",
+      "fileRedirectResponseSha256": "13b923d7aa545e79ca8a7a1fd6984f8c2497979892858cdc240850f2491d349d"
+    }
+  ],
+  "portExclusions": [
+    {
+      "wikidataId": "Q5124980",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Cladun:_This_is_an_RPG",
+      "revisionId": 1359999571,
+      "fullTextSha256": "598d0f3417d4a2b99d2a17ffe1b38517a84ae0fbb276339f5a383f425bbb698a",
+      "scannerMatches": [
+        "released, ClaDun x2, which was released in 2011 for the PlayStation Portable, and was made available for PC via Steam",
+        "released for the PlayStation Vita, PlayStation 4 and Steam"
+      ],
+      "sourceExcerpts": [
+        "Two sequels for this game were released, ClaDun x2, which was released in 2011 for the PlayStation Portable, and was made available for PC via Steam on August 14, 2012, and ClaDun Returns: This Is Sengoku!, which was released for the PlayStation Vita, PlayStation 4 and Steam in 2016-2017."
+      ],
+      "sources": [
+        {
+          "url": "https://blog.playstation.com/2011/08/11/nis-update-cladun-x2-disgaea-4-adventurer-of-arland-release-dates-revealed/",
+          "title": "NIS America author explains ClaDun x2 sequel",
+          "basis": "NIS America’s own author identifies X2 as a sequel to This is an RPG and describes its added customization. This supports the pinned article’s explicit separate-sequel PC release context, not a port of the original 2010 campaign."
+        },
+        {
+          "url": "https://www.nisamerica.com/games/cladun-x2",
+          "title": "NIS America ClaDun X2 product specifications",
+          "basis": "The publisher separately names ClaDun X2 and lists its PSP/PC platforms; this is the sequel named by the scanner context."
+        },
+        {
+          "url": "https://www.nisamerica.com/cladun-returns-sengoku/sp/index.html",
+          "title": "NIS America Cladun Returns distinct product specifications",
+          "basis": "The publisher identifies the separate 2017 Returns product and PS4/Vita/Steam hardware; the pinned article explicitly labels it the other sequel."
+        }
+      ],
+      "reason": "Only the exact scanner strings in the pinned sentence about two separately named sequels are excluded. Original 2010 Cladun hardware and own gameplay remain independently reviewed; any additional PC claim or changed source remains held."
+    },
+    {
+      "wikidataId": "Q2560049",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Trading_Card_Game_(video_game)",
+      "revisionId": 1383203261,
+      "fullTextSha256": "b2a69d2b87a983fdc928bbe3648a45b5c8a42f0220fe935bc6410ad073738154",
+      "scannerMatches": [
+        "mobile game released"
+      ],
+      "sourceExcerpts": [
+        "the 1998 video game the defunct online game Pokémon TCG Online the mobile game released in 2024 Pokémon Trading Card Game Pocket"
+      ],
+      "sources": [
+        {
+          "url": "https://www.nintendo.com/en-gb/Games/Game-Boy-Color/Pokemon-Trading-Card-Game-266131.html",
+          "title": "Nintendo original Pokémon Trading Card Game handheld product",
+          "basis": "Nintendo describes the original handheld game’s world exploration and eight Club Masters campaign and identifies Game Boy Color/3DS hardware."
+        },
+        {
+          "url": "https://tcgpocket.pokemon.com/en-us/",
+          "title": "Official Pokémon Trading Card Game Pocket distinct mobile product",
+          "basis": "The official product is explicitly titled Pokémon Trading Card Game Pocket and identifies iOS/Android devices, distinct from the original 1998 handheld game in the pinned hatnote."
+        }
+      ],
+      "reason": "The exact scanner string mobile game released occurs only in a disambiguation hatnote for the separately titled 2024 Pokémon TCG Pocket. It does not assert a mobile port of the 1998 Game Boy Color campaign. The unrelated PlayIt external link does not currently trigger the scanner. Other or changed nonconsole claims remain held."
+    }
+  ],
+  "externalIdReviews": [
+    {
+      "id": "wikidata-Q10888947",
+      "name": "The Idolmaster SP",
+      "year": 2009,
+      "sourceDescriptionSha256": "56701705befd62e2c699be874ef8fdc2de76f497391d3f6e3a8ce815cd183fbe",
+      "expectedExternalIds": {
+        "wikidata": "Q10888947",
+        "igdbSlug": "the-idolmaster-sp-missing-moon"
+      },
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/The_Idolmaster_SP",
+          "revisionId": 1328443194,
+          "sourceSha256": "4c24ef28e10e7354ba5f43035d6d7df27cc348e8e6b67f18680a9159a1938340",
+          "section": "Introduction and Gameplay",
+          "basis": "The own article identifies the three distinct retail versions Perfect Sun, Missing Moon and Wandering Star, their common mechanics and different producible idols."
+        },
+        {
+          "url": "https://www.igdb.com/games/the-idolmaster-sp-missing-moon/presskit",
+          "title": "The Idolmaster: SP - Missing Moon - Press Kit",
+          "artifactKind": "public-web-extracted-text-receipt",
+          "basis": "IGDB explicitly labels this record Missing Moon and names its exclusive selectable idols Chihaya, Azusa and Ritsuko and rival Miki; the separate Wandering Star presskit names Yukiho, Iori, Ami and rival Takane.",
+          "artifact": ".cache/console-expansion-3/new-auto-final635-research/idolmaster-missing-moon-igdb-web-receipt.json",
+          "artifactSha256": "d4162fba761bf8de2600bb56eab9c8a6a2f8bb25aef5043345271b174d293bc0"
+        },
+        {
+          "url": "https://www.igdb.com/games/the-idolmaster-sp-wandering-star/presskit",
+          "title": "The Idolmaster: SP - Wandering Star - Press Kit",
+          "artifactKind": "indexed-public-web-receipt",
+          "basis": "IGDB maintains this distinct version record, rather than a single generic three-version external identity."
+        }
+      ],
+      "reason": "The QID-bound record covers all three Idolmaster SP versions; this external ID selects only Missing Moon. No verified IGDB identifier for the generic three-version product has been established.",
+      "reviewedAt": "2026-11-20",
+      "mode": "clear-external-id",
+      "field": "igdbSlug",
+      "expectedRevision": 1328443194,
+      "expectedWikitextSha256": "4c24ef28e10e7354ba5f43035d6d7df27cc348e8e6b67f18680a9159a1938340",
+      "expectedPlatformQualificationSha256": "d69d2f8cc7c203a5297fa325c7473d19fe097e513d20004addef108e25927b4f"
+    },
+    {
+      "id": "wikidata-Q5043772",
+      "name": "Carnage Heart",
+      "year": 1995,
+      "mode": "clear-external-id",
+      "field": "igdbSlug",
+      "sourceDescriptionSha256": "8ddaf4327c6b8311a3b7bcb0b344a2960264098d3043139a413a6d182c917994",
+      "expectedExternalIds": {
+        "wikidata": "Q5043772",
+        "igdbSlug": "carnage-heart-ez-easy-zapping"
+      },
+      "expectedRevision": 1358237367,
+      "expectedWikitextSha256": "6f7d55b1dce2b04e67a45e0dd755a4d259f0e014de9588d93249aee6774cd8df",
+      "expectedPlatformQualificationSha256": "a58cb42a1202a5a01a3ef62e424c83b1bff3b0527e2fcc6a765f22899ccc6d7d",
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Carnage_Heart",
+          "revisionId": 1358237367,
+          "sourceSha256": "6f7d55b1dce2b04e67a45e0dd755a4d259f0e014de9588d93249aee6774cd8df",
+          "basis": "The exact original product source identifies the 1995 PlayStation game. Its separate sequel and edition list explicitly identifies Carnage Heart EZ as an improved later version."
+        },
+        {
+          "url": "https://www.igdb.com/games/carnage-heart-ez-easy-zapping",
+          "title": "Carnage Heart EZ: Easy Zapping (1997) | IGDB.com",
+          "artifactKind": "indexed-public-web-receipt",
+          "basis": "The public IGDB title identifies the 1997 EZ edition rather than original 1995 Carnage Heart. Its full body was unreadable; no additional gameplay or platform facts are asserted."
+        },
+        {
+          "url": "https://www.artdink.co.jp/products/carnage/",
+          "title": "Artdink official Carnage Heart product archive",
+          "artifactKind": "original-public-html",
+          "artifact": ".cache/console-expansion-3/new-auto-final635-research/artdink-carnage-products.html",
+          "sourceSha256": "f9df3952210949f6ce261c85249b260e1f21d0efaf0154ed096c69776f2b246f",
+          "basis": "Artdink’s own product roster separately lists Carnage Heart for PlayStation, released December 1995, and Carnage Heart EZ for PlayStation, released July 1997."
+        },
+        {
+          "url": "https://www.artdink.co.jp/japanese/title/chez/",
+          "title": "Artdink official Carnage Heart product archive",
+          "artifactKind": "original-public-html",
+          "artifact": ".cache/console-expansion-3/new-auto-final635-research/artdink-carnage-ez.html",
+          "sourceSha256": "dc8d1ea4dc960dcec0fdacb88a5829f4256d5e8c855d95806df3037475b444d8",
+          "basis": "The developer/publisher’s own EZ page identifies the original December 1995 Carnage Heart and describes Easy Zapping as a subsequent revision of its programming system. This is a distinct edition rather than an original-game alias."
+        }
+      ],
+      "reason": "The foreign identifier selects 1997 Carnage Heart EZ, while this exact QID/source record is the original 1995 Carnage Heart. No replacement external ID is asserted.",
+      "reviewedAt": "2026-11-20"
+    }
+  ]
+}
