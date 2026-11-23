@@ -1,20 +1,24 @@
-/** Portable preview of the exact built Worker API and ASSETS fetch contract. */
+/** Static production preview; --reference-api explicitly enables the comparison API. */
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createHandler} from '../server/worker.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const config=JSON.parse(await fs.readFile(path.join(root,'server/runtime-config.json'),'utf8'));
 const client=path.join(root,'dist/client');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.bin':'application/octet-stream','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'};
 const env={ASSETS:{async fetch(request){
+  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{allow:'GET, HEAD'}});
   let pathname;try{pathname=decodeURIComponent(new URL(request.url).pathname);}catch{return new Response('Bad path',{status:400});}
   const filename=path.resolve(client,`.${pathname==='/'?'/index.html':pathname}`);
   if(!filename.startsWith(client+path.sep))return new Response('Forbidden',{status:403});
-  try{const bytes=await fs.readFile(filename);return new Response(request.method==='HEAD'?null:bytes,{headers:{'content-type':mime[path.extname(filename)]||'application/octet-stream'}});}catch{return new Response('Not found',{status:404});}
+  try{
+    const bytes=await fs.readFile(filename);
+    const cache=/^\/runtime\/[a-f0-9]{16}\//.test(pathname)?'public, max-age=31536000, immutable':'public, max-age=0, must-revalidate';
+    return new Response(request.method==='HEAD'?null:bytes,{headers:{'content-type':mime[path.extname(filename)]||'application/octet-stream','content-length':String(bytes.length),'cache-control':cache,'x-content-type-options':'nosniff'}});
+  }catch{return new Response('Not found',{status:404});}
 }}};
-const handle=createHandler(config);
+const referenceApi=process.argv.includes('--reference-api');
+const handle=referenceApi?(await import('../server/worker.js')).createHandler(JSON.parse(await fs.readFile(path.join(root,'server/runtime-config.json'),'utf8'))):(request=>env.ASSETS.fetch(request));
 const port=Number(process.env.PORT||4173),host='127.0.0.1';
 const server=http.createServer(async(incoming,outgoing)=>{
   try{
@@ -27,5 +31,5 @@ const server=http.createServer(async(incoming,outgoing)=>{
     outgoing.end();
   }catch(error){console.error(error);outgoing.writeHead(500);outgoing.end('Preview server error');}
 });
-server.listen(port,host,()=>console.log(`Waypoint API + map preview: http://${host}:${port}`));
+server.listen(port,host,()=>console.log(`Waypoint ${referenceApi?'reference API + map':'static atlas'} preview: http://${host}:${port}`));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));
