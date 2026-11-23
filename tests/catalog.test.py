@@ -9,7 +9,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from build_catalog import merge_multiplatform, load_catalog
 from import_igdb import normalize
-from console_coverage import classify_platforms, coverage_summary
+from console_coverage import classify_game, classify_platforms, coverage_summary, metadata_ready
+import hashlib
 
 
 def steam():
@@ -122,6 +123,60 @@ class CatalogInvariants(unittest.TestCase):
 
 
 class ConsoleCoverageInvariants(unittest.TestCase):
+    def test_metadata_ready_milestone_requires_matching_record_and_source_prose(self):
+        game = {'id':'original','description':'Frozen source prose.','platforms':['PlayStation']}
+        proof = {'status':'ready','recordId':'original','sourceDescriptionSha256':
+                 hashlib.sha256(game['description'].encode()).hexdigest()}
+        game['metadataQuality'] = proof
+        self.assertTrue(metadata_ready(game))
+        self.assertEqual(coverage_summary([game])['metadataReadyConsoleCount'],1)
+        for change in ({'recordId':'other'},{'sourceDescriptionSha256':'0'*64},{'status':'held'}):
+            with self.subTest(change=change):
+                bad = dict(game, metadataQuality=dict(proof,**change))
+                summary = coverage_summary([bad])
+                self.assertEqual(summary['reportedConsoleOnlyCount'],1)
+                self.assertEqual(summary['metadataReadyConsoleCount'],0)
+                self.assertEqual(summary['pendingConsoleMetadataReviewIds'],['original'])
+
+    def test_reviewed_playable_pc_remaster_excludes_core_game_without_changing_hardware(self):
+        record = {'id':'original','platforms':['PlayStation 2'], 'consoleExclusivityReview':{
+            'status':'not-console-exclusive','reason':'Released remaster preserves the playable original.',
+            'relatedReleases':[{'name':'Fixture HD','platforms':['Windows'],
+                'released':True,'playableCoreGame':True,
+                'sourceUrl':'https://publisher.example/fixture-hd',
+                'basis':'Publisher identifies a released Windows remaster of this game.'}]}}
+        before = copy.deepcopy(record)
+        result = classify_game(record)
+        self.assertEqual(result['status'],'reviewed-non-console-exclusive')
+        self.assertEqual(result['hardwareStatus'],'reported-console-only')
+        self.assertEqual(result['reportedPlatforms'],['PlayStation 2'])
+        self.assertEqual(record,before)
+        summary = coverage_summary([record])
+        self.assertEqual(summary['reportedConsoleOnlyCount'],0)
+        self.assertEqual(summary['reviewedNonConsoleExclusiveCount'],1)
+        self.assertEqual(summary['nonSteamRecordCount'],1)
+        self.assertEqual(summary['consolePlatformCounts'],{})
+        # A duplicate record cannot erase explicit negative counterpart evidence.
+        self.assertEqual(coverage_summary([record,{'id':'original','platforms':['PlayStation 2']}])[
+            'reviewedNonConsoleExclusiveCount'],1)
+
+    def test_incomplete_nonplayable_and_console_counterparts_do_not_change_coverage(self):
+        release = {'name':'Fixture HD','platforms':['Windows'],'released':True,
+                   'playableCoreGame':True,'sourceUrl':'https://publisher.example/game',
+                   'basis':'Released playable remaster.'}
+        for update in [ {'released':False}, {'playableCoreGame':False},
+                        {'platforms':['PlayStation 5']}, {'platforms':['Unverified PC']},
+                        {'sourceUrl':''}, {'basis':''} ]:
+            with self.subTest(update=update):
+                related = dict(release,**update)
+                game = {'platforms':['Nintendo DS'],'consoleExclusivityReview':{
+                    'status':'not-console-exclusive','reason':'Review', 'relatedReleases':[related]}}
+                self.assertEqual(classify_game(game)['status'],'reported-console-only')
+        # Cutscene-only collections and unrelated full remakes are not inferred
+        # from a title or shared franchise; they require this explicit proof.
+        self.assertEqual(classify_game({'name':'Fixture Remake','platforms':['Nintendo DS']})[
+            'status'],'reported-console-only')
+
     def test_cross_console_releases_and_known_aliases_qualify(self):
         result=classify_platforms(['PlayStation 3','Xbox 360','PlayStation Portable','PSP'])
         self.assertEqual(result['status'],'reported-console-only')
@@ -130,6 +185,38 @@ class ConsoleCoverageInvariants(unittest.TestCase):
         self.assertEqual(classify_platforms(['Super NES'])['consolePlatforms'],['SNES'])
         self.assertEqual(classify_platforms(['Bitcorp Gamate'])['consolePlatforms'],['Gamate'])
         self.assertEqual(classify_platforms(['PlayStation (console)','Xbox (console)'])['consolePlatforms'],['PlayStation','Xbox'])
+        self.assertEqual(classify_platforms(['NVIDIA SHIELD TV'])['consolePlatforms'],['Nvidia Shield TV'])
+        for alias,canonical in [('SuperNintendo','SNES'),('PlayStation1','PlayStation'),('PS one','PlayStation'),('PSone','PlayStation'),
+                                ('Mega Drive/Genesis','Sega Genesis'),('Sega Mega Drive/Genesis','Sega Genesis'),
+                                ('Sega Mega-CD','Sega CD'),('Family Computer Disk System','Famicom Disk System'),
+                                ('PC Engine/TurboGrafx-16','TurboGrafx-16'),
+                                ('NEC PC-FX','PC-FX'),('Casio PV-1000','PV-1000'),('TurboDuo','TurboDuo'),
+                                ('PlayStationClassic','PlayStation Classic'),('Philips Videopac+','Philips Videopac+ G7400'),
+                                ('Philips Videopac G7000','Magnavox Odyssey 2'),('Nintendo2DS','Nintendo 3DS'),
+                                ('PC Engine Super CD-ROM²','PC Engine Super CD-ROM²'),
+                                ('TurboGrafx-16 Super CD-ROM²','PC Engine Super CD-ROM²'),('NUON','Nuon'),('Nex Playground','Nex Playground')]:
+            self.assertEqual(classify_platforms([alias])['consolePlatforms'],[canonical])
+        for alias,canonical in [('Nintendo Switch Lite','Nintendo Switch'),('Nintendo Switch OLED','Nintendo Switch'),
+                                ('Nintendo 3DS XL','Nintendo 3DS'),('New Nintendo 3DS XL','New Nintendo 3DS'),
+                                ('New Nintendo 2DS XL','New Nintendo 3DS'),('Xbox One X','Xbox One'),
+                                ('Xbox One S','Xbox One'),('Xbox One S All-Digital Edition','Xbox One'),('Vectrex','Vectrex')]:
+            self.assertEqual(classify_platforms([alias])['consolePlatforms'],[canonical])
+        for distinct in ['64DD','Satellaview','Xbox One All-Digital Edition']:
+            self.assertNotEqual(classify_platforms([distinct])['status'],'reported-console-only')
+        for distinct in ['Nvidia Shield','Shield Tablet','Shield Portable']:
+            self.assertEqual(classify_platforms([distinct])['status'],'unknown')
+        for computer in ['PV-2000','NEC PC-9801','Philips VG-5000']:
+            self.assertNotEqual(classify_platforms([computer])['status'],'reported-console-only')
+
+    def test_evercade_is_exact_console_hardware_not_an_emulator_label(self):
+        self.assertEqual(classify_platforms(['Evercade'])['consolePlatforms'], ['Evercade'])
+        for label in ['Evercade emulator', 'Evercade OS', 'Evercade-compatible PC']:
+            self.assertNotEqual(classify_platforms([label])['status'], 'reported-console-only')
+        self.assertEqual(classify_platforms(['Evercade', 'Windows'])['status'], 'mixed')
+
+    def test_dsi_enhanced_software_hardware_remains_distinct_from_original_ds(self):
+        self.assertEqual(classify_platforms(['Nintendo DSi'])['consolePlatforms'], ['Nintendo DSi'])
+        self.assertEqual(classify_platforms(['Nintendo DS', 'Nintendo DSi'])['consolePlatforms'], ['Nintendo DS', 'Nintendo DSi'])
 
     def test_pc_mobile_browser_and_arcade_claims_prevent_console_only_count(self):
         for platform in ['Windows','PC (Microsoft Windows)','Classic Mac OS','DOS','Android',

@@ -9,8 +9,10 @@ Unknown labels fail closed and remain visible for review.
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 import re
 import unicodedata
+from urllib.parse import urlparse
 
 
 def _key(value: str) -> str:
@@ -21,35 +23,96 @@ def _key(value: str) -> str:
 # insufficient. Aliases normalize display labels, never game identities.
 _CONSOLE_ALIASES = {
     "NES": ["Nintendo Entertainment System", "Family Computer", "Famicom"],
-    "Famicom Disk System": [],
-    "SNES": ["Super Nintendo Entertainment System", "Super NES", "Super Famicom"],
+    "Famicom Disk System": ["Family Computer Disk System"],
+    "SNES": ["Super Nintendo Entertainment System", "Super Nintendo", "Super NES", "Super Famicom"],
     "Nintendo 64": ["N64"], "GameCube": ["Nintendo GameCube"],
-    "Wii": [], "Wii U": [], "Nintendo Switch": [], "Nintendo Switch 2": [],
+    # Nintendo groups Lite and OLED as the original Switch software family:
+    # https://www.nintendo.com/en-ca/gaming-systems/switch/compare/
+    "Wii": [], "Wii U": [],
+    "Nintendo Switch": ["Nintendo Switch Lite", "Nintendo Switch OLED", "Nintendo Switch - OLED Model"], "Nintendo Switch 2": [],
     "Game Boy": [], "Game Boy Color": [], "Game Boy Advance": [],
-    "Nintendo DS": ["Nintendo DSi"], "Nintendo 3DS": ["Nintendo 3DS family"],
-    "New Nintendo 3DS": [], "Game & Watch series": ["Game & Watch"],
+    "Nintendo DS": [],
+    # DSiWare requires the enhanced DSi hardware, rather than an original DS:
+    # https://www.nintendo.co.jp/corporate/release/2008/081002.html
+    # https://www.nintendo.co.jp/corporate/release/2009/090225.html
+    "Nintendo DSi": [],
+    # Nintendo's own comparison/manual identifies 2DS as 3DS-family hardware
+    # playing the same 3DS software in 2D; this is a family display alias:
+    # https://www.nintendo.com/eu/media/downloads/systems_7/nintendo_3ds_24/3DS_Family_PDF_table_enGB.pdf
+    "Nintendo 3DS": ["Nintendo 3DS family", "Nintendo 2DS", "Nintendo 3DS XL"],
+    # Preserve the enhanced software family; New 3DS is not collapsed into
+    # original 3DS merely because they share most software:
+    # https://www.nintendo.co.jp/corporate/release/en/2014/140829.html
+    # https://www.nintendo.com/en-gb/Hardware/Nintendo-3DS-Family/New-Nintendo-2DS-XL/New-Nintendo-2DS-XL-1218651.html
+    "New Nintendo 3DS": ["New Nintendo 3DS XL", "New Nintendo 2DS XL"], "Game & Watch series": ["Game & Watch"],
     "NES Classic Edition": [], "Super NES Classic Edition": [], "iQue Player": [],
-    "PlayStation": ["Sony PlayStation", "PS1", "PlayStation (console)", "PlayStation (video game console)"],
+    # Sony identifies PS one as the same original PlayStation technology/functionality:
+    # https://sony.mediaroom.com/2000-09-19-Sony-Computer-Entertainment-America-Continues-to-Drive-Category-Growth-With-Introduction-of-PS-One
+    "PlayStation": ["Sony PlayStation", "PlayStation 1", "PS1", "PSone", "PS one", "PlayStation (console)", "PlayStation (video game console)"],
+    # Sony identifies Classic as separate 2018 preloaded console hardware:
+    # https://sonyinteractive.com/en/press-releases/2018/sony-interactive-entertainment-announces-playstationclassic-available-globally-from-december-3/
+    "PlayStation Classic": [],
     "PlayStation 2": ["PS2"], "PlayStation 3": ["PS3"],
     "PlayStation 4": ["PS4"], "PlayStation 5": ["PS5"],
     "PSP": ["PlayStation Portable"], "PS Vita": ["PlayStation Vita"],
-    "Xbox": ["Xbox (console)", "Xbox (video game console)"], "Xbox 360": [], "Xbox One": [],
+    "Xbox": ["Xbox (console)", "Xbox (video game console)"], "Xbox 360": [],
+    # Manufacturer's same-game Xbox One family, separate from Xbox Series:
+    # https://news.microsoft.com/source/2017/06/11/microsoft-premieres-xbox-one-x-worlds-powerful-console/
+    # https://news.xbox.com/en-us/2019/04/16/introducing-the-newest-member-of-the-xbox-one-family-the-xbox-one-s-all-digital-edition/
+    "Xbox One": ["Xbox One X", "Xbox One S", "Xbox One S All-Digital Edition"],
     "Xbox Series X|S": ["Xbox Series X and Series S", "Xbox Series X/S", "Xbox Series X", "Xbox Series S"],
-    "Sega Genesis": ["Sega Genesis/Mega Drive", "Sega Mega Drive", "Mega Drive"],
+    "Sega Genesis": ["Mega Drive/Genesis", "Sega Mega Drive/Genesis", "Sega Genesis/Mega Drive", "Sega Mega Drive", "Mega Drive"],
     "Sega Master System": ["Master System"], "Sega Saturn": ["Saturn"],
-    "Dreamcast": ["Sega Dreamcast"], "Sega CD": ["Sega CD/Mega CD", "Mega-CD"],
+    "Dreamcast": ["Sega Dreamcast"], "Sega CD": ["Sega Mega-CD", "Sega CD/Mega CD", "Mega-CD"],
     "Sega 32X": ["32X"], "Game Gear": ["Sega Game Gear"], "SG-1000": [],
     "Atari 2600": [], "Atari 5200": [], "Atari 7800": [],
     "Atari Lynx": [], "Atari Jaguar": [], "Atari Jaguar CD": [],
-    "TurboGrafx-16": ["PC Engine"], "PC Engine SuperGrafx": ["SuperGrafx"],
+    "TurboGrafx-16": ["PC Engine", "PC Engine/TurboGrafx-16"], "PC Engine SuperGrafx": ["SuperGrafx"],
     "TurboGrafx-CD": ["PC Engine CD-ROM²", "PC Engine CD"],
+    # The physical collection identifies the 1991 enhanced CD hardware,
+    # distinct from NEC computers and the earlier 1988 CD-ROM expansion:
+    # https://consollection.de/model/pc-engine-super-cd-rom2
+    "PC Engine Super CD-ROM²": ["PC Engine Super CD-ROM2", "TurboGrafx-16 Super CD-ROM²"],
+    # The Strong's 1992 manufacturer manual is catalogued as console hardware:
+    # https://artsandculture.google.com/asset/igF5EZpvxiQ1Gw?hl=en
+    "TurboDuo": [],
+    # Museum-owned physical artifacts establish console identities, distinct
+    # from NEC's similarly named computers and Casio's incompatible PV-2000:
+    # https://www.computinghistory.org.uk/det/31248/NEC-PC-FX/
+    # https://www.computinghistory.org.uk/det/67122/Casio-PV-1000/
+    "PC-FX": ["NEC PC-FX"], "PV-1000": ["Casio PV-1000"],
     "3DO": ["3DO Interactive Multiplayer"], "Philips CD-i": ["CD-i"],
     "ColecoVision": [], "Intellivision": [], "Magnavox Odyssey": [],
-    "Magnavox Odyssey 2": ["Odyssey²"], "Amiga CD32": [],
+    # Museum's own G7000 artifact identifies the European Odyssey 2 variant:
+    # https://www.homecomputermuseum.nl/collectie/philips/philips-videopac-g7000/
+    "Magnavox Odyssey 2": ["Odyssey²", "Philips Videopac G7000"], "Amiga CD32": [],
+    # The HomeComputerMuseum's own collection identifies this 1983 console:
+    # https://www.homecomputermuseum.nl/en/collectie/philips/philips-videopac-7400/
+    "Philips Videopac+ G7400": ["Philips Videopac+", "Videopac+ G7400"],
     "WonderSwan": [], "WonderSwan Color": [], "Neo Geo AES": [],
     "Neo Geo CD": [], "Neo Geo Pocket": [], "Neo Geo Pocket Color": [],
     "Super Cassette Vision": [], "Entex Adventure Vision": [],
     "Pelican VG Pocket": [], "Ouya": [], "Zeebo": [],
+    # The manufacturer identifies physical Evercade game cartridges and its
+    # Nexus handheld console, with ports playable on all Evercade systems:
+    # https://www.youtube.com/watch?v=0peCyV62FYM
+    "Evercade": [],
+    # Manufacturer identifies the 2015 TV hardware as an Android TV console:
+    # https://nvidianews.nvidia.com/_gallery/download_pdf/54f68abd7241c87b11046040/
+    # Generic SHIELD, SHIELD Tablet and SHIELD Portable remain distinct.
+    "Nvidia Shield TV": ["NVIDIA SHIELD TV", "Nvidia Shield (TV console)"],
+    # Samsung's original manual establishes disc games and controller ports;
+    # The Strong's own console artifact dates NUON hardware to 2000:
+    # https://www.nuon-dome.com/files/n501manual.pdf
+    # https://artsandculture.google.com/asset/egHSh9eaNRYHHw?hl=en
+    "Nuon": ["NUON"],
+    # Hasbro/Nex's joint publisher announcement confirms the December 2023
+    # console launch, not a generic phone/Android platform:
+    # https://newsroom.hasbro.com/node/34781
+    "Nex Playground": [],
+    # The Computer History Museum's own donated console artifact:
+    # https://www.computerhistory.org/revolution/computer-games/16/210/873
+    "Vectrex": [],
     # The Centre for Computing History identifies this as handheld console
     # hardware: https://www.computinghistory.org.uk/det/47352/Bitcorp-Gamate/
     "Gamate": ["Bit Corp Gamate", "Bitcorp Gamate", "Bit Corporation Gamate"],
@@ -141,6 +204,54 @@ def classify_platforms(platforms) -> dict:
     }
 
 
+def _released_core_counterpart(review) -> bool:
+    """Recognize a complete explicit review; do not infer remake equivalence.
+
+    The metadata-review applier checks the guarded field evidence. These local
+    checks also keep incomplete, nonplayable, or console-only relationships from
+    silently changing counts when this module is used on other inputs.
+    """
+    if not isinstance(review, dict) or review.get("status") != "not-console-exclusive":
+        return False
+    releases = review.get("relatedReleases")
+    if not isinstance(releases, list) or not releases or not review.get("reason"):
+        return False
+    for release in releases:
+        if not isinstance(release, dict):
+            return False
+        if release.get("released") is not True or release.get("playableCoreGame") is not True:
+            return False
+        if not release.get("name") or not release.get("basis"):
+            return False
+        url = urlparse(str(release.get("sourceUrl") or ""))
+        if url.scheme not in {"https", "http"} or not url.netloc:
+            return False
+        platforms = classify_platforms(release.get("platforms"))
+        if not platforms["nonConsolePlatforms"] or platforms["unknownPlatforms"]:
+            return False
+    return True
+
+
+def classify_game(game: dict) -> dict:
+    """Keep exact-product platforms separate from reviewed core-game coverage."""
+    result = classify_platforms(game.get("platforms"))
+    result["hardwareStatus"] = result["status"]
+    result["reviewedCoreReleaseExclusion"] = _released_core_counterpart(
+        game.get("consoleExclusivityReview"))
+    if result["reviewedCoreReleaseExclusion"] and result["status"] == "reported-console-only":
+        result["status"] = "reviewed-non-console-exclusive"
+    return result
+
+
+def metadata_ready(game: dict) -> bool:
+    """Require the compact quality declaration to bind this record and prose."""
+    quality = game.get("metadataQuality")
+    return (isinstance(quality, dict) and quality.get("status") == "ready"
+            and bool(game.get("id")) and quality.get("recordId") == game["id"]
+            and quality.get("sourceDescriptionSha256") == hashlib.sha256(
+                (game.get("description") or "").encode("utf-8")).hexdigest())
+
+
 def coverage_summary(catalog: list[dict]) -> dict:
     """Count non-Steam stable record IDs, combining duplicate-ID evidence.
 
@@ -158,21 +269,33 @@ def coverage_summary(catalog: list[dict]) -> dict:
             duplicate_ids.add(identity)
         target = grouped.setdefault(identity, {"steam": False, "platforms": []})
         target["steam"] = target["steam"] or bool(game.get("steamId")) or str(identity).startswith("steam-")
+        target["metadataReady"] = target.get("metadataReady", False) or metadata_ready(game)
+        if _released_core_counterpart(game.get("consoleExclusivityReview")):
+            target["consoleExclusivityReview"] = game["consoleExclusivityReview"]
         values = game.get("platforms") or []
         target["platforms"].extend([values] if isinstance(values, str) else values)
     counts, platform_counts, unknown_counts = Counter(), Counter(), Counter()
-    for game in grouped.values():
+    ready, pending = 0, []
+    for identity, game in grouped.items():
         if game["steam"]:
             continue
-        result = classify_platforms(game["platforms"])
+        result = classify_game(game)
         counts[result["status"]] += 1
         unknown_counts.update(result["unknownPlatforms"])
         if result["status"] == "reported-console-only":
             platform_counts.update(result["consolePlatforms"])
+            if game["metadataReady"]:
+                ready += 1
+            else:
+                pending.append(identity)
     return {
-        "definition": "Non-Steam stable record IDs whose supplied platform claims are all recognized console/handheld hardware or accompanying release channels/peripherals, with at least one concrete console/handheld platform. Source-reported console-only coverage, not independently verified exclusivity or an exhaustive release history.",
+        "definition": "Non-Steam stable record IDs whose supplied platform claims are all recognized console/handheld hardware or accompanying release channels/peripherals, with at least one concrete console/handheld platform, excluding reviewed released non-console versions of the same playable core game. Source-reported console-only coverage after explicit counterpart reviews, not independently verified exclusivity or an exhaustive release history.",
         "nonSteamRecordCount": sum(counts.values()),
         "reportedConsoleOnlyCount": counts["reported-console-only"],
+        "metadataReadyConsoleCount": ready,
+        "pendingConsoleMetadataReviewCount": len(pending),
+        "pendingConsoleMetadataReviewIds": sorted(pending),
+        "reviewedNonConsoleExclusiveCount": counts["reviewed-non-console-exclusive"],
         "mixedPlatformCount": counts["mixed"],
         "nonConsoleCount": counts["non-console"],
         "unresolvedPlatformCount": counts["unknown"],
