@@ -1,15 +1,111 @@
 # Game catalog
 
-The current export contains 33,549 games: 30,209 eligible Steam games plus
-3,340 separately attributed console and non-Steam games. The November 19
-expansion adds 2,500 source-checked console/handheld records in two batches
-while preserving all 31,049 original catalog records. Two first-batch records
-received publisher-backed PC platform corrections. The platform audit reports
-2,902 records with only console/handheld hardware in their supplied sources;
-this is not an independent guarantee of exclusivity. The export links 738 Steam
-records to cross-platform source metadata; 628 of those have at least one
-reported platform outside the three Steam desktop operating systems. `dist/data/catalog-meta.json` is the authoritative count and provenance
+The source snapshot contains 35,977 games: 30,209 eligible Steam games plus
+5,768 separately attributed console and non-Steam games. The latest expansion
+adds 2,428 complete-metadata console/handheld records while preserving all
+33,549 pre-expansion identities and original source prose. Current coverage is
+5,261 source-reported console-only records, including 5,000 metadata-ready
+records and 261 pending legacy records. All new additions have complete,
+source-linked authored summaries. Exact guarded corrections cover release
+hardware, names, years, credits, modes, genres and artwork. Summary identity or
+hardware-scope corrections require explicit reviews and original-record hashes. Official playable PC collections and
+faithful remasters exclude their original cores from the console-only count.
+This is researched coverage rather than an exhaustive historical release list.
+
+The follow-up review completes 274 previously pending legacy profiles, raising
+metadata-ready coverage from 4,726 to 5,000 and passing the 5,000-record milestone.
+It adds no new identities and preserves the existing 2,428-record cohort and its
+authored summaries. The remaining 261 console profiles retain explicit holds.
+Vixen 357 remains in the catalog with a confirmed Windows release, reducing
+console-only coverage from 5,262 to 5,261. The full independent evidence and
+preservation audit passed with zero errors. Accepted sidecars feed the normal
+catalog/runtime build. Deployment is outside this metadata pass.
+
+The November 19 expansion previously added 2,500 source-checked console/handheld
+records in two batches while preserving all 31,049 earlier records. Two
+first-batch records received publisher-backed PC platform corrections.
+The initial source import
+links 738 Steam records to cross-platform metadata; 628 of those have at least
+one reported platform outside the three Steam desktop operating systems. The
+maintained review layer then updates 2,698 platform records across the catalog.
+`dist/data/catalog-meta.json` is the authoritative count and provenance
 record; console coverage is meaningful but not exhaustive.
+
+## Maintained metadata
+
+Source imports are inputs to the maintained catalog, rather than the final word
+on gameplay or platform coverage. The November 20 enrichment workflow applies
+exact-identity reviews after the imports and the existing publisher corrections:
+
+- `gameplay-enrichment.json` contains reproducible, conservative extraction from
+  original source descriptions and identity-checked Wikipedia introductions,
+  gameplay sections and explicit game modes.
+- `gameplay-reviews.json` contains separately researched gameplay annotations
+  for weak records whose mechanics need more specific evidence.
+- `release-platform-enrichment.json` records release hardware from dated,
+  identity-checked article revisions. Structured Wikidata platform claims alone
+  do not establish a release. Unknown hardware, ambiguous products, edition
+  mismatches and unresolved release dates remain in its audit queue.
+- `platform-reviews.json` supplies publisher/developer/platform-holder reviews
+  for missing ports and corrections, taking precedence over automatic reviews.
+
+The completed pass changes 8,108 distinct games: 6,476 receive 9,597 gameplay
+annotations, including 6,007 play-mode tags and 3,590 mechanic/style tags;
+2,698 receive platform updates with 7,901 added and 81 removed claims, including
+source-confirmed alias normalization. Platform research examined 9,639 exact
+identity candidates and accepted release evidence for 6,724 of them. All 33,549
+records were checked for enrichment candidates. This combines conservative
+extraction with 30 curated gameplay reviews and 42 curated platform reviews;
+it is not exhaustive manual verification of every record.
+
+`catalog_enrichment.py` validates identity, original description fingerprints,
+public source references and evidence coverage before applying any changes.
+Each game retains `gameplayEnrichment.originalTags` and/or
+`metadataEnrichment.originalPlatforms`, together with the added facts and review
+sources. Stable IDs, source descriptions, authored discovery summaries, measured
+review counts, reception and audience data remain intact. Existing Steam desktop
+OS support stays anchored to its storefront snapshot. A later console release
+does not imply a native release on every backwards-compatible machine.
+Automatic reviews preserve earlier hardware claims when an article omits them;
+absence from an infobox does not retract a release. Those retained claims stay
+in a separate review queue and are not presented as newly verified facts.
+Source-confirmed aliases can be normalized, and known distribution channels,
+peripherals and processor architectures are excluded from hardware lists.
+
+Spelling aliases such as `Rogue-like`/`Roguelike` and `Rogue-lite`/`Roguelite`
+resolve to the same scoring evidence. Original source labels remain visible;
+equivalent labels are not independent corroboration.
+
+The research outputs are versioned, so ordinary catalog and runtime builds remain
+offline and do not require the research caches. To research or refresh evidence,
+use the project Python environment with `description-requirements.txt` installed:
+
+```sh
+# Explicit, cached public-source acquisition; resumes from saved responses.
+.venv/bin/python scripts/enrich-release-platforms.py --acquire --discover-steam
+.venv/bin/python scripts/enrich-gameplay-metadata.py
+
+# Apply the maintained facts, then rebuild both geometry representations.
+python3 scripts/build_catalog.py
+node scripts/build-layout.mjs
+NUMBA_NUM_THREADS=2 NUMBA_CACHE_DIR=.cache/numba .venv/bin/python scripts/build-dynamic-layout.py
+npm run build:production
+PATH="$PWD/.venv/bin:$PATH" npm test
+```
+
+Public APIs can throttle or fail; incomplete acquisition is not evidence that a
+port or mechanic does not exist. Frozen, supported facts remain the build inputs.
+Wikipedia evidence retains its revision, attribution and CC BY-SA license where
+source excerpts are used; publisher statements are recorded as factual
+paraphrases with links. Authored discovery copy never supplies gameplay facts.
+
+Before changing a published catalog, save its compressed source as an audit
+baseline. `audit-metadata-enrichment.py --baseline PATH` compares every record
+with the evidence-backed overlays and writes
+`dist/data/metadata-enrichment-audit.json`, including the actual changes and a
+priority queue for remaining sparse records. A low tag count is a research
+signal, not a reason to invent tags or a claim that every simple game needs the
+same metadata density.
 
 Authored discovery summaries are a separate source-linked layer, documented in
 [DESCRIPTIONS.md](DESCRIPTIONS.md). Original descriptions stay intact as model
@@ -89,7 +185,8 @@ benchmarks, storing article/file attribution and copyright notes in
 each Commons file has its own copyright and licensing information.
 
 Exact Steam external IDs enrich existing Steam points with console release
-platforms. Steam remains authoritative for its desktop operating systems:
+platforms. These initial source claims are subsequently reviewed by the maintained
+metadata layer described above. Steam remains authoritative for its desktop operating systems:
 external Windows, macOS, and Linux claims never add OS support to an existing
 Steam record. This prevents cancelled or historical ports from becoming current
 Steam OS recommendations. The same rule applies to exact Wikidata/IGDB identity
@@ -102,7 +199,7 @@ specific region or storefront.
 
 ## Additive console and handheld expansion
 
-`console-expansion.json` adds reviewed records without modifying the earlier
+`console-expansion.json` and `console-expansion-3.json` add reviewed records without modifying the earlier
 catalog inputs. [CONSOLE_EXPANSION.md](CONSOLE_EXPANSION.md) describes acquisition,
 the acceptance gates, description authoring and the baseline-preservation audit.
 Each addition requires exact Wikidata/Wikipedia identity, a past release,
@@ -122,9 +219,29 @@ its license and the artwork file page.
 `catalog-meta.json.consoleCoverage` counts distinct non-Steam records by all
 supplied platform claims. Its `reportedConsoleOnlyCount` is source-reported
 coverage, not a guarantee that historical release lists are complete. Earlier
-records retain their original data and may model PC editions separately.
+records retain original data in guarded correction history. Explicit released
+playable PC counterparts exclude an original from the console-only count even
+when the PC remaster has a separate identity. `metadataReadyConsoleCount` is the
+stricter current milestone: a matching compact quality reference and complete
+source-bound associated/gameplay proof are required. Pending legacy metadata
+is reported separately and does not count toward that milestone.
+The current accepted cohort, full quality sidecar and guarded old-record
+corrections are `console-expansion-3.json`, `console-metadata-quality.json.gz`
+and `console-metadata-reviews.json`. The independent release audit checks every
+ready record, prior-field preservation, guarded authored corrections,
+actual release dates, selected-product scope and supplemental source artifacts.
 Missing Steam reviews and reception remain null. Existing cross-source overlap
 calibrates the new encyclopedia audience proxy without changing old records.
+
+Existing-record maintenance keeps a complete 2,834-row legacy quality sidecar,
+including explicit holds, and composes it with the unchanged 2,428-row cohort
+sidecar. All 5,262 quality identities remain, including Vixen 357; that evidence
+history is distinct from the 5,261-record console-only classification.
+The guarded legacy review ledger applies only to existing identities;
+re-running the expansion finalizer with a smaller target must never truncate
+the accepted cohort. Publication preserves all baseline IDs, original source
+prose, measured reviews and audience values. Only separately reviewed authored
+identity or hardware-scope corrections may change discovery summaries.
 
 ## IGDB ingestion
 
