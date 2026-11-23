@@ -1,6 +1,7 @@
 import {GameMap, gameRegion} from './map-engine.js?v=4';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
+import {CatalogClient} from './catalog-client.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,17 +16,18 @@ const state = {
   filters:{platform:'all',minRating:0,minYear:0},theme:THEMES[savedTheme]?savedTheme:'atlas',
   preset:saved.preset || 'balanced',meta:null,catalog:null,layoutRequest:0,showMore:false,
 };
-let map, worker, layoutTimer, rankingTimer, toastTimer, searchTimer, searchResults=[],searchIndex=-1;
+let map, worker, catalogClient, layoutTimer, rankingTimer, toastTimer, searchTimer, searchResults=[],searchIndex=-1;
 let selectionRequest=0,recommendationRequest=0,searchRequest=0,detailsController,recommendationController,searchController;
 const gameById=new Map(),detailCache=new Map(),relatedCache=new Map(),layoutCache=new Map();
 let baseLayout,baseCoordinates,layoutReady;
-async function api(url,options={}) {
+async function readJson(url,options={}) {
   const response=await fetch(url,options);
   if(!response.ok)throw Error(response.status===404?'This game is not in the current catalog.':'The atlas could not connect. Please try again.');
   const result=await response.json();
   if(state.catalog&&result.version&&result.version!==state.catalog.version){notifyCatalogUpdate();throw Error('The atlas has been updated. Reload to explore the new catalog.');}
   return result;
 }
+async function catalogRequest(method,...args){try{return await catalogClient[method](...args);}catch(error){if(error.name==='CatalogVersionError')notifyCatalogUpdate();throw error;}}
 function rememberDetail(game){if(!game)return;detailCache.delete(game.id);detailCache.set(game.id,game);while(detailCache.size>180){const oldest=detailCache.keys().next().value;detailCache.delete(oldest);relatedCache.delete(oldest);}}
 function hydrate(game,full=false){return full?game:detailCache.get(game.id)||gameById.get(game.id)||game;}
 function notifyCatalogUpdate(){if($('catalog-update'))return;const notice=document.createElement('div');notice.id='catalog-update';notice.className='catalog-update';notice.setAttribute('role','status');notice.innerHTML='An updated atlas is available. <button type="button">Reload atlas ↗</button>';notice.querySelector('button').addEventListener('click',()=>location.reload());document.body.appendChild(notice);}
@@ -45,7 +47,7 @@ async function selectGame(game,options={}) {
   $('detail-content').innerHTML=`<div class="detail-loading" role="status"><span class="eyebrow">YOUR WAYPOINT</span><h1>${esc(game.name)}</h1><p>Opening this world…</p><span class="detail-loading-line"></span></div>`;
   detailsController=new AbortController();
   try{
-    const result=await api(`/api/games/${encodeURIComponent(game.id)}`,{signal:detailsController.signal});
+    const result=await catalogRequest('game',game.id,{signal:detailsController.signal});
     if(request!==selectionRequest)return;
     const full=hydrate(result.game,true);rememberDetail(full);state.related=(result.related||[]).map(g=>hydrate(g));relatedCache.set(game.id,state.related);
     renderSelectedGame(full,{...options,focus:false});
@@ -69,29 +71,37 @@ function attachImageFallbacks(root){root.querySelectorAll('img').forEach(img=>im
 function renderSelectedGame(game,{focus=true,announce=true}={}){
   if(!game)return;state.selected=game;state.showMore=false;
   const reviews=(game.positive||0)+(game.negative||0),rating=game.rating;
-  const tags=[...new Set([...(game.tags||[]),...(game.genres||[])])].slice(0,4);
+  const generalTags=new Set(['action','adventure','rpg','strategy','simulation','casual','indie','singleplayer','single player','multiplayer','multi player','co op','online co op','local co op','2d','3d','great soundtrack','early access','free to play']);
+  const tagKey=tag=>String(tag).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const allTags=[...new Set([...(game.tags||[]),...(game.genres||[])])];
+  const specificTags=new Set(allTags.map(tagKey).filter(tag=>!generalTags.has(tag)));
+  const tags=[...allTags.filter(tag=>!generalTags.has(tagKey(tag))),...allTags.filter(tag=>generalTags.has(tagKey(tag)))].slice(0,4);
   const informationUrl=[game.url,game.sourceUrl,game.source?.url].find(url=>typeof url==='string'&&/^https?:\/\//.test(url));
   const narrative=game.descriptionSource||{};
   let narrativeUrl=typeof narrative.url==='string'&&/^https:\/\//.test(narrative.url)?narrative.url:'';
   if(narrativeUrl&&narrative.name==='Wikipedia'&&Number.isSafeInteger(narrative.revisionId))narrativeUrl+=`${narrativeUrl.includes('?')?'&':'?'}oldid=${narrative.revisionId}`;
   const licenseUrl=typeof narrative.licenseUrl==='string'&&/^https:\/\//.test(narrative.licenseUrl)?narrative.licenseUrl:'';
   const artworkUrl=typeof game.artworkSource?.fileUrl==='string'&&/^https:\/\//.test(game.artworkSource.fileUrl)?game.artworkSource.fileUrl:'';
+  const qualitySource=game.metadataQuality||{};
+  const consoleSources=[...(game.consoleMetadataReview?.sourceUrls||[]),...(qualitySource.sourceUrls||[])].map(sourceUrl=>({sourceUrl,sourceRevision:sourceUrl===qualitySource.sourceUrl?qualitySource.sourceRevision:undefined}));
+  const metadataSources=[...new Set([...(game.gameplayEnrichment?.evidence||[]),...(game.metadataEnrichment?.platformReviews||[]).flatMap(review=>review.sources||[]),...consoleSources].flatMap(item=>{let url=item.sourceUrl||item.url;if(typeof url!=='string'||!/^https:\/\//.test(url))return [];const revision=item.sourceRevision||item.revision;if(/^https:\/\/en\.wikipedia\.org\//.test(url)&&Number.isSafeInteger(revision))url+=`${url.includes('?')?'&':'?'}oldid=${revision}`;return [url];}))];
   $('detail-content').innerHTML=`
     <div class="game-hero">${cover(game,'game-cover',false)}<div class="game-hero-shade"></div><span class="game-cover-title">${esc(game.name)}</span><span class="game-hero-kicker">YOUR WAYPOINT</span></div>
     <div class="game-detail-body">
       <div class="game-eyebrow"><span>${game.year || 'Release year unavailable'}</span><span class="game-rating">${rating==null?'Reception unavailable':`${Math.round(rating)}% positive`}</span></div>
       <h1 class="game-title">${esc(game.name)}</h1>
       <div class="game-meta">${esc(game.developer || 'Independent worlds, shared curiosity')}${reviews?` <span>·</span> ${format(reviews)} Steam reviews`:''}</div>
-      <div class="availability-list" aria-label="Available platforms">${(game.platforms||[]).slice(0,6).map(p=>`<span>${esc(p)}</span>`).join('')}</div>
+      <div class="availability-list" aria-label="Available platforms">${(game.platforms||[]).map(p=>`<span>${esc(p)}</span>`).join('')}</div>
       <div class="tag-list">${tags.map(t=>`<span class="game-tag">${esc(t)}</span>`).join('')}</div>
       <p class="game-description">${esc(game.discoveryDescription || game.description || 'Explore this game through its community tags and nearby discoveries.')}</p>
       <button class="text-button description-toggle" id="description-toggle" type="button" aria-expanded="false">Read more <span aria-hidden="true">↗</span></button>
       ${narrativeUrl?`<p class="catalog-note">Based on <a href="${esc(narrativeUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.name||'Source')} contributors</a>${licenseUrl?` · <a href="${esc(licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.license||'Source license')}</a>`:''}${artworkUrl?` · <a href="${esc(artworkUrl)}" target="_blank" rel="noopener noreferrer">Artwork information</a>`:''}.</p>`:''}
+      ${metadataSources.length?`<details class="catalog-note"><summary>Metadata sources</summary><ul>${metadataSources.map(url=>`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace(/^www\./,''))} ↗</a></li>`).join('')}</ul>${metadataSources.some(url=>/^https:\/\/en\.wikipedia\.org\//.test(url))?'<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>':''}</details>`:''}
       <div class="section-heading"><h2>Similar games</h2><span id="recommendation-caption">Popular matches first</span></div>
       <div id="recommendations-list" class="recommendations-list"></div>
       <button class="more-matches" id="more-matches" type="button">Explore more matches <span aria-hidden="true">↓</span></button>
       <section id="franchise-section"><div class="section-heading"><h2>Related installments</h2></div><div id="franchise-list"></div></section>
-      ${!reviews&&game.audience?.source?`<p class="catalog-note" title="${esc(game.audience.definition||'An audience proxy from the available catalog metadata; not sales or player counts.')}">Popularity is estimated from ${esc(game.audience.source==='wikidata-sitelinks'?'cross-language coverage':game.audience.source)}. ${!game.steamId&&(game.tags||[]).length<5?'Gameplay metadata is limited.':''}</p>`:''}
+      ${!reviews&&game.audience?.source?`<p class="catalog-note" title="${esc(game.audience.definition||'An audience proxy from the available catalog metadata; not sales or player counts.')}">Popularity is estimated from ${esc(game.audience.source==='wikidata-sitelinks'?'cross-language coverage':game.audience.source)}. ${!game.steamId&&qualitySource.status!=='ready'&&specificTags.size<4?'Gameplay metadata is limited.':''}</p>`:''}
       <div class="detail-footer">${game.steamId?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:informationUrl?`<a href="${esc(informationUrl)}" target="_blank" rel="noopener noreferrer">Game information <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">Center on map <span aria-hidden="true">⌖</span></button></div>
     </div>`;
   attachImageFallbacks($('detail-content'));
@@ -114,10 +124,9 @@ async function updateRecommendations(){
   $('recommendations-list')?.setAttribute('aria-busy','true');
   if($('recommendation-caption'))$('recommendation-caption').textContent='Finding your matches…';
   try{
-    const result=await api('/api/recommendations',{method:'POST',headers:{'Content-Type':'application/json'},signal:recommendationController.signal,body:JSON.stringify({id:selectedId,weights:state.weights,popularityWeight:state.popularityWeight,filters:state.filters,limit:24})});
+    const result=await catalogRequest('recommendations',{id:selectedId,weights:state.weights,popularityWeight:state.popularityWeight,filters:state.filters,limit:24},{signal:recommendationController.signal});
     if(request!==recommendationRequest||selectedId!==state.selected?.id)return;
     state.recommendations=(result.results||[]).map(r=>({...r,game:hydrate(r.game,true)}));
-    state.recommendations.forEach(r=>rememberDetail(r.game));
     renderRecommendations();map.setSelection(state.selected,state.recommendations);
   }catch(error){if(error.name==='AbortError'||request!==recommendationRequest)return;state.recommendations=[];map.setSelection(state.selected,[]);if($('recommendations-list'))$('recommendations-list').innerHTML='<p class="empty-state">Matches could not load. <button class="text-button" id="retry-recommendations">Try again ↗</button></p>';$('retry-recommendations')?.addEventListener('click',updateRecommendations);if($('recommendation-caption'))$('recommendation-caption').textContent='Connection interrupted';}
   finally{if(request===recommendationRequest)$('recommendations-list')?.removeAttribute('aria-busy');}
@@ -143,7 +152,7 @@ function search(query){
   searchTimer=setTimeout(async()=>{
     searchController=new AbortController();
     try{
-      const result=await api(`/api/search?q=${encodeURIComponent(q)}&limit=7`,{signal:searchController.signal});if(request!==searchRequest)return;
+      const result=await catalogRequest('search',q,7,{signal:searchController.signal});if(request!==searchRequest)return;
       searchResults=(result.games||[]).map(g=>hydrate(g));
       root.innerHTML=searchResults.length?`<div class="search-heading">${searchResults.length} paths to explore</div>`+searchResults.map((g,i)=>`<button type="button" class="search-result" role="option" id="search-option-${i}" aria-selected="false" data-result-index="${i}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year||''}${g.genres?.length?' · '+esc(g.genres[0]):''}</small></span><span aria-hidden="true">↗</span></button>`).join(''):'<p class="empty-state">No games found. Try another title or a genre.</p>';
       root.querySelectorAll('[data-result-index]').forEach(b=>b.addEventListener('click',()=>chooseSearch(Number(b.dataset.resultIndex))));attachImageFallbacks(root);
@@ -194,6 +203,7 @@ function setupSources(){
   if(meta.consoleCoverage){const note=document.createElement('p');note.textContent=`${Number(meta.consoleCoverage.reportedConsoleOnlyCount||0).toLocaleString()} games have only console or handheld platforms listed in our sources. Release histories can be incomplete; this count is not a guarantee of exclusivity.`;content.insertBefore(note,content.children[1]||null);}
   const summaries=meta.discoveryDescriptions||state.catalog?.discoveryDescriptions;
   if(summaries){const note=document.createElement('p');note.textContent=`Source-linked discovery summaries cover ${Number(summaries.complete||0).toLocaleString()} of ${state.games.length.toLocaleString()} games, focusing on each game's premise and play. Original source descriptions are retained in the catalog.`;content.insertBefore(note,content.children[2]||null);}
+  if(meta.metadataEnrichment){const note=document.createElement('p');note.textContent=`Additional source-backed gameplay metadata enriches ${Number(meta.metadataEnrichment.gameplayEnrichedGames||0).toLocaleString()} games. Platform corrections cover ${Number(meta.metadataEnrichment.platformCorrectedGames||0).toLocaleString()} games. Reviewed records link their gameplay and platform evidence.`;content.appendChild(note);}
 }
 
 async function initialize(){
@@ -228,8 +238,10 @@ async function initialize(){
   $('close-detail')?.addEventListener('click',()=>$('detail-panel')?.classList.remove('is-open'));
   setStatus('Charting the game world',true);
   try{
-    state.catalog=await api('/api/catalog');
-    const results=await Promise.allSettled([api(state.catalog.indexUrl),fetch(state.catalog.mapUrl).then(r=>{if(!r.ok)throw Error('Map coordinates unavailable');return r.arrayBuffer();}),api(state.catalog.metaUrl||'./data/catalog-meta.json')]);
+    state.catalog=await readJson('./runtime-manifest.json',{cache:'no-cache'});
+    catalogClient=new CatalogClient(state.catalog);
+    addEventListener('pagehide',event=>{if(!event.persisted)catalogClient.dispose();});
+    const results=await Promise.allSettled([readJson(state.catalog.indexUrl),fetch(state.catalog.mapUrl).then(r=>{if(!r.ok)throw Error('Map coordinates unavailable');return r.arrayBuffer();}),readJson(state.catalog.metaUrl||'./data/catalog-meta.json')]);
     if(results[0].status!=='fulfilled')throw results[0].reason;if(results[1].status!=='fulfilled')throw results[1].reason;
     const index=results[0].value;
     state.games=index.rows.map(row=>{const game=Object.fromEntries(index.columns.map((key,i)=>[key,row[i]]));if(!game.cover&&game.steamId)game.cover=`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${game.steamId}/header.jpg`;gameById.set(game.id,game);return game;});
