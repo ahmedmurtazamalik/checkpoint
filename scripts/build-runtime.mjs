@@ -21,6 +21,8 @@ const layout=JSON.parse(layoutBytes);
 if(!games.length || new Set(games.map(game=>game.id)).size!==games.length) throw Error('Catalog must contain unique game IDs');
 for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layout.positions[game.id].every(Number.isFinite)) throw Error(`Missing finite map position: ${game.id}`);
 const versionHash=crypto.createHash('sha256').update(sourceBytes).update(layoutBytes).update(MODEL_VERSION).update(fs.readFileSync(path.join(root,'dist/similarity.js'))).update(fs.readFileSync(fileURLToPath(import.meta.url)));
+for(const filename of ['server/runtime.js','server/packed-format.js','dist/catalog-worker.js','dist/catalog-client.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
+versionHash.update(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/discovery-descriptions.mjs')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/identity-review.mjs'))).update(fs.readFileSync(IDENTITY_REVIEW_PATH));
 for(const file of descriptions.files)versionHash.update(file.name).update('\0').update(file.bytes).update('\0');
@@ -29,7 +31,10 @@ const version=versionHash.digest('hex').slice(0,16);
 const base=`/runtime/${version}`;
 fs.rmSync(client,{recursive:true,force:true});
 fs.mkdirSync(path.join(client,base,'details'),{recursive:true});
+fs.mkdirSync(path.join(client,base,'records'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist'),{withFileTypes:true})) if(entry.isFile() && /\.(?:html|js|css|svg|ico|woff2?)$/.test(entry.name)) fs.copyFileSync(path.join(root,'dist',entry.name),path.join(client,entry.name));
+fs.copyFileSync(path.join(root,'server/runtime.js'),path.join(client,'catalog-runtime.js'));
+fs.copyFileSync(path.join(root,'server/packed-format.js'),path.join(client,'packed-format.js'));
 fs.mkdirSync(path.join(client,'data'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist/data'))) if(entry==='catalog-meta.json' || /^(?:dynamic-|preset-)/.test(entry)) fs.copyFileSync(path.join(root,'dist/data',entry),path.join(client,'data',entry));
 
@@ -83,35 +88,66 @@ const columns=['id','name','year','rating','popularity','platforms','region','fr
 const browserRows=games.map(game=>[game.id,game.name,game.year??null,game.rating??null,game.popularity||0,game.platforms||[],region(game),franchiseById.get(game.id),game.steamId||null,game.steamId?null:game.cover||null,(game.tags||[]).slice(0,3),(game.genres||[]).slice(0,1),game.ratingSource||null,game.audience?.confidence||null]);
 json(path.join(client,base,'index.json'),{columns,rows:browserRows});
 const serverRows=games.map(game=>[game.id,game.name,franchiseById.get(game.id),game.steamId||null,game.steamId?null:game.cover||null,region(game),game.ratingSource||null,game.editionKey||null]);
-json(path.join(client,base,'server-index.json'),{rows:serverRows,dictionaries,vocabulary});
 const map=new Float32Array(games.length*2);
 games.forEach((game,index)=>map.set(layout.positions[game.id],index*2));
 fs.writeFileSync(path.join(client,base,'map.bin'),Buffer.from(map.buffer));
-const shards=Array.from({length:256},()=>({}));
+const shardCount=1024;
+const detailShards=Array.from({length:shardCount},()=>({}));
+const recordShards=Array.from({length:shardCount},()=>({}));
+const cardFields=['id','name','year','franchise','editionKey','steamId','cover','platforms','tags','genres','rating','ratingSource','popularity','discoveryDescription'];
+const termLabels=[],termLabelIds=new Map();
+let encodedTerms=0;
 for(const game of games){
   const detail=Object.fromEntries(Object.entries(game).filter(([key])=>!key.startsWith('_')));
   detail.franchise=franchiseById.get(game.id);
-  // Query vectors live in independently fetched detail shards, not a second
-  // all-catalog feature graph held in the Worker isolate.
-  const query=FACTORS.map(factor=>({keys:game._vectors[factor].keys,values:game._vectors[factor].values,terms:game._terms[factor]}));
-  shards[shardFor(game.id)][game.id]={game:detail,query};
+  const card=Object.fromEntries(cardFields.filter(key=>Object.hasOwn(detail,key)).map(key=>[key,detail[key]]));
+  // Recommendations hydrate compact cards and exact query vectors; selecting
+  // a game separately fetches its complete source and display metadata.
+  const query=FACTORS.map(factor=>{
+    const {keys,values}=game._vectors[factor],terms=game._terms[factor];
+    if(keys.length!==values.length||keys.length!==terms.length)throw Error(`Query alignment mismatch: ${game.id}/${factor}`);
+    const labels=terms.map((term,index)=>{
+      if(Object.keys(term).sort().join(',')!=='key,label,value'||term.key!==vocabulary[keys[index]]||term.value!==values[index]||typeof term.label!=='string')throw Error(`Query cannot round-trip exactly: ${game.id}/${factor}/${index}`);
+      if(!termLabelIds.has(term.label)){termLabelIds.set(term.label,termLabels.length);termLabels.push(term.label);}
+      const label=termLabelIds.get(term.label);
+      if(termLabels[label]!==term.label)throw Error(`Query label mismatch: ${game.id}/${factor}/${index}`);
+      encodedTerms++;
+      return label;
+    });
+    // Each original term is exactly {key: vocabulary[keys[i]], value: values[i],
+    // label: termLabels[labels[i]]}; no numeric rounding or scoring changes.
+    return [keys,values,labels];
+  });
+  const shard=shardFor(game.id,shardCount);
+  detailShards[shard][game.id]={game:detail};
+  recordShards[shard][game.id]={game:card,query};
 }
-shards.forEach((shard,index)=>json(path.join(client,base,'details',`${index}.json`),shard));
+detailShards.forEach((shard,index)=>json(path.join(client,base,'details',`${index}.json`),shard));
+recordShards.forEach((shard,index)=>json(path.join(client,base,'records',`${index}.json`),shard));
+json(path.join(client,base,'server-index.json'),{rows:serverRows,dictionaries,vocabulary,termLabels});
 const metadata=JSON.parse(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json'),'utf8'));
 metadata.discoveryDescriptions=descriptions.coverage;
 metadata.identityReview=identityReview.summary;
 metadata.discoveryDescriptionDefinition='Original source descriptions remain unchanged in description. Separately authored discoveryDescription text summarizes the game premise and play from cited factual sources. This display copy does not alter similarity vectors, recommendation scores, or map coordinates.';
 json(path.join(client,'data/catalog-meta.json'),metadata);
+json(path.join(client,base,'catalog-meta.json'),metadata);
 json(path.join(client,'data/discovery-description-coverage.json'),descriptions.coverage);
-const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,regions:layout.regions||[],layoutMethod:layout.method||'Metadata cosine UMAP',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:'/data/catalog-meta.json',sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
-const config={manifest,base,schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT};
+const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,runtimeConfigUrl:`${base}/config.json`,regions:layout.regions||[],layoutMethod:layout.method||'Metadata cosine UMAP',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:`${base}/catalog-meta.json`,sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
+const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,queryFormat:'tuples-v1',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT};
 json(path.join(client,'runtime-manifest.json'),manifest);
+json(path.join(client,base,'config.json'),config);
 json(path.join(root,'server/runtime-config.json'),config);
+// Keep cache rules disjoint: hosts combine values from matching header blocks.
+const revalidated=['/',...fs.readdirSync(client,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>`/${entry.name}`),'/data/*'];
+fs.writeFileSync(path.join(client,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n\n'+revalidated.map(url=>`${url}\n  Cache-Control: public, max-age=0, must-revalidate\n`).join('\n')+'\n/runtime/*\n  Cache-Control: public, max-age=31536000, immutable\n');
 const fragments=['packed-format.js','runtime.js','worker.js'].map(filename=>fs.readFileSync(path.join(root,'server',filename),'utf8').replace(/^import .*?;\s*$/gm,'').replace(/^export (?!default)/gm,''));
 fs.mkdirSync(path.join(root,'dist/server'),{recursive:true});
 fs.writeFileSync(path.join(root,'dist/server/index.js'),`// Generated by scripts/build-runtime.mjs.\nconst RUNTIME_CONFIG=${JSON.stringify(config)};\n${fragments.join('\n')}\n`);
-json(path.join(root,'dist/server/wrangler.json'),{name:'waypoint-game-atlas',main:'index.js',compatibility_date:'2026-11-17',assets:{directory:'../client',binding:'ASSETS',run_worker_first:true}});
+// The generated API bundle is a reference implementation, outside the static
+// deployment stage. Wrangler's default target serves assets without a Worker.
+// Public Cloudflare URLs are paused until deployment is requested again.
+json(path.join(root,'dist/server/wrangler.json'),{name:'waypoint-game-atlas',compatibility_date:'2026-11-17',workers_dev:false,preview_urls:false,assets:{directory:'../client'}});
 fs.mkdirSync(path.join(root,'dist/.openai'),{recursive:true});
 fs.copyFileSync(path.join(root,'.openai/hosting.json'),path.join(root,'dist/.openai/hosting.json'));
 const startupBytes=fs.statSync(path.join(client,base,'index.json')).size+map.byteLength;
-console.log(JSON.stringify({count:games.length,version,startupBytes,featureBytes:packed.byteLength,nonzeros,detailShards:256,discoveryDescriptions:descriptions.coverage,estimated150kFeatureBytes:Math.round(packed.byteLength/games.length*150000)},null,2));
+console.log(JSON.stringify({count:games.length,version,startupBytes,featureBytes:packed.byteLength,nonzeros,recordShards:shardCount,detailShards:shardCount,queryFormat:config.queryFormat,encodedTerms,termLabels:termLabels.length,discoveryDescriptions:descriptions.coverage,estimated150kFeatureBytes:Math.round(packed.byteLength/games.length*150000)},null,2));
