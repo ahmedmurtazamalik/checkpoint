@@ -13,3 +13,6 @@ dist/client/
 dist/server/
 dist/.openai/
 server/runtime-config.json
+# Local deployment account metadata and temporary research previews.
+.wrangler/
+tmp/
