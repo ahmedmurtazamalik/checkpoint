@@ -31,5 +31,5 @@ const server=http.createServer(async(incoming,outgoing)=>{
     outgoing.end();
   }catch(error){console.error(error);outgoing.writeHead(500);outgoing.end('Preview server error');}
 });
-server.listen(port,host,()=>console.log(`Waypoint ${referenceApi?'reference API + map':'static atlas'} preview: http://${host}:${port}`));
+server.listen(port,host,()=>console.log(`Checkpoint ${referenceApi?'reference API + map':'static atlas'} preview: http://${host}:${port}`));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));

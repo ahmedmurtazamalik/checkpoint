@@ -53,7 +53,7 @@ export function createHandler(config) {
       return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
     }catch(error){
       if(error instanceof ApiError)return jsonResponse({error:error.message},error.status);
-      console.error('Waypoint runtime request failed',error?.message||'Unknown error');
+      console.error('Checkpoint runtime request failed',error?.message||'Unknown error');
       return jsonResponse({error:'The catalog is temporarily unavailable. Please try again.'},503);
     }
   };
