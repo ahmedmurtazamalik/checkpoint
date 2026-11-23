@@ -6,6 +6,7 @@ import {readCatalog} from '../scripts/catalog-source.mjs';
 import {applyIdentityReview,readIdentityReview} from '../scripts/identity-review.mjs';
 import {prepareGames,getRecommendations,DEFAULT_WEIGHTS,PRESETS,matchesFilters,getFranchise,audienceScore} from '../dist/similarity.js';
 import {createRuntime,validateOptions,ApiError} from '../server/runtime.js';
+import {shardFor} from '../server/packed-format.js';
 import {createHandler} from '../server/worker.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -100,6 +101,132 @@ await assert.rejects(()=>runtime.recommendations({id:query.id},{signal:cancelled
 assert.equal(assetReads,beforeCancelled,'Superseded recommendation requests must stop before loading detail shards');
 console.log('PASS selected detail, franchise installments, search and zero weights');
 assert.ok(maxDetailReads>0&&maxDetailReads<=2,'Rich detail hydration must bound concurrent shard reads');
+
+// Exercise the portable split contract before a build as well as against the
+// generated assets. A 1024-way shard is a subset of the old 256-way shard.
+const cardFields=['id','name','year','franchise','editionKey','steamId','cover','platforms','tags','genres','rating','ratingSource','popularity','discoveryDescription'];
+const compactCard=game=>Object.fromEntries(cardFields.filter(key=>Object.hasOwn(game,key)).map(key=>[key,game[key]]));
+const sourceIndex=JSON.parse(await fs.readFile(path.join(client,config.serverIndexUrl),'utf8'));
+const expandedQuery=query=>config.queryFormat==='tuples-v1'?query.map(([keys,values,labels])=>({keys,values,terms:keys.map((key,index)=>({key:sourceIndex.vocabulary[key],value:values[index],label:sourceIndex.termLabels[labels[index]]}))})):query;
+const portableConfig={...config,recordBase:`${config.base}/test-records`,recordShardCount:1024,detailShardCount:1024,queryFormat:'objects-v1'};
+const portablePaths=[];let portableActive=0,portableMaximum=0;
+const portableAsset=async pathname=>{
+  const record=pathname.startsWith(`${portableConfig.recordBase}/`),detail=pathname.startsWith(`${config.base}/details/`);
+  if(!record&&!detail)return asset(pathname);
+  portablePaths.push(pathname);portableActive++;portableMaximum=Math.max(portableMaximum,portableActive);
+  try{
+    const number=Number(pathname.match(/\/(\d+)\.json$/)[1]);
+    const sourceCount=record?(config.recordShardCount??config.detailShardCount??256):(config.detailShardCount??256);
+    const base=record?(config.recordBase??`${config.base}/details`):`${config.base}/details`;
+    const original=JSON.parse(await fs.readFile(path.join(client,`${base}/${number%sourceCount}.json`),'utf8'));
+    const selected=Object.fromEntries(Object.entries(original).filter(([id])=>shardFor(id,1024)===number).map(([id,value])=>[id,record?{game:compactCard(value.game),query:expandedQuery(value.query)}:{game:value.game}]));
+    return Response.json(selected);
+  }finally{portableActive--;}
+};
+const portable=await createRuntime(portableConfig,portableAsset);
+for(const options of [{},{weights:PRESETS.story,includeFranchise:true,diversifyFranchises:false,popularityWeight:1,filters:{platform:'pc'}}]){
+  const input={id:query.id,...options,limit:12},expected=await runtime.recommendations(input);
+  portablePaths.length=0;
+  const actual=await portable.recommendations(input);
+  const scored=result=>({id:result.game.id,score:result.score,similarity:result.similarity,popularity:result.popularity,reasons:result.reasons});
+  assert.deepEqual(actual.results.map(scored),expected.results.map(scored),'1024 compact records preserve exact packed scores and reasons');
+  assert.ok(portablePaths.every(pathname=>pathname.startsWith(`${portableConfig.recordBase}/`)),'Recommendations never load full metadata shards');
+  for(const result of actual.results){
+    assert.ok(Object.keys(result.game).every(key=>cardFields.includes(key)));
+    assert.equal(result.game.description,undefined);
+    assert.deepEqual(result.game,compactCard((await runtime.game(result.game.id)).game));
+  }
+}
+portablePaths.length=0;
+assert.deepEqual((await portable.game(query.id)).game,details.game,'Selecting a game restores unchanged full metadata');
+assert.ok(portablePaths.every(pathname=>pathname.startsWith(`${config.base}/details/`)),'Selected games use the independent full-detail loader');
+assert.deepEqual(portable.search(query.name),runtime.search(query.name));
+assert.ok(portableMaximum<=2,'Record and detail shard reads share one bounded concurrency limit');
+if(config.recordBase){assert.equal(config.recordShardCount,1024);assert.equal(config.detailShardCount,1024);}
+
+const distinct=[];
+for(const game of games)if(!distinct.some(other=>shardFor(other.id,1024)===shardFor(game.id,1024))){distinct.push(game);if(distinct.length===5)break;}
+portablePaths.length=0;
+for(const game of [...distinct.slice(0,3),distinct[0]])await portable.game(game.id);
+assert.equal(portablePaths.length,4,'Only two parsed shards remain cached; the oldest third shard is evicted');
+
+// Hold both allowed reads open, then cancel a third queued read. It must never
+// touch the asset binding. A shared queued caller can still keep its read alive.
+const held=[];
+const blockingAsset=pathname=>pathname.startsWith(`${config.base}/details/`)?new Promise((resolve,reject)=>held.push({pathname,release:()=>portableAsset(pathname).then(resolve,reject)})):portableAsset(pathname);
+const bounded=await createRuntime(portableConfig,blockingAsset);
+const first=bounded.game(distinct[0].id),second=bounded.game(distinct[1].id),queuedController=new AbortController();
+const queued=bounded.game(distinct[2].id,{signal:queuedController.signal}),queuedRejection=assert.rejects(queued,error=>error.status===499);
+assert.equal(held.length,2);
+queuedController.abort();await queuedRejection;
+await Promise.all(held.slice().map(value=>value.release()));await Promise.all([first,second]);
+assert.equal(held.length,2,'Cancelled queued shard was not fetched');
+const third=bounded.game(distinct[2].id),fourth=bounded.game(distinct[3].id),sharedController=new AbortController();
+const sharedCancelled=bounded.game(distinct[4].id,{signal:sharedController.signal});
+const sharedRejection=assert.rejects(sharedCancelled,error=>error.status===499),sharedLive=bounded.game(distinct[4].id);
+sharedController.abort();await sharedRejection;
+assert.equal(held.length,4);
+await Promise.all(held.slice(2,4).map(value=>value.release()));await Promise.all([third,fourth]);
+assert.equal(held.length,5,'A live shared caller keeps exactly one queued read');
+await held[4].release();assert.equal((await sharedLive).game.id,distinct[4].id);
+
+const cpuController=new AbortController();let cpuYields=0;
+const cooperative=await createRuntime(portableConfig,portableAsset,{yieldControl:()=>new Promise(resolve=>setTimeout(()=>{cpuYields++;cpuController.abort();resolve();},0))});
+portablePaths.length=0;
+await assert.rejects(()=>cooperative.recommendations({id:query.id},{signal:cpuController.signal}),error=>error.status===499);
+assert.ok(cpuYields>0,'Scoring yields to the event loop while work is still in progress');
+assert.equal(portablePaths.length,1,'CPU cancellation stops before candidate hydration');
+const successfulCooperative=await createRuntime(portableConfig,portableAsset,{yieldControl:()=>new Promise(resolve=>setImmediate(resolve))});
+const withYields=await successfulCooperative.recommendations({id:query.id,limit:12}),withoutYields=await portable.recommendations({id:query.id,limit:12});
+assert.deepEqual(withYields.results,withoutYields.results,'Cooperative scoring preserves arithmetic ordering exactly');
+const labels=[...new Set(games.flatMap(game=>Object.values(game._terms).flatMap(terms=>terms.map(term=>term.label))))];
+const labelIds=new Map(labels.map((label,index)=>[label,index]));
+const tupleAsset=async pathname=>{
+  if(pathname===portableConfig.serverIndexUrl)return Response.json({...sourceIndex,termLabels:labels});
+  const response=await portableAsset(pathname);
+  if(!pathname.startsWith(`${portableConfig.recordBase}/`))return response;
+  const shard=await response.json();
+  for(const value of Object.values(shard))value.query=value.query.map(factor=>{
+    factor.terms.forEach((term,index)=>{assert.equal(term.key,sourceIndex.vocabulary[factor.keys[index]]);assert.equal(term.value,factor.values[index]);});
+    return [factor.keys,factor.values,factor.terms.map(term=>{assert.ok(labelIds.has(term.label));return labelIds.get(term.label);})];
+  });
+  return Response.json(shard);
+};
+const tupleConfig={...portableConfig,queryFormat:'tuples-v1'},tuples=await createRuntime(tupleConfig,tupleAsset);
+const tupleResult=await tuples.recommendations({id:query.id,limit:12});
+assert.deepEqual(tupleResult.results,withoutYields.results,'Lossless query tuples preserve every exact score, reason and compact card');
+assert.deepEqual((await tuples.game(query.id)).game,details.game);
+for(const mutate of [
+  query=>query.pop(),
+  query=>query[0].pop(),
+  query=>query[0][0].push(0),
+  query=>{query[0][0][0]=sourceIndex.vocabulary.length;},
+  query=>{query[0][2][0]=labels.length;},
+  query=>{query[0][2][0]=-1;},
+  query=>{query[0][1][0]='not-a-number';},
+]){
+  const malformed=await createRuntime(tupleConfig,async pathname=>{
+    const response=await tupleAsset(pathname);if(!pathname.startsWith(`${portableConfig.recordBase}/`))return response;
+    const shard=await response.json();mutate(shard[query.id].query);return Response.json(shard);
+  });
+  await assert.rejects(()=>malformed.recommendations({id:query.id}),/catalog/);
+}
+const beforeInvalidPortable=portablePaths.length,preAborted=new AbortController();preAborted.abort();
+await assert.rejects(()=>portable.recommendations({id:query.id,limit:101}),ApiError);
+await assert.rejects(()=>portable.game('../bad'),ApiError);
+await assert.rejects(()=>portable.game(query.id,{signal:preAborted.signal}),error=>error.status===499);
+assert.equal(portablePaths.length,beforeInvalidPortable);
+console.log('PASS 1024 compact/full and lossless-tuple parity, bounded caches/reads, queued/shared cancellation and cooperative CPU cancellation');
+
+let startupUnhandled=0;
+const unhandled=()=>startupUnhandled++;
+process.on('unhandledRejection',unhandled);
+try{
+  const broken={...config,serverIndexUrl:'/bad-startup-index',featureBytes:1,featureParts:[{url:'/bad-startup-feature',bytes:1,offset:0}]};
+  await assert.rejects(()=>createRuntime(broken,pathname=>pathname===broken.serverIndexUrl?new Promise((_,reject)=>setImmediate(()=>reject(Error('Index failed')))):Promise.resolve(new Response(null,{status:503}))),/features unavailable/);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(startupUnhandled,0,'A failed concurrent startup index remains observed after feature failure');
+}finally{process.off('unhandledRejection',unhandled);}
 
 for(const bad of [{id:query.id,weights:{gameplay:NaN}},{id:query.id,weights:{madeUp:2}},{id:query.id,popularityWeight:2},{id:query.id,limit:1.2},{id:query.id,limit:101},{id:query.id,filters:{platform:[]}}, {id:query.id,filters:{minYear:'2020'}},{id:'../etc/passwd'}])assert.throws(()=>validateOptions(bad,config),ApiError);
 const handler=createHandler(config),readsBeforeInvalid=assetReads;
