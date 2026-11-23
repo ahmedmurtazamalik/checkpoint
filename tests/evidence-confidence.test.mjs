@@ -45,7 +45,7 @@ async function packedRuntime(games){
   for(const game of games){const shard=shardFor(game.id);if(!shards.has(shard))shards.set(shard,{});shards.get(shard)[game.id]={game,query:FACTORS.map(f=>({...game._vectors[f],terms:game._terms[f]}))};}
   const assets=new Map([['/features',packed],['/index',{rows:games.map(g=>[g.id,g.name,g.franchise||null,g.steamId||null,null,0,null,g.editionKey||null]),dictionaries,vocabulary}]]);
   for(const [id,shard]of shards)assets.set(`/fixture/details/${id}.json`,shard);
-  const config={manifest:{version:'synthetic-confidence'},base:'/fixture',serverIndexUrl:'/index',schema,featureBytes:packed.byteLength,
+  const config={manifest:{version:'synthetic-confidence',count},base:'/fixture',serverIndexUrl:'/index',schema,featureBytes:packed.byteLength,
     featureParts:[{url:'/features',offset:0,bytes:packed.byteLength}],defaults:DEFAULT_WEIGHTS,defaultPopularity:.58};
   return createRuntime(config,async path=>assets.has(path)?new Response(assets.get(path) instanceof ArrayBuffer?assets.get(path):JSON.stringify(assets.get(path))):new Response('Not found',{status:404}));
 }
