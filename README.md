@@ -1,6 +1,8 @@
-# Waypoint
+# Checkpoint
 
 A customizable atlas of real video games, with popularity-aware discovery, separate franchise installments, console platform filters, smooth map transitions, and four original themes.
+
+Checkpoint is the project name. Its planned public domain is `findmynextgame.app`; the domain has not been purchased or registered yet. The source repository is [ahmedmurtazamalik/checkpoint](https://github.com/ahmedmurtazamalik/checkpoint).
 
 The source snapshot contains 35,977 games. The latest cohort adds 2,428 console
 and handheld games with source-bound identity, release hardware, gameplay,
