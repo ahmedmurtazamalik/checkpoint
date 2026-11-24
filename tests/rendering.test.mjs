@@ -34,6 +34,26 @@ assert(landmarks.length<=320,'Label candidates must stay bounded for the entire 
 assert(landmarks.every((n,i)=>!i||points[landmarks[i-1]].popularity>=points[n].popularity),'Landmarks must prioritize popularity');
 assert(pointRadius(1,.5,.8)>pointRadius(.1,.5,.8),'Popular landmarks must remain prominent');
 assert(pointRadius(.2,.5,.8,2)>pointRadius(.2,.5,.8),'Selected games must remain prominent');
+for(const popularity of [0,.1,1])for(const weight of [0,.58,1]){
+  for(const zoom of [.005,.25,.5,1]){
+    const previous=Math.max(.65,Math.min(4.5,(.65+Math.pow(popularity,.8)*1.7*(.35+weight*1.1))*Math.sqrt(zoom+.12)));
+    assert.equal(pointRadius(popularity,zoom,weight),previous,'Overview dot sizes must stay unchanged');
+  }
+  const radii=[1,2,4,8,16,32,64,128,256].map(zoom=>pointRadius(popularity,zoom,weight));
+  assert(radii.every((radius,i)=>!i||radius>radii[i-1]),'All games, including low-popularity games, must keep growing through the full detail zoom range');
+  for(const [state,bonus] of [[1,.7],[2,1.8],[3,.9]])assert(Math.abs(pointRadius(popularity,256,weight,state)-radii.at(-1)-bonus)<1e-9,'Growing dots must retain recommendation, selection, and hover emphasis');
+}
+const picking=Object.create(GameMap.prototype);
+picking.width=1000;picking.height=800;picking.camera={x:0,y:0,zoom:256};picking.gpu={available:true};picking.recommendationIds=[];
+picking.nodes=[{index:0,id:'game',x:0,y:0,popularity:1,visible:true}];picking.spatialIndex=new SpatialIndex().rebuild(picking.nodes);
+const edge=pointRadius(1,256)*.95;
+assert(edge>12,'The deep-zoom glyph must extend beyond the former ordinary hit target');
+assert.equal(picking.hitTest(500+edge,400)?.id,'game','The enlarged dot must be clickable near its visible edge');
+assert.equal(picking.hitTest(500+pointRadius(1,256)+5,400),null,'Enlarged picking must remain bounded');
+picking.gpu.available=false;picking.cpuVisibleIndices=new Set();
+assert.equal(picking.hitTest(500,400),null,'Canvas must not pick points omitted from its rendered layer');
+picking.nodes[0].visible=false;picking.spatialIndex.rebuild(picking.nodes);picking.gpu.available=true;
+assert.equal(picking.hitTest(500,400),null,'Hidden games must remain unpickable');
 index.rebuild(points.map(p=>({...p,visible:false})));
 assert.equal(index.nearest(0,0,100),-1);assert.equal(index.queryRect(all).length,0);
 const map=Object.create(GameMap.prototype);
@@ -73,4 +93,4 @@ try{
   controls.selectedId='selected';assert(availableRect.call(controls).right<overviewRect.right,'The empty overview must reclaim space used by the selected-game panel');
   controls.width=700;controls.selectedId=null;const mobileOverview=availableRect.call(controls);controls.selectedId='selected';assert(availableRect.call(controls).bottom<mobileOverview.bottom,'The empty mobile overview must reclaim detail-card space');
 }finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
-console.log('Rendering checks passed: spatial queries, annotations, expanded mouse/keyboard/button zoom, anchored wheel navigation, bounded grids, and full-map overview framing.');
+console.log('Rendering checks passed: spatial queries, growing deep-zoom dots and matching picking, annotations, anchored navigation, bounded grids, and overview framing.');

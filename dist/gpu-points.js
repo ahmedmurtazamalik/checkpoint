@@ -1,3 +1,4 @@
+import {pointRadiusBounds} from './spatial-index.js?v=4';
 const VERTEX=`
 precision highp float;
 attribute vec2 a_from;
@@ -9,6 +10,7 @@ attribute float a_state;
 uniform vec2 u_camera;
 uniform vec2 u_viewport;
 uniform float u_zoom;
+uniform vec2 u_radiusBounds;
 uniform float u_dpr;
 uniform float u_progress;
 uniform float u_weight;
@@ -21,7 +23,7 @@ varying mediump float v_visible;
 void main(){
  vec2 screen=(mix(a_from,a_to,u_progress)-u_camera)*u_zoom+u_viewport*.5;
  gl_Position=vec4(screen/u_viewport*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
- float radius=clamp((.65+pow(max(0.,a_popularity),.8)*1.7*(.35+u_weight*1.1))*sqrt(u_zoom+.12),.65,4.5);
+ float radius=clamp((.65+pow(max(0.,a_popularity),.8)*1.7*(.35+u_weight*1.1))*sqrt(u_zoom+.12),u_radiusBounds.x,u_radiusBounds.y);
  radius+=a_state>1.5&&a_state<2.5?1.8:a_state>2.5?.9:a_state>.5?.7:0.;
  gl_PointSize=max(1.,radius*2.*u_dpr*(u_square>.5?.7:1.));
  vec3 color=u_colors[0];
@@ -66,7 +68,7 @@ export class GPUPoints {
       gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
       this.attributes=Object.fromEntries(['from','to','popularity','region','visible','state'].map(k=>[k,gl.getAttribLocation(program,`a_${k}`)]));
-      this.uniforms=Object.fromEntries(['camera','viewport','zoom','dpr','progress','weight','selected','colors','selection','square'].map(k=>[k,gl.getUniformLocation(program,`u_${k}${k==='colors'?'[0]':''}`)]));
+      this.uniforms=Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','weight','selected','colors','selection','square'].map(k=>[k,gl.getUniformLocation(program,`u_${k}${k==='colors'?'[0]':''}`)]));
       this.buffer=gl.createBuffer();this.stateBuffer=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.available=true;
     }catch(error){console.warn('GPU map unavailable; using Canvas rendering.',error);this.available=false;}
   }
@@ -96,6 +98,7 @@ export class GPUPoints {
     for(const [key,size,offset] of [['from',2,0],['to',2,8],['popularity',1,16],['region',1,20],['visible',1,24]]){const a=this.attributes[key];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,28,offset);}
     gl.bindBuffer(gl.ARRAY_BUFFER,this.stateBuffer);gl.enableVertexAttribArray(this.attributes.state);gl.vertexAttribPointer(this.attributes.state,1,gl.FLOAT,false,0,0);
     gl.uniform2f(u.camera,camera.x,camera.y);gl.uniform2f(u.viewport,width,height);gl.uniform1f(u.zoom,camera.zoom);gl.uniform1f(u.dpr,dpr);gl.uniform1f(u.progress,progress);gl.uniform1f(u.weight,weight);gl.uniform1f(u.selected,selected?1:0);
+    gl.uniform2f(u.radiusBounds,...pointRadiusBounds(camera.zoom));
     gl.uniform3fv(u.colors,palette.clusters.flatMap(colorRGB));gl.uniform3fv(u.selection,colorRGB(palette.selection));gl.uniform1f(u.square,theme==='night-city'||theme==='wasteland'?1:0);
     gl.drawArrays(gl.POINTS,0,this.count);return true;
   }

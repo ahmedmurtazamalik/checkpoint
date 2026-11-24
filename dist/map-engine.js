@@ -1,5 +1,5 @@
-import {GPUPoints} from './gpu-points.js?v=3';
-import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius} from './spatial-index.js?v=3';
+import {GPUPoints} from './gpu-points.js?v=4';
+import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds} from './spatial-index.js?v=4';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -175,10 +175,12 @@ export class GameMap {
   }
   hitTest(x,y) {
     if(this.layoutAnimating)return null;
-    const world=this.toWorld(x,y),maxRadius=20/this.camera.zoom;
+    const world=this.toWorld(x,y),maxRadius=Math.max(20,pointRadiusBounds(this.camera.zoom)[1]+6)/this.camera.zoom;
+    const activeIds=new Set(this.recommendationIds.slice(0,8));
     const index=this.spatialIndex.nearest(world.x,world.y,maxRadius,(n,index)=>{
       if(!this.gpu.available&&this.cpuVisibleIndices&&!this.cpuVisibleIndices.has(index))return false;
-      const radius=(n.id===this.selectedId?20:Math.max(7,3+n.popularity*9))/this.camera.zoom;
+      const selected=n.id===this.selectedId,state=selected?2:n.id===this.hovered?.id?3:activeIds.has(n.id)?1:0;
+      const radius=Math.max(selected?20:Math.max(7,3+n.popularity*9),pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,state)+3)/this.camera.zoom;
       return (n.x-world.x)**2+(n.y-world.y)**2<=radius*radius;
     });
     return index<0?null:this.nodes[index];
@@ -313,26 +315,26 @@ export class GameMap {
     this.cpuVisibleIndices=gpuDrawn?null:points;
     for(const index of points){const n=this.nodes[index];if(!n.visible)continue;const pt=this.screenNode(n);if(pt.x<-100||pt.x>this.width+100||pt.y<-20||pt.y>this.height+20)continue;
       const active=activeIds.has(n.id),sel=n.id===this.selectedId,hover=n.id===this.hovered?.id;
-      const size=pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,sel?2:active?1:hover?3:0);
+      const size=pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,sel?2:hover?3:active?1:0);
       if(!gpuDrawn){ctx.globalAlpha=selected&&!active&&!sel ? .58 : .9;ctx.fillStyle=sel?p.selection:p.clusters[n.region];
         if(this.theme==='night-city'||this.theme==='wasteland')ctx.fillRect(pt.x-size*.7,pt.y-size*.7,size*1.4,size*1.4);else{ctx.beginPath();ctx.arc(pt.x,pt.y,size,0,TAU);ctx.fill();}}
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}}
-      if(sel||hover||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,priority:(sel?10:hover?9:active?5:0)+n.popularity});
+      if(sel||hover||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:active?5:0)+n.popularity});
     }
     ctx.globalAlpha=1;
     // Categories lead the overview; individual titles become the landmarks as we zoom in.
     const occupied=this.labelObstacles();
     ctx.textAlign='center';ctx.textBaseline='middle';
-    if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name;ctx.font=`600 13px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+9,w:width,h:25});}
+    if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name,size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);ctx.font=`600 13px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+Math.max(9,size+5),w:width,h:25});}
     this.drawCategoryLabels(ctx,occupied);
     ctx.globalAlpha=1;
     labelCandidates.sort((a,b)=>b.priority-a.priority);
     let shown=0;
-    for(const l of labelCandidates){if(shown>65)break;const {node:n,pt}=l;const selected=n.id===this.selectedId,active=activeIds.has(n.id),label=n.game.name.length>32?n.game.name.slice(0,30)+'…':n.game.name;
+    for(const l of labelCandidates){if(shown>65)break;const {node:n,pt,size}=l;const selected=n.id===this.selectedId,active=activeIds.has(n.id),label=n.game.name.length>32?n.game.name.slice(0,30)+'…':n.game.name;
       ctx.font=`${selected?'600':'500'} ${selected?13:11}px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
-      const width=ctx.measureText(label).width+14,height=selected?25:20;let x=pt.x-width/2,y=pt.y+9;
+      const width=ctx.measureText(label).width+14,height=selected?25:20;let x=pt.x-width/2,y=pt.y+Math.max(9,size+5);
       if(y<85||y+height>this.height-40)continue;
       const rect={x,y,w:width,h:height};if(!selected&&occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+4&&rect.y+rect.h>o.y-4))continue;
       occupied.push(rect);shown++;

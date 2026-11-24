@@ -50,7 +50,14 @@ export function viewportBounds(camera,width,height,padding=0) {
   const a=screenToWorld(-padding,-padding,camera,width,height),b=screenToWorld(width+padding,height+padding,camera,width,height);
   return {minX:a.x,minY:a.y,maxX:b.x,maxY:b.y};
 }
+// Keep the overview light, then grow every dot with each doubling of zoom.
+// WebGL uses these same limits so its glyphs match Canvas and hit testing.
+export function pointRadiusBounds(zoom) {
+  const detail=Math.log2(Math.max(1,zoom));
+  return [.65+detail*.9,4.5+detail*1.2];
+}
 export function pointRadius(popularity,zoom,weight=.58,state=0) {
   const prominence=.35+weight*1.1;
-  return Math.max(.65,Math.min(4.5,(.65+Math.pow(Math.max(0,popularity||0),.8)*1.7*prominence)*Math.sqrt(zoom+.12)))+(state===2?1.8:state===1?.7:state===3?.9:0);
+  const [minimum,maximum]=pointRadiusBounds(zoom);
+  return Math.max(minimum,Math.min(maximum,(.65+Math.pow(Math.max(0,popularity||0),.8)*1.7*prominence)*Math.sqrt(zoom+.12)))+(state===2?1.8:state===1?.7:state===3?.9:0);
 }
