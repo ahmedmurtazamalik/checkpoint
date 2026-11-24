@@ -6,7 +6,7 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 const escapeHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REGION_NAMES = ['ACTION & COMBAT', 'ROLE-PLAYING', 'STRATEGY', 'WORLDS TO EXPLORE', 'SIMULATION', 'RACING & SPORTS', 'PUZZLES & PLAY', 'SHADOWS & SURVIVAL'];
+export const MAP_CATEGORIES = Object.freeze(['Action & Combat', 'Role-Playing', 'Strategy', 'Worlds to Explore', 'Simulation', 'Racing & Sports', 'Puzzles & Play', 'Shadows & Survival']);
 
 export function gameRegion(game) {
   if(Number.isInteger(game.region)&&game.region>=0&&game.region<8)return game.region;
@@ -107,12 +107,12 @@ export class GameMap {
     }
   }
   rebuildRegions() {
-    this.regions = REGION_NAMES.map((label, i) => {
+    this.regions = MAP_CATEGORIES.map((label, i) => {
       const group=this.nodes.filter(n=>n.region===i && n.visible);
       if(!group.length) return null;
       const stride=Math.max(1,Math.ceil(group.length/1200)),sample=group.filter((_,index)=>index%stride===0);
       const sx=sample.map(n=>n.x).sort((a,b)=>a-b), sy=sample.map(n=>n.y).sort((a,b)=>a-b);
-      return {label, i, x:sx[Math.floor(sx.length*.5)], y:sy[Math.floor(sy.length*.5)], rx:clamp((sx[Math.floor(sx.length*.85)]-sx[Math.floor(sx.length*.15)])*.66,110,550), ry:clamp((sy[Math.floor(sy.length*.85)]-sy[Math.floor(sy.length*.15)])*.7,100,440), count:group.length};
+      return {label, i, category:true, x:sx[Math.floor(sx.length*.5)], y:sy[Math.floor(sy.length*.5)], rx:clamp((sx[Math.floor(sx.length*.85)]-sx[Math.floor(sx.length*.15)])*.66,110,550), ry:clamp((sy[Math.floor(sy.length*.85)]-sy[Math.floor(sy.length*.15)])*.7,100,440), count:group.length};
     }).filter(Boolean);
     this.terrainRegions=(this.semanticRegions || []).map((r,i)=>{
       const near=this.nearestRegionNodes(r);
@@ -239,7 +239,7 @@ export class GameMap {
   labelObstacles() {
     // A handful of UI rectangles, never one DOM element per game or label.
     const origin=this.canvas.getBoundingClientRect(),rects=[];
-    const selectors='.app-header,.floating-panel:not([hidden]),.map-navigation,.map-legend,#layout-status,.map-status';
+    const selectors='.app-header,.floating-panel:not([hidden]),.map-navigation,.map-legend,.category-legend[open] .category-list,#layout-status,.map-status';
     const elements=[...document.querySelectorAll(selectors)];
     if(this.camera.zoom<=.58){const intro=document.querySelector('.map-intro');if(intro)elements.push(intro);}
     for(const element of elements){const r=element.getBoundingClientRect();if(r.width&&r.height)rects.push({x:r.left-origin.left-8,y:r.top-origin.top-8,w:r.width+16,h:r.height+16});}
@@ -249,16 +249,19 @@ export class GameMap {
     if(this.layoutAnimating)return;
     const detail=clamp((this.camera.zoom-.5)/.8,0,1),size=lerp(this.width<1000?14:16,11,detail);
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='0px';
-    ctx.font=`${detail<.5?700:600} ${size}px ${this.theme==='frontier'?'Georgia,serif':this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
     const overlaps=rect=>occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+5&&rect.y+rect.h>o.y-5);
-    for(const r of (this.semanticRegions?.length?this.semanticRegions:this.regions)){
+    // Broad categories remain visible alongside the more specific island names.
+    const categories=this.regions||[],islands=this.semanticRegions||[];
+    for(const r of (detail<.5?[...categories,...islands]:[...islands,...categories])){
+      const fontSize=size+(r.category?1.5:0);
+      ctx.font=`${r.category||detail<.5?700:600} ${fontSize}px ${this.theme==='frontier'?'Georgia,serif':this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
       const anchor=this.toScreen(r.x,r.y),pt=this.toScreen(r.x,r.y-(r.ry || 35)*.8);
       if(anchor.x<-20||anchor.x>this.width+20||anchor.y<70||anchor.y>this.height-30)continue;
-      const label=r.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bRpg\b/g,'RPG').replace(/\bPvp\b/g,'PvP').replace(/-Like\b/g,'-like');
+      const label=r.category?r.label:r.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bRpg\b/g,'RPG').replace(/\bPvp\b/g,'PvP').replace(/-Like\b/g,'-like');
       const lines=[];let line='';
       for(const word of label.split(' ')){const next=line?`${line} ${word}`:word;if(line&&ctx.measureText(next).width>160){lines.push(line);line=word;}else line=next;}
       if(line)lines.push(line);
-      const lineHeight=size*1.18,width=Math.max(...lines.map(s=>ctx.measureText(s).width))+16,height=lines.length*lineHeight+10;
+      const lineHeight=fontSize*1.18,width=Math.max(...lines.map(s=>ctx.measureText(s).width))+16,height=lines.length*lineHeight+10;
       const offsets=[[0,-12],[0,18],[-45,-16],[45,-16],[-65,22],[65,22],[0,-48],[0,54],[-95,-35],[95,-35]];
       let placement;
       for(const [dx,dy] of offsets){const x=pt.x+dx,y=pt.y+dy,rect={x:x-width/2,y:y-height/2,w:width,h:height};
@@ -268,7 +271,7 @@ export class GameMap {
       if(!placement)continue;
       const {x,y,rect}=placement;occupied.push(rect);
       if(Math.hypot(x-anchor.x,y-anchor.y)>40){ctx.globalAlpha=.22;ctx.strokeStyle=this.palette.muted;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(x,y);ctx.stroke();}
-      ctx.globalAlpha=lerp(.98,.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=this.palette.text;
+      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?this.palette.clusters[r.i]:this.palette.text;
       for(let i=0;i<lines.length;i++){const baseline=y+(i-(lines.length-1)/2)*lineHeight;ctx.strokeText(lines[i],x,baseline);ctx.fillText(lines[i],x,baseline);}
     }
     ctx.restore();

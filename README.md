@@ -68,6 +68,8 @@ A separate browser worker downloads the sparse multi-factor neighbor graph, abou
 
 The app opens on the full overview with no game selected, unless its URL links to a valid game. Mouse, keyboard, and button zoom span 0.005–256, allowing individual-point inspection as well as distant overviews.
 
+The map recognizes eight broad game categories: Action & Combat, Role-Playing, Strategy, Worlds to Explore, Simulation, Racing & Sports, Puzzles & Play, and Shadows & Survival. Their colored map labels appear alongside more specific named island areas. The Categories key lists all eight on desktop and smaller screens.
+
 The deployment target is static files under `dist/client`. A browser Web Worker runs recommendations from the versioned packed feature index; compact result cards and full game details load from separate shards as needed. The runtime manifest points to a versioned configuration, so the engine and its data share a build version. Versioned assets use immutable caching; entry files and the manifest revalidate. `npm start` previews this static target; `node scripts/dev-server.mjs --reference-api` enables the optional reference API for comparison.
 
 Source UI files remain directly under `dist/`; large source catalogs under `dist/data` are build inputs. `.openai/hosting.json` preserves the existing Site identity and access policy and selects `dist/client` for static hosting. The generated Wrangler configuration also serves only static assets. The reference API bundle at `dist/server/index.js` is retained for checks and is excluded from the deployment package.

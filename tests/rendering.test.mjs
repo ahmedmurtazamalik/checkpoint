@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {GameMap} from '../dist/map-engine.js';
+import {GameMap,MAP_CATEGORIES} from '../dist/map-engine.js';
 import {SpatialIndex,worldToScreen,screenToWorld,viewportBounds,pointRadius} from '../dist/spatial-index.js';
 
 let seed=42;
@@ -62,6 +62,15 @@ map.captureSemanticMembers();const members=[...map.semanticRegions[0].memberIndi
 map.updateSemanticCenters();assert(Math.abs(map.semanticRegions[0].x-300)<1e-7&&Math.abs(map.semanticRegions[0].y+50)<1e-7,'Region annotations must follow their original games after a map reflow');
 assert.deepEqual(map.semanticRegions[0].memberIndices,members,'Reflow must preserve annotation membership');
 assert.equal(map.nodes[0].x,points[0].x,'Moving annotation centers must not alter game coordinates');
+const labels=Object.create(GameMap.prototype),drawnLabels=[];
+labels.width=1300;labels.height=850;labels.camera={zoom:.5};labels.theme='atlas';labels.toScreen=(x,y)=>({x,y});
+labels.palette={bg:'#000',text:'#fff',muted:'#aaa',clusters:Array(8).fill('#ccc')};
+labels.regions=MAP_CATEGORIES.map((label,i)=>({label,i,category:true,x:150+(i%4)*290,y:190+Math.floor(i/4)*250,ry:20}));
+labels.semanticRegions=[{label:'PLATFORMER',x:600,y:730}];
+const labelContext={save(){},restore(){},measureText:text=>({width:text.length*6}),beginPath(){},moveTo(){},lineTo(){},stroke(){},strokeText(){},fillText:text=>drawnLabels.push(text)};
+labels.drawCategoryLabels(labelContext,[]);
+for(const category of MAP_CATEGORIES)assert(drawnLabels.includes(category),'Every broad category must be eligible for map labels alongside the island labels');
+assert(drawnLabels.includes('Platformer'),'Broad categories must preserve specific island labels');
 const controls=Object.create(GameMap.prototype),events={};
 controls.width=1400;controls.height=900;controls.camera={x:400,y:-200,zoom:1};controls.targetCamera={...controls.camera};
 controls.availableRect=()=>({left:300,top:130,right:1035,bottom:800});
