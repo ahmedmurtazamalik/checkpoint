@@ -64,7 +64,9 @@ When available, CacheStorage retains up to 160 current-version catalog assets, k
 
 WebGL renders point glyphs; Canvas draws cartography, labels, and selection paths. A spatial index handles picking and bounded label selection. A Canvas fallback supports devices without WebGL. Reduced-motion preferences are respected.
 
-A separate browser worker downloads the sparse multi-factor neighbor graph, about 11.2 MB uncompressed, only when map reshaping is needed. Custom weights change edge strengths and reshape every point in the background. The overview is cosine UMAP; interactive graph relaxation is an approximation, and screen distances are not recommendation scores. Balanced resets use the original overview and recent custom/preset layouts are cached in the browser session.
+A separate browser worker downloads the sparse multi-factor neighbor graph, about 11.2 MB uncompressed, only when map reshaping is needed. Custom weights change edge strengths and reshape every point in the background. The overview is cosine UMAP with excessive gaps between disconnected islands compacted while preserving each island's internal geometry. Interactive springs preserve the overview's local spacing and respond continuously to weight changes; screen distances are not recommendation scores. Balanced resets use the compacted overview and recent custom/preset layouts are cached in the browser session.
+
+The app opens on the full overview with no game selected, unless its URL links to a valid game. Mouse, keyboard, and button zoom span 0.005–256, allowing individual-point inspection as well as distant overviews.
 
 The deployment target is static files under `dist/client`. A browser Web Worker runs recommendations from the versioned packed feature index; compact result cards and full game details load from separate shards as needed. The runtime manifest points to a versioned configuration, so the engine and its data share a build version. Versioned assets use immutable caching; entry files and the manifest revalidate. `npm start` previews this static target; `node scripts/dev-server.mjs --reference-api` enables the optional reference API for comparison.
 

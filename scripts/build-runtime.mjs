@@ -7,6 +7,8 @@ import {readDiscoveryDescriptions,applyDiscoveryDescriptions} from './discovery-
 import {readIdentityReview,applyIdentityReview,IDENTITY_REVIEW_PATH} from './identity-review.mjs';
 import {prepareGames,getFranchise,audienceScore,receptionScore,FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,MODEL_VERSION} from '../dist/similarity.js';
 import {MAGIC,FORMAT_VERSION,align4,normalize,shardFor} from '../server/packed-format.js';
+import {compactIslands} from '../dist/layout-geometry.js';
+import {readDynamicGraph} from '../dist/dynamic-layout-worker.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const client=path.join(root,'dist/client');
@@ -20,8 +22,10 @@ const descriptions=readDiscoveryDescriptions(games,{requireComplete:process.argv
 const layout=JSON.parse(layoutBytes);
 if(!games.length || new Set(games.map(game=>game.id)).size!==games.length) throw Error('Catalog must contain unique game IDs');
 for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layout.positions[game.id].every(Number.isFinite)) throw Error(`Missing finite map position: ${game.id}`);
+const rawMap=Float32Array.from(games.flatMap(game=>layout.positions[game.id]));
+const compacted=compactIslands(rawMap),map=compacted.coordinates;
 const versionHash=crypto.createHash('sha256').update(sourceBytes).update(layoutBytes).update(MODEL_VERSION).update(fs.readFileSync(path.join(root,'dist/similarity.js'))).update(fs.readFileSync(fileURLToPath(import.meta.url)));
-for(const filename of ['server/runtime.js','server/packed-format.js','dist/catalog-worker.js','dist/catalog-client.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
+for(const filename of ['server/runtime.js','server/packed-format.js','dist/catalog-worker.js','dist/catalog-client.js','dist/layout-geometry.js','dist/dynamic-layout-worker.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
 versionHash.update(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/discovery-descriptions.mjs')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/identity-review.mjs'))).update(fs.readFileSync(IDENTITY_REVIEW_PATH));
@@ -37,6 +41,25 @@ fs.copyFileSync(path.join(root,'server/runtime.js'),path.join(client,'catalog-ru
 fs.copyFileSync(path.join(root,'server/packed-format.js'),path.join(client,'packed-format.js'));
 fs.mkdirSync(path.join(client,'data'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist/data'))) if(entry==='catalog-meta.json' || /^(?:dynamic-|preset-)/.test(entry)) fs.copyFileSync(path.join(root,'dist/data',entry),path.join(client,'data',entry));
+// The overview and interactive solver must share exactly the same compacted
+// starting geometry. Keep the raw source projection untouched for rebuilds.
+const dynamicPath=path.join(client,'data/dynamic-layout.json');
+if(fs.existsSync(dynamicPath)){
+  const dynamic=JSON.parse(fs.readFileSync(dynamicPath)),parts=dynamic.parts;
+  const bytes=Buffer.concat(parts.map(part=>fs.readFileSync(path.join(client,'data',part.url))));
+  const graph=readDynamicGraph(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const idsHash=crypto.createHash('sha256').update(games.map(game=>game.id).join('\n')).digest('hex');
+  if(graph.count!==games.length||graph.meta.idsHash!==idsHash)throw Error('Dynamic map does not match catalog order');
+  graph.base.set(map);
+  const compactedBytes=Buffer.from(graph.base.buffer);
+  for(const part of parts){
+    const chunk=compactedBytes.subarray(part.offset,part.offset+part.bytes);
+    fs.writeFileSync(path.join(client,'data',part.url),chunk);
+    part.sha256=crypto.createHash('sha256').update(chunk).digest('hex');
+  }
+  dynamic.cartography={method:'Rigid island gap compaction',maxGap:110};
+  json(dynamicPath,dynamic);
+}
 
 prepareGames(games);
 // Display copy must never replace a description used to prepare the model.
@@ -88,8 +111,6 @@ const columns=['id','name','year','rating','popularity','platforms','region','fr
 const browserRows=games.map(game=>[game.id,game.name,game.year??null,game.rating??null,game.popularity||0,game.platforms||[],region(game),franchiseById.get(game.id),game.steamId||null,game.steamId?null:game.cover||null,(game.tags||[]).slice(0,3),(game.genres||[]).slice(0,1),game.ratingSource||null,game.audience?.confidence||null]);
 json(path.join(client,base,'index.json'),{columns,rows:browserRows});
 const serverRows=games.map(game=>[game.id,game.name,franchiseById.get(game.id),game.steamId||null,game.steamId?null:game.cover||null,region(game),game.ratingSource||null,game.editionKey||null]);
-const map=new Float32Array(games.length*2);
-games.forEach((game,index)=>map.set(layout.positions[game.id],index*2));
 fs.writeFileSync(path.join(client,base,'map.bin'),Buffer.from(map.buffer));
 const shardCount=1024;
 const detailShards=Array.from({length:shardCount},()=>({}));
@@ -132,7 +153,7 @@ metadata.discoveryDescriptionDefinition='Original source descriptions remain unc
 json(path.join(client,'data/catalog-meta.json'),metadata);
 json(path.join(client,base,'catalog-meta.json'),metadata);
 json(path.join(client,'data/discovery-description-coverage.json'),descriptions.coverage);
-const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,runtimeConfigUrl:`${base}/config.json`,regions:layout.regions||[],layoutMethod:layout.method||'Metadata cosine UMAP',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:`${base}/catalog-meta.json`,sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
+const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,runtimeConfigUrl:`${base}/config.json`,regions:compacted.transformRegions(layout.regions||[]),layoutMethod:(layout.method||'Metadata cosine UMAP')+'; disconnected island gaps compacted with local geometry preserved',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:`${base}/catalog-meta.json`,sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
 const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,queryFormat:'tuples-v1',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT};
 json(path.join(client,'runtime-manifest.json'),manifest);
 json(path.join(client,base,'config.json'),config);

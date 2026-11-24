@@ -42,4 +42,35 @@ map.captureSemanticMembers();const members=[...map.semanticRegions[0].memberIndi
 map.updateSemanticCenters();assert(Math.abs(map.semanticRegions[0].x-300)<1e-7&&Math.abs(map.semanticRegions[0].y+50)<1e-7,'Region annotations must follow their original games after a map reflow');
 assert.deepEqual(map.semanticRegions[0].memberIndices,members,'Reflow must preserve annotation membership');
 assert.equal(map.nodes[0].x,points[0].x,'Moving annotation centers must not alter game coordinates');
-console.log('Rendering checks passed: exact viewport culling, picking, camera transforms, bounded popular labels, empty filters, and moving annotation cohorts.');
+const controls=Object.create(GameMap.prototype),events={};
+controls.width=1400;controls.height=900;controls.camera={x:400,y:-200,zoom:1};controls.targetCamera={...controls.camera};
+controls.availableRect=()=>({left:300,top:130,right:1035,bottom:800});
+controls.canvas={addEventListener:(type,handler)=>{events[type]=handler;},getBoundingClientRect:()=>({left:10,top:20})};
+controls.installEvents();
+const anchor={x:410,y:320},worldAnchor=screenToWorld(anchor.x,anchor.y,controls.targetCamera,controls.width,controls.height);
+for(let i=0;i<20;i++)events.wheel({preventDefault(){},clientX:anchor.x+10,clientY:anchor.y+20,deltaY:-500});
+assert(controls.targetCamera.zoom>=128,'Wheel zoom must reach individual-point detail well beyond the old 5x cap');
+const afterWheel=worldToScreen(worldAnchor.x,worldAnchor.y,controls.targetCamera,controls.width,controls.height);
+assert(Math.hypot(afterWheel.x-anchor.x,afterWheel.y-anchor.y)<1e-6,'Repeated wheel input must keep its target point anchored during camera animation');
+controls.zoom(1e-12);
+assert(controls.targetCamera.zoom<=.01&&controls.targetCamera.zoom>0,'Zoom controls must allow a distant, finite overview');
+const panelCenter={x:(300+1035)/2,y:(130+800)/2},buttonAnchor=screenToWorld(panelCenter.x,panelCenter.y,controls.targetCamera,controls.width,controls.height);
+events.keydown({key:'+',preventDefault(){}});
+assert(controls.targetCamera.zoom>.005,'Keyboard zoom must share the expanded navigation range');
+const buttonScreen=worldToScreen(buttonAnchor.x,buttonAnchor.y,controls.targetCamera,controls.width,controls.height);
+assert(Math.hypot(buttonScreen.x-panelCenter.x,buttonScreen.y-panelCenter.y)<1e-6,'Button and keyboard zoom must preserve the center of the unobscured map');
+for(const factor of [0,-1,NaN,Infinity]){const previous={...controls.targetCamera};controls.zoom(factor);assert.deepEqual(controls.targetCamera,previous,'Invalid zoom factors must not corrupt the camera');}
+let strokes=0;
+controls.palette={grid:'#888',accent:'#aaa'};controls.camera={...controls.targetCamera,zoom:.005};
+const gridContext={beginPath(){},moveTo(){},lineTo(){},stroke(){strokes++;}};
+for(const theme of ['atlas','night-city','frontier','wasteland']){controls.theme=theme;strokes=0;controls.drawGrid(gridContext);assert(strokes<200,'Distant overviews must keep grid drawing bounded, including wasteland markers');}
+controls.nodes=[{targetX:-20000,targetY:0},{targetX:20000,targetY:0}];
+const availableRect=GameMap.prototype.availableRect;
+const previousDocument=globalThis.document;globalThis.document={getElementById:()=>null};
+try{
+  controls.selectedId=null;const overviewRect=availableRect.call(controls);controls.resetView(false);
+  for(const node of controls.nodes){const p=controls.toScreen(node.targetX,node.targetY);assert(p.x>=overviewRect.left&&p.x<=overviewRect.right,'Reset must fit wide maps beyond the former minimum zoom');}
+  controls.selectedId='selected';assert(availableRect.call(controls).right<overviewRect.right,'The empty overview must reclaim space used by the selected-game panel');
+  controls.width=700;controls.selectedId=null;const mobileOverview=availableRect.call(controls);controls.selectedId='selected';assert(availableRect.call(controls).bottom<mobileOverview.bottom,'The empty mobile overview must reclaim detail-card space');
+}finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
+console.log('Rendering checks passed: spatial queries, annotations, expanded mouse/keyboard/button zoom, anchored wheel navigation, bounded grids, and full-map overview framing.');

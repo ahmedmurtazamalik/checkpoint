@@ -26,50 +26,46 @@ export function edgeSimilarity(graph,edge,weights,norms){
 }
 function maskNorms(weights){const norms=new Float64Array(64);for(let mask=0;mask<64;mask++){let sum=0;for(let f=0;f<6;f++)if(mask&(1<<f))sum+=weights[f];norms[mask]=Math.sqrt(sum);}return norms;}
 
-/** Bounded sparse graph passes and grid-aggregate repulsion: O(N+E), never all pairs. */
+/** Deform the overview through sparse, baseline-relative springs: O(N+E). */
 export async function generateDynamicLayout(graph,weights,{onProgress=()=>{},isCancelled=()=>false,yieldControl=defaultYield,passes=28}={}){
   const n=graph.count,w=normalizedWeights(weights,graph.meta.defaultWeights),defaults=normalizedWeights(graph.meta.defaultWeights,graph.meta.defaultWeights);
   const check=()=>{if(isCancelled())throw new LayoutCancelled();};check();
   const positions=graph.base.slice();
   if(w.every((value,i)=>Math.abs(value-defaults[i])<1e-6)){onProgress(1);return positions;}
   const norms=maskNorms(w),defaultNorms=maskNorms(defaults),targets=new Float32Array(n*2);
-  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   for(let i=0;i<n;i++){
     const mask=graph.masks[i],normalizer=norms[mask]**2,defaultNormalizer=defaultNorms[mask]**2;let dx=0,dy=0;
     for(let f=0;f<6;f++)if(normalizer&&mask&(1<<f)){
       const delta=(normalizer?w[f]/normalizer:0)-(defaultNormalizer?defaults[f]/defaultNormalizer:0);
       dx+=graph.anchors[i*12+f*2]*delta;dy+=graph.anchors[i*12+f*2+1]*delta;
     }
-    targets[i*2]=positions[i*2]+clamp(dx*.45,-600,600);targets[i*2+1]=positions[i*2+1]+clamp(dy*.45,-600,600);
-    minX=Math.min(minX,positions[i*2],targets[i*2]);maxX=Math.max(maxX,positions[i*2],targets[i*2]);minY=Math.min(minY,positions[i*2+1],targets[i*2+1]);maxY=Math.max(maxY,positions[i*2+1],targets[i*2+1]);
+    // A smooth radial bound cannot flatten extreme anchors against box edges.
+    dx*=.45;dy*=.45;const distance=Math.hypot(dx,dy),scale=distance?360*Math.tanh(distance/360)/distance:1;
+    targets[i*2]=positions[i*2]+dx*scale;targets[i*2+1]=positions[i*2+1]+dy*scale;
   }
   await yieldControl();check();
   const strengths=new Float32Array(graph.edges),lengths=new Float32Array(graph.edges),degree=new Float32Array(n);
   for(let e=0;e<graph.edges;e++){
-    const score=edgeSimilarity(graph,e,w,norms);if(score<.18)continue;
-    const strength=((score-.16)/.84)**2;strengths[e]=strength;lengths[e]=8+120*Math.pow(1-score,.9);degree[graph.left[e]]+=strength;degree[graph.right[e]]+=strength;
+    const score=edgeSimilarity(graph,e,w,norms),baseline=edgeSimilarity(graph,e,defaults,defaultNorms);
+    const strength=(Math.max(0,Math.max(score,baseline)-.16)/.84)**2;if(!strength)continue;
+    const a=graph.left[e]*2,b=graph.right[e]*2,baseLength=Math.hypot(positions[b]-positions[a],positions[b+1]-positions[a+1]);
+    // Keep the existing local scatter. Only a change in semantic similarity
+    // changes an edge's preferred length; a tiny slider step stays tiny.
+    strengths[e]=strength;lengths[e]=baseLength*Math.exp((baseline-score)*1.8);degree[graph.left[e]]+=strength;degree[graph.right[e]]+=strength;
   }
-  const cellSize=Math.max(72,(maxX-minX)/96,(maxY-minY)/96),cols=Math.ceil((maxX-minX)/cellSize)+3,rows=Math.ceil((maxY-minY)/cellSize)+3,cells=cols*rows;
-  const counts=new Uint32Array(cells),sumX=new Float64Array(cells),sumY=new Float64Array(cells),nodeCells=new Uint32Array(n),forceX=new Float32Array(n),forceY=new Float32Array(n);
+  const forceX=new Float32Array(n),forceY=new Float32Array(n);
   passes=clamp(Math.round(passes),1,30);
   for(let pass=0;pass<passes;pass++){
-    check();forceX.fill(0);forceY.fill(0);counts.fill(0);sumX.fill(0);sumY.fill(0);
-    for(let i=0;i<n;i++){const x=positions[i*2],y=positions[i*2+1],cx=clamp(Math.floor((x-minX)/cellSize)+1,0,cols-1),cy=clamp(Math.floor((y-minY)/cellSize)+1,0,rows-1),cell=cy*cols+cx;nodeCells[i]=cell;counts[cell]++;sumX[cell]+=x;sumY[cell]+=y;}
+    check();forceX.fill(0);forceY.fill(0);
     for(let e=0;e<graph.edges;e++){
-      const strength=strengths[e];if(!strength)continue;const a=graph.left[e],b=graph.right[e],dx=positions[b*2]-positions[a*2],dy=positions[b*2+1]-positions[a*2+1],distance=Math.sqrt(dx*dx+dy*dy)+.01;
+      const strength=strengths[e];if(!strength)continue;const a=graph.left[e],b=graph.right[e],dx=positions[b*2]-positions[a*2],dy=positions[b*2+1]-positions[a*2+1],distance=Math.hypot(dx,dy);
+      if(distance<1e-6)continue;
       const force=(distance-lengths[e])/distance*strength,fx=dx*force,fy=dy*force;forceX[a]+=fx;forceY[a]+=fy;forceX[b]-=fx;forceY[b]-=fy;
     }
     for(let i=0;i<n;i++){
-      const x=positions[i*2],y=positions[i*2+1],cell=nodeCells[i],cx=cell%cols,cy=Math.floor(cell/cols);let repelX=0,repelY=0;
-      for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
-        const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=cols||ny>=rows)continue;const neighbor=ny*cols+nx,own=neighbor===cell?1:0,count=counts[neighbor]-own;if(!count)continue;
-        let dx=x-(sumX[neighbor]-own*x)/count,dy=y-(sumY[neighbor]-own*y)/count;
-        // Deterministic tie-breaking for exact duplicate positions.
-        if(Math.abs(dx)+Math.abs(dy)<.001){dx=Math.sin(i*2.399963+pass)*.1;dy=Math.cos(i*2.399963+pass)*.1;}
-        const charge=Math.min(count,48)*12/(dx*dx+dy*dy+81);repelX+=dx*charge;repelY+=dy*charge;
-      }
-      const damping=.16/(1+degree[i]),fx=forceX[i]*damping+(targets[i*2]-x)*.11+repelX*.05,fy=forceY[i]*damping+(targets[i*2+1]-y)*.11+repelY*.05;
-      positions[i*2]=x+clamp(fx,-18,18);positions[i*2+1]=y+clamp(fy,-18,18);
+      const x=positions[i*2],y=positions[i*2+1],damping=.22/(1+degree[i]);
+      const fx=forceX[i]*damping+(targets[i*2]-x)*.12,fy=forceY[i]*damping+(targets[i*2+1]-y)*.12,step=Math.hypot(fx,fy),scale=step>18?18/step:1;
+      positions[i*2]=x+fx*scale;positions[i*2+1]=y+fy*scale;
     }
     onProgress((pass+1)/passes);
     if(pass%2===1){await yieldControl();check();}

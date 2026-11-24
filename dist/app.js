@@ -1,4 +1,4 @@
-import {GameMap, gameRegion} from './map-engine.js?v=4';
+import {GameMap, gameRegion} from './map-engine.js?v=5';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js';
@@ -39,7 +39,8 @@ async function selectGame(game,options={}) {
   detailsController?.abort();recommendationController?.abort();recommendationRequest++;
   state.selected=game;state.recommendations=[];state.related=[];map.setSelection(game,[]);
   if(options.focus!==false)map.focusGame(game.id);
-  $('detail-panel')?.classList.add('is-open');
+  if($('detail-panel')){$('detail-panel').hidden=false;$('detail-panel').classList.add('is-open');}
+  if($('mobile-detail-toggle'))$('mobile-detail-toggle').hidden=false;
   try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
   if($('mobile-detail-toggle'))$('mobile-detail-toggle').textContent=game.name;
   const cached=detailCache.get(game.id);
@@ -172,7 +173,7 @@ async function runLayout(){
   setStatus('Reshaping your world',true);
   try{
     if(!worker){
-      worker=new Worker('./dynamic-layout-worker.js?v=3',{type:'module'});
+      worker=new Worker('./dynamic-layout-worker.js?v=4',{type:'module'});
       layoutReady=new Promise((resolve,reject)=>{
         worker.onmessage=({data})=>{
           if(data.type==='ready'){resolve();return;}
@@ -209,7 +210,7 @@ function setupSources(){
 async function initialize(){
   applyTheme(state.theme);syncControls();
   const status=document.createElement('div');status.id='layout-status';status.className='layout-status';status.setAttribute('role','status');$('map-stage').appendChild(status);
-  const mobileToggle=document.createElement('button');mobileToggle.id='mobile-detail-toggle';mobileToggle.className='mobile-detail-toggle';mobileToggle.type='button';mobileToggle.textContent='Selected game';mobileToggle.setAttribute('aria-label','Expand or collapse selected game details');$('map-stage').appendChild(mobileToggle);
+  const mobileToggle=document.createElement('button');mobileToggle.id='mobile-detail-toggle';mobileToggle.className='mobile-detail-toggle';mobileToggle.type='button';mobileToggle.hidden=true;mobileToggle.textContent='Selected game';mobileToggle.setAttribute('aria-label','Expand or collapse selected game details');$('map-stage').appendChild(mobileToggle);
   setPanel('refine',innerWidth>1100);
   const legend=document.querySelector('.map-legend');if(legend)legend.innerHTML='<span class="legend-label">THE LANDSCAPE</span>'+['Action','RPG','Strategy','Adventure','Simulation'].map((label,i)=>`<span><i style="--legend-color:var(--map-cluster-${i})"></i>${label}</span>`).join('')+'<span class="legend-more" title="Also racing, puzzles and horror">+ more</span>';
   map=new GameMap($('map-canvas'),{onSelect:game=>selectGame(game),onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;}});
@@ -250,8 +251,10 @@ async function initialize(){
     state.meta=results[2].status==='fulfilled'?results[2].value:null;
     baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[]};
     map.setData(state.games,baseLayout);map.setFilter(g=>matchesFilters(g,state.filters));map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
-    const requestedId=decodeURIComponent(location.hash.slice(1));const initial=state.games.find(g=>g.id===requestedId)||state.games.find(g=>g.name.toLowerCase()==='hollow knight')||state.games[0];
-    selectGame(initial,{focus:false,announce:false});setStatus('Drag to explore · Scroll to zoom');document.body.classList.add('is-loaded');
+    let requestedId='';try{requestedId=decodeURIComponent(location.hash.slice(1));}catch{}
+    const initial=gameById.get(requestedId);
+    if(initial)selectGame(initial,{focus:false,announce:false});
+    setStatus('Drag to explore · Scroll to zoom');document.body.classList.add('is-loaded');
     if(weightKey(state.weights)!==weightKey(DEFAULT_WEIGHTS))requestLayout();
     const loading=$('map-loading');if(loading){loading.classList.add('is-finished');setTimeout(()=>loading.remove(),600);}
   }catch(error){console.error(error);setStatus('Catalog unavailable');const loading=$('map-loading');if(loading){loading.style.pointerEvents='auto';loading.innerHTML='<strong>The world is taking a little longer to load.</strong><p>Please reload to try again.</p><button type="button" onclick="location.reload()">Reload map</button>';}toast('The game catalog could not load. Please reload.');}

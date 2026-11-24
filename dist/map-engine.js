@@ -1,6 +1,7 @@
 import {GPUPoints} from './gpu-points.js?v=3';
 import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius} from './spatial-index.js?v=3';
 const TAU = Math.PI * 2;
+const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
@@ -124,24 +125,31 @@ export class GameMap {
   setSelection(game, recommendations=[]) { this.selectedId=game?.id || null; this.recommendationIds=recommendations.map(r=>r.game?.id || r.id);this.syncPointStates(); this.needsDraw=true; }
   setPopularityWeight(weight) { this.popularityWeight=weight; this.needsDraw=true; }
   availableRect() {
-    const mobile = this.width < 1000;
-    return mobile ? {left:30,top:170,right:this.width-30,bottom:this.height-315} : {left:document.getElementById('refine-panel')?.classList.contains('is-open') ? 320 : 70, top:130,right:this.width-365,bottom:this.height-100};
+    const mobile = this.width < 1000,hasSelection=!!this.selectedId;
+    return mobile ? {left:30,top:170,right:this.width-30,bottom:this.height-(hasSelection?315:100)} : {left:document.getElementById('refine-panel')?.classList.contains('is-open') ? 320 : 70, top:130,right:this.width-(hasSelection?365:70),bottom:this.height-100};
   }
   resetView(animate=true) {
     if(!this.nodes.length) return;
     const rect=this.availableRect();let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const n of this.nodes){minX=Math.min(minX,n.targetX);maxX=Math.max(maxX,n.targetX);minY=Math.min(minY,n.targetY);maxY=Math.max(maxY,n.targetY);}minX-=90;maxX+=90;minY-=100;maxY+=100;
     const aw=Math.max(rect.right-rect.left,280),ah=Math.max(rect.bottom-rect.top,300);
-    const z=clamp(Math.min(aw/(maxX-minX),ah/(maxY-minY))*.94,.16,.85);
+    const z=clamp(Math.min(aw/(maxX-minX),ah/(maxY-minY))*.94,MIN_ZOOM,.85);
     const centerX=(rect.left+rect.right)/2, centerY=(rect.top+rect.bottom)/2;
     this.targetCamera={x:(minX+maxX)/2-(centerX-this.width/2)/z,y:(minY+maxY)/2-(centerY-this.height/2)/z,zoom:z};
     if(!animate) this.camera={...this.targetCamera}; this.needsDraw=true;
   }
   focusGame(id, zoom) {
     const node=this.nodeById.get(id); if(!node) return;
-    const rect=this.availableRect(); const z=zoom ?? Math.max(this.camera.zoom, .8);
+    const rect=this.availableRect(); const z=clamp(zoom ?? Math.max(this.camera.zoom, .8),MIN_ZOOM,MAX_ZOOM);
     this.targetCamera={x:node.targetX-((rect.left+rect.right)/2-this.width/2)/z,y:node.targetY-((rect.top+rect.bottom)/2-this.height/2)/z,zoom:z}; this.needsDraw=true;
   }
-  zoom(factor) { this.targetCamera.zoom=clamp(this.targetCamera.zoom*factor,.13,5); this.needsDraw=true; }
+  zoom(factor,anchor) {
+    if(!Number.isFinite(factor)||factor<=0)return;
+    const z=clamp(this.targetCamera.zoom*factor,MIN_ZOOM,MAX_ZOOM);
+    if(!anchor){const rect=this.availableRect();anchor={x:(rect.left+rect.right)/2,y:(rect.top+rect.bottom)/2};}
+    const world=screenToWorld(anchor.x,anchor.y,this.targetCamera,this.width,this.height);
+    this.targetCamera={x:world.x-(anchor.x-this.width/2)/z,y:world.y-(anchor.y-this.height/2)/z,zoom:z};
+    this.needsDraw=true;
+  }
   toScreen(x,y) {return worldToScreen(x,y,this.camera,this.width,this.height);}
   toWorld(x,y) {return screenToWorld(x,y,this.camera,this.width,this.height);}
   nodePosition(n){return this.layoutAnimating?{x:lerp(n.fromX,n.targetX,this.layoutProgress),y:lerp(n.fromY,n.targetY,this.layoutProgress)}:n;}
@@ -162,7 +170,7 @@ export class GameMap {
     c.addEventListener('pointerup',e=>{const wasMoved=this.moved;this.dragging=false;this.pointer=null;c.style.cursor='grab';if(!wasMoved){const r=c.getBoundingClientRect();const n=this.hitTest(e.clientX-r.left,e.clientY-r.top);if(n)this.onSelect?.(n.game);}});
     c.addEventListener('pointercancel',()=>{this.dragging=false;this.pointer=null;c.style.cursor='grab';});
     c.addEventListener('pointerleave',()=>{this.hovered=null;this.syncPointStates();this.tooltip.hidden=true;this.needsDraw=true;});
-    c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=this.toWorld(x,y);const z=clamp(this.targetCamera.zoom*Math.exp(-e.deltaY*.0013),.13,5);this.targetCamera={x:w.x-(x-this.width/2)/z,y:w.y-(y-this.height/2)/z,zoom:z};this.needsDraw=true;},{passive:false});
+    c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.zoom(Math.exp(clamp(-e.deltaY*.0013,-20,20)),{x:e.clientX-r.left,y:e.clientY-r.top});},{passive:false});
     c.addEventListener('keydown',e=>{const step=90/this.camera.zoom;if(e.key==='ArrowLeft')this.targetCamera.x-=step;else if(e.key==='ArrowRight')this.targetCamera.x+=step;else if(e.key==='ArrowUp')this.targetCamera.y-=step;else if(e.key==='ArrowDown')this.targetCamera.y+=step;else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else if(e.key==='Home')this.resetView();else return;e.preventDefault();this.needsDraw=true;});
   }
   hitTest(x,y) {
@@ -193,7 +201,9 @@ export class GameMap {
   }
   drawGrid(ctx) {
     const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='atlas'?.09:this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
-    const spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:200;
+    let spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:200;
+    // Keep distant overviews cheap and legible across the full zoom range.
+    while(spacing*z<60)spacing*=2;
     const tl=this.toWorld(0,0),br=this.toWorld(this.width,this.height);
     for(let x=Math.floor(tl.x/spacing)*spacing;x<br.x;x+=spacing){const px=this.toScreen(x,0).x;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,this.height);ctx.stroke();}
     for(let y=Math.floor(tl.y/spacing)*spacing;y<br.y;y+=spacing){const py=this.toScreen(0,y).y;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(this.width,py);ctx.stroke();}
