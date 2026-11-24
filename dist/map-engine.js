@@ -302,8 +302,16 @@ export class GameMap {
     ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     const selected=this.nodeById.get(this.selectedId),activeIds=new Set(this.recommendationIds.slice(0,8));
     const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,progress:this.layoutProgress,weight:this.popularityWeight??.58,selected:!!selected});
-    if(selected&&selected.visible){const a=this.screenNode(selected);
-      for(let i=0;i<Math.min(this.recommendationIds.length,6);i++){const n=this.nodeById.get(this.recommendationIds[i]);if(!n?.visible)continue;const b=this.screenNode(n);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.1,(a.y+b.y)/2-(b.x-a.x)*.1,b.x,b.y);ctx.strokeStyle=p.link;ctx.lineWidth=1;ctx.globalAlpha=.24;ctx.setLineDash([3,5]);ctx.stroke();ctx.setLineDash([]);}
+    if(selected&&selected.visible){const a=this.screenNode(selected),width=2.4+clamp(Math.log2(Math.max(1,this.camera.zoom))*.18,0,1.4);
+      ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([]);
+      for(let i=0;i<Math.min(this.recommendationIds.length,6);i++){
+        const n=this.nodeById.get(this.recommendationIds[i]);if(!n?.visible)continue;const b=this.screenNode(n);
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.1,(a.y+b.y)/2-(b.x-a.x)*.1,b.x,b.y);
+        // A background outline separates the selected routes from dense dots.
+        ctx.strokeStyle=p.bg;ctx.lineWidth=width+3.5;ctx.globalAlpha=.75;ctx.stroke();
+        ctx.strokeStyle=p.link;ctx.lineWidth=width;ctx.globalAlpha=.92;ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.globalAlpha=1;
     const labelCandidates=[],specials=new Set([this.selectedId,this.hovered?.id,...activeIds]);
