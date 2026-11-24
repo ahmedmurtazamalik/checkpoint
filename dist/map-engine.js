@@ -1,5 +1,6 @@
 import {GPUPoints} from './gpu-points.js?v=4';
 import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds} from './spatial-index.js?v=4';
+import {findCategoryAnchors} from './category-anchors.js?v=1';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -107,12 +108,13 @@ export class GameMap {
     }
   }
   rebuildRegions() {
+    const anchors=new Map(findCategoryAnchors(this.nodes).map(anchor=>[anchor.i,anchor]));
     this.regions = MAP_CATEGORIES.map((label, i) => {
       const group=this.nodes.filter(n=>n.region===i && n.visible);
-      if(!group.length) return null;
+      const anchor=anchors.get(i);if(!group.length||!anchor) return null;
       const stride=Math.max(1,Math.ceil(group.length/1200)),sample=group.filter((_,index)=>index%stride===0);
       const sx=sample.map(n=>n.x).sort((a,b)=>a-b), sy=sample.map(n=>n.y).sort((a,b)=>a-b);
-      return {label, i, category:true, x:sx[Math.floor(sx.length*.5)], y:sy[Math.floor(sy.length*.5)], rx:clamp((sx[Math.floor(sx.length*.85)]-sx[Math.floor(sx.length*.15)])*.66,110,550), ry:clamp((sy[Math.floor(sy.length*.85)]-sy[Math.floor(sy.length*.15)])*.7,100,440), count:group.length};
+      return {label, i, category:true, anchorIndex:anchor.anchorIndex, purity:anchor.purity, x:anchor.x, y:anchor.y, rx:clamp((sx[Math.floor(sx.length*.85)]-sx[Math.floor(sx.length*.15)])*.66,110,550), ry:clamp((sy[Math.floor(sy.length*.85)]-sy[Math.floor(sy.length*.15)])*.7,100,440), count:group.length};
     }).filter(Boolean);
     this.terrainRegions=(this.semanticRegions || []).map((r,i)=>{
       const near=this.nearestRegionNodes(r);
@@ -251,18 +253,20 @@ export class GameMap {
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='0px';
     const overlaps=rect=>occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+5&&rect.y+rect.h>o.y-5);
     // Broad categories remain visible alongside the more specific island names.
-    const categories=this.regions||[],islands=this.semanticRegions||[];
+    const categories=(this.regions||[]).filter(region=>(region.purity??1)>=.6),islands=this.semanticRegions||[];
     for(const r of (detail<.5?[...categories,...islands]:[...islands,...categories])){
       const fontSize=size+(r.category?1.5:0);
       ctx.font=`${r.category||detail<.5?700:600} ${fontSize}px ${this.theme==='frontier'?'Georgia,serif':this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
-      const anchor=this.toScreen(r.x,r.y),pt=this.toScreen(r.x,r.y-(r.ry || 35)*.8);
+      const anchor=this.toScreen(r.x,r.y),pt=r.category?anchor:this.toScreen(r.x,r.y-(r.ry || 35)*.8);
       if(anchor.x<-20||anchor.x>this.width+20||anchor.y<70||anchor.y>this.height-30)continue;
       const label=r.category?r.label:r.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bRpg\b/g,'RPG').replace(/\bPvp\b/g,'PvP').replace(/-Like\b/g,'-like');
       const lines=[];let line='';
       for(const word of label.split(' ')){const next=line?`${line} ${word}`:word;if(line&&ctx.measureText(next).width>160){lines.push(line);line=word;}else line=next;}
       if(line)lines.push(line);
       const lineHeight=fontSize*1.18,width=Math.max(...lines.map(s=>ctx.measureText(s).width))+16,height=lines.length*lineHeight+10;
-      const offsets=[[0,-12],[0,18],[-45,-16],[45,-16],[-65,22],[65,22],[0,-48],[0,54],[-95,-35],[95,-35]];
+      // Moving a category title to avoid a collision can put it over unrelated
+      // games. Keep its center on the real member chosen as its local anchor.
+      const offsets=r.category?[[0,0]]:[[0,-12],[0,18],[-45,-16],[45,-16],[-65,22],[65,22],[0,-48],[0,54],[-95,-35],[95,-35]];
       let placement;
       for(const [dx,dy] of offsets){const x=pt.x+dx,y=pt.y+dy,rect={x:x-width/2,y:y-height/2,w:width,h:height};
         if(rect.x<14||rect.x+width>this.width-14||rect.y<82||rect.y+height>this.height-40||overlaps(rect))continue;
