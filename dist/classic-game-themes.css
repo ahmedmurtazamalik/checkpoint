@@ -24,6 +24,7 @@ body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) .s
 body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) .sources-dialog::backdrop{background:#02070bc2}
 body[data-theme=night-city] #similarity-weight-hint,
 body[data-theme=wasteland] #similarity-weight-hint{font-size:14px;line-height:1.4}
+body[data-theme=frontier] #similarity-weight-hint{font-size:13px;line-height:1.5}
 
 /* Cyberpunk 2077 — red system rails, cyan data, acid-yellow selections. */
 body[data-theme=night-city]{
@@ -118,16 +119,122 @@ body[data-theme=night-city] .theme-copy small{font-size:12px}
 .theme-preview-night i:nth-child(4){left:24px;top:21px;width:5px;height:5px;background:#f6ee84;border:0;transform:rotate(45deg);border-radius:0;opacity:1;box-shadow:0 0 0 2px #0b2934}
 .theme-preview-night>span{display:none}
 
+/* Red Dead Redemption 2 — cream survey paper and the matte-black map index. */
+body[data-theme=frontier]{
+  --map-bg:#d8d1bb;--map-land:#d1c8ad;--map-contour:#817b64;--map-grid:#aaa38b;
+  --map-text:#2d2c27;--map-muted:#696650;--map-accent:#b32b26;--map-selection:#bc2d27;--map-link:#ad3028;
+  --map-cluster-0:#a13e35;--map-cluster-1:#455b58;--map-cluster-2:#756043;--map-cluster-3:#557054;
+  --map-cluster-4:#576975;--map-cluster-5:#8b713d;--map-cluster-6:#7d5e66;--map-cluster-7:#66744c;
+  --surface:#181815;--surface-solid:#181815;--surface-hover:#37352d;--surface-subtle:#24241e;
+  --ink:#e4e0d3;--ink-strong:#fcf5e6;--muted:#c2beae;--subtle:#a19d8c;
+  --line:#625e50;--line-strong:#a29a81;--accent:#e4c89e;--accent-bg:#8f2925;--accent-ink:#fff5dc;
+  --shadow:0 6px 22px #19180f4d;
+  color-scheme:dark;
+}
+body[data-theme=frontier] .app-header{background:#191a17f7;border-bottom:3px solid #3b3930;box-shadow:0 2px 0 #b8ad8b75}
+body[data-theme=frontier] .brand-wordmark{font-family:var(--font-display);color:#eee8d7;font-size:24px;letter-spacing:-.7px;font-weight:400}
+body[data-theme=frontier] .brand-symbol,body[data-theme=frontier] .brand-dot{color:#c84638}
+body[data-theme=frontier] .brand-divider{background:#9b927564}
+body[data-theme=frontier] .brand-descriptor{color:#d0c8b1;font-size:9px;letter-spacing:1.2px;line-height:1.5;max-width:122px}
+body[data-theme=frontier] .toolbar-button{font-size:11px;border:1px solid transparent;color:#eee8d7}
+body[data-theme=frontier] .toolbar-button.is-active{background:#a32e27;border-color:#c14d40;color:#fff6dc}
+body[data-theme=frontier] .toolbar-button:hover{background:#3b3930}
+body[data-theme=frontier] .toolbar-button.is-active:hover{background:#b2372d}
+body[data-theme=frontier] .search-wrap input{font-size:12px;background:#24261f;border-color:#8b846c;color:#f2ecdb;box-shadow:inset 0 0 0 2px #12151170}
+body[data-theme=frontier] .search-wrap input::placeholder{color:#c2bda7}
+body[data-theme=frontier] .search-wrap input:focus{border-color:#e8d6ab;box-shadow:inset 0 0 0 2px #12151170}
+body[data-theme=frontier] .search-icon{color:#c8c3ad}
+body[data-theme=frontier] .search-shortcut{color:#d3c6a9;border-color:#696652}
+body[data-theme=frontier] .floating-panel{border:1px solid #4e4c3f;box-shadow:0 6px 22px #13170f4d;background-image:linear-gradient(100deg,#d4c8a204,transparent 50%)}
+body[data-theme=frontier] .floating-panel:before,body[data-theme=frontier] .floating-panel:after{content:'';position:absolute;z-index:3;pointer-events:none;left:0;right:0;top:-1px;height:4px;background:#121612;clip-path:polygon(0 0,100% 0,100% 50%,97% 65%,93% 30%,90% 80%,84% 45%,80% 85%,77% 40%,70% 70%,63% 40%,59% 65%,52% 35%,44% 90%,39% 55%,33% 85%,28% 40%,21% 80%,17% 45%,12% 75%,9% 30%,5% 80%,0 50%)}
+body[data-theme=frontier] .floating-panel:after{top:auto;bottom:-1px;transform:rotate(180deg)}
+body[data-theme=frontier] .panel-heading .eyebrow{font-size:10px;color:#c0b9a3;letter-spacing:1.4px}
+body[data-theme=frontier] .panel-heading h2{font-family:var(--font-display);font-size:17px;line-height:1.35;letter-spacing:0;font-weight:400;color:#f4eddb;margin-top:7px}
+body[data-theme=frontier] .panel-close{color:#f1e9d4;opacity:.9}
+body[data-theme=frontier] .map-intro{isolation:isolate;text-shadow:0 1px 0 #e2dac7}
+body[data-theme=frontier] .map-intro:before{content:'';position:absolute;inset:-10px -32px -12px -14px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#ddd5bee8,#ddd5bebf 72%,transparent);mask-image:linear-gradient(transparent,#000 17%,#000 83%,transparent)}
+body[data-theme=frontier] .map-intro .eyebrow{font-size:10px;color:#5b3027;letter-spacing:1.3px}
+body[data-theme=frontier] .map-intro h1{font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.7px;color:#2c2d25}
+body[data-theme=frontier] #map-stage .map-intro h1{font-family:var(--font-ui)}
+body[data-theme=frontier] .map-intro p{font-size:12px;color:#36392c}
+body[data-theme=frontier] .map-intro .live-dot{background:#9e2f27;box-shadow:none}
+body[data-theme=frontier] .map-vignette{opacity:1;background:linear-gradient(90deg,#57553c14,transparent 30%,transparent 72%,#57553c17);box-shadow:inset 0 0 90px 15px #635a3b20}
+body[data-theme=frontier] .preset-tabs{padding:0;border:1px solid #8b826a;background:#22251d;gap:0}
+body[data-theme=frontier] .preset-tabs button{font-size:10px;font-weight:400;letter-spacing:-.1px;padding:8px 1px;color:#ded7bf}
+body[data-theme=frontier] .preset-tabs button+button{border-left:1px solid #776f584d}
+body[data-theme=frontier] .preset-tabs button.is-active{background:#a9342b;color:#fff4dc;box-shadow:inset 0 0 0 1px #e3c0983b}
+body[data-theme=frontier] .control-hint{font-size:13px;line-height:1.5}
+body[data-theme=frontier] .weight-label{font-size:13px;letter-spacing:-.1px;font-weight:400}
+body[data-theme=frontier] .weight-label output{font-size:11px;color:#cbc1a5}
+body[data-theme=frontier] input[type=range]{height:3px;border-radius:0;background:linear-gradient(to right,#c45a48 0,#c45a48 var(--range-progress,var(--range-fill,60%)),#77755f var(--range-progress,var(--range-fill,60%)),#77755f 100%)}
+body[data-theme=frontier] input[type=range]::-webkit-slider-thumb{width:10px;height:10px;background:#f2e7cf;border:2px solid #171c15;border-radius:50%;box-shadow:0 0 0 1px #d7c6a3}
+body[data-theme=frontier] input[type=range]::-moz-range-thumb{width:7px;height:7px;background:#f2e7cf;border:2px solid #171c15;border-radius:50%;box-shadow:0 0 0 1px #d7c6a3}
+body[data-theme=frontier] .popularity-control,body[data-theme=frontier] .filter-details,body[data-theme=frontier] .refine-footer{border-top-color:#9f947166}
+body[data-theme=frontier] .range-labels{font-size:10px;color:#bdb296}
+body[data-theme=frontier] .filter-details summary{font-size:11px}
+body[data-theme=frontier] .filter-fields select{background:#25281f;border-color:#80775d}
+body[data-theme=frontier] .refine-footer{font-size:10px;background:#131811}
+body[data-theme=frontier] .refine-footer .text-button{font-size:10px}
+body[data-theme=frontier] .game-hero{border-bottom:3px solid #1a1a15;background:#1a201b}
+body[data-theme=frontier] .game-hero-shade{background:linear-gradient(180deg,#161a121c,transparent 45%,#181815e6)}
+body[data-theme=frontier] .game-cover-title{font-family:var(--font-display);font-size:19px;font-weight:400;letter-spacing:0;color:#fff6e2;text-shadow:0 1px 4px #11190b}
+body[data-theme=frontier] .game-hero-kicker{font-size:8px;letter-spacing:1px;color:#eee7d4}
+body[data-theme=frontier] .game-title{font-family:var(--font-display);font-size:23px;font-weight:400;line-height:1.25;letter-spacing:-.2px;color:#f6edd6}
+body[data-theme=frontier] .game-eyebrow{font-size:10px}
+body[data-theme=frontier] .game-rating{border:1px solid #d0bc938c;background:transparent;color:#efdfb9;font-size:10px;font-weight:400}
+body[data-theme=frontier] .game-tag{background:#25281f;border-color:#847b6166;color:#e3ddc7;font-size:10px}
+body[data-theme=frontier] .game-description{font-size:13px;line-height:1.6}
+body[data-theme=frontier] .description-toggle{color:#efc29a;font-size:11px}
+body[data-theme=frontier] .section-heading{border-top:2px solid #b9ac8559;border-bottom:1px solid #b9ac8538;padding:10px 0 8px;margin-bottom:9px}
+body[data-theme=frontier] .section-heading h2,body[data-theme=frontier] .section-heading h3{font-family:var(--font-display);font-size:13px;letter-spacing:0;font-weight:400;color:#f1e9d0}
+body[data-theme=frontier] .section-heading>span:not(.section-label){font-size:9px;border:0;padding:0;background:transparent;color:#beb59b}
+body[data-theme=frontier] .section-description{font-size:13px;line-height:1.5}
+body[data-theme=frontier] .recommendation-card{border-bottom:1px solid #9990713b}
+body[data-theme=frontier] .recommendation-card:hover{background:#34372a;border-color:#a39570a6}
+body[data-theme=frontier] .recommendation-name{font-size:13px;line-height:1.4;font-weight:700;color:#eee5cc;letter-spacing:0}
+body[data-theme=frontier] .recommendation-reason{font-size:12px;line-height:1.45;color:#bcb69f}
+body[data-theme=frontier] .recommendation-art{box-shadow:0 0 0 1px #c7bb9759}
+body[data-theme=frontier] .recommendation-rank{color:#c88970;font-size:10px}
+body[data-theme=frontier] :is(.zoom-control,.map-nav-button,.map-legend,#layout-status){background:#191c16f5;border-color:#635e4a;color:#f1e8d1;box-shadow:0 2px 6px #1a221744}
+body[data-theme=frontier] .map-nav-button:hover{background:#393e2e;border-color:#ded1af}
+body[data-theme=frontier] .surprise-button{font-size:10px;color:#f2e3c6}
+body[data-theme=frontier] .category-legend .legend-label{font-size:11px;font-weight:400;color:#f1e8d1}
+body[data-theme=frontier] .category-legend .category-count{color:#c2b89b}
+body[data-theme=frontier] .category-list{border-color:#645e48}
+body[data-theme=frontier] .map-status{padding:2px 5px;background:#ded7bfc9;color:#414737;text-shadow:0 1px #f0e7d0}
+body[data-theme=frontier] .map-status .text-button{color:#414737}
+body[data-theme=frontier] .map-tooltip{background:#191d15;color:#f1ead2;border:1px solid #988d6b;box-shadow:0 5px 18px #15200c4d}
+body[data-theme=frontier] .sources-dialog{border-color:#a79a76;box-shadow:0 20px 100px #0008}
+body[data-theme=frontier] .theme-option.is-active{background:#773027;border-color:#c48061;color:#fff0d2}
+body[data-theme=frontier] .theme-copy strong{font-family:var(--font-display);font-weight:400;font-size:13px}
+body[data-theme=frontier] .theme-copy small{font-size:10px}
+.theme-preview-frontier{background:#d7d0b8;color:#464b3b;border-color:#8b866b;background-image:repeating-linear-gradient(15deg,transparent 0 5px,#77715a1a 6px,transparent 7px)}
+.theme-preview-frontier:before{width:40px;height:29px;left:-8px;top:-4px;border:1px solid #6b705b;transform:rotate(-25deg);border-radius:42% 58% 67% 33%;opacity:.65}
+.theme-preview-frontier:after{width:67px;height:3px;left:-4px;top:19px;border:1px solid #777660;transform:rotate(38deg);border-radius:0;opacity:.7}
+.theme-preview-frontier i:nth-child(1){width:30px;height:19px;left:-3px;top:0;border:1px solid #6b705b;transform:rotate(-25deg);border-radius:42% 58% 67% 33%;opacity:.65}
+.theme-preview-frontier i:nth-child(2){width:36px;height:32px;left:32px;top:27px;border:1px solid #6b705b;transform:rotate(18deg);border-radius:42% 58% 67% 33%;opacity:.65}
+.theme-preview-frontier i:nth-child(3){width:60px;height:1px;left:-2px;top:29px;border:0;border-top:1px dashed #414b3e;transform:rotate(-18deg);border-radius:0;opacity:.7}
+.theme-preview-frontier i:nth-child(4){width:6px;height:6px;left:25px;top:19px;background:#ad3228;border:1px solid #ad3228;transform:none;border-radius:50%;opacity:1;box-shadow:0 0 0 2px #d7d0b8}
+.theme-preview-frontier i:nth-child(4):before,.theme-preview-frontier i:nth-child(4):after{content:'';position:absolute;left:-4px;top:1px;width:12px;height:1px;background:#ad3228}
+.theme-preview-frontier i:nth-child(4):after{transform:rotate(90deg)}
+.theme-preview-frontier>span{display:none}
+
 @media(min-width:1600px){
   body[data-theme=night-city] .brand-wordmark{font-size:30px}
+  body[data-theme=frontier] .brand-wordmark{font-size:27px}
   body[data-theme=night-city] .game-title{font-size:31px}
+  body[data-theme=frontier] .game-title{font-size:25px}
 }
 @media(min-width:1001px) and (max-height:800px){
   body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) .weight-control{margin-bottom:13px}
   body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) .control-hint{margin-top:12px;margin-bottom:14px}
   body[data-theme=night-city] .weight-label{font-size:13px}
+  body[data-theme=frontier] .control-hint{font-size:13px}
 }
 @media(max-width:1190px) and (min-width:1001px){
+  body[data-theme=frontier] .brand-wordmark{font-size:23px}
+  body[data-theme=frontier] .map-intro h1{font-size:23px}
+  body[data-theme=frontier] .game-title{font-size:21px}
 }
 @media(max-width:1000px){
   body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) .brand-descriptor{display:none}
@@ -142,10 +249,20 @@ body[data-theme=night-city] .theme-copy small{font-size:12px}
   body[data-theme=night-city] .map-intro p{font-size:13px}
   body[data-theme=night-city] .game-title{font-size:27px}
   body[data-theme=night-city] .section-heading h2,body[data-theme=night-city] .section-heading h3{font-size:15px}
+  body[data-theme=frontier] .brand-wordmark{font-size:20px;letter-spacing:-.7px}
+  body[data-theme=frontier] .map-intro h1{font-size:23px}
+  body[data-theme=frontier] .map-intro p{font-size:11px}
+  body[data-theme=frontier] .game-title{font-size:22px}
+  body[data-theme=frontier] .section-heading h2,body[data-theme=frontier] .section-heading h3{font-size:12px}
+  body[data-theme=frontier] .game-tag{font-size:9px}
+  body[data-theme=frontier] .game-description{font-size:13px}
 }
 @media(max-width:390px){
   body[data-theme=night-city] .brand-wordmark{font-size:21px}
+  body[data-theme=frontier] .brand-wordmark{font-size:18px}
   body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) .game-detail-body{padding-left:15px;padding-right:15px}
+  body[data-theme=frontier] .map-intro h1{font-size:21px}
+  body[data-theme=frontier] .game-title{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){
   body:is([data-theme=night-city],[data-theme=frontier],[data-theme=wasteland]) :is(.floating-panel,.theme-option){animation:none;transition:none}
