@@ -1,4 +1,4 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=10';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=20';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js';

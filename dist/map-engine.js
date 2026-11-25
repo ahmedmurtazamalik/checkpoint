@@ -1,6 +1,8 @@
 import {GPUPoints} from './gpu-points.js?v=4';
 import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds} from './spatial-index.js?v=4';
 import {findCategoryAnchors} from './category-anchors.js?v=1';
+import {ThemeCartography,CARTOGRAPHIC_THEMES,drawThemeLabelPlate} from './theme-cartography.js?v=8';
+import {ClassicCartography,CLASSIC_THEMES,drawClassicLabelPlate} from './classic-cartography.js?v=3';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -30,6 +32,8 @@ export class GameMap {
     for(const layer of [this.terrainCanvas,this.gpuCanvas]){layer.setAttribute('aria-hidden','true');Object.assign(layer.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});canvas.parentElement.insertBefore(layer,canvas);}
     this.terrainCtx=this.terrainCanvas.getContext('2d',{alpha:false});
     this.gpu=new GPUPoints(this.gpuCanvas,{onAvailability:()=>{this.needsDraw=true;}});
+    this.cartography=new ThemeCartography({redraw:()=>{this.needsDraw=true;}});
+    this.classicCartography=new ClassicCartography({redraw:()=>{this.needsDraw=true;}});
     this.spatialIndex=new SpatialIndex();this.layoutProgress=1;
     this.onSelect = onSelect;
     this.onCamera = onCamera;
@@ -64,7 +68,7 @@ export class GameMap {
       clusters: Array.from({length: 8}, (_, i) => get(`--map-cluster-${i}`, ['#c27157','#796297','#c39a3e','#459175','#71959a','#8b9781','#b17d9d','#71816c'][i])),
     };
     this.fontUI=get('--font-ui','system-ui,sans-serif');this.fontDisplay=get('--font-display',this.fontUI);
-    this.theme = document.body.dataset.theme || 'atlas'; this.needsDraw = true;
+    this.theme = document.body.dataset.theme || 'atlas';this.cartography?.setTheme(this.theme);this.classicCartography?.setTheme(this.theme); this.needsDraw = true;
   }
   setData(games, layout) {
     this.games = games;this.layoutAnimating=false;this.layoutProgress=1;this.hovered=null;
@@ -78,6 +82,8 @@ export class GameMap {
       return {index, game:g, id:g.id, x, y, fromX:x, fromY:y, targetX:x, targetY:y, region, visible:true, popularity:g.popularity || 0};
     });
     this.nodeById = new Map(this.nodes.map(n => [n.id,n]));
+    this.cartography?.setBaseline(this.nodes);
+    this.classicCartography?.setBaseline(this.nodes);
     this.semanticRegions=(layout?.regions || []).map(r=>({...r}));
     this.spatialIndex.rebuild(this.nodes);this.captureSemanticMembers();this.gpu.setNodes(this.nodes);this.syncPointStates();
     this.rebuildRegions(); this.resetView(false); this.needsDraw = true;
@@ -218,7 +224,10 @@ export class GameMap {
     this.frame=requestAnimationFrame(v=>this.tick(v));
   }
   drawGrid(ctx) {
+    if(CLASSIC_THEMES.includes(this.theme))return;
+    if(CARTOGRAPHIC_THEMES.includes(this.theme)&&this.theme!=='sheikah')return;
     const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='atlas'?.09:this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
+    if(this.theme==='sheikah')ctx.globalAlpha=.15;
     let spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:200;
     // Keep distant overviews cheap and legible across the full zoom range.
     while(spacing*z<60)spacing*=2;
@@ -232,6 +241,7 @@ export class GameMap {
     ctx.globalAlpha=1;
   }
   drawTerrain(ctx) {
+    if(CARTOGRAPHIC_THEMES.includes(this.theme)||CLASSIC_THEMES.includes(this.theme))return;
     const {palette:p}=this;
     for(const r of (this.terrainRegions?.length?this.terrainRegions:this.regions)){
       const center=this.toScreen(r.x,r.y),rx=r.rx*this.camera.zoom,ry=r.ry*this.camera.zoom;
@@ -290,7 +300,8 @@ export class GameMap {
       if(!placement)continue;
       const {x,y,rect}=placement;occupied.push(rect);
       if(Math.hypot(x-anchor.x,y-anchor.y)>40){ctx.globalAlpha=.22;ctx.strokeStyle=this.palette.muted;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(x,y);ctx.stroke();}
-      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?this.palette.clusters[r.i]:this.palette.text;
+      if(r.category){drawThemeLabelPlate(ctx,this.theme,x,y,width,height,this.palette);drawClassicLabelPlate(ctx,this.theme,x,y,width,height,this.palette);}
+      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?(CLASSIC_THEMES.includes(this.theme)||this.theme==='skyrim'||this.theme==='elden-ring'||this.theme==='hallownest'?this.palette.text:this.palette.clusters[r.i]):this.palette.text;
       for(let i=0;i<lines.length;i++){const baseline=y+(i-(lines.length-1)/2)*lineHeight;ctx.strokeText(lines[i],x,baseline);ctx.fillText(lines[i],x,baseline);}
     }
     ctx.restore();
@@ -298,25 +309,18 @@ export class GameMap {
   draw(t) {
     let ctx=this.terrainCtx;const p=this.palette;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.fillStyle=p.bg;ctx.fillRect(0,0,this.width,this.height);
     document.body.classList.toggle('is-exploring',this.camera.zoom>.58);
-    this.drawGrid(ctx);this.drawTerrain(ctx);
+    this.cartography?.drawBackground(ctx,this);this.classicCartography?.drawBackground(ctx,this);this.drawGrid(ctx);this.drawTerrain(ctx);
     // Original cartographic ornaments distinguish each theme without game UI assets.
     const compassX=this.width<1000?this.width-55:this.width-385,compassY=this.width<1000?this.height-340:this.height-105;
-    if(this.theme==='frontier'){
-      ctx.save();ctx.translate(compassX,compassY);ctx.strokeStyle=p.accent;ctx.fillStyle=p.accent;ctx.globalAlpha=.35;ctx.lineWidth=.7;
-      ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(0,0,25,0,TAU);ctx.stroke();
-      for(let i=0;i<8;i++){const a=i*TAU/8,outer=i%2?15:30;ctx.beginPath();ctx.moveTo(Math.cos(a)*outer,Math.sin(a)*outer);ctx.lineTo(Math.cos(a+.24)*5,Math.sin(a+.24)*5);ctx.lineTo(0,0);ctx.closePath();i%2?ctx.stroke():ctx.fill();}
-      ctx.font='10px Georgia,serif';ctx.textAlign='center';ctx.fillText('N',0,-36);ctx.restore();
-    }
-    if(this.theme==='night-city'){
-      ctx.strokeStyle=p.accent;ctx.globalAlpha=.35;ctx.lineWidth=1;const x=compassX-22,y=compassY-20;
-      ctx.beginPath();ctx.moveTo(x,y+12);ctx.lineTo(x,y);ctx.lineTo(x+12,y);ctx.moveTo(x+44,y+28);ctx.lineTo(x+44,y+40);ctx.lineTo(x+32,y+40);ctx.stroke();ctx.font='9px monospace';ctx.fillStyle=p.accent;ctx.textAlign='center';ctx.fillText('GRID',x+22,y+17);ctx.fillText(String(Math.round(this.camera.zoom*100)).padStart(3,'0'),x+22,y+30);ctx.globalAlpha=1;
-    }
-    if(this.theme==='wasteland'){
-      ctx.save();ctx.translate(compassX,compassY);ctx.strokeStyle=p.accent;ctx.fillStyle=p.accent;ctx.globalAlpha=.5;ctx.lineWidth=.8;
-      for(const radius of [13,26]){ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.stroke();}
-      ctx.beginPath();ctx.moveTo(-33,0);ctx.lineTo(33,0);ctx.moveTo(0,-33);ctx.lineTo(0,33);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(-5,-10);ctx.lineTo(5,-10);ctx.closePath();ctx.fill();
-      ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText('N',0,-39);ctx.fillText('SIGNAL LOCK',0,46);ctx.restore();
+    this.classicCartography?.drawCompass(ctx,this,compassX,compassY);
+    if(this.theme==='elden-ring'){
+      const elden=this.theme==='elden-ring';
+      ctx.save();ctx.translate(compassX,compassY);
+      if(elden){ctx.fillStyle=p.bg;ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(0,0,38,0,TAU);ctx.fill();}
+      ctx.strokeStyle=elden?'#e0d4ae':p.accent;ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=elden?.78:.35;ctx.lineWidth=elden?1:.7;
+      ctx.beginPath();ctx.arc(0,0,elden?22:20,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(0,0,elden?28:25,0,TAU);ctx.stroke();
+      for(let i=0;i<8;i++){const a=i*TAU/8,outer=i%2?(elden?17:15):(elden?33:30);ctx.beginPath();ctx.moveTo(Math.cos(a)*outer,Math.sin(a)*outer);ctx.lineTo(Math.cos(a+.24)*5,Math.sin(a+.24)*5);ctx.lineTo(0,0);ctx.closePath();i%2?ctx.stroke():ctx.fill();}
+      ctx.font=`${elden?11:10}px ${this.fontDisplay||'serif'}`;ctx.textAlign='center';ctx.fillText('N',0,elden?-41:-36);if(elden){ctx.fillText('S',0,46);ctx.fillText('W',-44,3);ctx.fillText('E',44,3);}ctx.restore();
     }
     // Faint cartographic flourishes are decorative, never used to calculate similarity.
     ctx.fillStyle=p.muted;ctx.globalAlpha=.16;ctx.font=`11px ${this.fontUI||'system-ui,sans-serif'}`;ctx.textAlign='left';
@@ -369,11 +373,11 @@ export class GameMap {
       const rect={x,y,w:width,h:height};if(!selected&&occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+4&&rect.y+rect.h>o.y-4))continue;
       occupied.push(rect);shown++;
       ctx.globalAlpha=selected?1:active?.96:.8;ctx.fillStyle=selected?p.selection:p.bg;
-      ctx.beginPath();ctx.roundRect(x,y,width,height,selected?5:3);ctx.fill();
+      if(!(selected&&drawClassicLabelPlate(ctx,this.theme,x+width/2,y+height/2,width,height,p,true))){ctx.beginPath();ctx.roundRect(x,y,width,height,selected?5:3);ctx.fill();}
       ctx.fillStyle=selected?p.bg:p.text;ctx.fillText(label,pt.x,y+height/2+.5);
     }
     ctx.globalAlpha=1;
     this.onCamera?.(this.camera);
   }
-  destroy(){cancelAnimationFrame(this.frame);this.resizeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.tooltip.remove();this.gpu.destroy();this.terrainCanvas.remove();}
+  destroy(){cancelAnimationFrame(this.frame);this.resizeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.cartography?.destroy();this.classicCartography?.destroy();this.tooltip.remove();this.gpu.destroy();this.terrainCanvas.remove();}
 }
