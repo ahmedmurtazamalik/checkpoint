@@ -22,6 +22,10 @@
 .theme-preview-sheikah:before,.theme-preview-sheikah:after{background:#89733499;border:1px solid #dbc269;opacity:.65}
 .theme-preview-sheikah i:nth-child(4){left:24px;top:17px;width:7px;height:7px;border:1px solid #aaf7ff;border-radius:0;transform:rotate(45deg);box-shadow:0 0 8px #1ee4ff;background:#1d9dce}
 .theme-preview-sheikah>span{display:none}
+.theme-preview-skyrim{color:#d3e1df;background:linear-gradient(160deg,#758486,#243c46 42%,#94a5a4 43%,#394f57 65%,#17282f);border-color:#9ca9a8}
+.theme-preview-skyrim:before,.theme-preview-skyrim:after,.theme-preview-skyrim i{border-radius:0;transform:rotate(40deg);border-color:#e0e8e2;opacity:.25}
+.theme-preview-skyrim i:nth-child(4){width:6px;height:6px;left:28px;top:19px;border:1px solid white;border-radius:0;background:#203b42;opacity:1;transform:rotate(45deg);box-shadow:none}
+.theme-preview-skyrim>span{display:none}
 
 /* Shared readability and small controls within the four new map interfaces. */
 body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]){
@@ -157,6 +161,56 @@ body[data-theme=sheikah] .recommendation-card{border-bottom-color:#43a8c82e}
 body[data-theme=sheikah] .zoom-control,body[data-theme=sheikah] .map-nav-button,body[data-theme=sheikah] .map-legend,body[data-theme=sheikah] #layout-status{border-color:#4cbad8ba;background:#05273ac9;border-radius:5px}
 body[data-theme=sheikah] .map-tooltip{border-color:#5eb9d4;border-radius:4px;box-shadow:0 5px 20px #0008,0 0 15px #00c7ff17}
 
+/* Skyrim: cold relief, angular silver etchings, quiet white diamond markers. */
+body[data-theme=skyrim]{
+  --map-bg:#213039;--map-land:#4b5f66;--map-contour:#b1c2c5;--map-grid:#708b91;
+  --map-text:#eff3ed;--map-muted:#b9cecf;--map-accent:#e2e9df;--map-selection:#ffffff;--map-link:#e5f5ef;
+  --map-cluster-0:#e7eeeb;--map-cluster-1:#d6e5e7;--map-cluster-2:#c5d8d6;--map-cluster-3:#e6e5db;
+  --map-cluster-4:#b7d2df;--map-cluster-5:#dce4e1;--map-cluster-6:#cadbdd;--map-cluster-7:#c7d4d0;
+  --surface:rgba(26,36,38,.94);--surface-solid:#1f2c2f;--surface-hover:#344447;--surface-subtle:#28383b;
+  --ink:#e2e8e3;--ink-strong:#fbfcf7;--muted:#c3cfcb;--subtle:#9eafab;
+  --line:#6c8080;--line-strong:#b9c9c5;--accent:#e1e9df;--accent-bg:#64716b50;--accent-ink:#fffdf0;
+  --panel-radius:0px;--shadow:0 9px 28px #07101470;
+  --frost-corners:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='35' height='35' viewBox='0 0 35 35'%3E%3Cg fill='none' stroke='%23d5ded7' stroke-width='.8'%3E%3Cpath d='M1 28V11L11 1h17M4 25V12l8-8h13M1 18 18 1M7 16l9-9 4 4-9 9Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+body[data-theme=skyrim] .app-header{background:linear-gradient(#1b292df0,#18252aeb);border-bottom:1px solid #d5e0d44f;backdrop-filter:none}
+body[data-theme=skyrim] .brand-wordmark{font-size:27px;letter-spacing:-.8px;font-weight:500}
+body[data-theme=skyrim] .brand-dot{color:#f2f5e8}
+body[data-theme=skyrim] .brand-descriptor{letter-spacing:1.9px;line-height:1.5;max-width:115px;color:#e0e7e0}
+body[data-theme=skyrim] .floating-panel{border:1px solid #d2dfd473;box-shadow:var(--shadow),inset 0 0 0 3px #1c282bc2,inset 0 0 0 4px #c4d2c01f;border-radius:0;background-image:linear-gradient(125deg,#b4c4bb09,transparent 45%)}
+body[data-theme=skyrim] .floating-panel:before,body[data-theme=skyrim] .floating-panel:after{content:'';position:absolute;inset:-1px;pointer-events:none;z-index:3;background:var(--frost-corners) left top/31px 31px no-repeat}
+body[data-theme=skyrim] .floating-panel:after{transform:rotate(180deg)}
+body[data-theme=skyrim] .panel-heading .eyebrow{font-size:11px;letter-spacing:1.9px;color:#e3ebe3}
+body[data-theme=skyrim] .panel-heading h2{font-size:19px;font-weight:400;letter-spacing:.2px}
+body[data-theme=skyrim] .map-intro .eyebrow{color:#e6eee0;letter-spacing:1.4px}
+body[data-theme=skyrim] .live-dot{border-radius:0;transform:rotate(45deg);background:#f2e7c5;box-shadow:none;width:4px;height:4px}
+body[data-theme=skyrim] .map-intro h1{font-size:31px;font-weight:400}
+body[data-theme=skyrim] .search-wrap input,body[data-theme=skyrim] .zoom-control,body[data-theme=skyrim] .map-nav-button,body[data-theme=skyrim] .map-legend,body[data-theme=skyrim] #layout-status{border:1px solid #c1d0c49c;background:#1c2b2dc7;border-radius:0;box-shadow:inset 0 0 0 3px #c1d0c408,0 3px 10px #07101535}
+body[data-theme=skyrim] .search-wrap input{clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
+body[data-theme=skyrim] .toolbar-button{border:1px solid transparent;border-radius:0}
+body[data-theme=skyrim] .toolbar-button.is-active{border-color:#b8c5adad;background:#5e685a22;color:#fff8dd;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px)}
+body[data-theme=skyrim] .preset-tabs{padding:0;border:1px solid #a5b4ac8c;border-radius:0;background:#19272a66}
+body[data-theme=skyrim] .preset-tabs button{border-radius:0;font-size:12px;font-weight:400;padding:7px 0}
+body[data-theme=skyrim] .preset-tabs button+button{border-left:1px solid #8fa19b3d}
+body[data-theme=skyrim] .preset-tabs button.is-active{color:#fff9dc;background:#6d78683d;box-shadow:inset 0 0 0 1px #d3dbc592}
+body[data-theme=skyrim] input[type=range]{height:3px;border-radius:0;background:linear-gradient(to right,#edf1eb 0,#edf1eb var(--range-progress,var(--range-fill,60%)),#687d7e var(--range-progress,var(--range-fill,60%)),#687d7e 100%)}
+body[data-theme=skyrim] input[type=range]::-webkit-slider-thumb{width:10px;height:10px;border-radius:0;transform:rotate(45deg);background:#253639;border:2px solid #f4f8ef;box-shadow:0 0 0 2px #263638}
+body[data-theme=skyrim] input[type=range]:hover::-webkit-slider-thumb{transform:rotate(45deg) scale(1.1);box-shadow:0 0 0 2px #263638}
+body[data-theme=skyrim] input[type=range]::-moz-range-thumb{width:7px;height:7px;border-radius:0;transform:rotate(45deg);background:#253639;border:2px solid #f4f8ef;box-shadow:0 0 0 2px #263638}
+body[data-theme=skyrim] .game-hero{margin:7px 7px 0;border-bottom:1px solid #bdc9bc66}
+body[data-theme=skyrim] .game-hero-shade{background:linear-gradient(180deg,#182a2c15,transparent 50%,#1c2a2fcf)}
+body[data-theme=skyrim] .game-title{font-weight:400;font-size:28px;letter-spacing:-.3px}
+body[data-theme=skyrim] .game-tag{border-radius:0;border-color:#acbdb773;background:#52645d16;font-size:10px}
+body[data-theme=skyrim] .game-rating{border-radius:1px;border:1px solid #aebda175;background:#7b806222;color:#f5f8e9;font-weight:400}
+body[data-theme=skyrim] .section-heading h2,body[data-theme=skyrim] .section-heading h3{font-size:13px;font-weight:400;letter-spacing:1.2px;text-transform:uppercase;flex-shrink:0}
+body[data-theme=skyrim] .section-heading:after{content:'';height:7px;flex:1;min-width:20px;background:linear-gradient(#adbbb690,#adbbb690) left center/100% 1px no-repeat}
+body[data-theme=skyrim] .section-heading>span:not(.section-label){font-size:9px;background:transparent;border:0;padding:0}
+body[data-theme=skyrim] .recommendation-name{font-weight:500}
+body[data-theme=skyrim] .recommendation-art{filter:saturate(.75);border-radius:1px}
+body[data-theme=skyrim] .map-legend i{border-radius:0}
+body[data-theme=skyrim] .map-tooltip,body[data-theme=skyrim] .category-list,body[data-theme=skyrim] .more-matches,body[data-theme=skyrim] .theme-option{border-radius:1px}
+body[data-theme=skyrim] .map-tooltip{box-shadow:0 5px 18px #0710148c,inset 0 0 0 2px #c3d1c40a}
+
 @media(min-width:1600px){
   .theme-panel{width:380px;max-height:calc(100dvh - 129px)}
   body[data-theme=elden-ring] .brand-wordmark,body[data-theme=skyrim] .brand-wordmark{font-size:29px}
@@ -186,6 +240,7 @@ body[data-theme=sheikah] .map-tooltip{border-color:#5eb9d4;border-radius:4px;box
   body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading h2,body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading h3{font-size:13px}
   body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading{flex-wrap:wrap}
   body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading:after{min-width:35px}
+  body[data-theme=skyrim] .game-title{font-size:26px}
   body[data-theme=sheikah] .map-vignette:after{inset:8px 7px 15px;border-radius:14px}
 }
 @media(max-width:390px){
