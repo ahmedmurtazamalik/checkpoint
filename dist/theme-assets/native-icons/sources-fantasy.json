@@ -3,7 +3,8 @@
   "retrieved": "2026-11-25",
   "description": "Actual game and publisher artwork selected at the user request. These are not ImageGen approximations. Copyright and wiki fair-use/fair-dealing statements are recorded as source provenance, not relabeled as open redistribution licenses.",
   "primary": {
-    "elden-ring": "elden-ring-rune.png"
+    "elden-ring": "elden-ring-rune.png",
+    "sheikah": "sheikah-eye.png"
   },
   "assets": [
     {
@@ -29,6 +30,32 @@
         153
       ],
       "transparent_fraction": 0.7922061224489796,
+      "modifications": "none; downloaded bytes retained unchanged"
+    },
+    {
+      "theme": "sheikah",
+      "file": "sheikah-eye.png",
+      "label": "Breath of the Wild white Sheikah Eye",
+      "role": "emblem",
+      "source_page": "https://zeldawiki.wiki/wiki/File:BotW_White_Sheikah_Eye_Symbol.png",
+      "asset_url": "https://cdn.wikimg.net/en/zeldawiki/images/1/18/BotW_White_Sheikah_Eye_Symbol.png",
+      "original_source": "https://nintendo.e3press.com",
+      "rights_holder": "Nintendo",
+      "rights_note": "Zelda Wiki identifies Nintendo E3 press materials as the original source and labels this copyrighted game artwork, used there under a fair-use rationale. That rationale is not an open license or a permission grant for this project.",
+      "source_type": "Nintendo press artwork mirrored by game wiki",
+      "bytes": 197429,
+      "sha256": "745fdbd6d98dab1221799ce034f721f6c0d84c421fde8ffc9abad59c4ac6573f",
+      "format": "PNG",
+      "dimensions": [
+        634,
+        585
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_fraction": 0.8337836016069454,
       "modifications": "none; downloaded bytes retained unchanged"
     }
   ]
