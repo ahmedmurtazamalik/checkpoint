@@ -79,6 +79,45 @@ assert(!drawnLabels.includes('Simulation'),'An obstructed category title must no
 drawnLabels.length=0;simulation.purity=.3;
 labels.drawCategoryLabels(labelContext,[]);
 assert(!drawnLabels.includes('Simulation'),'A mixed neighborhood must not carry a category title that its surrounding games do not support');
+const categoryFocus=Object.create(GameMap.prototype);
+categoryFocus.width=1400;categoryFocus.height=900;categoryFocus.camera={x:0,y:0,zoom:.2};categoryFocus.targetCamera={...categoryFocus.camera};
+categoryFocus.availableRect=()=>({left:320,top:130,right:1035,bottom:800});
+categoryFocus.selectedId='existing-selection';
+categoryFocus.nodes=[
+  {index:0,id:'left-island',region:0,x:-500,y:-100,targetX:-1500,targetY:200,visible:true},
+  {index:1,id:'right-island',region:0,x:500,y:100,targetX:1500,targetY:-200,visible:true},
+  {index:2,id:'middle',region:1,x:0,y:0,targetX:0,targetY:0,visible:true},
+  {index:3,id:'singleton',region:3,x:300,y:400,targetX:700,targetY:900,visible:true},
+];
+categoryFocus.nodeById=new Map(categoryFocus.nodes.map(node=>[node.id,node]));
+categoryFocus.regions=[{i:0,anchorIndex:0},{i:1,anchorIndex:2},{i:3,anchorIndex:3}];
+const categoryCenter={x:(320+1035)/2,y:(130+800)/2};
+function focusedWorld(){return screenToWorld(categoryCenter.x,categoryCenter.y,categoryFocus.targetCamera,categoryFocus.width,categoryFocus.height);}
+assert.equal(categoryFocus.focusCategory(0),true);
+assert.deepEqual(focusedWorld(),{x:-1500,y:200},'A split category must center its representative island within the unobscured map');
+assert(categoryFocus.targetCamera.zoom>.2,'Choosing a category from the overview must zoom into its games');
+assert.equal(categoryFocus.selectedId,'existing-selection','Category navigation must preserve the selected game');
+assert.equal(categoryFocus.focusCategory(3),true,'Sparse category indices and singleton categories must remain navigable');
+assert.deepEqual(focusedWorld(),{x:700,y:900});
+for(const invalid of [-1,8,.5,NaN,'0',undefined,2]){
+  const before={...categoryFocus.targetCamera};
+  assert.equal(categoryFocus.focusCategory(invalid),false,'Invalid or empty categories must report that navigation did not move');
+  assert.deepEqual(categoryFocus.targetCamera,before,'Invalid or empty categories must leave the camera unchanged');
+}
+for(const node of categoryFocus.nodes)if(node.region===0)node.visible=false;
+const filteredCamera={...categoryFocus.targetCamera};
+assert.equal(categoryFocus.focusCategory(0),false,'A category with no visible games must not focus a hidden member');
+assert.deepEqual(categoryFocus.targetCamera,filteredCamera);
+categoryFocus.nodes=Array.from({length:12},(_,index)=>({index,id:`moving-${index}`,region:0,x:500+index,y:100,targetX:index?-1500+index:5000,targetY:200+index,visible:true}));
+categoryFocus.nodes.push({index:12,id:'other-category',region:1,x:0,y:0,targetX:0,targetY:0,visible:true});
+categoryFocus.nodeById=new Map(categoryFocus.nodes.map(node=>[node.id,node]));
+categoryFocus.regions=[{i:0,anchorIndex:0}];categoryFocus.layoutAnimating=true;
+const reflowNodes=structuredClone(categoryFocus.nodes);
+assert.equal(categoryFocus.focusCategory(0),true);
+const destination=focusedWorld();
+assert(destination.x>-1600&&destination.x<-1400,'During reflow category navigation must follow the representative destination island rather than a stale anchor');
+assert(Object.values(categoryFocus.targetCamera).every(Number.isFinite),'Reflow navigation must keep the camera finite');
+assert.deepEqual(categoryFocus.nodes,reflowNodes,'Category navigation must not alter game coordinates or visibility');
 const controls=Object.create(GameMap.prototype),events={};
 controls.width=1400;controls.height=900;controls.camera={x:400,y:-200,zoom:1};controls.targetCamera={...controls.camera};
 controls.availableRect=()=>({left:300,top:130,right:1035,bottom:800});

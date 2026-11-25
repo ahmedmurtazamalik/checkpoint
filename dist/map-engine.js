@@ -144,6 +144,16 @@ export class GameMap {
     const rect=this.availableRect(); const z=clamp(zoom ?? Math.max(this.camera.zoom, .8),MIN_ZOOM,MAX_ZOOM);
     this.targetCamera={x:node.targetX-((rect.left+rect.right)/2-this.width/2)/z,y:node.targetY-((rect.top+rect.bottom)/2-this.height/2)/z,zoom:z}; this.needsDraw=true;
   }
+  focusCategory(index) {
+    if(!Number.isInteger(index)||index<0||index>=MAP_CATEGORIES.length)return false;
+    // Follow the representative neighborhood, including its new destination
+    // when preferences are still reshaping the map.
+    const regions=this.layoutAnimating?findCategoryAnchors(this.nodes.map(n=>({...n,x:n.targetX,y:n.targetY}))):this.regions;
+    const region=regions.find(r=>r.i===index),node=region&&this.nodes[region.anchorIndex];
+    if(!node||!node.visible)return false;
+    this.focusGame(node.id,.9);
+    return true;
+  }
   zoom(factor,anchor) {
     if(!Number.isFinite(factor)||factor<=0)return;
     const z=clamp(this.targetCamera.zoom*factor,MIN_ZOOM,MAX_ZOOM);
