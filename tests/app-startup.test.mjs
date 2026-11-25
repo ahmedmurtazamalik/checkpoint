@@ -1,9 +1,10 @@
-import {THEME_COPY,themeText} from '../dist/theme-copy.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import {DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise} from '../dist/similarity.js';
 import {MAP_CATEGORIES} from '../dist/map-engine.js';
+import {THEME_COPY,themeText} from '../dist/theme-copy.js';
+import {describeSimilarity} from '../dist/recommendation-explanations.js';
 
 const source=(await fs.readFile(new URL('../dist/app.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace(/\ninitialize\(\);\s*$/,'');
 const html=await fs.readFile(new URL('../dist/index.html',import.meta.url),'utf8');
@@ -13,14 +14,39 @@ assert.match(html,/<button\b[^>]*id="close-detail"[^>]*aria-label="Close selecte
 assert(html.indexOf('id="close-detail"')<html.indexOf('id="detail-content"'),'The close button must remain available while game details load');
 
 async function startup(hash,{pathname='/',search=''}={}){
-  const elements=new Map(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[];
+  const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[];
+  const decode=value=>value.replace(/&quot;/g,'\"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+  const dataKey=name=>name.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
+  const matches=(node,selector)=>{
+    if(selector.startsWith('.'))return node.classList.contains(selector.slice(1));
+    const attribute=selector.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+    if(attribute){const value=attribute[1].startsWith('data-')?node.dataset[dataKey(attribute[1])]:node.getAttribute(attribute[1]);return value!==undefined&&(attribute[2]===undefined||value===attribute[2]);}
+    return node.tagName===selector.toUpperCase();
+  };
+  function detach(node){nodes.delete(node);if(node.id&&elements.get(node.id)===node)elements.delete(node.id);for(const child of node.children)detach(child);}
+  function parseMarkup(root,markup){
+    for(const child of root.children)detach(child);root.children=[];
+    const stack=[root];
+    for(const token of markup.matchAll(/<\/?([a-z][a-z\d-]*)\b([^>]*)>|([^<]+)/gi)){
+      if(token[3]!==undefined){const value=decode(token[3]);for(const node of stack)node._text+=value;continue;}
+      if(token[0].startsWith('</')){if(stack.length>1)stack.pop();continue;}
+      const node=element();node.tagName=token[1].toUpperCase();
+      for(const attribute of token[2].matchAll(/([\w-]+)(?:="([^"]*)"|='([^']*)')?/g))node.setAttribute(attribute[1],decode(attribute[2]??attribute[3]??''));
+      stack.at(-1).appendChild(node);
+      if(!/^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i.test(token[1])&&!token[0].endsWith('/>'))stack.push(node);
+    }
+  }
   function element(id=''){
     const classes=new Set(),listeners=new Map(),attributes=new Map();
-    const node={id,hidden:false,style:{setProperty(){}},dataset:{},children:[],value:'',textContent:'',innerHTML:'',
+    const node={id,tagName:'DIV',hidden:false,style:{setProperty(){}},dataset:{},children:[],value:'',_text:'',_html:'',
+      get textContent(){return this._text;},set textContent(value){for(const child of this.children)detach(child);this.children=[];this._text=String(value);this._html='';},
+      get innerHTML(){return this._html;},set innerHTML(value){this._html=String(value);this._text='';parseMarkup(this,this._html);},
+      get className(){return [...classes].join(' ');},set className(value){classes.clear();for(const name of String(value).split(/\s+/).filter(Boolean))classes.add(name);},
       classList:{add(...names){for(const name of names)classes.add(name);},remove(...names){for(const name of names)classes.delete(name);},contains:name=>classes.has(name),toggle(name,force){const next=force??!classes.has(name);if(next)classes.add(name);else classes.delete(name);return next;}},
-      setAttribute(name,value){attributes.set(name,String(value));},getAttribute:name=>attributes.get(name),removeAttribute(name){attributes.delete(name);},addEventListener(type,handler){listeners.set(type,handler);},click(){listeners.get('click')?.({target:this});},focus(){document.activeElement=this;},querySelectorAll:()=>[],querySelector:()=>null,remove(){},
-      appendChild(child){this.children.push(child);if(child.id)elements.set(child.id,child);},insertBefore(child){this.appendChild(child);}};
-    if(id)elements.set(id,node);return node;
+      setAttribute(name,value){value=String(value);attributes.set(name,value);if(name==='id'){this.id=value;elements.set(value,this);}if(name==='class')this.className=value;if(name.startsWith('data-'))this.dataset[dataKey(name)]=value;if(name==='hidden')this.hidden=true;if(name==='value')this.value=value;},getAttribute:name=>attributes.get(name),removeAttribute(name){attributes.delete(name);},addEventListener(type,handler){listeners.set(type,handler);},click(){listeners.get('click')?.({target:this,currentTarget:this});},focus(){document.activeElement=this;},
+      querySelectorAll(selector){const descendants=[];function visit(parent){for(const child of parent.children){if(matches(child,selector))descendants.push(child);visit(child);}}visit(this);return descendants;},querySelector(selector){return this.querySelectorAll(selector)[0]||null;},remove(){detach(this);},
+      appendChild(child){child.parentElement=this;this.children.push(child);if(child.id)elements.set(child.id,child);},insertBefore(child){this.appendChild(child);}};
+    nodes.add(node);if(id)elements.set(id,node);return node;
   }
   const legend=element(),categoryMenu=element();categoryMenu.open=true;
   let legendHtml='',categoryButtons=[];
@@ -32,8 +58,10 @@ async function startup(hash,{pathname='/',search=''}={}){
     });
   }});
   legend.querySelectorAll=selector=>selector==='[data-category]'?categoryButtons:[];
-  const document={getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],querySelector:selector=>selector==='.category-list'?legend:selector==='.category-legend'?categoryMenu:null,createElement:()=>element(),addEventListener(){},body:element()};
-  for(const id of ['map-stage','map-canvas','detail-panel','close-detail','detail-content','search-input','search-results','refine-panel','refine-toggle','theme-panel','sources-dialog','map-loading','map-announcement'])element(id);
+  const document={getElementById:id=>elements.get(id)||null,querySelectorAll:selector=>[...nodes].filter(node=>matches(node,selector)),querySelector:selector=>selector==='.category-list'?legend:selector==='.category-legend'?categoryMenu:[...nodes].find(node=>matches(node,selector))||null,createElement:()=>element(),addEventListener(){},body:element()};
+  // Parse the actual markup so copy annotations and new controls are exercised without a browser.
+  const page=element();page.innerHTML=html;
+  for(const id of ['map-stage','map-canvas','detail-panel','close-detail','detail-content','search-input','search-results','refine-panel','refine-toggle','theme-panel','sources-dialog','map-loading','map-announcement'])if(!elements.has(id))element(id);
   elements.get('detail-panel').hidden=true;
   const games=[['steam:367520','Hollow Knight'],['custom:space game','Another Game']];
   const manifest={version:'test',count:games.length,indexUrl:'index',mapUrl:'map',metaUrl:'meta'};
@@ -49,12 +77,12 @@ async function startup(hash,{pathname='/',search=''}={}){
     game(id,{signal}){details.push(id);return new Promise((resolve,reject)=>detailRequests.push({id,signal,resolve,reject}));}
     recommendations(options,{signal}){return new Promise((resolve,reject)=>recommendationRequests.push({options,signal,resolve,reject}));}
   }
-  const context={document,GameMap:MockMap,CatalogClient:MockCatalog,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,
+  const context={document,GameMap:MockMap,CatalogClient:MockCatalog,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
     localStorage:{getItem:()=>null,setItem(){}},innerWidth:1400,requestAnimationFrame:()=>0,addEventListener(){},setTimeout:()=>0,clearTimeout(){},AbortController,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
     fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array([0,0,150,250]).buffer}:
       {ok:true,json:async()=>url==='index'?{columns:['id','name'],rows:games}:url==='meta'?{}:manifest}};
-  vm.runInNewContext(`${source}\nglobalThis.app={initialize,selectGame,updateRecommendations,state,get map(){return map;}};`,context,{filename:'app.js'});
+  vm.runInNewContext(`${source}\nglobalThis.app={initialize,selectGame,updateRecommendations,applyTheme,copy,setCopy,themed,refreshThemeCopy,renderRecommendations,search,state,get map(){return map;}};`,context,{filename:'app.js'});
   await context.app.initialize();
   assert.equal(errors.length,0,'Startup must not fail on empty, unknown, or malformed link fragments');
   assert(document.body.classList.contains('is-loaded'),'The overview must finish loading');
@@ -159,8 +187,6 @@ closingMatches.elements.get('close-detail').click();
 closingMatches.detailRequests[1].resolve({game:closingMatches.state.games[1],related:[]});
 await nextSelection;
 assertClosed(closingMatches,'/');
-console.log('App startup checks passed: overview and game links, category navigation, close controls, cleared selection, preserved camera, reselection, and stale detail/recommendation responses.');
-
 // Missing or mismatched entries would silently fall back to the wrong voice during a theme switch.
 const themeNames=['atlas','night-city','frontier','wasteland'];
 const atlasKeys=Object.keys(THEME_COPY.atlas).sort();
@@ -176,3 +202,100 @@ for(const theme of themeNames){
 assert.equal(THEME_COPY.atlas.sliderHint,'Turn up what matters most to you. Sliders at the same level matter equally. Set a slider to 0 to leave that factor out of your matches.','The approved plain-language slider explanation must be retained');
 assert.equal(THEME_COPY.atlas.distanceNote,'Recommendations compare games directly based on what matters to you. A game can be far away on the map and still be a great fit for what you’re looking for.','The approved explanation must describe recommendations from the visitor’s needs');
 
+const themedSelection=await startup('');
+const themedLoad=themedSelection.selectGame(themedSelection.state.games[0]);
+const fullGame={...themedSelection.state.games[0],description:'A factual game description that must not be rewritten when the interface theme changes.'};
+themedSelection.detailRequests[0].resolve({game:fullGame,related:[]});
+await themedLoad;
+themedSelection.recommendationRequests[0].resolve({results:Array.from({length:8},()=>({game:themedSelection.state.games[1],reasons:[]}))});
+for(let i=0;i<4;i++)await Promise.resolve();
+const detail=themedSelection.elements.get('detail-content');
+const description=detail.querySelector('.game-description');
+const descriptionToggle=themedSelection.elements.get('description-toggle');
+assert(description&&descriptionToggle,'Loaded details must expose their expandable description');
+descriptionToggle.click();
+themedSelection.elements.get('more-matches').click();
+assert(description.classList.contains('is-expanded'));
+assert.equal(themedSelection.state.showMore,true);
+const selectedBeforeTheme=themedSelection.state.selected;
+const recommendationsBeforeTheme=themedSelection.state.recommendations;
+const cameraBeforeTheme={...themedSelection.map.camera};
+const requestsBeforeTheme=[themedSelection.detailRequests.length,themedSelection.recommendationRequests.length];
+const historyBeforeTheme=themedSelection.historyUpdates.length;
+const note=detail.querySelector('[data-theme-copy="distanceNote"]');
+assert(note,'The recommendation explanation must be marked for live theme changes');
+assert.equal(note.textContent,THEME_COPY.atlas.distanceNote);
+for(const theme of ['night-city','frontier','wasteland','atlas']){
+  themedSelection.applyTheme(theme);
+  assert.equal(themedSelection.document.body.dataset.theme,theme);
+  assert.equal(themedSelection.elements.get('similarity-weight-hint').textContent,themeText(theme,'sliderHint'),'An already-visible slider hint must immediately use the selected theme');
+  assert.equal(note.textContent,themeText(theme,'distanceNote'),'An already-visible recommendation explanation must immediately use the selected theme');
+  assert.equal(themedSelection.elements.get('layout-status').textContent,themeText(theme,'mapReady'),'The visible map status must change with the theme');
+  assert.equal(themedSelection.elements.get('search-input').getAttribute('placeholder'),themeText(theme,'searchPlaceholder'),'Search guidance must change without a page reload');
+  const recommendationCards=detail.querySelectorAll('[data-theme-label]');
+  assert.equal(recommendationCards.length,8,'Loaded recommendation cards must expose themed accessible labels');
+  for(const card of recommendationCards)assert.equal(card.getAttribute('aria-label'),themeText(theme,'exploreGame',{name:themedSelection.state.games[1].name}),'Already-visible recommendation labels must change with the theme');
+  assert.equal(detail.querySelector('.game-description'),description,'Changing theme must preserve the selected detail DOM');
+  assert.equal(description.textContent,fullGame.description,'Theme language must leave game descriptions factual');
+  assert(description.classList.contains('is-expanded'),'Changing theme must preserve an expanded description');
+  assert.equal(descriptionToggle.getAttribute('aria-expanded'),'true');
+  assert.equal(themedSelection.state.showMore,true,'Changing theme must preserve expanded matches');
+  assert.equal(themedSelection.state.selected,selectedBeforeTheme,'Changing theme must preserve the selected game');
+  assert.equal(themedSelection.state.recommendations,recommendationsBeforeTheme,'Changing theme must preserve loaded recommendations');
+  assert.deepEqual(themedSelection.map.camera,cameraBeforeTheme,'Changing theme must preserve the map camera');
+  assert.deepEqual([themedSelection.detailRequests.length,themedSelection.recommendationRequests.length],requestsBeforeTheme,'Changing theme must not refetch details or recommendations');
+  assert.equal(themedSelection.historyUpdates.length,historyBeforeTheme,'Changing theme must preserve the game link');
+}
+
+// Newly rendered and in-flight states must use the active voice as well as existing DOM.
+for(const theme of themeNames){
+  themedSelection.applyTheme(theme);
+  themedSelection.state.recommendations=[];
+  themedSelection.state.weights={...DEFAULT_WEIGHTS};
+  themedSelection.renderRecommendations();
+  const empty=themedSelection.elements.get('recommendations-list').querySelector('[data-theme-copy="noMatches"]');
+  assert(empty,'Empty matches must be marked for theme changes');
+  assert.equal(empty.textContent,themeText(theme,'noMatches'),'Newly rendered empty matches must use the active theme');
+  themedSelection.state.weights=Object.fromEntries(Object.keys(DEFAULT_WEIGHTS).map(key=>[key,0]));
+  themedSelection.renderRecommendations();
+  const noFactors=themedSelection.elements.get('recommendations-list').querySelector('[data-theme-copy="noFactors"]');
+  assert(noFactors,'All-zero sliders must explain how to restore recommendations');
+  assert.equal(noFactors.textContent,themeText(theme,'noFactors'));
+}
+themedSelection.state.weights={...DEFAULT_WEIGHTS};
+themedSelection.applyTheme('night-city');
+const loadingMatches=themedSelection.updateRecommendations();
+assert.equal(themedSelection.elements.get('recommendation-caption').textContent,themeText('night-city','matchesLoading'),'Loading matches must use the active theme');
+themedSelection.applyTheme('frontier');
+assert.equal(themedSelection.elements.get('recommendation-caption').textContent,themeText('frontier','matchesLoading'),'A theme change must update an in-flight recommendation status');
+assert.equal(themedSelection.recommendationRequests.length,2,'Updating a pending message must not request matches again');
+themedSelection.recommendationRequests[1].reject(new Error('Test connection interruption'));
+await loadingMatches;
+const failedMatches=themedSelection.elements.get('recommendations-list').querySelector('[data-theme-copy="matchesFailure"]');
+assert(failedMatches,'Failed recommendations must expose a themed recovery message');
+assert.equal(failedMatches.textContent,themeText('frontier','matchesFailure'),'A response after switching themes must use the current theme');
+for(const theme of themeNames){
+  themedSelection.applyTheme(theme);
+  assert.equal(themedSelection.elements.get('recommendation-caption').textContent,themeText(theme,'matchesUnavailable'),'A theme change after failure must keep the unavailable status instead of restoring stale loading or ranking text');
+  assert.equal(failedMatches.textContent,themeText(theme,'matchesFailure'),'An already-visible recovery message must change with the theme');
+}
+themedSelection.search('Hollow');
+assert.equal(themedSelection.elements.get('search-results').querySelector('[data-theme-copy="searchLoading"]').textContent,themeText('wasteland','searchLoading'));
+themedSelection.applyTheme('frontier');
+assert.equal(themedSelection.elements.get('search-results').querySelector('[data-theme-copy="searchLoading"]').textContent,themeText('frontier','searchLoading'),'Visible search feedback must change with the theme');
+
+const announcements=await startup('');
+const loadAnnouncementA=announcements.selectGame(announcements.state.games[0]);
+announcements.detailRequests[0].resolve({game:announcements.state.games[0],related:[]});
+await loadAnnouncementA;
+announcements.elements.get('close-detail').click();
+assert.equal(announcements.elements.get('map-announcement').textContent,themeText('atlas','selectionClosed',{name:announcements.state.games[0].name}));
+const loadAnnouncementB=announcements.selectGame(announcements.state.games[1]);
+announcements.detailRequests[1].resolve({game:announcements.state.games[1],related:[]});
+await loadAnnouncementB;
+announcements.applyTheme('night-city');
+assert.equal(announcements.elements.get('map-announcement').textContent,themeText('night-city','selectionOpened',{name:announcements.state.games[1].name}),'Switching themes after selecting another game must announce the current game, without restoring the previous close message');
+announcements.categoryButtons[2].click();
+announcements.applyTheme('wasteland');
+assert.equal(announcements.elements.get('map-announcement').textContent,themeText('wasteland','categoryFocused',{category:MAP_CATEGORIES[2]}),'Switching themes after category navigation must preserve the current navigation announcement');
+console.log('App startup checks passed: overview and game links, category navigation, close controls, stale responses, approved guidance, complete theme copy, and theme switching that preserves selection, expanded content, requests, and camera.');
