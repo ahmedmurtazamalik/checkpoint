@@ -188,7 +188,7 @@ closingMatches.detailRequests[1].resolve({game:closingMatches.state.games[1],rel
 await nextSelection;
 assertClosed(closingMatches,'/');
 // Missing or mismatched entries would silently fall back to the wrong voice during a theme switch.
-const themeNames=['atlas','night-city','frontier','wasteland','elden-ring','sheikah'];
+const themeNames=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim'];
 assert.deepEqual(Object.keys(THEME_COPY).sort(),[...themeNames].sort(),'The picker and copy must cover all eight themes');
 for(const theme of themeNames){
   assert.match(html,new RegExp(`data-theme-choice="${theme}"`),'Every theme must have a chooser control');
