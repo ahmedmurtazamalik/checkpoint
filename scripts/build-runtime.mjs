@@ -37,6 +37,7 @@ fs.rmSync(client,{recursive:true,force:true});
 fs.mkdirSync(path.join(client,base,'details'),{recursive:true});
 fs.mkdirSync(path.join(client,base,'records'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist'),{withFileTypes:true})) if(entry.isFile() && /\.(?:html|js|css|svg|ico|woff2?)$/.test(entry.name)) fs.copyFileSync(path.join(root,'dist',entry.name),path.join(client,entry.name));
+for(const directory of ['fonts','theme-assets'])fs.cpSync(path.join(root,'dist',directory),path.join(client,directory),{recursive:true});
 fs.copyFileSync(path.join(root,'server/runtime.js'),path.join(client,'catalog-runtime.js'));
 fs.copyFileSync(path.join(root,'server/packed-format.js'),path.join(client,'packed-format.js'));
 fs.mkdirSync(path.join(client,'data'),{recursive:true});
