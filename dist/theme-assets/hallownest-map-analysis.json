@@ -1,0 +1,38 @@
+{
+  "source": "/home/murtaza/.codex/generated_images/01a21106-646c-7472-91c4-195dcfbc0607/exec-0b1470d0-e25a-40f2-a47b-2df325331ea4.png",
+  "dimensions": [
+    1448,
+    1086
+  ],
+  "pointCount": 35977,
+  "connectivity": 8,
+  "minimumMeaningfulAreaPixels": 6,
+  "criterion": "One meaningful connected component, containing at least99% of meaningful room pixels and at least99% of game centers covered by meaningful room components. Components smaller than6 image pixels are treated as noise; point coverage is measured separately.",
+  "thresholds": {
+    "conservative": {
+      "rawComponentCount": 1,
+      "meaningfulComponentCount": 1,
+      "ignoredNoisePixelCount": 0,
+      "meaningfulRoomPixelCount": 92158,
+      "coveredPointCount": 34425,
+      "allGameCoverageFraction": 0.9568613280707119,
+      "largestPixelFraction": 1.0,
+      "largestCoveredPointFraction": 1.0,
+      "passesConnectivityCriterion": true
+    },
+    "anti_alias_inclusive": {
+      "rawComponentCount": 5,
+      "meaningfulComponentCount": 1,
+      "ignoredNoisePixelCount": 4,
+      "meaningfulRoomPixelCount": 93474,
+      "coveredPointCount": 34508,
+      "allGameCoverageFraction": 0.9591683575617755,
+      "largestPixelFraction": 1.0,
+      "largestCoveredPointFraction": 1.0,
+      "passesConnectivityCriterion": true
+    }
+  },
+  "pngSha256": "f793d44070d47c7fa3dd6906452bde78b7190bc9d7e3b9bc441880efdd9772f3",
+  "sourceGuideSha256": "aa479d0ac629c60bb9d388fc329a468e6006a63c91162dd5cc81440066d6ef05",
+  "sourceRuntimeMapSha256": "c8fd20cfad69a7cae47f4a271e6b44c29a0153185608f119c1b5cabdaae1d44b"
+}

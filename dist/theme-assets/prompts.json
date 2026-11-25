@@ -5,6 +5,381 @@
     "frontier": "Create an original high-resolution seamless-looking video-game world-map BACKGROUND ASSET inspired very closely by Red Dead Redemption 2's actual in-game pause-menu map cartography. Landscape 3:2, edge-to-edge flat light bone ivory aged map paper, restrained warm grey and near-black fine engraved ink. This is a functional cartographic texture, NOT a UI mockup, NOT fantasy illustration, NOT an aerial satellite landscape, NOT Elden Ring. A broad natural North American frontier landscape: open heartland plains at center, dense hand-engraved mountain ridgelines in the north and west, sparse miniature ink tree groves and tiny contour hachures, a meandering double-bank river sweeping diagonally through the middle to a large pale grey lake lower right. Fine black winding roads, a few dotted trail lines, one distinct railway with tiny perpendicular cross-ties, a small street grid settlement off-center right. Authentic 19th century survey drawing and RDR2 map visual hierarchy: lots of quiet pale paper negative space, hairline terrain details, black road contours, grey water. Paper is matte, lightly worn and uneven with extremely subtle speckle and folds. NO bright colors, NO brown leather, NO sepia fantasy mountains in perspective, NO ocean blue. Strictly no text of any kind, no letters, no symbols, no map icons or pins, no compass, no labels, no legend, no HUD, no UI borders or panels. Do not draw copyrighted game geography exactly; original geography using the recognizable RDR2 in-game map visual language. Fine details should hold up across a web map viewport while remaining calm behind real interactive labels.",
     "elden-ring": "Use case: stylized-concept. Project asset: production map-terrain background texture for interactive Checkpoint game-discovery atlas. Reference image is the USER-APPROVED visual mockup; extract and extend only its map-terrain look into a new standalone raster asset. Generate a wide landscape 2048x1536 image (4:3). This is a functional BACKGROUND ASSET, not a screenshot or a website design. Absolutely NO text, letters, numerals, labels, icons, markers, dots, circular beacons, location pins, UI panels, borders, compass, game character, logos, title, buttons, sliders, frame or watermark. Fill entire image with coherent terrain/ambience, full bleed, no perspective device or browser. The app will draw all meaningful data and controls separately over this image, so use restrained low-to-moderate contrast and keep the background subordinate to small data points. Detailed painterly/cartographic craftsmanship. Reconstruct new terrain, do not leave holes where the UI appeared in the reference. A finely hand-inked illustrated game-world map terrain in the Elden Ring map style visible in the reference: aged pale ivory paper, muted moss and olive woodlands, tan pen-hatched mountain relief and cliffs, winding muted blue-gray waterways, restrained rusty brown drier ridges. Organic islands and bridges of land across a broad central continent, dark fine parallel coastline hatching, dense but low-contrast engraved natural detail. No huge castle landmarks; favor natural topography. Main visual focus is in a broad oval across middle of canvas. Natural detailed rivers and shorelines rather than blank paper.",
     "sheikah": "Use case: stylized-concept. Project asset: production map-terrain background texture for interactive Checkpoint game-discovery atlas. Reference image is the USER-APPROVED visual mockup; extract and extend only its map-terrain look into a new standalone raster asset. Generate a wide landscape 2048x1536 image (4:3). This is a functional BACKGROUND ASSET, not a screenshot or a website design. Absolutely NO text, letters, numerals, labels, icons, markers, dots, circular beacons, location pins, UI panels, borders, compass, game character, logos, title, buttons, sliders, frame or watermark. Fill entire image with coherent terrain/ambience, full bleed, no perspective device or browser. The app will draw all meaningful data and controls separately over this image, so use restrained low-to-moderate contrast and keep the background subordinate to small data points. Detailed painterly/cartographic craftsmanship. Reconstruct new terrain, do not leave holes where the UI appeared in the reference. A Sheikah Slate topographic terrain backdrop inspired by Breath of the Wild as shown in reference: a broad organic olive-brown and warm ocher landmass, very dense intricate thin warm tan elevation contour lines, nested hills, ridges, subtle fine paths, rivers and small lakes. Land surrounded by deep midnight-blue cartographic void with subtle fine blue square grid and faint original ancient-tech tracery toward edges. Warm terrain should dominate central 80%, fairly subdued to make colored dots readable. Avoid cartoon/game characters, glowing neon continents, bright blue terrain.",
-    "skyrim": "Use case: stylized-concept. Project asset: production map-terrain background texture for interactive Checkpoint game-discovery atlas. Reference image is the USER-APPROVED visual mockup; extract and extend only its map-terrain look into a new standalone raster asset. Generate a wide landscape 2048x1536 image (4:3). This is a functional BACKGROUND ASSET, not a screenshot or a website design. Absolutely NO text, letters, numerals, labels, icons, markers, dots, circular beacons, location pins, UI panels, borders, compass, game character, logos, title, buttons, sliders, frame or watermark. Fill entire image with coherent terrain/ambience, full bleed, no perspective device or browser. The app will draw all meaningful data and controls separately over this image, so use restrained low-to-moderate contrast and keep the background subordinate to small data points. Detailed painterly/cartographic craftsmanship. Reconstruct new terrain, do not leave holes where the UI appeared in the reference. A Skyrim world-map style terrain backdrop as shown in reference: convincingly raised, high angled overhead 3D mountainous relief, cold desaturated slate-gray and blue-black valleys, snow-covered ridgelines, snowy craggy mountain chains running diagonally, narrow rivers, low drifting banks of mist. Terrain is evenly readable across frame, dramatic but softened contrast so small white overlay game points can be read. Not a landscape viewed from ground level: a coherent tilted high-altitude world MAP with no horizon. Snow peaks around a broad flatter dark central valley suitable for overlaying a dense cluster field."
+    "skyrim": "Use case: stylized-concept. Project asset: production map-terrain background texture for interactive Checkpoint game-discovery atlas. Reference image is the USER-APPROVED visual mockup; extract and extend only its map-terrain look into a new standalone raster asset. Generate a wide landscape 2048x1536 image (4:3). This is a functional BACKGROUND ASSET, not a screenshot or a website design. Absolutely NO text, letters, numerals, labels, icons, markers, dots, circular beacons, location pins, UI panels, borders, compass, game character, logos, title, buttons, sliders, frame or watermark. Fill entire image with coherent terrain/ambience, full bleed, no perspective device or browser. The app will draw all meaningful data and controls separately over this image, so use restrained low-to-moderate contrast and keep the background subordinate to small data points. Detailed painterly/cartographic craftsmanship. Reconstruct new terrain, do not leave holes where the UI appeared in the reference. A Skyrim world-map style terrain backdrop as shown in reference: convincingly raised, high angled overhead 3D mountainous relief, cold desaturated slate-gray and blue-black valleys, snow-covered ridgelines, snowy craggy mountain chains running diagonally, narrow rivers, low drifting banks of mist. Terrain is evenly readable across frame, dramatic but softened contrast so small white overlay game points can be read. Not a landscape viewed from ground level: a coherent tilted high-altitude world MAP with no horizon. Snow peaks around a broad flatter dark central valley suitable for overlaying a dense cluster field.",
+    "hallownest": "Precise edit of IMAGE 1, which is the current generated Hollow Knight map. Preserve its EXACT 4:3 canvas, all existing room positions, all room sizes and silhouettes, current thin outlines and flat muted room colors, huge dark margins and original room coverage. Do NOT recenter, rescale, rearrange, redraw or remove rooms. IMAGE 2 is the exact game point distribution guide; preserve the current coverage of those game positions. IMAGE 3 is the real Hollow Knight map style reference. CHANGE ONLY CONNECTIVITY: connect EVERY existing detached chamber and satellite branch into ONE continuous traversable map network. There must be ZERO isolated rooms, ZERO isolated little rectangles, ZERO detached upper/right/left/lower islands after this edit. Carefully inspect the entire canvas for every tiny detached room, including the far-left two little chambers, scattered small upper-middle islands, far-right three little chambers, lower-right purple chamber cluster, the small rooms below and beside the main mass, and the small bottom-middle island. Link these back to the main central room network using thin long horizontal halls, vertical shafts, and a few broad simple right-angle turns, in the actual Hollow Knight map style. A long corridor is appropriate when a game cluster is far away. Corridors must have a visible muted solid fill and thin pale outlines, at least 5-8 image pixels wide so their connection is unambiguous. At each end, erase the wall segment to make an OPEN doorway into the existing room. No corridor can stop short of a room, meet a closed wall, or cross through another room without an intended doorway. Route around unrelated chambers and around other corridors, or make a clear open junction if necessary. Each existing room must be traceable through connected filled corridors to the central cluster; the whole architecture must be ONE connected filled shape, not just lines that nearly touch. Keep clear dark gaps between adjacent unrelated rooms, no overlapping wall outlines. Keep the current simple cartographic style exactly: no paintings, no mushrooms, no crystals, no detailed props, no UI, no text, no labels, no numbers, no map pins, no icons or watermarks. Output only the edited map, with every room connected and all original positions intact."
+  },
+  "hallownest_references": {
+    "style_source": "https://steamcommunity.com/sharedfiles/filedetails/?id=3000554189",
+    "primary_gameplay_reference": "https://unity.com/made-with-unity/hollow-knight",
+    "layout": "35,977 production game positions projected with baselineBounds/imageWorldBounds at 4:3 and 1.48 padding; no game coordinates changed",
+    "reference_files": [
+      "artifacts/themes/hallownest-distribution-guide.png",
+      "artifacts/themes/hollow-knight-full-map-reference.jpg"
+    ]
+  },
+  "hallownest_coverage_check": {
+    "source": "/home/murtaza/.codex/generated_images/01a21106-646c-7472-91c4-195dcfbc0607/exec-0b1470d0-e25a-40f2-a47b-2df325331ea4.png",
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "count": 35977,
+    "metrics": {
+      "room_plus_outline": {
+        "covered": 34425,
+        "percentage": 95.68613280707119,
+        "clearance_2px_percentage": 91.54737749117491,
+        "perRegion": [
+          {
+            "region": 0,
+            "name": "Action & Combat",
+            "total": 3948,
+            "covered": 3841,
+            "percentage": 97.28976697061803
+          },
+          {
+            "region": 1,
+            "name": "Role-Playing",
+            "total": 3421,
+            "covered": 3304,
+            "percentage": 96.57994738380592
+          },
+          {
+            "region": 2,
+            "name": "Strategy",
+            "total": 8288,
+            "covered": 7819,
+            "percentage": 94.34121621621621
+          },
+          {
+            "region": 3,
+            "name": "Worlds to Explore",
+            "total": 5424,
+            "covered": 5173,
+            "percentage": 95.37241887905604
+          },
+          {
+            "region": 4,
+            "name": "Simulation",
+            "total": 3658,
+            "covered": 3497,
+            "percentage": 95.5986878075451
+          },
+          {
+            "region": 5,
+            "name": "Racing & Sports",
+            "total": 3326,
+            "covered": 3120,
+            "percentage": 93.80637402285026
+          },
+          {
+            "region": 6,
+            "name": "Puzzles & Play",
+            "total": 2499,
+            "covered": 2428,
+            "percentage": 97.15886354541817
+          },
+          {
+            "region": 7,
+            "name": "Shadows & Survival",
+            "total": 5413,
+            "covered": 5243,
+            "percentage": 96.85941252540181
+          }
+        ]
+      },
+      "colored_fill": {
+        "covered": 34038,
+        "percentage": 94.61044556244266,
+        "clearance_2px_percentage": 88.68999638658032,
+        "perRegion": [
+          {
+            "region": 0,
+            "name": "Action & Combat",
+            "total": 3948,
+            "covered": 3779,
+            "percentage": 95.7193515704154
+          },
+          {
+            "region": 1,
+            "name": "Role-Playing",
+            "total": 3421,
+            "covered": 3253,
+            "percentage": 95.08915521777259
+          },
+          {
+            "region": 2,
+            "name": "Strategy",
+            "total": 8288,
+            "covered": 7748,
+            "percentage": 93.48455598455598
+          },
+          {
+            "region": 3,
+            "name": "Worlds to Explore",
+            "total": 5424,
+            "covered": 5121,
+            "percentage": 94.41371681415929
+          },
+          {
+            "region": 4,
+            "name": "Simulation",
+            "total": 3658,
+            "covered": 3458,
+            "percentage": 94.53253143794423
+          },
+          {
+            "region": 5,
+            "name": "Racing & Sports",
+            "total": 3326,
+            "covered": 3083,
+            "percentage": 92.69392663860494
+          },
+          {
+            "region": 6,
+            "name": "Puzzles & Play",
+            "total": 2499,
+            "covered": 2392,
+            "percentage": 95.71828731492596
+          },
+          {
+            "region": 7,
+            "name": "Shadows & Survival",
+            "total": 5413,
+            "covered": 5204,
+            "percentage": 96.13892481064104
+          }
+        ]
+      }
+    },
+    "pngSha256": "f793d44070d47c7fa3dd6906452bde78b7190bc9d7e3b9bc441880efdd9772f3",
+    "sourceGuideSha256": "aa479d0ac629c60bb9d388fc329a468e6006a63c91162dd5cc81440066d6ef05",
+    "sourceRuntimeMapSha256": "c8fd20cfad69a7cae47f4a271e6b44c29a0153185608f119c1b5cabdaae1d44b"
+  },
+  "hallownest_initial_layout_prompt": "Use case: style-transfer / functional map background. TWO INPUTS WITH DISTINCT ROLES. Image 1 is the EXACT POSITION/DISTRIBUTION GUIDE for 35,977 games, and is the edit target. Image 2 is an actual Hollow Knight complete-world map screenshot used ONLY for the authentic cartographic visual style. Replace the colored dot clouds in Image 1 with a hand-drawn Hollow Knight-style MAP of simple flat rooms that contains those clouds. Preserve Image 1's 4:3 canvas and EXACT spatial distribution, scale, rotation, center, margins, and clusters. DO NOT copy Image 2's geographic layout or crop/expand the data guide to fill the canvas. Most of the canvas should stay empty dark ink, because the actual game distribution is a compact branching shape in the middle and lower middle, with smaller outlying islands. The finished room interiors must cover at least 95 percent of Image 1's point locations, using groups of nearby points as room footprints; room boundaries go OUTSIDE dense point clouds with a small safety margin. Divide the central dense cloud into roughly 15-25 broad readable chambers of different sizes following the distinct sub-clusters. Keep the natural dark gaps between the point islands. Enclose the narrow upper branch in several long thin vertical/horizontal halls, the left detached dots in a few small rooms, right detached islands in small rooms, and the bottom island in a small shaft-connected chamber. Connect nearby rooms with short functional passages, never through an unrelated room. Neighboring rooms may share one single partition boundary but must never have overlapping outlines or crosshatched stacked walls. Do not cut a wall through a dense point cloud. Remove ALL the input dots from the final art; the app will overlay them again in exactly those positions.\n\nSTYLE MUST MATCH IMAGE 2'S ACTUAL HOLLOW KNIGHT MAP: thin pale desaturated colored outlines, nearly flat low-contrast muted colored room fills, black gaps, broad rectilinear halls with a few restrained organic corners, tall narrow shafts, horizontal side-view map corridors. Rooms have mostly plain smooth sides with a few purposeful corners, NOT pixel-grid stairs, NOT scalloped cavern bubbles. The map is a diagram of interconnected room silhouettes, not an illustrated cross section. NO painted mushrooms, trees, crystals, arches, buildings, bridges, stalactites, cathedral windows or landscape scenes inside rooms. At most extremely sparse simple ink hatching at a few edges, but mostly flat interiors exactly like the reference. Use subtly distinct regions in pale blue, moss gray-green, muted plum, soft ocher and blue gray with thin light cream/colored outlines. Restrained overall brightness so real colored game dots remain readable. Preserve huge quiet dark margins from Image1; do not invent a symmetrical sprawling continent. Full bleed 4:3 asset at highest supported resolution. NO labels, text, letters, numbers, map pins, benches, icons, player markers, symbols, controls, HUD, frames, logos or watermark. Output only the clean map art registered to Image1.",
+  "hallownest_connectivity_check": {
+    "source": "/home/murtaza/.codex/generated_images/01a21106-646c-7472-91c4-195dcfbc0607/exec-0b1470d0-e25a-40f2-a47b-2df325331ea4.png",
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "pointCount": 35977,
+    "connectivity": 8,
+    "minimumMeaningfulAreaPixels": 6,
+    "criterion": "One meaningful connected component, containing at least99% of meaningful room pixels and at least99% of game centers covered by meaningful room components. Components smaller than6 image pixels are treated as noise; point coverage is measured separately.",
+    "thresholds": {
+      "conservative": {
+        "rawComponentCount": 1,
+        "meaningfulComponentCount": 1,
+        "ignoredNoisePixelCount": 0,
+        "meaningfulRoomPixelCount": 92158,
+        "coveredPointCount": 34425,
+        "allGameCoverageFraction": 0.9568613280707119,
+        "largestPixelFraction": 1.0,
+        "largestCoveredPointFraction": 1.0,
+        "components": [
+          {
+            "rank": 1,
+            "label": 1,
+            "area": 92158,
+            "areaFraction": 1.0,
+            "coveredPointCount": 34425,
+            "bboxPixels": [
+              289,
+              168,
+              1160,
+              914
+            ],
+            "bboxNormalized": [
+              0.19959,
+              0.1547,
+              0.8011,
+              0.84162
+            ],
+            "centroidNormalized": [
+              0.47961,
+              0.53107
+            ]
+          }
+        ],
+        "passesConnectivityCriterion": true
+      },
+      "anti_alias_inclusive": {
+        "rawComponentCount": 5,
+        "meaningfulComponentCount": 1,
+        "ignoredNoisePixelCount": 4,
+        "meaningfulRoomPixelCount": 93474,
+        "coveredPointCount": 34508,
+        "allGameCoverageFraction": 0.9591683575617755,
+        "largestPixelFraction": 1.0,
+        "largestCoveredPointFraction": 1.0,
+        "components": [
+          {
+            "rank": 1,
+            "label": 1,
+            "area": 93474,
+            "areaFraction": 1.0,
+            "coveredPointCount": 34508,
+            "bboxPixels": [
+              288,
+              168,
+              1160,
+              914
+            ],
+            "bboxNormalized": [
+              0.1989,
+              0.1547,
+              0.8011,
+              0.84162
+            ],
+            "centroidNormalized": [
+              0.47959,
+              0.53089
+            ]
+          }
+        ],
+        "passesConnectivityCriterion": true
+      }
+    },
+    "pngSha256": "f793d44070d47c7fa3dd6906452bde78b7190bc9d7e3b9bc441880efdd9772f3",
+    "sourceGuideSha256": "aa479d0ac629c60bb9d388fc329a468e6006a63c91162dd5cc81440066d6ef05",
+    "sourceRuntimeMapSha256": "c8fd20cfad69a7cae47f4a271e6b44c29a0153185608f119c1b5cabdaae1d44b",
+    "previousComponentComparison": [
+      {
+        "previousRank": 1,
+        "previousAreaPixels": 75937,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9837891936737032,
+        "previousCentroidNormalized": [
+          0.46506,
+          0.52227
+        ]
+      },
+      {
+        "previousRank": 2,
+        "previousAreaPixels": 1600,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.95625,
+        "previousCentroidNormalized": [
+          0.75954,
+          0.70632
+        ]
+      },
+      {
+        "previousRank": 3,
+        "previousAreaPixels": 846,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9645390070921985,
+        "previousCentroidNormalized": [
+          0.69446,
+          0.50271
+        ]
+      },
+      {
+        "previousRank": 4,
+        "previousAreaPixels": 706,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9815864022662889,
+        "previousCentroidNormalized": [
+          0.21436,
+          0.44106
+        ]
+      },
+      {
+        "previousRank": 5,
+        "previousAreaPixels": 364,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9615384615384616,
+        "previousCentroidNormalized": [
+          0.69256,
+          0.66929
+        ]
+      },
+      {
+        "previousRank": 6,
+        "previousAreaPixels": 329,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9908814589665653,
+        "previousCentroidNormalized": [
+          0.72682,
+          0.4909
+        ]
+      },
+      {
+        "previousRank": 7,
+        "previousAreaPixels": 315,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9968253968253968,
+        "previousCentroidNormalized": [
+          0.5157,
+          0.70132
+        ]
+      },
+      {
+        "previousRank": 8,
+        "previousAreaPixels": 306,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9738562091503268,
+        "previousCentroidNormalized": [
+          0.27288,
+          0.43231
+        ]
+      },
+      {
+        "previousRank": 9,
+        "previousAreaPixels": 279,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.992831541218638,
+        "previousCentroidNormalized": [
+          0.54498,
+          0.77555
+        ]
+      },
+      {
+        "previousRank": 10,
+        "previousAreaPixels": 233,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9527896995708155,
+        "previousCentroidNormalized": [
+          0.63371,
+          0.68192
+        ]
+      },
+      {
+        "previousRank": 11,
+        "previousAreaPixels": 223,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9865470852017937,
+        "previousCentroidNormalized": [
+          0.51352,
+          0.35836
+        ]
+      },
+      {
+        "previousRank": 12,
+        "previousAreaPixels": 187,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9732620320855615,
+        "previousCentroidNormalized": [
+          0.78811,
+          0.4938
+        ]
+      },
+      {
+        "previousRank": 13,
+        "previousAreaPixels": 155,
+        "previousComponentPixelsNowInLargestNetworkFraction": 0.9548387096774194,
+        "previousCentroidNormalized": [
+          0.29015,
+          0.69098
+        ]
+      },
+      {
+        "previousRank": 14,
+        "previousAreaPixels": 153,
+        "previousComponentPixelsNowInLargestNetworkFraction": 1.0,
+        "previousCentroidNormalized": [
+          0.65881,
+          0.52437
+        ]
+      },
+      {
+        "previousRank": 15,
+        "previousAreaPixels": 136,
+        "previousComponentPixelsNowInLargestNetworkFraction": 1.0,
+        "previousCentroidNormalized": [
+          0.55729,
+          0.68052
+        ]
+      }
+    ]
   }
 }
