@@ -5,7 +5,8 @@
   "primary": {
     "elden-ring": "elden-ring-rune.png",
     "sheikah": "sheikah-eye.png",
-    "skyrim": "skyrim-imperial-dragon.png"
+    "skyrim": "skyrim-imperial-dragon.png",
+    "hallownest": "hallownest-knight-map-pin.png"
   },
   "assets": [
     {
@@ -107,6 +108,57 @@
         255
       ],
       "transparent_fraction": 0.47674418604651164,
+      "modifications": "none; downloaded bytes retained unchanged"
+    },
+    {
+      "theme": "hallownest",
+      "file": "hallownest-knight-map-pin.png",
+      "label": "Hollow Knight Knight's map pin",
+      "role": "emblem",
+      "source_page": "https://hollowknight.wiki/w/File:Map_Pin_Knight.png",
+      "asset_url": "https://cdn.wikimg.net/en/hkwiki/images/a/aa/Map_Pin_Knight.png",
+      "context_page": "https://hollowknight.wiki/w/Map_and_Quill_(Hollow_Knight)",
+      "rights_holder": "Team Cherry",
+      "rights_note": "Actual Knight map-pin sprite hosted by Hollow Knight Wiki. The Map and Quill page identifies the Knight pin as the player-location marker enabled by Wayward Compass. This remains copyrighted Team Cherry artwork; no open asset license is claimed.",
+      "source_type": "native game map pin via Hollow Knight Wiki",
+      "bytes": 24718,
+      "sha256": "1dbfe871bd2036a85c9ae68bdc02a0ac5fd272aaf42f6217bbc01ad22fc1f013",
+      "format": "PNG",
+      "dimensions": [
+        94,
+        103
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_fraction": 0.23590167320801486,
+      "modifications": "none; downloaded bytes retained unchanged"
+    },
+    {
+      "theme": "hallownest",
+      "file": "hallownest-bench-map-pin.png",
+      "label": "Hollow Knight Bench Map Pin",
+      "role": "poi",
+      "source_page": "https://hollowknight.wiki/w/File:Map_Pin_Bench_green.png",
+      "asset_url": "https://cdn.wikimg.net/en/hkwiki/images/1/13/Map_Pin_Bench_green.png",
+      "rights_holder": "Team Cherry",
+      "rights_note": "File page explicitly identifies this as the Bench Map Pin sprite from Hollow Knight, author Team Cherry, and labels it copyrighted artwork used there under US fair use. That statement is not an open license or a permission grant for this project.",
+      "source_type": "native game map pin via Hollow Knight Wiki",
+      "bytes": 7058,
+      "sha256": "a88f151e8a56ebb43e25aef275c9623d2baeaedc75ad32921567930291c29c73",
+      "format": "PNG",
+      "dimensions": [
+        75,
+        75
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_fraction": 0.1720888888888889,
       "modifications": "none; downloaded bytes retained unchanged"
     }
   ]
