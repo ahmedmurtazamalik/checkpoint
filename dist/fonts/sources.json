@@ -120,5 +120,19 @@
         "sha256": "88603384163d301aebd5bd769832a8bfe3c9004ec24178417b9817f0ad32c63b"
       }
     ]
+  },
+  {
+    "family": "Cinzel",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Cinzel:wght@400..700&display=swap",
+    "assets": [
+      {
+        "file": "cinzel-latin-400-700.woff2",
+        "source": "https://fonts.gstatic.com/l/font?kit=8vIj7ww63mVu7gtR-kwKxNvkNOjw-tbnL4HN_JbF1aPAUkg8uW-au3g&skey=f319ae43d1034808&v=v26",
+        "bytes": 27100,
+        "sha256": "f1a6f6e1d0f39d902d346ebfaf83fc9f7c67fca3551a2ca4fa99b818d0d83253"
+      }
+    ]
   }
 ]
