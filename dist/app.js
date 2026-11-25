@@ -1,4 +1,4 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=9';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=10';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js';
@@ -212,7 +212,15 @@ async function initialize(){
   const status=document.createElement('div');status.id='layout-status';status.className='layout-status';status.setAttribute('role','status');$('map-stage').appendChild(status);
   const mobileToggle=document.createElement('button');mobileToggle.id='mobile-detail-toggle';mobileToggle.className='mobile-detail-toggle';mobileToggle.type='button';mobileToggle.hidden=true;mobileToggle.textContent='Selected game';mobileToggle.setAttribute('aria-label','Expand or collapse selected game details');$('map-stage').appendChild(mobileToggle);
   setPanel('refine',innerWidth>1100);
-  const legend=document.querySelector('.category-list');if(legend)legend.innerHTML=MAP_CATEGORIES.map((label,i)=>`<span><i style="--legend-color:var(--map-cluster-${i})" aria-hidden="true"></i>${esc(label)}</span>`).join('');
+  const legend=document.querySelector('.category-list');
+  if(legend){
+    legend.innerHTML=MAP_CATEGORIES.map((label,i)=>`<button type="button" data-category="${i}" aria-label="Zoom to ${esc(label)}"><i style="--legend-color:var(--map-cluster-${i})" aria-hidden="true"></i>${esc(label)}</button>`).join('');
+    for(const button of legend.querySelectorAll('[data-category]'))button.addEventListener('click',()=>{
+      const index=Number(button.dataset.category);
+      if(!map?.focusCategory(index)){toast('No games in this category match your current filters.');return;}
+      if($('map-announcement'))$('map-announcement').textContent=`Zoomed to ${MAP_CATEGORIES[index]}.`;
+    });
+  }
   document.querySelector('.category-legend')?.addEventListener('toggle',()=>{if(map)map.needsDraw=true;});
   map=new GameMap($('map-canvas'),{onSelect:game=>selectGame(game),onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;}});
   $('map-canvas').setAttribute('aria-label','Interactive game similarity map. Drag to pan, scroll or use plus and minus to zoom. Use search to select any game.');
