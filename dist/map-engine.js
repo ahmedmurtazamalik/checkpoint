@@ -49,7 +49,7 @@ export class GameMap {
   }
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.width = rect.width; this.height = rect.height; this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.width = rect.width; this.height = rect.height; this.dpr = Math.min(devicePixelRatio || 1, 3,Math.sqrt(16000000/Math.max(1,this.width*this.height)));
     for(const layer of [this.canvas,this.terrainCanvas,this.gpuCanvas]){layer.width=Math.round(this.width*this.dpr);layer.height=Math.round(this.height*this.dpr);}
     this.canvas.style.width = `${this.width}px`; this.canvas.style.height = `${this.height}px`;
     this.needsDraw = true;
