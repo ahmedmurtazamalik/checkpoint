@@ -1,0 +1,16 @@
+[
+  {
+    "family": "DM Sans",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=DM%20Sans:wght@400..800&display=swap",
+    "assets": [
+      {
+        "file": "dmsans-latin-400-800.woff2",
+        "source": "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4.woff2",
+        "bytes": 36932,
+        "sha256": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
+      }
+    ]
+  }
+]
