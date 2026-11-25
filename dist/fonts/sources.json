@@ -180,5 +180,19 @@
         "sha256": "7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9"
       }
     ]
+  },
+  {
+    "family": "Cormorant Garamond",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Cormorant%20Garamond:wght@400..700&display=swap",
+    "assets": [
+      {
+        "file": "cormorantgaramond-latin-400-700.woff2",
+        "source": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2",
+        "bytes": 37640,
+        "sha256": "d80df8ff5aecd299a61549f9e29ab1ed0b9b05f4ea71d50fe978e07d5240b235"
+      }
+    ]
   }
 ]
