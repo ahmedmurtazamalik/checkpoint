@@ -42,6 +42,9 @@ export class GameMap {
     this.tooltip = document.createElement('div'); this.tooltip.className = 'map-tooltip'; this.tooltip.setAttribute('role', 'tooltip'); this.tooltip.hidden = true;
     canvas.parentElement.appendChild(this.tooltip);
     this.onResize = () => this.resize(); this.resizeObserver = new ResizeObserver(this.onResize); this.resizeObserver.observe(canvas.parentElement);
+    this.onFontsChanged=()=>this.updateTheme();
+    document.fonts?.addEventListener?.('loadingdone',this.onFontsChanged);
+    document.addEventListener('checkpoint:fonts-loaded',this.onFontsChanged);
     this.installEvents(); this.updateTheme(); this.resize(); this.frame = requestAnimationFrame((t) => this.tick(t));
   }
   resize() {
@@ -60,6 +63,7 @@ export class GameMap {
       accent: get('--map-accent', '#93e4c1'), selection: get('--map-selection', '#b3f5d7'), link: get('--map-link', '#79cdb7'),
       clusters: Array.from({length: 8}, (_, i) => get(`--map-cluster-${i}`, ['#c27157','#796297','#c39a3e','#459175','#71959a','#8b9781','#b17d9d','#71816c'][i])),
     };
+    this.fontUI=get('--font-ui','system-ui,sans-serif');this.fontDisplay=get('--font-display',this.fontUI);
     this.theme = document.body.dataset.theme || 'atlas'; this.needsDraw = true;
   }
   setData(games, layout) {
@@ -266,7 +270,8 @@ export class GameMap {
     const categories=(this.regions||[]).filter(region=>(region.purity??1)>=.6),islands=this.semanticRegions||[];
     for(const r of (detail<.5?[...categories,...islands]:[...islands,...categories])){
       const fontSize=size+(r.category?1.5:0);
-      ctx.font=`${r.category||detail<.5?700:600} ${fontSize}px ${this.theme==='frontier'?'Georgia,serif':this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
+      const fontWeight=r.category&&(this.theme==='elden-ring'||this.theme==='hallownest'||this.theme==='frontier')?600:r.category||detail<.5?700:600;
+      ctx.font=`${fontWeight} ${fontSize}px ${r.category&&this.theme!=='frontier'?(this.fontDisplay||'serif'):(this.fontUI||'system-ui,sans-serif')}`;
       const anchor=this.toScreen(r.x,r.y),pt=r.category?anchor:this.toScreen(r.x,r.y-(r.ry || 35)*.8);
       if(anchor.x<-20||anchor.x>this.width+20||anchor.y<70||anchor.y>this.height-30)continue;
       const label=r.category?r.label:r.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bRpg\b/g,'RPG').replace(/\bPvp\b/g,'PvP').replace(/-Like\b/g,'-like');
@@ -314,7 +319,7 @@ export class GameMap {
       ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText('N',0,-39);ctx.fillText('SIGNAL LOCK',0,46);ctx.restore();
     }
     // Faint cartographic flourishes are decorative, never used to calculate similarity.
-    ctx.fillStyle=p.muted;ctx.globalAlpha=.16;ctx.font='11px monospace';ctx.textAlign='left';
+    ctx.fillStyle=p.muted;ctx.globalAlpha=.16;ctx.font=`11px ${this.fontUI||'system-ui,sans-serif'}`;ctx.textAlign='left';
     const w=this.toWorld(35,this.height-30);ctx.fillText(`${Math.abs(Math.round(w.x/10))}° E  /  ${Math.abs(Math.round(w.y/10))}° N`,35,this.height-30);ctx.globalAlpha=1;
     ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     const selected=this.nodeById.get(this.selectedId),activeIds=new Set(this.recommendationIds.slice(0,8));
@@ -352,13 +357,13 @@ export class GameMap {
     // Categories lead the overview; individual titles become the landmarks as we zoom in.
     const occupied=this.labelObstacles();
     ctx.textAlign='center';ctx.textBaseline='middle';
-    if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name,size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);ctx.font=`600 13px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+Math.max(9,size+5),w:width,h:25});}
+    if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name,size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);ctx.font=`600 13px ${this.fontUI||'system-ui,sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+Math.max(9,size+5),w:width,h:25});}
     this.drawCategoryLabels(ctx,occupied);
     ctx.globalAlpha=1;
     labelCandidates.sort((a,b)=>b.priority-a.priority);
     let shown=0;
     for(const l of labelCandidates){if(shown>65)break;const {node:n,pt,size}=l;const selected=n.id===this.selectedId,active=activeIds.has(n.id),label=n.game.name.length>32?n.game.name.slice(0,30)+'…':n.game.name;
-      ctx.font=`${selected?'600':'500'} ${selected?13:11}px ${this.theme==='wasteland'?'monospace':'"DM Sans",sans-serif'}`;
+      ctx.font=`${selected?'600':'500'} ${selected?13:11}px ${this.fontUI||'system-ui,sans-serif'}`;
       const width=ctx.measureText(label).width+14,height=selected?25:20;let x=pt.x-width/2,y=pt.y+Math.max(9,size+5);
       if(y<85||y+height>this.height-40)continue;
       const rect={x,y,w:width,h:height};if(!selected&&occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+4&&rect.y+rect.h>o.y-4))continue;
@@ -370,5 +375,5 @@ export class GameMap {
     ctx.globalAlpha=1;
     this.onCamera?.(this.camera);
   }
-  destroy(){cancelAnimationFrame(this.frame);this.resizeObserver.disconnect();this.tooltip.remove();this.gpu.destroy();this.terrainCanvas.remove();}
+  destroy(){cancelAnimationFrame(this.frame);this.resizeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.tooltip.remove();this.gpu.destroy();this.terrainCanvas.remove();}
 }
