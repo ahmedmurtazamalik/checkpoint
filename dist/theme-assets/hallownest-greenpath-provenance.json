@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "native-game-artwork",
+  "file": "hallownest-greenpath.png",
+  "source_file": "Screenshot_HK_Greenpath_09.png",
+  "description": "Actual native Hollow Knight Greenpath environment screenshot showing the Stag Station and bench. Team Cherry game artwork; no generated or fan-created environment.",
+  "source_page": "https://hollowknight.wiki/w/File:Screenshot_HK_Greenpath_09.png",
+  "asset_url": "https://cdn.wikimg.net/en/hkwiki/images/9/98/Screenshot_HK_Greenpath_09.png",
+  "context_page": "https://hollowknight.wiki/w/Greenpath",
+  "retrieved": "2026-11-25",
+  "rights_holder": "Team Cherry",
+  "rights_note": "The game-wiki file page identifies Hollow Knight as the source and Team Cherry as the artist. It labels the image copyrighted, with a fair-use rationale for wiki use. This does not establish an open redistribution license.",
+  "format": "PNG",
+  "dimensions": [
+    2560,
+    1440
+  ],
+  "bytes": 4494687,
+  "sha256": "5ae536a0e1430ba124cd09a1abbea7ec9c007af290ac2882f82b5e11da55fcd0",
+  "modifications": "None. Exact original full-resolution PNG bytes retained; no cropping, recoloring, repainting, generation, or resizing applied to the asset.",
+  "runtime": {
+    "crop": "One centered aspect-preserving cover crop fits the same native image to landscape, square, and portrait viewports. No separate generated portrait image, mirroring, tiling, or nine-slice stretching.",
+    "matte": "A separate Canvas contrast matte is composited at runtime for room-map and point legibility; it does not modify the stored original PNG.",
+    "map": "The connected hallownest-map.png remains a separate world-registered layer with its existing source hash and game coordinates."
+  }
+}
