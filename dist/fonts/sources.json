@@ -134,5 +134,37 @@
         "sha256": "f1a6f6e1d0f39d902d346ebfaf83fc9f7c67fca3551a2ca4fa99b818d0d83253"
       }
     ]
+  },
+  {
+    "family": "Fira Sans",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/firasans/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Fira%20Sans:wght@400;500;600;700&display=swap",
+    "assets": [
+      {
+        "file": "firasans-latin-400.woff2",
+        "source": "https://fonts.gstatic.com/s/firasans/v18/va9E4kDNxMZdWfMOD5Vvl4jL.woff2",
+        "bytes": 23872,
+        "sha256": "3e38d8c01fe97529fbf0a086bf958d724b723ca7fc8be77b4ba5745f6259b6ca"
+      },
+      {
+        "file": "firasans-latin-500.woff2",
+        "source": "https://fonts.gstatic.com/s/firasans/v18/va9B4kDNxMZdWfMOD5VnZKveRhf6.woff2",
+        "bytes": 24056,
+        "sha256": "88d3e420adee3fa99ae50c15b123e3c9a07ce0ec0c03a01bd6bdd5232822da28"
+      },
+      {
+        "file": "firasans-latin-600.woff2",
+        "source": "https://fonts.gstatic.com/s/firasans/v18/va9B4kDNxMZdWfMOD5VnSKzeRhf6.woff2",
+        "bytes": 24844,
+        "sha256": "55e09735e30d8492afac5d59ac433c6b367bb7dd00c46e157cfe95c9fb29e833"
+      },
+      {
+        "file": "firasans-latin-700.woff2",
+        "source": "https://fonts.gstatic.com/s/firasans/v18/va9B4kDNxMZdWfMOD5VnLK3eRhf6.woff2",
+        "bytes": 25012,
+        "sha256": "c753d7153cac2cfeb877264d18f11197ca672d3e04ba1472154a54777a4e354d"
+      }
+    ]
   }
 ]
