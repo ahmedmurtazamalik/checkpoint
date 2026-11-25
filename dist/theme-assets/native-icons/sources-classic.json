@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-25",
+  "primary": {
+    "night-city": "cyberpunk-samurai.png"
+  },
+  "assets": [
+    {
+      "theme": "night-city",
+      "file": "cyberpunk-samurai.png",
+      "source_page": "https://cyberpunk.fandom.com/wiki/File:CP2077_Samurai_Logo.jpeg",
+      "asset_url": "https://static.wikia.nocookie.net/cyberpunk/images/2/23/CP2077_Samurai_Logo.jpeg/revision/latest?cb=20210425144838",
+      "download_url": "https://images.wikia.com/cyberpunk/images/2/23/CP2077_Samurai_Logo.jpeg",
+      "rights_holder": "CD PROJEKT S.A.; original artwork credited to Marek Brzezinski",
+      "rights_note": "Cyberpunk Wiki identifies this as artwork by Marek Brzezinski for Cyberpunk 2077 and tags the file Fairuse. Copyrighted game artwork; no permissive license verified.",
+      "identity": "Canonical SAMURAI flaming oni logo from Cyberpunk 2077",
+      "role": "emblem",
+      "format": "PNG",
+      "dimensions": [
+        900,
+        1200
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        255,
+        255
+      ],
+      "bytes": 411931,
+      "sha256": "fecfc68a5e97ef8f7c6f33c10fe20da70eca74a0d53c2548a09d754dd39ed680",
+      "downloaded_sha256": "bf7bef4093cb5c3987d7bbf3abf7d5abbd9159539338a91b04fb8ef54b37bb95",
+      "downloaded_format": "WEBP",
+      "transformations": [
+        "Lossless decoded-image conversion from transport WebP to PNG; full original framing retained; no repainting, generated elements, or redraw."
+      ]
+    }
+  ],
+  "note": "Native game artwork selected at user request. Source site text licenses are not treated as image licenses. Game copyright and trademarks remain with their respective holders."
+}
