@@ -1,3 +1,4 @@
+import {THEME_COPY,themeText} from '../dist/theme-copy.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -159,3 +160,19 @@ closingMatches.detailRequests[1].resolve({game:closingMatches.state.games[1],rel
 await nextSelection;
 assertClosed(closingMatches,'/');
 console.log('App startup checks passed: overview and game links, category navigation, close controls, cleared selection, preserved camera, reselection, and stale detail/recommendation responses.');
+
+// Missing or mismatched entries would silently fall back to the wrong voice during a theme switch.
+const themeNames=['atlas','night-city','frontier','wasteland'];
+const atlasKeys=Object.keys(THEME_COPY.atlas).sort();
+for(const theme of themeNames){
+  assert.deepEqual(Object.keys(THEME_COPY[theme]).sort(),atlasKeys,`${theme} must cover every interface message`);
+  for(const key of atlasKeys){
+    assert.equal(typeof THEME_COPY[theme][key],'string',`${theme}.${key} must contain usable copy`);
+    assert(THEME_COPY[theme][key].trim(),`${theme}.${key} must not leave an interface message blank`);
+    const placeholders=value=>[...value.matchAll(/\{(\w+)\}/g)].map(match=>match[1]).sort();
+    assert.deepEqual(placeholders(THEME_COPY[theme][key]),placeholders(THEME_COPY.atlas[key]),`${theme}.${key} must preserve its dynamic values`);
+  }
+}
+assert.equal(THEME_COPY.atlas.sliderHint,'Turn up what matters most to you. Sliders at the same level matter equally. Set a slider to 0 to leave that factor out of your matches.','The approved plain-language slider explanation must be retained');
+assert.equal(THEME_COPY.atlas.distanceNote,'Recommendations compare games directly based on what matters to you. A game can be far away on the map and still be a great fit for what you’re looking for.','The approved explanation must describe recommendations from the visitor’s needs');
+
