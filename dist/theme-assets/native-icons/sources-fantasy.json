@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "retrieved": "2026-11-25",
+  "description": "Actual game and publisher artwork selected at the user request. These are not ImageGen approximations. Copyright and wiki fair-use/fair-dealing statements are recorded as source provenance, not relabeled as open redistribution licenses.",
+  "primary": {
+    "elden-ring": "elden-ring-rune.png"
+  },
+  "assets": [
+    {
+      "theme": "elden-ring",
+      "file": "elden-ring-rune.png",
+      "label": "Elden Ring rune emblem",
+      "role": "emblem",
+      "source_page": "https://www.j-connection.jp/event/eldenring_lt/index-en.html",
+      "asset_url": "https://www.j-connection.jp/event/eldenring_lt/images/rune.png",
+      "rights_holder": "Bandai Namco Entertainment Inc. / FromSoftware, Inc.",
+      "rights_note": "Official Elden Ring x Leathers and Treasures collaboration page carries ELDEN RING trademark and Bandai Namco / FromSoftware copyright notices. No open redistribution license is stated. Original PNG retained unchanged.",
+      "source_type": "official licensed collaboration artwork",
+      "bytes": 106251,
+      "sha256": "944917a79e36fcb1eda7d268b21d059ca0833efc6eb09ec6a95cc49bf07d962b",
+      "format": "PNG",
+      "dimensions": [
+        700,
+        700
+      ],
+      "mode": "P",
+      "alpha_extrema": [
+        0,
+        153
+      ],
+      "transparent_fraction": 0.7922061224489796,
+      "modifications": "none; downloaded bytes retained unchanged"
+    }
+  ]
+}
