@@ -106,5 +106,19 @@
         "sha256": "41e6b9f297f7d9a2df2aaa274092f76d2f72711a15ca455f7f4f4f92caf16b72"
       }
     ]
+  },
+  {
+    "family": "EB Garamond",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=EB%20Garamond:wght@400..700&display=swap",
+    "assets": [
+      {
+        "file": "ebgaramond-latin-400-700.woff2",
+        "source": "https://fonts.gstatic.com/s/ebgaramond/v33/SlGUmQSNjdsmc35JDF1K5GR1SDk.woff2",
+        "bytes": 44336,
+        "sha256": "88603384163d301aebd5bd769832a8bfe3c9004ec24178417b9817f0ad32c63b"
+      }
+    ]
   }
 ]
