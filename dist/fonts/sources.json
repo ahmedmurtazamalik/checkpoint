@@ -166,5 +166,19 @@
         "sha256": "c753d7153cac2cfeb877264d18f11197ca672d3e04ba1472154a54777a4e354d"
       }
     ]
+  },
+  {
+    "family": "Jost",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/jost/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Jost:wght@400..700&display=swap",
+    "assets": [
+      {
+        "file": "jost-latin-400-700.woff2",
+        "source": "https://fonts.gstatic.com/s/jost/v20/92zatBhPNqw73oTd4g.woff2",
+        "bytes": 26576,
+        "sha256": "7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9"
+      }
+    ]
   }
 ]
