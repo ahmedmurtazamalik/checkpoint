@@ -3,7 +3,8 @@
   "generated_at": "2026-11-25",
   "primary": {
     "night-city": "cyberpunk-samurai.png",
-    "frontier": "rdr2-dead-eye.png"
+    "frontier": "rdr2-dead-eye.png",
+    "wasteland": "fallout-vault-boy.png"
   },
   "assets": [
     {
@@ -57,6 +58,34 @@
       "bytes": 29127,
       "sha256": "01f56ad9b6ab22e7d8117c3acb1c701ccc76666b0a8278e61a5f751b96272612",
       "downloaded_sha256": "4e645fe375e106f6885432a21279e3ebbca1162c759fb26c575aaeef5c197aff",
+      "downloaded_format": "WEBP",
+      "transformations": [
+        "Lossless decoded-image conversion from transport WebP to PNG; full original framing retained; no repainting, generated elements, or redraw."
+      ]
+    },
+    {
+      "theme": "wasteland",
+      "file": "fallout-vault-boy.png",
+      "source_page": "https://www.nexusmods.com/fallout4/mods/10080",
+      "asset_url": "https://staticdelivery.nexusmods.com/mods/1151/images/10080-0-1455866940.png",
+      "download_url": "https://staticdelivery.nexusmods.com/mods/1151/images/10080-0-1455866940.png",
+      "rights_holder": "Bethesda Softworks / ZeniMax Media",
+      "rights_note": "The source describes this icon set as extracted from Fallout 4 executable; used source preview is the canonical Vault Boy/lightning game emblem. Copyrighted game artwork; no permissive license verified. Nexus hosting does not establish an open license.",
+      "identity": "Actual Fallout 4 executable emblem: Vault Boy with yellow lightning on blue disc",
+      "role": "emblem",
+      "format": "PNG",
+      "dimensions": [
+        768,
+        768
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "bytes": 249275,
+      "sha256": "9157180a10927c8a2df2dcfd75d1c28a53f60f663628ee292f7c448842075268",
+      "downloaded_sha256": "95aa331c8868fa77e03da84e4cfccbe9d5d8a4efd6419c8283bc7e705ae28c71",
       "downloaded_format": "WEBP",
       "transformations": [
         "Lossless decoded-image conversion from transport WebP to PNG; full original framing retained; no repainting, generated elements, or redraw."
