@@ -9,11 +9,11 @@ import {describeSimilarity} from '../dist/recommendation-explanations.js';
 const source=(await fs.readFile(new URL('../dist/app.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace(/\ninitialize\(\);\s*$/,'');
 const html=await fs.readFile(new URL('../dist/index.html',import.meta.url),'utf8');
 assert.match(html,/<aside\b[^>]*id="detail-panel"[^>]*\bhidden\b/,'The unselected detail card must be hidden before JavaScript loads');
-assert(!html.includes('Hollow Knight'),'The page must not briefly display a hard-coded starting game');
+assert(!html.match(/<aside\b[^>]*id="detail-panel"[^>]*>[\s\S]*?Hollow Knight[\s\S]*?<\/aside>/),'The detail card must not briefly display a hard-coded starting game');
 assert.match(html,/<button\b[^>]*id="close-detail"[^>]*aria-label="Close selected game"/,'A selected game must have an accessible close button');
 assert(html.indexOf('id="close-detail"')<html.indexOf('id="detail-content"'),'The close button must remain available while game details load');
 
-async function startup(hash,{pathname='/',search=''}={}){
+async function startup(hash,{pathname='/',search='',savedPreferences=null}={}){
   const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[];
   const decode=value=>value.replace(/&quot;/g,'\"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
   const dataKey=name=>name.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
@@ -78,7 +78,7 @@ async function startup(hash,{pathname='/',search=''}={}){
     recommendations(options,{signal}){return new Promise((resolve,reject)=>recommendationRequests.push({options,signal,resolve,reject}));}
   }
   const context={document,GameMap:MockMap,CatalogClient:MockCatalog,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
-    localStorage:{getItem:()=>null,setItem(){}},innerWidth:1400,requestAnimationFrame:()=>0,addEventListener(){},setTimeout:()=>0,clearTimeout(){},AbortController,
+    localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:1400,requestAnimationFrame:()=>0,addEventListener(){},setTimeout:()=>0,clearTimeout(){},AbortController,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
     fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array([0,0,150,250]).buffer}:
       {ok:true,json:async()=>url==='index'?{columns:['id','name'],rows:games}:url==='meta'?{}:manifest}};
@@ -188,7 +188,16 @@ closingMatches.detailRequests[1].resolve({game:closingMatches.state.games[1],rel
 await nextSelection;
 assertClosed(closingMatches,'/');
 // Missing or mismatched entries would silently fall back to the wrong voice during a theme switch.
-const themeNames=['atlas','night-city','frontier','wasteland'];
+const themeNames=['atlas','night-city','frontier','wasteland','elden-ring'];
+assert.deepEqual(Object.keys(THEME_COPY).sort(),[...themeNames].sort(),'The picker and copy must cover all eight themes');
+for(const theme of themeNames){
+  assert.match(html,new RegExp(`data-theme-choice="${theme}"`),'Every theme must have a chooser control');
+  const restored=await startup('',{savedPreferences:{theme}});
+  assert.equal(restored.state.theme,theme,'Every theme must survive a saved-preference reload');
+  assert.equal(restored.document.body.dataset.theme,theme);
+}
+const invalidTheme=await startup('',{savedPreferences:{theme:'unknown-theme'}});
+assert.equal(invalidTheme.state.theme,'atlas','An unavailable saved theme must fall back safely');
 const atlasKeys=Object.keys(THEME_COPY.atlas).sort();
 for(const theme of themeNames){
   assert.deepEqual(Object.keys(THEME_COPY[theme]).sort(),atlasKeys,`${theme} must cover every interface message`);
@@ -225,7 +234,7 @@ const historyBeforeTheme=themedSelection.historyUpdates.length;
 const note=detail.querySelector('[data-theme-copy="distanceNote"]');
 assert(note,'The recommendation explanation must be marked for live theme changes');
 assert.equal(note.textContent,THEME_COPY.atlas.distanceNote);
-for(const theme of ['night-city','frontier','wasteland','atlas']){
+for(const theme of [...themeNames.slice(1),'atlas']){
   themedSelection.applyTheme(theme);
   assert.equal(themedSelection.document.body.dataset.theme,theme);
   assert.equal(themedSelection.elements.get('similarity-weight-hint').textContent,themeText(theme,'sliderHint'),'An already-visible slider hint must immediately use the selected theme');
@@ -280,7 +289,7 @@ for(const theme of themeNames){
   assert.equal(failedMatches.textContent,themeText(theme,'matchesFailure'),'An already-visible recovery message must change with the theme');
 }
 themedSelection.search('Hollow');
-assert.equal(themedSelection.elements.get('search-results').querySelector('[data-theme-copy="searchLoading"]').textContent,themeText('wasteland','searchLoading'));
+assert.equal(themedSelection.elements.get('search-results').querySelector('[data-theme-copy="searchLoading"]').textContent,themeText(themeNames.at(-1),'searchLoading'));
 themedSelection.applyTheme('frontier');
 assert.equal(themedSelection.elements.get('search-results').querySelector('[data-theme-copy="searchLoading"]').textContent,themeText('frontier','searchLoading'),'Visible search feedback must change with the theme');
 

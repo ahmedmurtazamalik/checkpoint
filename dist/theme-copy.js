@@ -1,6 +1,5 @@
 // Theme voices apply to interface copy. Game names, facts, and scores stay literal.
-export const THEME_COPY = Object.freeze({
-  atlas: Object.freeze({
+const ATLAS_COPY = Object.freeze({
     brandDescriptor: 'A GAME DISCOVERY ATLAS',
     introEyebrow: 'EXPLORE THE CONNECTIONS',
     introTitle: 'Find your next world.',
@@ -67,7 +66,13 @@ export const THEME_COPY = Object.freeze({
     matchesUnavailable: 'Matches unavailable',
     selectionOpened: 'Selected {name}. Similar games updated.',
     categoryFocused: 'Zoomed to {category}.',
-  }),
+});
+
+// New map voices inherit clear, literal instructions and error messages.
+const withAtlasCopy = (overrides) => Object.freeze({ ...ATLAS_COPY, ...overrides });
+
+export const THEME_COPY = Object.freeze({
+  atlas: ATLAS_COPY,
   'night-city': Object.freeze({
     brandDescriptor: 'YOUR GAME DISCOVERY SIGNAL',
     introEyebrow: 'FOLLOW THE SIGNAL',
@@ -271,6 +276,35 @@ export const THEME_COPY = Object.freeze({
     matchesUnavailable: 'Match scan unavailable',
     selectionOpened: 'Selected {name}. Similar games updated.',
     categoryFocused: 'Zoomed to {category}.',
+  }),
+  'elden-ring': withAtlasCopy({
+    brandDescriptor: 'A MAP OF WORLDS TO DISCOVER',
+    introEyebrow: 'FOLLOW YOUR GUIDANCE',
+    introTitle: 'Find your next world.',
+    introTagline: 'Let a familiar world guide you somewhere new.',
+    searchPlaceholder: 'Begin with a game you love…',
+    loadingMap: 'Unfolding the paths ahead…',
+    refineEyebrow: 'YOUR GUIDANCE',
+    refineTitle: 'Choose your path',
+    filterTitle: 'Filter the map',
+    themeEyebrow: 'A NEW HORIZON',
+    themeIntro: 'Familiar connections. Another world to explore.',
+    themeFootnote: 'Original map styles, drawn from worlds worth exploring.',
+    shuffle: 'Follow a new path',
+    aboutButton: 'About this map',
+    aboutEyebrow: 'BEYOND THE HORIZON',
+    aboutTitle: 'A little guidance. A world to discover.',
+    aboutIntro: 'Checkpoint is a map of games waiting to be discovered. Begin with a game you love, choose what matters to you, and follow the paths to your next world.',
+    aboutFooter: 'Made for the wonder of discovering a world worth exploring.',
+    detailEyebrow: 'A PLACE TO BEGIN',
+    detailLoading: 'Opening this path…',
+    similarHeading: 'More worlds to discover',
+    moreMatches: 'Follow more matches',
+    matchesLoading: 'Finding paths to your next game…',
+    searchLoading: 'Searching the map…',
+    mapLoading: 'Unfolding the map…',
+    mapReshaping: 'Charting your paths',
+    catalogCaption: '{count} games. New worlds ahead.',
   }),
 });
 
