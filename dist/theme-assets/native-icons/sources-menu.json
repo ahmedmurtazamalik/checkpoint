@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-11-25",
+  "purpose": "Menu preview replacements only. Existing native selected-map-marker emblems are preserved in sources-classic.json.",
+  "menu": {
+    "night-city": "cyberpunk-fast-travel-menu.png"
+  },
+  "assets": [
+    {
+      "theme": "night-city",
+      "file": "cyberpunk-fast-travel-menu.png",
+      "source_page": "https://cyberpunkcentral.com/cyberpunk-2077-map-icons/",
+      "asset_url": "https://cyberpunkcentral.com/wp-content/uploads/2020/12/cyberpunk-2077-map-fast-travel.png",
+      "rights_holder": "CD PROJEKT S.A.",
+      "rights_note": "Native Cyberpunk 2077 map interface artwork, published as the Fast Travel icon in Cyberpunk Central's map-icon legend. The underlying game artwork is copyrighted by CD PROJEKT S.A.; no permissive redistribution license has been verified. The guide hosting this image does not confer ownership or a new license.",
+      "identity": "The blue Fast Travel gateway map glyph used in Cyberpunk 2077, as identified by the source map legend.",
+      "source_context": "The source page explicitly identifies these images as icons used to display locations on the Cyberpunk 2077 World Map and labels this image Fast Travel.",
+      "role": "menu",
+      "format": "PNG",
+      "dimensions": [
+        34,
+        32
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "bytes": 1186,
+      "sha256": "9c9f0501122850d11674256227453fcefc2d3c37985fffc17685e7bdcceca9d7",
+      "transformations": [
+        "None. Exact original downloaded PNG bytes; no crop, resize, recoloring, generated elements, or redraw."
+      ]
+    }
+  ]
+}
