@@ -7,7 +7,7 @@ import {themeText} from './theme-copy.js';
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format = (n) => new Intl.NumberFormat('en',{notation:n>=10000?'compact':'standard',maximumFractionDigits:1}).format(n);
-const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland', 'elden-ring':'Elden Ring', sheikah:'Breath of the Wild', skyrim:'Skyrim'});
+const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland', 'elden-ring':'Elden Ring', sheikah:'Breath of the Wild', skyrim:'Skyrim', hallownest:'Hollow Knight'});
 let saved={}; try{saved=JSON.parse(localStorage.getItem('waypoint-preferences') || '{}');}catch{}
 const savedTheme=saved.theme==='lands-between'?'wasteland':saved.theme;
 const state = {
