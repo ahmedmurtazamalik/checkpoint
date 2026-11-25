@@ -112,6 +112,10 @@ input[type=range]{background:linear-gradient(to right,var(--accent) 0,var(--acce
 .sources-dialog p{font-size:12px;line-height:1.85}
 .sources-dialog h3{font-size:12px}
 .dialog-footer{font-size:10px}
+.detail-close{position:absolute;top:8px;right:8px;z-index:2;width:36px;height:36px;border:1px solid var(--line-strong);background:var(--surface-solid);color:var(--ink);box-shadow:0 2px 8px #0002}
+.detail-close:hover{background:var(--surface-hover);color:var(--accent-ink)}
+.detail-close:focus-visible{outline-offset:2px}
+.detail-panel .game-eyebrow{padding-right:30px}
 #mobile-detail-toggle{display:none}
 @keyframes status-pulse{50%{opacity:.2;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent)}}
 @media(min-width:1600px){.game-title{font-size:27px}.game-cover-title{font-size:23px}.recommendation-art{width:63px;height:45px}.recommendation-card{min-height:64px}.game-description{font-size:12px}.game-meta{font-size:11px}.game-tag{font-size:10px}.game-rating{font-size:11px}.game-eyebrow{font-size:11px}.map-legend{gap:17px}.refine-panel{width:284px}.panel-heading .eyebrow{font-size:9px}}

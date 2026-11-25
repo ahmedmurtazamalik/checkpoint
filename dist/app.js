@@ -55,6 +55,21 @@ async function selectGame(game,options={}) {
   }catch(error){if(error.name==='AbortError'||request!==selectionRequest)return;$('detail-content').innerHTML=`<div class="detail-loading"><h1>${esc(game.name)}</h1><p>${esc(error.message)}</p><button class="text-button" id="retry-detail">Try again ↗</button></div>`;$('retry-detail')?.addEventListener('click',()=>selectGame(game,options));}
 }
 
+function clearSelection(){
+  const game=state.selected;if(!game)return;
+  selectionRequest++;recommendationRequest++;
+  detailsController?.abort();recommendationController?.abort();
+  state.selected=null;state.recommendations=[];state.related=[];state.showMore=false;
+  map.setSelection(null,[]);
+  const panel=$('detail-panel'),toggle=$('mobile-detail-toggle');
+  if(panel){panel.hidden=true;panel.classList.remove('is-open','is-expanded');}
+  if(toggle){toggle.hidden=true;toggle.textContent='Selected game';toggle.setAttribute('aria-expanded','false');}
+  if($('detail-content'))$('detail-content').innerHTML='';
+  try{history.replaceState(null,'',`${location.pathname}${location.search}`);}catch{}
+  if($('map-announcement'))$('map-announcement').textContent=`Closed ${game.name}. Continue exploring the map.`;
+  $('map-canvas')?.focus({preventScroll:true});
+}
+
 function savePreferences(){try{localStorage.setItem('waypoint-preferences',JSON.stringify({weights:state.weights,popularityWeight:state.popularityWeight,theme:state.theme,preset:state.preset}));}catch{}}
 function toast(message){let el=$('app-toast');if(!el){el=document.createElement('div');el.id='app-toast';el.className='app-toast';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=message;el.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-visible'),3200);}
 function setStatus(text,busy=false){const el=$('layout-status');if(el){el.textContent=text;el.classList.toggle('is-busy',busy);}document.body.classList.toggle('is-reflowing',busy);}
@@ -245,7 +260,7 @@ async function initialize(){
   $('close-sources')?.addEventListener('click',()=>$('sources-dialog')?.close());
   $('sources-dialog')?.addEventListener('click',e=>{if(e.target===$('sources-dialog'))$('sources-dialog').close();});
   $('mobile-detail-toggle')?.addEventListener('click',()=>{const expanded=$('detail-panel')?.classList.toggle('is-expanded');$('mobile-detail-toggle').setAttribute('aria-expanded',String(expanded));});
-  $('close-detail')?.addEventListener('click',()=>$('detail-panel')?.classList.remove('is-open'));
+  $('close-detail')?.addEventListener('click',clearSelection);
   setStatus('Charting the game world',true);
   try{
     state.catalog=await readJson('./runtime-manifest.json',{cache:'no-cache'});
