@@ -110,7 +110,23 @@ for(const viewportWidth of [1400,390]){
   panels.elements.get('refine-toggle').click();
   panels.elements.get('refine-toggle').click();
   assert(!refine.hidden&&!themes.hidden,'Opening Refine must preserve Themes');
-
+  const selection=panels.selectGame(panels.state.games[0]);
+  assert(themes.hidden&&!detail.hidden&&!refine.hidden,'Selecting a game must immediately replace Themes with details while preserving Refine');
+  assert.equal(panels.elements.get('themes-toggle').getAttribute('aria-expanded'),'false');
+  const camera={...panels.map.camera};
+  panels.elements.get('themes-toggle').click();
+  assert(!themes.hidden&&detail.hidden&&panels.elements.get('mobile-detail-toggle').hidden,'Themes and game details must never occupy the right side together');
+  panels.detailRequests[0].resolve({game:panels.state.games[0],related:[]});
+  await selection;
+  assert(detail.hidden&&!detail.classList.contains('is-open'),'A late detail response must not reveal details over Themes');
+  panels.elements.get('close-themes').click();
+  assert(!detail.hidden&&!panels.elements.get('mobile-detail-toggle').hidden,'Closing Themes must restore the selected game');
+  assert.equal(panels.state.selected.id,panels.state.games[0].id,'Opening Themes must preserve selection');
+  assert.deepEqual(panels.map.camera,camera,'Opening and closing Themes must preserve the map camera');
+  assert.equal(panels.detailRequests.length,1,'Restoring selected details must reuse loaded content');
+  panels.elements.get('themes-toggle').click();
+  await panels.selectGame(panels.state.games[0],{focus:false});
+  assert(themes.hidden&&!detail.hidden&&!refine.hidden,'Cached selections must also close Themes and preserve Refine');
 }
 const navigating=await startup('');
 assert.equal(navigating.categoryButtons.length,MAP_CATEGORIES.length,'Every category must render as a native button');
