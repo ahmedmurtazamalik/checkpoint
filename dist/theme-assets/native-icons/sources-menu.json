@@ -3,7 +3,8 @@
   "recorded_at": "2026-11-25",
   "purpose": "Menu preview replacements only. Existing native selected-map-marker emblems are preserved in sources-classic.json.",
   "menu": {
-    "night-city": "cyberpunk-fast-travel-menu.png"
+    "night-city": "cyberpunk-fast-travel-menu.png",
+    "frontier": "rdr2-horse-owned-menu.png"
   },
   "assets": [
     {
@@ -28,6 +29,38 @@
       ],
       "bytes": 1186,
       "sha256": "9c9f0501122850d11674256227453fcefc2d3c37985fffc17685e7bdcceca9d7",
+      "transformations": [
+        "None. Exact original downloaded PNG bytes; no crop, resize, recoloring, generated elements, or redraw."
+      ]
+    },
+    {
+      "theme": "frontier",
+      "file": "rdr2-horse-owned-menu.png",
+      "source_page": "https://github.com/femga/rdr3_discoveries/blob/master/useful_info_from_rpfs/textures/blips/README.md",
+      "asset_url": "https://femga.com:8080/images/samples/ui_textures_no_bg/blips/blip_horse_owned.png",
+      "rights_holder": "Rockstar Games / Take-Two Interactive",
+      "rights_note": "Original Red Dead Redemption 2 interface texture exported from the game's BLIPS texture dictionary and documented by the rdr3_discoveries research project. The game artwork remains copyrighted by Rockstar Games / Take-Two Interactive; repository hosting is not a permissive license for this artwork, and no separate permissive redistribution license has been verified.",
+      "identity": "Native Red Dead Redemption 2 owned-horse map blip: a white horse head inside its dark map-marker frame.",
+      "source_context": "The source catalog lists texture blip_horse_owned (hash -1715189579) in texture dictionary BLIPS (hash -437533031).",
+      "native_texture": {
+        "dictionary": "BLIPS",
+        "dictionary_hash": -437533031,
+        "name": "blip_horse_owned",
+        "hash": -1715189579
+      },
+      "role": "menu",
+      "format": "PNG",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "bytes": 1448,
+      "sha256": "87ebcab09d9fef3c05cb68a3bb8f1bb2145e59987245a7ded6f5d0ebfcb82f4b",
       "transformations": [
         "None. Exact original downloaded PNG bytes; no crop, resize, recoloring, generated elements, or redraw."
       ]
