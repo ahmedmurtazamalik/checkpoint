@@ -3,6 +3,7 @@ import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius,
 import {findCategoryAnchors} from './category-anchors.js?v=1';
 import {ThemeCartography,CARTOGRAPHIC_THEMES,drawThemeLabelPlate} from './theme-cartography.js?v=8';
 import {ClassicCartography,CLASSIC_THEMES,drawClassicLabelPlate} from './classic-cartography.js?v=3';
+import {ThemeIcons,placeThemeIcons} from './theme-icons.js?v=3';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -34,6 +35,7 @@ export class GameMap {
     this.gpu=new GPUPoints(this.gpuCanvas,{onAvailability:()=>{this.needsDraw=true;}});
     this.cartography=new ThemeCartography({redraw:()=>{this.needsDraw=true;}});
     this.classicCartography=new ClassicCartography({redraw:()=>{this.needsDraw=true;}});
+    this.themeIcons=new ThemeIcons({redraw:()=>{this.needsDraw=true;}});
     this.spatialIndex=new SpatialIndex();this.layoutProgress=1;
     this.onSelect = onSelect;
     this.onCamera = onCamera;
@@ -68,7 +70,7 @@ export class GameMap {
       clusters: Array.from({length: 8}, (_, i) => get(`--map-cluster-${i}`, ['#c27157','#796297','#c39a3e','#459175','#71959a','#8b9781','#b17d9d','#71816c'][i])),
     };
     this.fontUI=get('--font-ui','system-ui,sans-serif');this.fontDisplay=get('--font-display',this.fontUI);
-    this.theme = document.body.dataset.theme || 'atlas';this.cartography?.setTheme(this.theme);this.classicCartography?.setTheme(this.theme); this.needsDraw = true;
+    this.theme = document.body.dataset.theme || 'atlas';this.cartography?.setTheme(this.theme);this.classicCartography?.setTheme(this.theme);this.themeIcons?.setTheme(this.theme); this.needsDraw = true;
   }
   setData(games, layout) {
     this.games = games;this.layoutAnimating=false;this.layoutProgress=1;this.hovered=null;
@@ -130,7 +132,7 @@ export class GameMap {
       const near=this.nearestRegionNodes(r);
       if(!near.length)return null;
       const dx=near.map(n=>Math.abs(n.x-r.x)).sort((a,b)=>a-b),dy=near.map(n=>Math.abs(n.y-r.y)).sort((a,b)=>a-b);
-      return {...r,i,rx:clamp(dx[Math.floor(dx.length*.85)]*1.5,65,360),ry:clamp(dy[Math.floor(dy.length*.85)]*1.5,60,300)};
+      return {...r,i,cartographyAnchor:{x:near[0].x,y:near[0].y,i:near[0].region,local:true,members:near},rx:clamp(dx[Math.floor(dx.length*.85)]*1.5,65,360),ry:clamp(dy[Math.floor(dy.length*.85)]*1.5,60,300)};
     }).filter(Boolean);
   }
   setFilter(predicate) { for (const n of this.nodes) n.visible=predicate(n.game);this.spatialIndex.rebuild(this.nodes);this.gpu.updateNodes(this.nodes); this.rebuildRegions(); this.hovered=null;this.syncPointStates(); this.tooltip.hidden=true; this.needsDraw=true; }
@@ -355,14 +357,20 @@ export class GameMap {
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}}
+      if(sel){ctx.globalAlpha=1;this.themeIcons?.draw(ctx,this.theme,pt.x,pt.y-Math.max(24,size+22),36,0,true);}
       if(sel||hover||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:active?5:0)+n.popularity});
     }
     ctx.globalAlpha=1;
     // Categories lead the overview; individual titles become the landmarks as we zoom in.
     const occupied=this.labelObstacles();
+    if(selected?.visible){const pt=this.screenNode(selected),size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);occupied.push({x:pt.x-18,y:pt.y-Math.max(24,size+22)-18,w:36,h:36});}
+    this.drawCategoryLabels(ctx,occupied);
+    if(this.theme!=='hallownest'&&!this.layoutAnimating&&this.camera.zoom<=3.1){
+      const pins=placeThemeIcons([...(this.regions||[]),...(this.terrainRegions||[]).slice(0,16)],(x,y)=>this.toScreen(x,y),{width:this.width,height:this.height,obstacles:occupied});
+      for(const pin of pins)if(this.themeIcons?.draw(ctx,this.theme,pin.x,pin.y,pin.size,pin.variant))occupied.push(pin.rect);
+    }
     ctx.textAlign='center';ctx.textBaseline='middle';
     if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name,size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);ctx.font=`600 13px ${this.fontUI||'system-ui,sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+Math.max(9,size+5),w:width,h:25});}
-    this.drawCategoryLabels(ctx,occupied);
     ctx.globalAlpha=1;
     labelCandidates.sort((a,b)=>b.priority-a.priority);
     let shown=0;
@@ -379,5 +387,5 @@ export class GameMap {
     ctx.globalAlpha=1;
     this.onCamera?.(this.camera);
   }
-  destroy(){cancelAnimationFrame(this.frame);this.resizeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.cartography?.destroy();this.classicCartography?.destroy();this.tooltip.remove();this.gpu.destroy();this.terrainCanvas.remove();}
+  destroy(){cancelAnimationFrame(this.frame);this.resizeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.cartography?.destroy();this.classicCartography?.destroy();this.themeIcons?.destroy();this.tooltip.remove();this.gpu.destroy();this.terrainCanvas.remove();}
 }
