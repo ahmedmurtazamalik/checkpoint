@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "mode": "built-in imagegen",
+  "transparent_background": true,
+  "sheet_layout": {
+    "columns": 2,
+    "rows": 2,
+    "cell_order": [
+      "settlement / landmark",
+      "exploration",
+      "combat / dungeon",
+      "selected-player marker"
+    ],
+    "coordinate_convention": "equal quadrants, read left to right then top to bottom"
+  },
+  "themes": {
+    "atlas": {
+      "output": "atlas-icons.png",
+      "source": "/home/murtaza/.codex/generated_images/01a2114e-57aa-7473-942f-a37b6e5eb6ac/exec-8c6feb28-48b1-4d90-8119-d297bc44c57a.png",
+      "width": 1254,
+      "height": 1254,
+      "format": "PNG",
+      "mode": "RGBA",
+      "cell_width": 627,
+      "cell_height": 627,
+      "validation": "Visually inspected four distinct symbols, equal-cell layout, clear transparent outer canvas, no text; alpha range includes 0 and 255.",
+      "attempts": [
+        {
+          "prompt": "Use case: stylized-concept.\nAsset type: production-ready transparent 2x2 map icon sprite sheet for the Atlas theme of a game discovery map.\nPrimary request: create exactly FOUR separate crisp, beautifully balanced tiny-map POI icons on a square 1024x1024 transparent canvas, arranged in a strict 2x2 grid of four equal 512x512 cells. No visible grid or separators. Icon centers must be exactly (256,256), (768,256), (256,768), (768,768). Each icon should occupy approximately 75 percent of its own cell, with ample transparent gutter and no crossing cell boundaries.\nTop-left: a simple three-tower settlement / landmark silhouette.\nTop-right: a bold four-point compass rose for exploration.\nBottom-left: two crossed simple swords for combat / dungeon.\nBottom-right: a distinctive upward-pointing selected-player navigation arrow, with a small separated locator ring beneath it.\nStyle: premium minimal contemporary map symbols, mint green #A7E6C9 with a restrained pale mint highlight, heavy clean outlines and bold simple filled silhouettes, visually coherent as one family, precise symmetrical geometry, polished icon craft. Flat straight-on map pictograms, no perspective. Designed to remain recognizable at 16 to 24 pixels.\nConstraints: actual transparent alpha background, no checkerboard, no backgrounds behind the individual icons, no cards, no text, no numerals, no labels, no watermark. Four icons only. Avoid tiny internal detail, thin hairlines, gradients, soft focus, photography, 3D, shadows, drop shadows and broad glow.",
+          "source": "/home/murtaza/.codex/generated_images/01a2114e-57aa-7473-942f-a37b6e5eb6ac/exec-8c6feb28-48b1-4d90-8119-d297bc44c57a.png",
+          "selected": true,
+          "kind": "generation"
+        }
+      ]
+    }
+  }
+}
