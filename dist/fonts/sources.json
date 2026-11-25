@@ -78,5 +78,19 @@
         "sha256": "22219fb90e3b9bd28debd1825fe8d9a0154a0e31f8b3fa601ac1a0a5aa5e6d1b"
       }
     ]
+  },
+  {
+    "family": "Rye",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/rye/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Rye:wght@400&display=swap",
+    "assets": [
+      {
+        "file": "rye-latin-400.woff2",
+        "source": "https://fonts.gstatic.com/s/rye/v17/r05XGLJT86YzEZ7t.woff2",
+        "bytes": 41416,
+        "sha256": "00de26ff9e435fb8f9e3ad15877f9deb4b70f3945ae0abcf7f0ed278d593014b"
+      }
+    ]
   }
 ]
