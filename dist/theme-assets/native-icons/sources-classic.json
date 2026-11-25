@@ -2,7 +2,8 @@
   "schema_version": 1,
   "generated_at": "2026-11-25",
   "primary": {
-    "night-city": "cyberpunk-samurai.png"
+    "night-city": "cyberpunk-samurai.png",
+    "frontier": "rdr2-dead-eye.png"
   },
   "assets": [
     {
@@ -28,6 +29,34 @@
       "bytes": 411931,
       "sha256": "fecfc68a5e97ef8f7c6f33c10fe20da70eca74a0d53c2548a09d754dd39ed680",
       "downloaded_sha256": "bf7bef4093cb5c3987d7bbf3abf7d5abbd9159539338a91b04fb8ef54b37bb95",
+      "downloaded_format": "WEBP",
+      "transformations": [
+        "Lossless decoded-image conversion from transport WebP to PNG; full original framing retained; no repainting, generated elements, or redraw."
+      ]
+    },
+    {
+      "theme": "frontier",
+      "file": "rdr2-dead-eye.png",
+      "source_page": "https://reddead.fandom.com/wiki/File:DeadEyeCoreRDR2.png",
+      "asset_url": "https://static.wikia.nocookie.net/reddeadredemption/images/c/c7/DeadEyeCoreRDR2.png/revision/latest?cb=20181107101356",
+      "download_url": "https://images.wikia.com/reddeadredemption/images/c/c7/DeadEyeCoreRDR2.png",
+      "rights_holder": "Rockstar Games / Take-Two Interactive",
+      "rights_note": "Native Red Dead Redemption 2 HUD core artwork hosted by Red Dead Wiki, filename explicitly identifies RDR2. File page provides no separate license. Copyrighted game artwork; no permissive license verified.",
+      "identity": "Native RDR2 Dead Eye eye-with-X core and label",
+      "role": "emblem",
+      "format": "PNG",
+      "dimensions": [
+        214,
+        236
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        255,
+        255
+      ],
+      "bytes": 29127,
+      "sha256": "01f56ad9b6ab22e7d8117c3acb1c701ccc76666b0a8278e61a5f751b96272612",
+      "downloaded_sha256": "4e645fe375e106f6885432a21279e3ebbca1162c759fb26c575aaeef5c197aff",
       "downloaded_format": "WEBP",
       "transformations": [
         "Lossless decoded-image conversion from transport WebP to PNG; full original framing retained; no repainting, generated elements, or redraw."
