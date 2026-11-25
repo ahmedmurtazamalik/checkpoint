@@ -92,5 +92,19 @@
         "sha256": "00de26ff9e435fb8f9e3ad15877f9deb4b70f3945ae0abcf7f0ed278d593014b"
       }
     ]
+  },
+  {
+    "family": "Share Tech Mono",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/sharetechmono/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Share%20Tech%20Mono:wght@400&display=swap",
+    "assets": [
+      {
+        "file": "sharetechmono-latin-400.woff2",
+        "source": "https://fonts.gstatic.com/s/sharetechmono/v16/J7aHnp1uDWRBEqV98dVQztYldFcLowEF.woff2",
+        "bytes": 13500,
+        "sha256": "41e6b9f297f7d9a2df2aaa274092f76d2f72711a15ca455f7f4f4f92caf16b72"
+      }
+    ]
   }
 ]
