@@ -1,0 +1,23 @@
+/* The picker uses native game artwork fitted to compact tiles. */
+.theme-option .theme-preview{background-image:none;border-radius:6px;background-color:#101a22;display:grid;place-items:center}
+.theme-option .theme-preview::before,.theme-option .theme-preview::after{content:none!important}
+.theme-option .theme-preview>i{display:none!important}
+.theme-option .theme-preview>.theme-sprite{display:block!important;position:static;width:44px;height:44px;opacity:1;background-image:var(--theme-icons);background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0006)}
+.theme-preview-atlas{--theme-icons:url('./theme-assets/icons/atlas-icons.png')}
+.theme-preview-night{--theme-icons:url('./theme-assets/native-icons/cyberpunk-fast-travel-menu.png')}
+.theme-preview-frontier{--theme-icons:url('./theme-assets/native-icons/rdr2-horse-owned-menu.png')}
+.theme-preview-wasteland{--theme-icons:url('./theme-assets/native-icons/fallout-vault-boy.png')}
+.theme-preview-elden-ring{--theme-icons:url('./theme-assets/native-icons/elden-ring-rune.png')}
+.theme-preview-sheikah{--theme-icons:url('./theme-assets/native-icons/sheikah-eye.png')}
+.theme-preview-skyrim{--theme-icons:url('./theme-assets/native-icons/skyrim-imperial-dragon.png')}
+.theme-preview-hallownest{--theme-icons:url('./theme-assets/native-icons/hallownest-knight-map-pin.png')}
+.theme-option .theme-preview-frontier{background-color:#e6ddc8}
+.theme-option .theme-preview-wasteland{background-color:#071b0d}
+.theme-option .theme-preview-elden-ring{background-color:#15170e}
+.theme-option .theme-preview-elden-ring>.theme-sprite{filter:brightness(3) drop-shadow(0 1px 1px #0006)}
+.theme-option .theme-preview-sheikah{background-color:#082939}
+
+.theme-option:is([data-theme-choice="night-city"],[data-theme-choice="frontier"]) .theme-preview{padding:3px}
+.theme-option:is([data-theme-choice="night-city"],[data-theme-choice="frontier"]) .theme-preview>.theme-sprite{width:100%;height:100%;min-width:0;min-height:0;filter:none}
+
+.theme-option .theme-preview-atlas>.theme-sprite{background-size:200% 200%;background-position:100% 100%}
