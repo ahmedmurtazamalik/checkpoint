@@ -14,6 +14,10 @@
 .theme-copy small{font-size:12px;line-height:1.35;letter-spacing:0;margin-top:3px}
 .theme-check{flex:none;min-width:14px}
 .theme-footnote{font-size:11px;line-height:1.5;padding:11px 20px}
+.theme-preview-elden-ring{color:#e3bd65;background:#7c7658;background-image:radial-gradient(ellipse at 15% 65%,#b3ac7a 0 18%,transparent 19%),radial-gradient(ellipse at 80% 25%,#393e31 0 28%,transparent 29%),repeating-linear-gradient(6deg,transparent 0 3px,#2d362f66 4px,transparent 5px);border-color:#bda66c}
+.theme-preview-elden-ring:before,.theme-preview-elden-ring:after{border-color:#172723;opacity:.7}
+.theme-preview-elden-ring i:nth-child(4){width:9px;height:9px;left:22px;top:18px;border:1px solid #f5db87;border-radius:50%;background:#a3894b;box-shadow:0 0 0 2px #534f37,0 0 0 3px #d4af56}
+.theme-preview-elden-ring>span{display:none}
 
 /* Shared readability and small controls within the four new map interfaces. */
 body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]){
@@ -45,6 +49,63 @@ body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-t
 body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .sources-dialog::backdrop{background:#0307089e}
 body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .sources-dialog{border-color:var(--line-strong);border-radius:var(--panel-radius);box-shadow:0 20px 100px #000a}
 body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .detail-close{border-radius:3px;background:color-mix(in srgb,var(--surface-solid) 90%,transparent)}
+
+/* The Lands Between: weathered charcoal, quiet gold, engraved double edges. */
+body[data-theme=elden-ring]{
+  --map-bg:#34392f;--map-land:#77755a;--map-contour:#3c453a;--map-grid:#4c5545;
+  --map-text:#f0e7c6;--map-muted:#c7bd94;--map-accent:#e7c566;--map-selection:#ffe391;--map-link:#efce70;
+  --map-cluster-0:#e29d7b;--map-cluster-1:#ac9ee0;--map-cluster-2:#cbb76f;--map-cluster-3:#70cfbe;
+  --map-cluster-4:#85b4d0;--map-cluster-5:#d7ca80;--map-cluster-6:#c2b481;--map-cluster-7:#9ebf89;
+  --surface:rgba(31,32,25,.94);--surface-solid:#24251d;--surface-hover:#3c3c2d;--surface-subtle:#2c2e23;
+  --ink:#e5ddc7;--ink-strong:#f6edda;--muted:#c1b99f;--subtle:#a99f83;
+  --line:#777056;--line-strong:#b39a61;--accent:#e7c566;--accent-bg:#5b4c28;--accent-ink:#f8dc83;
+  --shadow:0 10px 35px #0006,0 1px 3px #0009;
+  --weathered-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' opacity='.13' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+body[data-theme=elden-ring] .app-header{background-color:#20231dea;background-image:var(--weathered-grain);border-bottom:1px solid #c6ab6c80}
+body[data-theme=elden-ring] .brand-wordmark{font-size:27px;letter-spacing:-1px;font-weight:600}
+body[data-theme=elden-ring] .brand-descriptor{letter-spacing:2.3px;line-height:1.4;font-size:9px;max-width:118px}
+body[data-theme=elden-ring] .brand-divider{background:#b69c5b9c}
+body[data-theme=elden-ring] .map-intro{isolation:isolate;text-shadow:0 1px 4px #071008,0 2px 12px #071008}
+body[data-theme=elden-ring] .map-intro:before{content:'';position:absolute;z-index:-1;pointer-events:none;inset:-12px -24px -12px -14px;background:linear-gradient(90deg,#151d16e0 0%,#172017c4 68%,transparent 100%);border-radius:3px;mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+body[data-theme=elden-ring] .map-intro .eyebrow{color:#eddfb6}
+body[data-theme=elden-ring] .map-intro p{color:#f0e6cd;font-size:14px;font-weight:500}
+body[data-theme=elden-ring] .floating-panel{background-image:var(--weathered-grain),linear-gradient(115deg,#b3a3750a,transparent 46%,#6d6e560d);border:1px solid #bf9f60a6;box-shadow:var(--shadow),inset 0 0 0 3px #151a1480,inset 0 0 0 4px #ad92572b}
+body[data-theme=elden-ring] .panel-heading .eyebrow{letter-spacing:1.9px;color:#d8c8a1}
+body[data-theme=elden-ring] .panel-heading h2{font-size:17px;font-weight:500;letter-spacing:0;margin-top:7px}
+body[data-theme=elden-ring] .control-hint{font-size:14px;line-height:1.3}
+body[data-theme=elden-ring] .weight-label{font-size:14px}
+body[data-theme=elden-ring] .weight-label output{font-size:12px}
+body[data-theme=elden-ring] .range-labels{font-size:12px}
+body[data-theme=elden-ring] .filter-details summary{font-size:13px}
+body[data-theme=elden-ring] .refine-footer,body[data-theme=elden-ring] .refine-footer .text-button{font-size:12px}
+body[data-theme=elden-ring] .preset-tabs{padding:0;background:#161d165e;border-color:#a58e5c8c;border-radius:4px}
+body[data-theme=elden-ring] .preset-tabs button{font-size:12px;letter-spacing:0;padding:7px 1px}
+body[data-theme=elden-ring] .preset-tabs button.is-active{background:linear-gradient(#aa8c3a4d,#76602938);box-shadow:inset 0 0 0 1px #d8b655b3;color:#fae19a}
+body[data-theme=elden-ring] input[type=range]{height:3px;box-shadow:0 1px 0 #d8cfaa36}
+body[data-theme=elden-ring] input[type=range]::-webkit-slider-thumb{width:11px;height:11px;background:#3c3826;border:2px solid #e2c16c;box-shadow:0 0 0 2px #181e17,0 0 4px #dab44d55}
+body[data-theme=elden-ring] input[type=range]::-moz-range-thumb{width:8px;height:8px;background:#3c3826;border:2px solid #e2c16c;box-shadow:0 0 0 2px #181e17}
+body[data-theme=elden-ring] .search-wrap input,body[data-theme=elden-ring] .zoom-control,body[data-theme=elden-ring] .map-nav-button,body[data-theme=elden-ring] .map-legend,body[data-theme=elden-ring] #layout-status{background:#20251bdc;border-color:#b8a06c94;border-radius:4px}
+body[data-theme=elden-ring] .toolbar-button.is-active{border:1px solid #dec06e9e;background:linear-gradient(#68562f3d,#342d1d59);color:#f2d17b}
+body[data-theme=elden-ring] .toolbar-button{border:1px solid transparent;border-radius:4px}
+body[data-theme=elden-ring] .game-hero{border-bottom:1px solid #c1a6697d}
+body[data-theme=elden-ring] .game-hero-shade{background:linear-gradient(180deg,#1a21192e,transparent 40%,#20231dd9)}
+body[data-theme=elden-ring] .game-title{font-size:26px;font-weight:500;letter-spacing:-.6px}
+body[data-theme=elden-ring] .game-description{font-size:14px;line-height:1.35}
+body[data-theme=elden-ring] .game-meta{font-size:13px;line-height:1.35}
+body[data-theme=elden-ring] .game-tag{font-size:12px;line-height:1.1;border-color:#ac986b80;background:#101b1233;border-radius:3px}
+body[data-theme=elden-ring] .game-eyebrow{font-size:12px}
+body[data-theme=elden-ring] .game-rating{font-size:12px}
+body[data-theme=elden-ring] .section-description{font-size:14px;line-height:1.3}
+body[data-theme=elden-ring] .recommendation-name{font-size:14px;font-weight:600;line-height:1.2}
+body[data-theme=elden-ring] .recommendation-reason{font-size:13px;line-height:1.2}
+body[data-theme=elden-ring] .game-rating{background:#56452870;border:1px solid #b2954c9c;border-radius:3px;font-weight:500}
+body[data-theme=elden-ring] .section-heading{border-top:1px solid #a8935c88;border-bottom:1px solid #a8935c59;padding:8px 0 6px;margin-bottom:7px}
+body[data-theme=elden-ring] .section-heading h2,body[data-theme=elden-ring] .section-heading h3{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:500}
+body[data-theme=elden-ring] .recommendation-card{border-bottom-color:#ad94543d}
+body[data-theme=elden-ring] .game-eyebrow,body[data-theme=elden-ring] .game-meta{letter-spacing:.1px}
+body[data-theme=elden-ring] .map-tooltip{border-color:#b39a61;border-radius:3px;box-shadow:0 5px 18px #0007,inset 0 0 0 2px #171d17}
+body[data-theme=elden-ring] .category-list{background-image:var(--weathered-grain)}
 
 @media(min-width:1600px){
   .theme-panel{width:380px;max-height:calc(100dvh - 129px)}
