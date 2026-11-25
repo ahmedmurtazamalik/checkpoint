@@ -13,7 +13,7 @@ assert(!html.match(/<aside\b[^>]*id="detail-panel"[^>]*>[\s\S]*?Hollow Knight[\s
 assert.match(html,/<button\b[^>]*id="close-detail"[^>]*aria-label="Close selected game"/,'A selected game must have an accessible close button');
 assert(html.indexOf('id="close-detail"')<html.indexOf('id="detail-content"'),'The close button must remain available while game details load');
 
-async function startup(hash,{pathname='/',search='',savedPreferences=null}={}){
+async function startup(hash,{pathname='/',search='',savedPreferences=null,viewportWidth=1400}={}){
   const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[];
   const decode=value=>value.replace(/&quot;/g,'\"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
   const dataKey=name=>name.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
@@ -78,7 +78,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null}={}){
     recommendations(options,{signal}){return new Promise((resolve,reject)=>recommendationRequests.push({options,signal,resolve,reject}));}
   }
   const context={document,GameMap:MockMap,CatalogClient:MockCatalog,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
-    localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:1400,requestAnimationFrame:()=>0,addEventListener(){},setTimeout:()=>0,clearTimeout(){},AbortController,
+    localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:viewportWidth,requestAnimationFrame:()=>0,addEventListener(){},setTimeout:()=>0,clearTimeout(){},AbortController,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
     fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array([0,0,150,250]).buffer}:
       {ok:true,json:async()=>url==='index'?{columns:['id','name'],rows:games}:url==='meta'?{}:manifest}};
@@ -101,6 +101,17 @@ const linked=await startup('#custom%3Aspace%20game');
 assert.equal(linked.state.selected.id,'custom:space game');
 assert.deepEqual(linked.details,['custom:space game'],'An explicit encoded link must still load the requested game');
 assert(!linked.elements.get('detail-panel').hidden&&!linked.elements.get('mobile-detail-toggle').hidden,'Explicit selection must reveal its details');
+for(const viewportWidth of [1400,390]){
+  const panels=await startup('',{viewportWidth});
+  const refine=panels.elements.get('refine-panel'),themes=panels.elements.get('theme-panel'),detail=panels.elements.get('detail-panel');
+  if(refine.hidden)panels.elements.get('refine-toggle').click();
+  panels.elements.get('themes-toggle').click();
+  assert(!refine.hidden&&!themes.hidden,'Refine and Themes must stay independently open');
+  panels.elements.get('refine-toggle').click();
+  panels.elements.get('refine-toggle').click();
+  assert(!refine.hidden&&!themes.hidden,'Opening Refine must preserve Themes');
+
+}
 const navigating=await startup('');
 assert.equal(navigating.categoryButtons.length,MAP_CATEGORIES.length,'Every category must render as a native button');
 for(const [index,button] of navigating.categoryButtons.entries()){
