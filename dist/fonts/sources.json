@@ -58,5 +58,25 @@
         "sha256": "5b7e4a6f97163c2636724d4de90304fc895653dcfe64c67a7a22f26331ca5c5f"
       }
     ]
+  },
+  {
+    "family": "Libre Baskerville",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/librebaskerville/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Libre%20Baskerville:wght@400;700&display=swap",
+    "assets": [
+      {
+        "file": "librebaskerville-latin-400.woff2",
+        "source": "https://fonts.gstatic.com/s/librebaskerville/v24/kmKnZrc3Hgbbcjq75U4uslyuy4kn0qNZaxM.woff2",
+        "bytes": 33872,
+        "sha256": "22219fb90e3b9bd28debd1825fe8d9a0154a0e31f8b3fa601ac1a0a5aa5e6d1b"
+      },
+      {
+        "file": "librebaskerville-latin-700.woff2",
+        "source": "https://fonts.gstatic.com/s/librebaskerville/v24/kmKnZrc3Hgbbcjq75U4uslyuy4kn0qNZaxM.woff2",
+        "bytes": 33872,
+        "sha256": "22219fb90e3b9bd28debd1825fe8d9a0154a0e31f8b3fa601ac1a0a5aa5e6d1b"
+      }
+    ]
   }
 ]
