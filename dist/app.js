@@ -248,7 +248,7 @@ function setupSources(){
 async function initialize(){
   applyTheme(state.theme);syncControls();
   const status=document.createElement('div');status.id='layout-status';status.className='layout-status';status.setAttribute('role','status');$('map-stage').appendChild(status);
-  const mobileToggle=document.createElement('button');mobileToggle.id='mobile-detail-toggle';mobileToggle.className='mobile-detail-toggle';mobileToggle.type='button';mobileToggle.hidden=true;mobileToggle.textContent='Selected game';mobileToggle.setAttribute('aria-label','Expand or collapse selected game details');$('map-stage').appendChild(mobileToggle);
+  const mobileToggle=document.createElement('button');mobileToggle.id='mobile-detail-toggle';mobileToggle.className='mobile-detail-toggle';mobileToggle.type='button';mobileToggle.hidden=true;mobileToggle.textContent='Selected game';mobileToggle.setAttribute('aria-label','Expand or collapse selected game details');(document.querySelector('.map-navigation')||$('map-stage')).appendChild(mobileToggle);
   setPanel('refine',innerWidth>1100);
   const legend=document.querySelector('.category-list');
   if(legend){
