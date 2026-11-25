@@ -12,5 +12,19 @@
         "sha256": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543"
       }
     ]
+  },
+  {
+    "family": "Manrope",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap",
+    "assets": [
+      {
+        "file": "manrope-latin-400-800.woff2",
+        "source": "https://fonts.gstatic.com/l/font?kit=xn7KYHE41ni1AdIRqAuZuw1Bx9mbZk79FI3O0Ugp5H3HH7exiUyFoFRh&skey=c397ded15edc0853&v=v23",
+        "bytes": 25320,
+        "sha256": "e421c136864dcf946a6f3818658c5d1c26e3d0dba5f49f8642d0f74d67a606d8"
+      }
+    ]
   }
 ]
