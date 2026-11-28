@@ -1,0 +1,150 @@
+Similarity evaluation — model 2026-11-20.1, 35977 games
+
+== Seeds, default audience preference (0.58) ==
+set       seed                                      tags  on-target@12  found@12  found@24  eligible
+tuned     Hollow Knight                               20             7         7         9        15
+          top 12: ENDER LILIES: Quietus of the Knights | Ori and the Will of the Wisps | Blasphemous | Dead Cells | Nine Sols | Salt and Sanctuary | STAR WARS Jedi: Fallen Order™ | Rain World | Lies of P | Bloodstained: Ritual of the Night | DARK SOULS™ III | Cuphead
+          not in top 24: ^axiom verge, ^metroid dread, symphony of the night, ^prince of persia:? the lost crown, ^animal well, ^guacamelee
+tuned     ELDEN RING                                  22             7         7        10        14
+          top 12: DARK SOULS™ III | Monster Hunter: World | Sekiro™: Shadows Die Twice - GOTY Edition | Path of Exile 2 | Dragon's Dogma: Dark Arisen | No Rest for the Wicked | Lords of the Fallen | Black Myth: Wukong | CODE VEIN | STAR WARS Jedi: Survivor™ | Nioh 2 – The Complete Edition | Middle-earth™: Shadow of War™
+          not in top 24: ^bloodborne, ^mortal shell, ^the surge, ^wo long
+tuned     Stardew Valley                              20             5         4         7        15
+          top 12: Fields of Mistria | My Time at Portia | Coral Island | The Sims™ 4 | My Time at Sandrock | House Flipper | Potion Craft: Alchemist Simulator | Starbound | Trove | Factorio | Dinkum | WorldBox - God Simulator
+          not in top 24: ^harvest moon, ^story of seasons, ^animal crossing, ^graveyard keeper, ^rune factory, ^slime rancher, ^spiritfarer, ^kynseed
+tuned     Portal 2                                    22             0         0         0        14
+          top 12: It Takes Two | Split Fiction | Tomb Raider Game of the Year | Half-Life 2 | UNCHARTED™: Legacy of Thieves Collection | Black Mesa | INSIDE | Uncharted 2: Among Thieves | GRIS | Super Mario Odyssey | Lemmings | Metroid Prime 3: Corruption
+          not in top 24: ^the talos principle, ^the witness, ^superliminal, ^antichamber, ^q\.u\.b\.e, ^the turing test, ^quantum conundrum, ^viewfinder, ^manifold garden, ^the entropy centre, ^relicta, ^magrunner, ^the stanley parable, ^the swapper
+tuned     Sid Meier’s Civilization® VI                20             4         4         5        13
+          top 12: Total War: THREE KINGDOMS | HUMANKIND™ | Europa Universalis IV | Manor Lords | Age of Empires II: Definitive Edition | Victoria 3 | Crusader Kings III | Company of Heroes 2 | Rise of Nations: Extended Edition | Imperator: Rome | Age of History II | Farthest Frontier
+          not in top 24: ^old world, ^age of wonders, alpha centauri, ^freeciv, ^galactic civilizations, ^millennia, ^master of orion, ^warlock   (not in catalog or same franchise: ^endless legend, ^endless space)
+tuned     Forza Horizon 5                             20             6         5         6        13
+          top 12: Need for Speed™ Heat | Assetto Corsa Competizione | F1® 22 | Assetto Corsa | MudRunner | The Crew™ 2 | BeamNG.drive | CarX Street | DiRT Rally 2.0 | Riders Republic | EA SPORTS™ WRC | Torque Drift
+          not in top 24: ^burnout, ^gran turismo, ^test drive unlimited, ^grid, ^midnight club, ^driveclub, ^motorstorm   (not in catalog or same franchise: ^project cars)
+tuned     Bloodborne                                   8             2         2         4        13
+          top 12: Too Human | Warframe | Illusion of Gaia | Dragon's Dogma 2 | Monster Hunter: World | The Elder Scrolls V: Skyrim | DARK SOULS™: REMASTERED | Lost Ark | Dragon Ball Z: The Legacy of Goku | Little Ninja Brothers | Diablo® IV | Demon's Souls
+          not in top 24: ^elden ring, ^sekiro, ^nioh, ^salt and sanctuary, ^the surge, ^code vein, ^mortal shell, ^thymesia, ^remnant
+tuned     Slay the Spire                              20             5         5         5        13
+          top 12: Balatro | The Binding of Isaac: Rebirth | Darkest Dungeon® | Dicey Dungeons | Crypt of the NecroDancer | Across the Obelisk | Vampire Survivors | Realm of the Mad God Exalt | Brotato | Gunfire Reborn | Inscryption | Enter the Gungeon
+          not in top 24: ^monster train, ^griftlands, ^roguebook, ^wildfrost, ^cobalt core, ^vault of the void, ^ring of pain, ^tainted grail   (not in catalog or same franchise: ^night of the full moon)
+tuned     DOOM Eternal                                20             3         3         6        14
+          top 12: Black Mesa | Half-Life: Alyx | Metro: Last Light Redux | BioShock Infinite | Halo: The Master Chief Collection | Call of Duty® | Devil May Cry 5 | RoboCop: Rogue City | ULTRAKILL | Resident Evil 3 | Red Dead Redemption 2 | METAL GEAR RISING: REVENGEANCE
+          not in top 24: ^serious sam, ^shadow warrior, ^titanfall, ^painkiller, ^bulletstorm, ^turbo overkill, ^prodeus, ^amid evil
+tuned     Disco Elysium - The Final Cut               20             4         4         6        14
+          top 12: Slay the Princess — The Pristine Cut | Phoenix Wright: Ace Attorney Trilogy | Pillars of Eternity II: Deadfire | The Wolf Among Us | Baldur's Gate 3 | Divinity: Original Sin 2 - Definitive Edition | Orwell: Keeping an Eye On You | NEEDY STREAMER OVERLOAD | Danganronpa: Trigger Happy Havoc | Tyranny | The Witcher 3: Wild Hunt | VA-11 Hall-A: Cyberpunk Bartender Action
+          not in top 24: ^planescape, ^pentiment, ^torment: tides, ^citizen sleeper, ^kentucky route zero, ^fallout, ^shadowrun, ^norco
+tuned     Mario Kart 8                                 5             0         0         1        12
+          top 12: Donkey Kong Barrel Blast | Shrek Smash n' Crash Racing | Micro Maniacs | Digimon Racing | Wipeout Pure | Mickey's Speedway USA | Super R.C. Pro-Am | Wacky Races Starring Dastardly and Muttley | Antz Racing | Looney Tunes: Space Race | Star Wars Racer Revenge | Bomberman Kart
+          not in top 24: ^crash team racing, ^sonic (?:&|and) (?:sega )?all-stars racing, ^diddy kong racing, ^team sonic racing, ^modnation racers, ^littlebigplanet karting, ^garfield kart, ^nickelodeon kart racers, ^crash nitro kart, ^jak x, ^kirby air ride   (not in catalog or same franchise: ^konami krazy racers)
+held-out  Celeste                                     20             6         6         8        14
+          top 12: Super Meat Boy | SANABI | Geometry Dash | DDNet | Katana ZERO | Pizza Tower | Ultimate Chicken Horse | Ori and the Blind Forest | VVVVVV | Cuphead | Kitsune Tails | Thomas Was Alone
+          not in top 24: ^the end is nigh, ^dustforce, ^n\+\+, ^hollow knight, ^rayman, ^super mario
+held-out  Factorio                                    20             4         4         6        14
+          top 12: Satisfactory | Prison Architect | Dyson Sphere Program | Hydroneer | shapez | Fallout Shelter | ASTRONEER | Forager | Mindustry | Timberborn | Palworld | Stardew Valley
+          not in top 24: ^captain of industry, ^infinifactory, ^opus magnum, ^techtonica, ^foundry, ^factory town, ^autonauts, ^good company
+held-out  The Witcher 3: Wild Hunt                    20             7         7        12        17
+          top 12: Hogwarts Legacy | The Elder Scrolls IV: Oblivion® Game of the Year Edition (2009) | GreedFall | Cyberpunk 2077 | Fable Anniversary | Kingdom Come: Deliverance | STAR WARS™: The Old Republic™ | Detroit: Become Human | Dishonored | Avowed | Gothic 1 | Middle-earth™: Shadow of War™
+          not in top 24: ^dragon's dogma, ^fallout, ^baldur's gate, ^elden ring, ^risen
+held-out  Hades                                       20             4         4         7        15
+          top 12: Noita | The Binding of Isaac: Rebirth | Hero Siege | 暖雪 Warm Snow | Brotato | Halls of Torment | Children of Morta | God of War | Dead Cells | Skul: The Hero Slayer | Vampire Survivors | Enter the Gungeon
+          not in top 24: ^bastion, ^transistor, ^curse of the dead gods, ^cult of the lamb, ^hyper light drifter, ^nuclear throne, ^moonlighter, ^diablo
+held-out  Super Mario Odyssey                          7             5         5         6        15
+          top 12: Donkey Kong 64 | Banjo-Kazooie | Spyro the Dragon | Metroid Prime | Shadow of the Colossus | It Takes Two | Ico | Yoshi's Story | Mirror's Edge™ | Astro Bot | God of War | Conker's Bad Fur Day
+          not in top 24: ^a hat in time, ^crash bandicoot, ^yooka-laylee, ^psychonauts, ^jak and daxter, ^ratchet (?:&|and) clank, ^sly , ^rayman, ^kirby
+held-out  Resident Evil 2                             20             3         3         5        14
+          top 12: DEVOUR | Ultimate Custom Night | Outlast | Dead by Daylight | SOMA | Metro: Last Light Redux | The Evil Within | Barotrauma | Shadow of the Tomb Raider: Definitive Edition | Amnesia: The Dark Descent | The Walking Dead | Dark Deception
+          not in top 24: ^dead space, ^alan wake, ^the callisto protocol, ^dino crisis, ^the last of us, ^signalis, ^tormented souls, ^parasite eve, ^alone in the dark
+held-out  Cities: Skylines                            20             2         2         3        13
+          top 12: Planet Zoo | Planet Coaster | Prison Architect | Jurassic World Evolution | Transport Fever 2 | Car Mechanic Simulator 2018 | House Flipper | Supermarket Together | Supermarket Simulator | Manor Lords | Two Point Hospital | PC Building Simulator
+          not in top 24: ^simcity, ^anno , ^workers (?:&|and) resources, ^frostpunk, ^banished, ^surviving mars, ^farthest frontier, ^timberborn, ^urbek, ^citystate   (not in catalog or same franchise: ^aven colony)
+held-out  Outer Wilds                                 20             0         0         2        15
+          top 12: LEGO® Star Wars™: The Skywalker Saga | Stray | Life is Strange - Episode 1 | SOMA | Danganronpa: Trigger Happy Havoc | Bendy and the Ink Machine | Unheard - Voices of Crime | Inside the Backrooms | The Turing Test | Atomic Heart | Brothers - A Tale of Two Sons | Poppy Playtime
+          not in top 24: ^subnautica, ^the witness, ^return of the obra dinn, ^myst, ^riven, ^heaven's vault, ^tunic, ^the talos principle, ^no man's sky, ^journey, ^chants of sennaar, ^the forgotten city, ^obduction
+held-out  XCOM® 2                                     21             4         4         7        16
+          top 12: Battle Brothers | Into the Breach | BATTLETECH | Advance Wars: Days of Ruin | Gears Tactics | Cyber Knights: Flashpoint | ROMANCE OF THE THREE KINGDOMS XIV | Warhammer 40,000: Rogue Trader | Warhammer 40,000: Gladius - Relics of War | Darkest Dungeon® | Warhammer 40,000: Mechanicus | Temtem
+          not in top 24: ^xenonauts, ^jagged alliance, ^mutant year zero, ^phantom doctrine, ^hard west, ^invisible, inc, ^fire emblem, ^shadowrun, ^valkyria chronicles
+held-out  The Legend of Zelda: Breath of the Wild      6             1         1         1        15
+          top 12: Shadow of the Colossus | Luigi's Mansion | The Last Guardian | Super Mario Odyssey | Metroid Prime | Bayonetta 2 | Poppy Playtime | A Sound of Thunder | God of War II | Lego Dimensions | ALF | It Takes Two
+          not in top 24: ^genshin impact, ^immortals fenyx rising, ^[oō]kami, ^horizon zero dawn, ^elden ring, ^xenoblade chronicles, ^the elder scrolls, ^tunic, ^darksiders, ^ghost of tsushima, ^dragon's dogma, ^sable, ^oceanhorn, ^beyond good (?:&|and) evil
+held-out  Gran Turismo 7                               4             2         2         3        14
+          top 12: Forza Motorsport 5 | NASCAR: Dirt to Daytona | Enthusia Professional Racing | NASCAR 98 | Sega GT 2002 | Grand Prix Challenge | Fastest 1 | CART World Series | Live for Speed | R: Racing Evolution | Ferrari: The Race Experience | Supercar Challenge
+          not in top 24: ^assetto corsa, ^grid, ^need for speed, ^driveclub, ^iracing, ^rfactor, ^raceroom, ^dirt, ^ridge racer, ^automobilista, ^test drive   (not in catalog or same franchise: ^project cars)
+TOTAL tuned: on-target@12 0.326  expected found@12 41/150 (0.273)  found@24 59/150 (0.393)
+TOTAL held-out: on-target@12 0.288  expected found@12 38/162 (0.235)  found@24 60/162 (0.370)
+
+== Seeds, audience preference off (0) ==
+set       seed                                      tags  on-target@12  found@12  found@24  eligible
+tuned     Hollow Knight                               20             3         3         3        15
+tuned     ELDEN RING                                  22             5         5         6        14
+tuned     Stardew Valley                              20             6         5         5        15
+tuned     Portal 2                                    22             1         1         3        14
+tuned     Sid Meier’s Civilization® VI                20             1         1         1        13
+tuned     Forza Horizon 5                             20             0         0         4        13
+tuned     Bloodborne                                   8             0         0         0        13
+tuned     Slay the Spire                              20             1         1         3        13
+tuned     DOOM Eternal                                20             2         2         5        14
+tuned     Disco Elysium - The Final Cut               20             2         2         4        14
+tuned     Mario Kart 8                                 5             0         0         1        12
+held-out  Celeste                                     20             0         0         0        14
+held-out  Factorio                                    20             1         1         1        14
+held-out  The Witcher 3: Wild Hunt                    20             5         5         7        17
+held-out  Hades                                       20             0         0         1        15
+held-out  Super Mario Odyssey                          7             5         5         7        15
+held-out  Resident Evil 2                             20             0         0         1        14
+held-out  Cities: Skylines                            20             3         3         3        13
+held-out  Outer Wilds                                 20             0         0         0        15
+held-out  XCOM® 2                                     21             1         1         3        16
+held-out  The Legend of Zelda: Breath of the Wild      6             1         1         2        15
+held-out  Gran Turismo 7                               4             2         2         3        14
+TOTAL tuned: on-target@12 0.159  expected found@12 20/150 (0.133)  found@24 35/150 (0.233)
+TOTAL held-out: on-target@12 0.136  expected found@12 18/162 (0.111)  found@24 28/162 (0.173)
+
+== Aggregate top-12: 400 most-reviewed Steam games, audience preference 0.58 ==
+  queries answered            400/400 (mean results 12.00)
+  shared specific tags        6.31   (higher is better)
+  lead-tag coverage           0.603   (share of the query's first five specific tags present; higher is better)
+  low-evidence results        0.010   (fewer than two shared specific tags; lower is better)
+  sparse results, rich query  0.001   (result has under five tags; lower is better)
+  duplicate editions          0.008   (same base title as the query or an earlier result; lower is better)
+  same-series titles          0.031   (title prefix repeats; lower is better)
+  non-game records            0.000   (soundtracks, passes, tools; lower is better)
+
+== Aggregate top-12: 400 most-reviewed Steam games, audience preference 0 ==
+  queries answered            400/400 (mean results 12.00)
+  shared specific tags        7.08   (higher is better)
+  lead-tag coverage           0.687   (share of the query's first five specific tags present; higher is better)
+  low-evidence results        0.003   (fewer than two shared specific tags; lower is better)
+  sparse results, rich query  0.001   (result has under five tags; lower is better)
+  duplicate editions          0.009   (same base title as the query or an earlier result; lower is better)
+  same-series titles          0.042   (title prefix repeats; lower is better)
+  non-game records            0.000   (soundtracks, passes, tools; lower is better)
+
+== Aggregate top-12: 150 most-covered non-Steam games, audience preference 0.58 ==
+  queries answered            150/150 (mean results 12.00)
+  shared specific tags        2.16   (higher is better)
+  lead-tag coverage           0.775   (share of the query's first five specific tags present; higher is better)
+  low-evidence results        0.287   (fewer than two shared specific tags; lower is better)
+  sparse results, rich query  0.033   (result has under five tags; lower is better)
+  duplicate editions          0.000   (same base title as the query or an earlier result; lower is better)
+  same-series titles          0.019   (title prefix repeats; lower is better)
+  non-game records            0.000   (soundtracks, passes, tools; lower is better)
+
+== Aggregate top-12: 150 most-covered non-Steam games, audience preference 0 ==
+  queries answered            150/150 (mean results 12.00)
+  shared specific tags        2.21   (higher is better)
+  lead-tag coverage           0.795   (share of the query's first five specific tags present; higher is better)
+  low-evidence results        0.266   (fewer than two shared specific tags; lower is better)
+  sparse results, rich query  0.017   (result has under five tags; lower is better)
+  duplicate editions          0.002   (same base title as the query or an earlier result; lower is better)
+  same-series titles          0.023   (title prefix repeats; lower is better)
+  non-game records            0.000   (soundtracks, passes, tools; lower is better)
+
+== Sliders over all 22 seeds, top-12 ==
+  overlap between two single-factor lists  0.071   (Jaccard; lower means the six sliders select more distinct games)
+  change = 1 - Jaccard between the default list and the list with one slider moved; higher means the slider matters more
+  factor       change when off   change at 100   solo overlap with default   solo results
+  gameplay               0.458           0.112                       0.359           12.0
+  combat                 0.336           0.247                       0.120            9.3
+  exploration            0.406           0.164                       0.161           10.9
+  story                  0.286           0.349                       0.047            8.7
+  atmosphere             0.306           0.285                       0.053            9.8
+  challenge              0.280           0.257                       0.172           10.4
