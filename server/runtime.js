@@ -71,6 +71,12 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     const mass=factorMass[f],end=features.postingOffsets[(f+1)*config.schema.vocabularySize];
     for(let offset=features.postingOffsets[f*config.schema.vocabularySize];offset<end;offset++){const value=features.postingValues[offset];mass[features.postingDocs[offset]]+=value*value;}
   }
+  // Discovery keeps one representative per series: a source franchise or a
+  // series inferred from titles offline. Indexes built before those sections
+  // existed fall back to the source franchise.
+  let seriesIds=features.seriesIds;
+  if(!seriesIds){const known=new Map();seriesIds=Uint32Array.from(franchises,name=>{if(!name)return 0;if(!known.has(name))known.set(name,known.size+1);return known.get(name);});}
+  const titleIds=features.titleIds||new Uint16Array(rows.length);
   const shardCache=new Map(),pendingShards=new Map();
   const shardQueue=[];let activeShardReads=0;
   const finishShard=(task,error,value)=>{
@@ -219,10 +225,11 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       }
     }
     const accept=filterFor(options.filters),ranked=[];let eligible=0;
+    const queryTitle=titleIds[queryIndex];
     for(let index=0;index<rows.length;index++){
       if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
       if(index===queryIndex||!sums[index]||!accept(index))continue;
-      if(!options.includeFranchise&&franchises[queryIndex]&&franchises[index]===franchises[queryIndex])continue;
+      if(!options.includeFranchise&&(franchises[queryIndex]&&franchises[index]===franchises[queryIndex]||queryTitle&&titleIds[index]===queryTitle))continue;
       const confidence=.25+.75*Math.pow(Math.min(1,evidenceSupport[index]/3),1.5);
       let candidateMass=0;
       for(let f=0;f<FACTOR_NAMES.length;f++)candidateMass+=factorWeights[f]*factorMass[f][index];
@@ -233,8 +240,8 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       const score=Math.pow(similarity,1.18)*prominence*(.87+.13*features.receptions[index]);
       const result={index,score,similarity,popularity:features.popularities[index]};
       if(ranked.length>=options.limit&&compare(result,ranked[ranked.length-1])>=0)continue;
-      if(options.diversifyFranchises&&franchises[index]){
-        const existing=ranked.findIndex(other=>franchises[other.index]===franchises[index]);
+      if(options.diversifyFranchises&&seriesIds[index]){
+        const existing=ranked.findIndex(other=>seriesIds[other.index]===seriesIds[index]);
         if(existing>=0){if(compare(result,ranked[existing])>=0)continue;ranked.splice(existing,1);}
       }
       ranked.push(result);ranked.sort(compare);if(ranked.length>options.limit)ranked.pop();

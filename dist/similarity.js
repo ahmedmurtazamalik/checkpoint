@@ -163,6 +163,66 @@ function rawFeatures(game) {
 // How much one shared term corroborates a match: source tags count fully,
 // general labels and description cues weakly, generated concepts not at all.
 const evidenceStrength = key => key.startsWith('cue:') ? .28 : key.startsWith('tag:') ? (GENERAL.has(key.slice(4)) ? .35 : 1) : 0;
+// Title-derived identity. Source franchise fields miss many sequels and list
+// some editions as separate records, so discovery lists repeated one series.
+const EDITION_SUFFIX = /(?:^|\s+)(?:the\s+)?(?:remaster(?:ed)?|definitive|enhanced|extended|complete|ultimate|deluxe|gold|goty|game of the year|special|anniversary|collector'?s|director'?s cut|final cut|hd|redux|edition|version)$/;
+const SEQUEL_SUFFIX = /\s+(?:(?:vol(?:ume)?|episode|part|chapter|season)\.?\s*)?(?:\d{1,2}|(?:19|20)\d\d|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii|xiv|xv|xvi)$/;
+// Titles keep letters and digits of every script; the ASCII tag normalizer
+// would reduce "幻想三国志2" and "明星志願2" to the same "2".
+const titleKey = text => text.replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const stripEdition = text => { let previous; do { previous = text; text = text.replace(EDITION_SUFFIX, ''); } while (text !== previous); return text; };
+/**
+ * title: the name without trailing edition wording ("Mafia: Definitive
+ * Edition" and "Mafia" are one game). stems: the name, and each prefix that
+ * ends at a subtitle separator, without a trailing sequel number.
+ */
+function titleForms(name) {
+  const clean = String(name ?? '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[\u2122\u00ae\u00a9]/g, '').replace(/[\u2018\u2019`]/g, "'").replace(/\(\s*(?:19|20)\d\d\s*\)/g, ' ').toLowerCase().replace(/\s+/g, ' ').trim();
+  const parts = clean.split(/\s*[:\u2013\u2014]\s+|\s+-\s+/).filter(Boolean), stems = [];
+  for (let count = 1; count <= parts.length; count++) {
+    const text = stripEdition(parts.slice(0, count).join(' ')), numbered = SEQUEL_SUFFIX.test(text);
+    const stem = titleKey(stripEdition(text.replace(SEQUEL_SUFFIX, '')));
+    if (stem.length >= 3 && /\p{L}/u.test(stem)) stems.push({ stem, whole: count === parts.length, numbered });
+  }
+  const title = titleKey(stripEdition(parts.join(' ')));
+  // A title without any letter ("100$", "€100") identifies nothing.
+  return { title: /\p{L}/u.test(title) ? title : '', stems };
+}
+// More unnumbered "Name: Subtitle" records than this mark a licence or brand
+// umbrella ("Star Wars: ..."), not one series.
+const MAX_SUBTITLE_MEMBERS = 4;
+/**
+ * One key per game for keeping a single representative of a series in a
+ * discovery list: the source franchise when known, otherwise a series inferred
+ * from titles. A series needs a record whose whole title is the stem ("Killing
+ * Floor") plus numbered sequels ("Killing Floor 2"), other editions, or a few
+ * subtitled entries ("Subnautica: Below Zero"). Inferred series never change
+ * the displayed franchise or the related-installments list.
+ */
+function discoverySeries(games, titles) {
+  const groups = new Map();
+  titles.forEach((forms, index) => { for (const form of forms.stems) {
+    let group = groups.get(form.stem); if (!group) groups.set(form.stem, group = { whole: [], numbered: [], subtitled: [] });
+    group[form.whole ? 'whole' : form.numbered ? 'numbered' : 'subtitled'].push(index);
+  } });
+  const explicit = games.map(game => normalize(getFranchise(game))), keys = new Map();
+  for (const [stem, group] of groups) {
+    if (!group.whole.length) continue;
+    const members = new Set([...group.whole, ...group.numbered, ...(group.subtitled.length <= MAX_SUBTITLE_MEMBERS ? group.subtitled : [])]);
+    if (members.size < 2) continue;
+    // Join the source franchise when the titled series maps to exactly one.
+    const franchises = new Set([...members].map(index => explicit[index]).filter(Boolean));
+    keys.set(stem, { members, key: franchises.size === 1 ? [...franchises][0] : `title:${stem}` });
+  }
+  return games.map((game, index) => {
+    if (explicit[index]) return explicit[index];
+    let best = null;
+    // The longest matching stem is the most specific series.
+    for (const form of titles[index].stems) { const entry = keys.get(form.stem); if (entry?.members.has(index) && (!best || form.stem.length > best.stem.length)) best = { stem: form.stem, key: entry.key }; }
+    return best ? best.key : '';
+  });
+}
+
 /** Prepare an entire catalog together so document frequencies are consistent. */
 export function prepareGames(games) {
   const documentFrequency = new Map();
@@ -175,6 +235,7 @@ export function prepareGames(games) {
   });
   const vocabulary = new Map([...documentFrequency.keys()].sort().map((key, i) => [key, i]));
   const version = ++vocabularyVersion;
+  const titles = games.map(game => titleForms(game.name || game.title)), series = discoverySeries(games, titles);
   games.forEach((game, i) => {
     const { raw, tags, labelMap } = raws[i];
     game._vectors = {};
@@ -199,6 +260,8 @@ export function prepareGames(games) {
     game._tags = [...tags];
     game._vocabularyVersion = version;
     game._franchise = getFranchise(game);
+    game._title = titles[i].title;
+    game._series = series[i];
     game._popularity = clamp(Number.isFinite(Number(game.popularity)) ? Number(game.popularity) : Math.log1p(Number(game.positive || 0) + Number(game.negative || 0)) / 14);
   });
   return games;
@@ -389,24 +452,29 @@ export function getRecommendations(game, games, options={}, limit=12) {
   const results=[];
   for(const candidate of games) {
     if(candidate.id===game.id || !matchesFilters(candidate,options.filters)) continue;
-    const series=normalize(candidate._franchise!==undefined?candidate._franchise:getFranchise(candidate));
-    if(options.includeFranchise!==true && franchise && series===franchise) continue;
+    if(options.includeFranchise!==true) {
+      if(franchise && normalize(candidate._franchise!==undefined?candidate._franchise:getFranchise(candidate))===franchise) continue;
+      // Another edition of the selected game is not a recommendation.
+      if(game._title && candidate._title===game._title) continue;
+    }
     const result=rankingScore(game,candidate,weights,popularityWeight);
-    if(result.similarity>.075) results.push({game:candidate,...result,series});
+    if(result.similarity>.075) results.push({game:candidate,...result});
   }
   const ranked=results.sort((a,b)=>b.score-a.score || (b.game.positive||0)-(a.game.positive||0) || String(a.game.id).localeCompare(String(b.game.id)));
   // Explanations are only needed for the returned cards, not every candidate.
-  const finish=list=>list.map(({series,...result})=>({...result,reasons:explain(game,result.game,weights)}));
+  const finish=list=>list.map(result=>({...result,reasons:explain(game,result.game,weights)}));
   if(options.diversifyFranchises===false)return finish(ranked.slice(0,limit));
   // Keep one representative of each external series in the discovery list.
   // Selecting that representative exposes its related installments separately.
-  const usedFranchises=new Set(),diverse=[];
+  // Series are source franchises, or sequels and editions inferred from titles.
+  const usedSeries=new Set(),diverse=[];
   for(const result of ranked) {
-    if(result.series&&usedFranchises.has(result.series))continue;
-    if(result.series)usedFranchises.add(result.series);
+    const series=result.game._series!==undefined?result.game._series:normalize(getFranchise(result.game));
+    if(series&&usedSeries.has(series))continue;
+    if(series)usedSeries.add(series);
     diverse.push(result);if(diverse.length>=limit)break;
   }
   return finish(diverse);
 }
 
-export const MODEL_DESCRIPTION = 'Six IDF-weighted tag and genre blocks, each scaled by the evidence it holds, with discounted source genre claims and low-weight description cues. Exact catalog-wide cosine similarity over the weighted blocks receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';
+export const MODEL_DESCRIPTION = 'Six IDF-weighted tag and genre blocks, each scaled by the evidence it holds, with discounted source genre claims and low-weight description cues. Exact catalog-wide cosine similarity over the weighted blocks receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. Discovery keeps one representative per series. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';

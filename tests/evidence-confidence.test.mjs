@@ -35,7 +35,14 @@ async function packedRuntime(games){
   for(let i=0;i<termCount;i++)postingOffsets[i+1]=postingOffsets[i]+counts[i];
   const cursor=postingOffsets.slice(0,-1),postingDocs=new Uint32Array(nonzeros),postingValues=new Float32Array(nonzeros);
   games.forEach((game,index)=>FACTORS.forEach((factor,f)=>game._vectors[factor].keys.forEach((key,k)=>{const slot=cursor[f*vocabularySize+key]++;postingDocs[slot]=index;postingValues[slot]=game._vectors[factor].values[k];})));
-  const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings};
+  // Discovery series and repeated titles, numbered as the runtime build does.
+  const seriesIds=new Uint16Array(count),titleIds=new Uint16Array(count),seriesKeys=new Map(),titleKeys=new Map(),titleCounts=new Map();
+  for(const game of games)titleCounts.set(game._title,(titleCounts.get(game._title)||0)+1);
+  games.forEach((game,index)=>{
+    if(game._series){if(!seriesKeys.has(game._series))seriesKeys.set(game._series,seriesKeys.size+1);seriesIds[index]=seriesKeys.get(game._series);}
+    if(game._title&&titleCounts.get(game._title)>1){if(!titleKeys.has(game._title))titleKeys.set(game._title,titleKeys.size+1);titleIds[index]=titleKeys.get(game._title);}
+  });
+  const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds};
   for(const kind of Object.keys(dictionaries)){arrays[`${kind}Offsets`]=new Uint32Array(collectionOffsets[kind]);arrays[`${kind}Values`]=new Uint16Array(collectionValues[kind]);}
   const schema={count,vocabularySize,termCount,nonzeros,sections:{}},types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,f32:Float32Array};let bytes=32;
   for(const [name,array]of Object.entries(arrays)){bytes=align4(bytes);schema.sections[name]={offset:bytes,length:array.length,type:Object.keys(types).find(type=>array instanceof types[type])};bytes+=array.byteLength;}
@@ -127,6 +134,29 @@ test('packed scoring matches symmetric evidence confidence for sparse and rich m
   }
 });
 
+test('packed discovery matches title-derived series, edition exclusion and evidence-scaled factors',async()=>{
+  const tags=['Racing','Driving','Arcade'],named=(id,name,extra={})=>({...fixture(id,tags),name,...extra});
+  const games=prepareGames([
+    named('query','Rally Kings: Definitive Edition'),named('same-game','Rally Kings'),named('sequel','Rally Kings 2',{audience:{score:.9}}),named('spin-off','Rally Kings: Dirt Days'),
+    named('owned','Mud League',{franchise:'Mud League'}),named('owned-sequel','Mud League 2'),named('other','Gravel Stars'),
+    {...fixture('thin',['Racing']),name:'One Label'},{...fixture('story',['Racing','Story Rich','Choices Matter','Multiple Endings']),name:'Racing Drama'},
+  ]);
+  const runtime=await packedRuntime(games);
+  for(const query of games)for(const options of [{},{popularityWeight:0},{includeFranchise:true},{diversifyFranchises:false},{weights:only('gameplay')},{weights:{...only('story'),gameplay:5}}]){
+    const expected=getRecommendations(query,games,options,20),actual=await runtime.recommendations({id:query.id,...options,limit:20});
+    assert.deepEqual(actual.results.map(r=>r.game.id),expected.map(r=>r.game.id),`${query.id}: packed series ordering ${JSON.stringify(options)}`);
+    actual.results.forEach((result,index)=>{
+      assert.ok(Math.abs(result.similarity-expected[index].similarity)<1e-6,'packed evidence-scaled similarity');
+      assert.ok(Math.abs(result.score-expected[index].score)<1e-6,'packed final score');
+      assert.deepEqual(result.reasons,expected[index].reasons);
+    });
+  }
+  const ids=(await runtime.recommendations({id:'query',limit:20})).results.map(r=>r.game.id);
+  assert.ok(!ids.includes('same-game'),'another edition of the selected game is not recommended');
+  assert.equal(ids.filter(id=>['sequel','spin-off'].includes(id)).length,1,'one installment represents a title-derived series');
+  assert.equal(ids.filter(id=>['owned','owned-sequel'].includes(id)).length,1,'an untagged sequel joins its source franchise for diversification');
+});
+
 test('Nintendo family includes explicit historical hardware in reference and packed filtering',async()=>{
   const hardware=['Game & Watch series','Famicom Disk System','iQue Player','NES Classic Edition','Super NES Classic Edition'];
   const query=fixture('query',['Puzzle','Logic','Strategy']);
@@ -173,7 +203,10 @@ test('real console neighborhoods prefer platform fighters and tennis peers over 
       'a source-described platform fighter should outrank a beat-em-up with a secondary arena mode');
     const tennis=find('Mario Power Tennis'),sports=getRecommendations(tennis,games,{popularityWeight},100);
     assert.ok(sports[0].game._tags.includes('tennis'),'a source-tagged tennis peer must lead generic sports even with strong popularity influence');
-    assert.ok(sports.some(r=>r.game.name==='Top Spin 4'),'the matching tennis benchmark remains discoverable');
+    // Discovery keeps one installment per series, so the benchmark is checked
+    // by name without diversification and by series in the default list.
+    assert.ok(getRecommendations(tennis,games,{popularityWeight,diversifyFranchises:false},100).some(r=>r.game.name==='Top Spin 4'),'the matching tennis benchmark remains discoverable');
+    assert.ok(sports.some(r=>/^Top Spin\b/.test(r.game.name)),'the Top Spin series keeps a representative in the diversified list');
     assert.ok(scoreGames(tennis,find('Top Spin 4'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(tennis,find('Pong'),DEFAULT_WEIGHTS,popularityWeight).score);
     const skating=find('Jet Set Radio Future');
     assert.ok(scoreGames(skating,find('Aggressive Inline'),DEFAULT_WEIGHTS,popularityWeight).score>scoreGames(skating,find("Nagano Winter Olympics '98"),DEFAULT_WEIGHTS,popularityWeight).score,

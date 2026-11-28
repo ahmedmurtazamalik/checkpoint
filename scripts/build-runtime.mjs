@@ -79,21 +79,26 @@ const dictionaries={tags:[],genres:[],platforms:[]},dictionaryMaps={tags:new Map
 const collectionValues={tags:[],genres:[],platforms:[]},collectionOffsets={tags:[0],genres:[0],platforms:[0]};
 const intern=(kind,value)=>{const normalized=normalize(typeof value==='string'?value:value.name||value.description);if(!normalized)return null;const map=dictionaryMaps[kind];if(!map.has(normalized)){map.set(normalized,map.size);dictionaries[kind].push(normalized);}return map.get(normalized);};
 const franchiseById=new Map();
+// Discovery series and repeated titles are small integer columns; 0 means none.
+const seriesIds=new Uint16Array(games.length),titleIds=new Uint16Array(games.length),seriesKeys=new Map(),titleCounts=new Map(),titleKeys=new Map();
+for(const game of games)if(game._title)titleCounts.set(game._title,(titleCounts.get(game._title)||0)+1);
 games.forEach((game,index)=>{
   FACTORS.forEach((factor,f)=>{if(game._vectors[factor].keys.length)knownMasks[index]|=1<<f;for(const key of game._vectors[factor].keys)counts[f*vocabularySize+key]++;});
   audiences[index]=audienceScore(game);receptions[index]=receptionScore(game);popularities[index]=game._popularity;positives[index]=Number(game.positive)||0;years[index]=Number(game.year)||0;ratings[index]=game.rating==null?-1:Number(game.rating);
   franchiseById.set(game.id,getFranchise(game));
+  if(game._series){if(!seriesKeys.has(game._series))seriesKeys.set(game._series,seriesKeys.size+1);seriesIds[index]=seriesKeys.get(game._series);}
+  if(titleCounts.get(game._title)>1){if(!titleKeys.has(game._title))titleKeys.set(game._title,titleKeys.size+1);titleIds[index]=titleKeys.get(game._title);}
   for(const kind of Object.keys(dictionaries)) {
     for(const value of game[kind]||[]) {const key=intern(kind,value);if(key!==null)collectionValues[kind].push(key);}
     collectionOffsets[kind].push(collectionValues[kind].length);
   }
 });
-if(Object.values(dictionaries).some(dictionary=>dictionary.length>65535)) throw Error('Metadata dictionary exceeds uint16 format');
+if(Object.values(dictionaries).some(dictionary=>dictionary.length>65535)||seriesKeys.size>65535||titleKeys.size>65535) throw Error('Metadata dictionary exceeds uint16 format');
 const postingOffsets=new Uint32Array(termCount+1);
 for(let i=0;i<termCount;i++)postingOffsets[i+1]=postingOffsets[i]+counts[i];
 const cursor=postingOffsets.slice(0,-1),postingDocs=new Uint32Array(nonzeros),postingValues=new Float32Array(nonzeros);
 games.forEach((game,index)=>FACTORS.forEach((factor,f)=>game._vectors[factor].keys.forEach((key,k)=>{const slot=cursor[f*vocabularySize+key]++;postingDocs[slot]=index;postingValues[slot]=game._vectors[factor].values[k];})));
-const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings};
+const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds};
 for(const kind of Object.keys(dictionaries)){arrays[`${kind}Offsets`]=new Uint32Array(collectionOffsets[kind]);arrays[`${kind}Values`]=new Uint16Array(collectionValues[kind]);}
 const schema={count:games.length,vocabularySize,termCount,nonzeros,sections:{}};
 let bytes=32;
