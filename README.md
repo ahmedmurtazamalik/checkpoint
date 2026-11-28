@@ -58,7 +58,7 @@ build permits partial local QA and reports actual coverage.
 
 The browser loads a versioned compact title/filter index and Float32 map coordinates. Full descriptions and images are fetched on selection; feature vectors are prepared offline. Images remain external and load only for displayed cards.
 
-A browser Web Worker uses a packed inverted feature index to score the selected game against the entire catalog. Its first lookup downloads about 12.6 MB of uncompressed scoring and lookup data; later requests reuse it. Scores combine six independently adjustable semantic factors, an audience preference, and a modest reception adjustment. Exact weighted scoring preserves custom slider choices and narrow filters without an approximate retrieval shortlist. Same-franchise titles appear in a separate section, with one representative per other known franchise in discovery results.
+A browser Web Worker uses a packed inverted feature index to score the selected game against the entire catalog. Its first lookup downloads about 12.8 MB of uncompressed scoring and lookup data; later requests reuse it. Scores combine six independently adjustable semantic factors, an audience preference, and a modest reception adjustment. Distinctive tags outweigh labels most of the catalog shares, and each factor counts in proportion to the evidence a game has for it. Exact weighted scoring preserves custom slider choices and narrow filters without an approximate retrieval shortlist. Same-franchise titles appear in a separate section, with one representative per other series in discovery results; sequels and editions the source leaves without a franchise are recognized from their titles.
 
 When available, CacheStorage retains up to 160 current-version catalog assets, keeping the scoring index and feature files while evicting older shards. Prior build caches are removed. Storage denial or quota exhaustion falls back to network reads; the runtime holds only two fetched shards in memory and allows two shard downloads at a time. Recommendations do not require a server function.
 
@@ -106,4 +106,6 @@ npm run check
 PATH="$PWD/.venv/bin:$PATH" npm test
 ```
 
-Checks cover ranking semantics, popular Hollow Knight recommendations, franchise exclusions, cross-genre connectivity, console audience handling, spatial picking/culling, API validation, and packed-index parity with the inspectable reference model. See [scripts/LAYOUT.md](scripts/LAYOUT.md) for projection and similarity details.
+The Python tests need `mwparserfromhell` from `scripts/description-requirements.txt` in `.venv` as well as the layout requirements, and the runtime tests need `node scripts/build-runtime.mjs` to have run.
+
+Checks cover ranking semantics, popular Hollow Knight recommendations, franchise exclusions, cross-genre connectivity, console audience handling, spatial picking/culling, API validation, and packed-index parity with the inspectable reference model. `node scripts/evaluate-similarity.mjs` reports recommendation quality for fixed seed games and a fixed catalog sample; see [scripts/LAYOUT.md](scripts/LAYOUT.md) for the evaluation, projection and similarity details.
