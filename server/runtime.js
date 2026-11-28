@@ -62,6 +62,15 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   if(byId.size!==rows.length)throw Error('Duplicate catalog index identity');
   const names=rows.map(row=>normalizeSearch(row[1]));
   const franchises=rows.map(row=>normalize(row[2]));
+  // Each factor block's mass is its squared length. Blocks are soft-normalized
+  // offline, so a block with little evidence claims little of a comparison.
+  // Postings are grouped by factor and ascending term, which adds each game's
+  // values in the reference model's key order.
+  const factorMass=FACTOR_NAMES.map(()=>new Float64Array(rows.length));
+  for(let f=0;f<FACTOR_NAMES.length;f++){
+    const mass=factorMass[f],end=features.postingOffsets[(f+1)*config.schema.vocabularySize];
+    for(let offset=features.postingOffsets[f*config.schema.vocabularySize];offset<end;offset++){const value=features.postingValues[offset];mass[features.postingDocs[offset]]+=value*value;}
+  }
   const shardCache=new Map(),pendingShards=new Map();
   const shardQueue=[];let activeShardReads=0;
   const finishShard=(task,error,value)=>{
@@ -171,13 +180,15 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     check();
     const started=performance.now(),options=validateOptions(input,config),queryIndex=byId.get(options.id);
     if(queryIndex===undefined)throw new ApiError('Game not found',404);
-    const {query}=await record(options.id,signal),sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
+    const {query}=await record(options.id,signal),sums=new Float64Array(rows.length),evidenceGroups=new Map();
     const maximumWeight=Math.max(...FACTOR_NAMES.map(f=>options.weights[f]));
     check();
     let work=0,yieldAfter=0;
     const cooperate=async()=>{check();await yieldControl();check();yieldAfter=performance.now()+6;};
-    for(let mask=1;mask<64;mask++)for(let f=0;f<FACTOR_NAMES.length;f++)if(mask&(1<<f))weightByMask[mask]+=options.weights[FACTOR_NAMES[f]];
-    const queryMass=weightByMask[features.knownMasks[queryIndex]];
+    const factorWeights=FACTOR_NAMES.map(factor=>options.weights[factor]);
+    // The selected game's exact vectors come from its record, as in the reference.
+    let queryMass=0;
+    for(let f=0;f<FACTOR_NAMES.length;f++){let mass=0;for(const value of query[f].values)mass+=value*value;queryMass+=factorWeights[f]*mass;}
     if(!queryMass)return {results:[],version:config.manifest.version,compared:rows.length-1,eligible:0,elapsedMs:performance.now()-started};
     for(let f=0;f<FACTOR_NAMES.length;f++){
       const weight=options.weights[FACTOR_NAMES[f]];if(!weight)continue;
@@ -198,7 +209,8 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     // its strongest;
     // repeats across factors and generated concepts cannot inflate confidence.
     const evidenceSupport=new Float64Array(rows.length),seenEvidence=new Uint32Array(rows.length);let stamp=0;
-    for(const group of evidenceGroups.values()){
+    // Vocabulary order keeps each game's support sum identical to the reference.
+    for(const [,group] of [...evidenceGroups].sort((a,b)=>a[0]-b[0])){
       stamp++;group.sort((a,b)=>b.support-a.support);
       for(const {term,support} of group)for(let offset=features.postingOffsets[term];offset<features.postingOffsets[term+1];offset++){
         if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
@@ -212,7 +224,10 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       if(index===queryIndex||!sums[index]||!accept(index))continue;
       if(!options.includeFranchise&&franchises[queryIndex]&&franchises[index]===franchises[queryIndex])continue;
       const confidence=.25+.75*Math.pow(Math.min(1,evidenceSupport[index]/3),1.5);
-      const candidateMass=weightByMask[features.knownMasks[index]],similarity=candidateMass?sums[index]/Math.sqrt(queryMass*candidateMass)*confidence:0;
+      let candidateMass=0;
+      for(let f=0;f<FACTOR_NAMES.length;f++)candidateMass+=factorWeights[f]*factorMass[f][index];
+      // Settled on the reference model's grid so proportional vectors tie exactly.
+      const similarity=candidateMass?Math.round(sums[index]/Math.sqrt(queryMass*candidateMass)*confidence*1e9)/1e9:0;
       if(similarity<=.075)continue;eligible++;
       const prominence=1-options.popularityWeight+options.popularityWeight*features.audiences[index];
       const score=Math.pow(similarity,1.18)*prominence*(.87+.13*features.receptions[index]);

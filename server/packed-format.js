@@ -1,6 +1,6 @@
 /** Versioned, little-endian, typed-array storage. No per-game vector objects. */
 export const MAGIC = 0x57415950;
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 export const normalize = value => String(value ?? '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
   .replace(/\brogue like\b/g,'roguelike').replace(/\brogue lite\b/g,'roguelite').replace(/\bsoulslike\b/g,'souls like');
 export const FACTOR_NAMES = ['gameplay','combat','exploration','story','atmosphere','challenge'];

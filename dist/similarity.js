@@ -1,10 +1,12 @@
 /**
  * Waypoint's deliberately inspectable content model.
- * Six independently normalized, IDF-weighted tag blocks are combined at query
- * time. Reviews affect ranking, never the semantic similarity calculation.
+ * Six IDF-weighted tag blocks are combined at query time. Each block's share
+ * of a comparison follows how much evidence it holds, so a block resting on
+ * one broad label cannot count like a well-described one. Reviews affect
+ * ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-20.1';
+export const MODEL_VERSION = '2026-11-28.1';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -69,6 +71,37 @@ function positiveMechanicCue(text,pattern) {
   }
   return false;
 }
+// Catalog-wide term weighting. A label carried by almost half the catalog
+// ("Adventure") says little; one carried by a few hundred games ("Souls-like")
+// is what makes two games feel alike. Weights span about 5x. Every label
+// carried by fewer than roughly 1,100 games shares the maximum, so a noisy
+// one-off tag cannot dominate a known genre and subgenres keep their bridges
+// to neighbouring genres.
+const IDF_CAP = 3.5, IDF_POWER = 1.5;
+const termWeight = (documents, frequency) => Math.pow(Math.min(IDF_CAP, Math.log(1 + documents / (frequency + 8))) / IDF_CAP, IDF_POWER);
+// A factor block's length saturates with its evidence instead of always being
+// one. In units of the strongest possible single tag, a block reaches half of
+// its full share at this much combined evidence.
+const FACTOR_EVIDENCE_SCALE = .85;
+// Wikidata genre claims (P136) kept with console records as
+// source.originalGenres. Reviewed display tags stay untouched; a claim the tags
+// do not already state enters the model at a discount.
+const SOURCE_GENRE_STRENGTH = .75;
+const SOURCE_GENRES = new Map(Object.entries({ // keys are normalized on construction
+  'soulslike':'Souls-like','survival horror':'Survival Horror','dark fantasy video game':'Dark Fantasy','kart racing game':'Kart Racing','mascot racer':'Kart Racing',
+  'vehicular combat game':'Vehicular Combat','metroidvania':'Metroidvania','hack and slash':'Hack and Slash','beat em up':'Beat em up','character action video game':'Character Action Game',
+  'action role playing game':'Action RPG','tactical role playing game':'Tactical RPG','turn based japanese role playing game':'JRPG','japanese role playing video game':'JRPG','role playing video game':'RPG',
+  'action adventure game':'Action-Adventure','platform game':'Platformer','2d platform game':'2D Platformer','3d platform game':'3D Platformer','puzzle platformer':'Puzzle Platformer','collect a thon platformer':'Collectathon',
+  'racing video game':'Racing','sim racing':'Racing Sim','fighting game':'Fighting','3d fighting game':'3D Fighter','shoot em up':'Shoot Em Up','run and gun':'Run and Gun',
+  'third person shooter':'Third-Person Shooter','first person shooter':'FPS','tactical shooter':'Tactical Shooter','rail shooter':'On-Rails Shooter','light gun shooter':'On-Rails Shooter','shooter game':'Shooter',
+  'stealth game':'Stealth','survival game':'Survival','visual novel':'Visual Novel','dating sim':'Dating Sim','roguelike':'Roguelike','dungeon crawl':'Dungeon Crawler','point and click adventure':'Point and Click',
+  'real time strategy':'RTS','turn based strategy video game':'Turn-Based Strategy','turn based tactics':'Turn-Based Tactics','real time tactics':'Real Time Tactics','tower defense':'Tower Defense','grand strategy wargame':'Grand Strategy',
+  'city building game':'City Builder','construction and management simulation':'Management','life simulation game':'Life Sim','sandbox game':'Sandbox','flight simulation video game':'Flight','combat flight simulator game':'Flight',
+  'rhythm game':'Rhythm','music video game':'Music','party video game':'Party Game','puzzle video game':'Puzzle','sports video game':'Sports',
+  'massively multiplayer online role playing game':'MMORPG','multiplayer online battle arena':'MOBA','battle royale game':'Battle Royale',
+  'science fiction video game':'Sci-fi','post apocalyptic video game':'Post-apocalyptic','cyberpunk video game':'Cyberpunk','fantasy video game':'Fantasy','horror video game':'Horror','psychological horror fiction':'Psychological Horror','historical video game':'Historical','mecha video game':'Mechs',
+  'adventure video game':'Adventure','action game':'Action','simulation video game':'Simulation','strategy video game':'Strategy',
+}).map(([label, tag]) => [normalize(label), tag]));
 let vocabularyVersion = 0;
 
 function gameTags(game) {
@@ -83,6 +116,17 @@ function rawFeatures(game) {
   const labelMap = new Map(tags.map(t => [normalize(t), t]));
   const genres = (game.genres || []).map(g => typeof g === 'string' ? g : g.name || g.description || '');
   for (const g of genres) if (!normalized.has(normalize(g))) { normalized.add(normalize(g)); labelMap.set(normalize(g), g); }
+  // Source genre claims that the reviewed tags and genres do not already state.
+  const claimed=new Set();
+  for(const label of Array.isArray(game.source?.originalGenres)?game.source.originalGenres:[]){
+    const translated=SOURCE_GENRES.get(normalize(label));if(!translated)continue;
+    const tag=normalize(translated);
+    if(!normalized.has(tag)&&!claimed.has(tag)){claimed.add(tag);labelMap.set(tag,translated);}
+  }
+  for(const tag of claimed){
+    for (const factor of FACTORS) if (TAGS[factor].has(tag)) add(raw[factor], `tag:${tag}`, SOURCE_GENRE_STRENGTH * (GENERAL.has(tag) ? .35 : 1));
+    if (!GENERAL.has(tag) && !FACTORS.some(f => TAGS[f].has(tag))) add(raw.gameplay, `tag:${tag}`, SOURCE_GENRE_STRENGTH * .55);
+  }
   let index = 0;
   for (const tag of normalized) {
     if (!tag) continue;
@@ -95,8 +139,9 @@ function rawFeatures(game) {
     // Unclassified, specific tags still contribute to mechanics rather than vanish.
     if (!GENERAL.has(tag) && !FACTORS.some(f => TAGS[f].has(tag)) && tag.length > 2) add(raw.gameplay, `tag:${tag}`, prominence * .55);
   }
-  for (const [concept, related, blocks] of CONCEPTS) if (related.some(t => normalized.has(t))) {
-    for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength);
+  for (const [concept, related, blocks] of CONCEPTS) {
+    const support=related.some(t => normalized.has(t))?1:related.some(t => claimed.has(t))?SOURCE_GENRE_STRENGTH:0;
+    if(support)for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength*support);
   }
   const text = String(game.description || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
   // Reviewed encyclopedia annotations already exclude comparisons and
@@ -136,13 +181,20 @@ export function prepareGames(games) {
     game._terms = {};
     for (const factor of FACTORS) {
       const entries = [...raw[factor]].map(([key, value]) => {
-        // Bounded IDF avoids rare, noisy tags dominating a known genre.
-        const idf = .8 + Math.min(1.5, Math.log(1 + games.length / (documentFrequency.get(key) + 8)) * .35);
+        const idf = termWeight(games.length, documentFrequency.get(key));
         return [vocabulary.get(key), value * idf, key];
       }).sort((a,b) => a[0] - b[0]);
-      const norm = Math.sqrt(entries.reduce((sum, e) => sum + e[1] ** 2, 0)) || 1;
-      game._vectors[factor] = { keys: entries.map(e => e[0]), values: entries.map(e => e[1] / norm), evidence: entries.map(e => evidenceStrength(e[2])) };
-      game._terms[factor] = entries.map(e => ({ key: e[2], value: e[1] / norm, label: labelMap.get(e[2].replace(/^(?:tag|cue):/, '')) || e[2].replace(/^(?:tag|cue|concept):/, '') }));
+      const squared = entries.reduce((sum, e) => sum + e[1] ** 2, 0);
+      // Soft normalization: a rich block approaches unit length, a block with
+      // one broad label stays short and so claims little of the comparison.
+      const norm = Math.sqrt(squared + FACTOR_EVIDENCE_SCALE ** 2);
+      // Values are kept at the packed index's float32 precision, so both
+      // implementations rank from identical numbers.
+      const values = entries.map(e => Math.fround(e[1] / norm));
+      // The block's mass is its squared length, summed from the stored values
+      // in key order so the packed index reproduces it exactly.
+      game._vectors[factor] = { keys: entries.map(e => e[0]), values, evidence: entries.map(e => evidenceStrength(e[2])), mass: values.reduce((sum, value) => sum + value * value, 0) };
+      game._terms[factor] = entries.map((e, index) => ({ key: e[2], value: values[index], label: labelMap.get(e[2].replace(/^(?:tag|cue):/, '')) || e[2].replace(/^(?:tag|cue|concept):/, '') }));
     }
     game._tags = [...tags];
     game._vocabularyVersion = version;
@@ -170,8 +222,11 @@ export function similarityScore(a, b, weights=DEFAULT_WEIGHTS) {
   const maximumWeight=Math.max(0,...FACTORS.map(f=>Math.max(0,Number(weights[f]??DEFAULT_WEIGHTS[f]))));
   for (const factor of FACTORS) {
     const weight = Math.max(0, Number(weights[factor] ?? DEFAULT_WEIGHTS[factor]));
-    const knownA=Boolean(a._vectors?.[factor]?.keys.length),knownB=Boolean(b._vectors?.[factor]?.keys.length);
-    if(knownA)totalA+=weight;if(knownB)totalB+=weight;
+    // Each side is normalized by the evidence it actually holds: an absent
+    // block contributes nothing and a thin block contributes little.
+    const massA=a._vectors?.[factor]?.mass||0,massB=b._vectors?.[factor]?.mass||0;
+    const knownA=massA>0,knownB=massB>0;
+    totalA+=weight*massA;totalB+=weight*massB;
     if (weight && knownA && knownB) {
       const left=a._vectors[factor],right=b._vectors[factor];
       let i=0,j=0;
@@ -194,10 +249,16 @@ export function similarityScore(a, b, weights=DEFAULT_WEIGHTS) {
   // .35 strength, and nearly disabled factors contribute proportionally less.
   // Three corroborating facts remove this bounded confidence discount. A weak
   // comparison retains a .25 floor rather than treating missing data as dislike.
-  const support=[...sharedEvidence.values()].reduce((sum,value)=>sum+value,0);
+  // Summed in vocabulary order, as the packed index does, so both agree exactly.
+  let support=0;
+  for(const [,value] of [...sharedEvidence].sort((x,y)=>x[0]-y[0]))support+=value;
   const confidence=.25+.75*Math.pow(Math.min(1,support/3),1.5);
-  return totalA&&totalB ? similarity / Math.sqrt(totalA*totalB)*confidence : 0;
+  return totalA&&totalB ? settle(similarity / Math.sqrt(totalA*totalB)*confidence) : 0;
 }
+// Records whose vectors differ only by a constant factor are exactly as similar
+// as each other; rounding must not decide their order. Settling similarity on
+// a fine grid leaves such ties to the audience and identifier tie-breaks.
+const settle = value => Math.round(value * 1e9) / 1e9;
 function explain(a,b,weights) {
   const terms = new Map();
   for (const factor of FACTORS) {
@@ -233,11 +294,12 @@ function rankingScore(query, candidate, weights, popularityWeight) {
   const popularity=candidate._popularity ?? clamp(Number(candidate.popularity) || 0);
   // Shrink tiny review samples toward a neutral prior. Reception is deliberately
   // modest; established, relevant games benefit strongly from audience size.
-  const reception=receptionScore(candidate);
+  const reception=Math.fround(receptionScore(candidate));
   // Log-normalized catalog popularity alone compresses a 3k-review niche title
   // and a 100k-review landmark too tightly. Saturation gives audience size a
   // meaningful influence, with diminishing returns above established audiences.
-  const audience=audienceScore(candidate);
+  // Both signals use the packed index's float32 precision.
+  const audience=Math.fround(audienceScore(candidate));
   const prominence=(1-influence) + influence * audience;
   const score=Math.pow(similarity,1.18) * prominence * (.87 + .13 * reception);
   return { score, similarity, popularity };
@@ -296,7 +358,6 @@ export function getFranchise(game) {
   return null;
 }
 export function matchesFilters(game, filters={}) {
-  // No active filter: skip per-candidate normalization of tags and platforms.
   let active=false;for(const key in filters)if(filters[key]){active=true;break;}
   if(!active)return true;
   const list=value=>Array.isArray(value)?value:value ? [value] : [];
@@ -348,4 +409,4 @@ export function getRecommendations(game, games, options={}, limit=12) {
   return finish(diverse);
 }
 
-export const MODEL_DESCRIPTION = 'Six independently normalized, IDF-weighted tag and genre blocks, with low-weight description cues. Exact catalog-wide cosine similarity receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';
+export const MODEL_DESCRIPTION = 'Six IDF-weighted tag and genre blocks, each scaled by the evidence it holds, with discounted source genre claims and low-weight description cues. Exact catalog-wide cosine similarity over the weighted blocks receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';
