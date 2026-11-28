@@ -115,6 +115,9 @@ function rawFeatures(game) {
   return { raw, labelMap, tags: normalized };
 }
 
+// How much one shared term corroborates a match: source tags count fully,
+// general labels and description cues weakly, generated concepts not at all.
+const evidenceStrength = key => key.startsWith('cue:') ? .28 : key.startsWith('tag:') ? (GENERAL.has(key.slice(4)) ? .35 : 1) : 0;
 /** Prepare an entire catalog together so document frequencies are consistent. */
 export function prepareGames(games) {
   const documentFrequency = new Map();
@@ -138,7 +141,7 @@ export function prepareGames(games) {
         return [vocabulary.get(key), value * idf, key];
       }).sort((a,b) => a[0] - b[0]);
       const norm = Math.sqrt(entries.reduce((sum, e) => sum + e[1] ** 2, 0)) || 1;
-      game._vectors[factor] = { keys: entries.map(e => e[0]), values: entries.map(e => e[1] / norm) };
+      game._vectors[factor] = { keys: entries.map(e => e[0]), values: entries.map(e => e[1] / norm), evidence: entries.map(e => evidenceStrength(e[2])) };
       game._terms[factor] = entries.map(e => ({ key: e[2], value: e[1] / norm, label: labelMap.get(e[2].replace(/^(?:tag|cue):/, '')) || e[2].replace(/^(?:tag|cue|concept):/, '') }));
     }
     game._tags = [...tags];
@@ -175,11 +178,10 @@ export function similarityScore(a, b, weights=DEFAULT_WEIGHTS) {
       while(i<left.keys.length&&j<right.keys.length){
         if(left.keys[i]===right.keys[j]){
           similarity+=weight*left.values[i]*right.values[j];
-          const term=a._terms?.[factor]?.[i]?.key;
-          if(term?.startsWith('tag:')||term?.startsWith('cue:')){
-            const strength=term.startsWith('cue:')?.28:(GENERAL.has(term.slice(4))?.35:1);
-            const support=weight/maximumWeight*strength;
-            sharedEvidence.set(term,Math.max(sharedEvidence.get(term)||0,support));
+          const strength=left.evidence[i];
+          if(strength){
+            const term=left.keys[i],support=weight/maximumWeight*strength;
+            if(!(sharedEvidence.get(term)>=support))sharedEvidence.set(term,support);
           }
           i++;j++;
         }else if(left.keys[i]<right.keys[j])i++;else j++;
@@ -225,8 +227,7 @@ export function receptionScore(game) {
   const rating=clamp(Number(game.rating ?? 75)/100);
   return (rating*total+.75*60)/(total+60);
 }
-export function scoreGames(query, candidate, weights=DEFAULT_WEIGHTS, popularityWeight=DEFAULT_POPULARITY_WEIGHT) {
-  if (!query._vectors || !candidate._vectors) prepareGames([query,candidate]);
+function rankingScore(query, candidate, weights, popularityWeight) {
   const similarity=similarityScore(query,candidate,weights);
   const influence=clamp(Number(popularityWeight));
   const popularity=candidate._popularity ?? clamp(Number(candidate.popularity) || 0);
@@ -239,7 +240,11 @@ export function scoreGames(query, candidate, weights=DEFAULT_WEIGHTS, popularity
   const audience=audienceScore(candidate);
   const prominence=(1-influence) + influence * audience;
   const score=Math.pow(similarity,1.18) * prominence * (.87 + .13 * reception);
-  return { score, similarity, popularity, reasons: explain(query,candidate,weights) };
+  return { score, similarity, popularity };
+}
+export function scoreGames(query, candidate, weights=DEFAULT_WEIGHTS, popularityWeight=DEFAULT_POPULARITY_WEIGHT) {
+  if (!query._vectors || !candidate._vectors) prepareGames([query,candidate]);
+  return { ...rankingScore(query,candidate,weights,popularityWeight), reasons: explain(query,candidate,weights) };
 }
 
 const FRANCHISES = [
@@ -291,6 +296,9 @@ export function getFranchise(game) {
   return null;
 }
 export function matchesFilters(game, filters={}) {
+  // No active filter: skip per-candidate normalization of tags and platforms.
+  let active=false;for(const key in filters)if(filters[key]){active=true;break;}
+  if(!active)return true;
   const list=value=>Array.isArray(value)?value:value ? [value] : [];
   const tags=game._tags || gameTags(game).map(normalize);
   const genres=(game.genres||[]).map(g=>normalize(typeof g==='string'?g:g.name||g.description));
@@ -315,26 +323,29 @@ export function matchesFilters(game, filters={}) {
 export function getRecommendations(game, games, options={}, limit=12) {
   if (!game?._vectors || games.some(g=>!g._vectors)) prepareGames(games);
   const weights=options.weights || DEFAULT_WEIGHTS;
-  const franchise=getFranchise(game);
+  const franchise=normalize(getFranchise(game));
+  const popularityWeight=options.popularityWeight ?? DEFAULT_POPULARITY_WEIGHT;
   const results=[];
   for(const candidate of games) {
     if(candidate.id===game.id || !matchesFilters(candidate,options.filters)) continue;
-    if(options.includeFranchise!==true && franchise && normalize(getFranchise(candidate))===normalize(franchise)) continue;
-    const result=scoreGames(game,candidate,weights,options.popularityWeight ?? DEFAULT_POPULARITY_WEIGHT);
-    if(result.similarity>.075) results.push({game:candidate,...result});
+    const series=normalize(candidate._franchise!==undefined?candidate._franchise:getFranchise(candidate));
+    if(options.includeFranchise!==true && franchise && series===franchise) continue;
+    const result=rankingScore(game,candidate,weights,popularityWeight);
+    if(result.similarity>.075) results.push({game:candidate,...result,series});
   }
   const ranked=results.sort((a,b)=>b.score-a.score || (b.game.positive||0)-(a.game.positive||0) || String(a.game.id).localeCompare(String(b.game.id)));
-  if(options.diversifyFranchises===false)return ranked.slice(0,limit);
+  // Explanations are only needed for the returned cards, not every candidate.
+  const finish=list=>list.map(({series,...result})=>({...result,reasons:explain(game,result.game,weights)}));
+  if(options.diversifyFranchises===false)return finish(ranked.slice(0,limit));
   // Keep one representative of each external series in the discovery list.
   // Selecting that representative exposes its related installments separately.
   const usedFranchises=new Set(),diverse=[];
   for(const result of ranked) {
-    const series=normalize(getFranchise(result.game));
-    if(series&&usedFranchises.has(series))continue;
-    if(series)usedFranchises.add(series);
+    if(result.series&&usedFranchises.has(result.series))continue;
+    if(result.series)usedFranchises.add(result.series);
     diverse.push(result);if(diverse.length>=limit)break;
   }
-  return diverse;
+  return finish(diverse);
 }
 
 export const MODEL_DESCRIPTION = 'Six independently normalized, IDF-weighted tag and genre blocks, with low-weight description cues. Exact catalog-wide cosine similarity receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';
