@@ -9,11 +9,12 @@ const placements=[
 const nodes=placements.map(([id,x,y],index)=>({
   id,index,x,y,targetX:x,targetY:y,visible:true,popularity:0,game:{id,name:id},
 }));
-const updates=[];
+const updates=[],animationStates=[];
 const map=Object.assign(Object.create(GameMap.prototype),{
   nodes,nodeById:new Map(nodes.map(node=>[node.id,node])),spatialIndex:new SpatialIndex().rebuild(nodes),
   selectedId:null,recommendationIds:[],neighborIds:[],neighborPreviewId:null,
   onNeighbors(games){updates.push(games.map(game=>game.id));},
+  onLayoutAnimation(animating){animationStates.push(animating);},
   width:1000,height:800,reducedMotion:true,camera:{x:0,y:0,zoom:1},targetCamera:{x:0,y:0,zoom:1},
   availableRect:()=>({left:140,top:75,right:760,bottom:650}),gpu:{updateNodes(){},setStates(){}},
   palette:{bg:'#101820',text:'#dfedf4'},tooltip:{hidden:true},rebuildRegions(){},draw(){},
@@ -38,6 +39,7 @@ map.setFilter(()=>true);
 const nextPositions=Object.fromEntries(placements.map(([id,x,y])=>[id,[x,y]]));
 nextPositions.a=[20,0];nextPositions.e=[.5,0];
 map.setPositions(nextPositions);
+assert.deepEqual(animationStates,[true]);
 assert.deepEqual(map.neighborIds,['a','b','c','d'],'Neighbors do not change before the layout settles');
 map.setFilter(game=>game.id!=='c');
 assert.deepEqual(updates.at(-1),['a','b','d'],'Filtering a moving map removes freshly hidden dots immediately');
@@ -51,6 +53,7 @@ try{
   else globalThis.requestAnimationFrame=previousRequest;
 }
 assert.deepEqual(updates.at(-1),['e','b','d'],'Settling recomputes distances using the new map');
+assert.deepEqual(animationStates,[true,false]);
 assert.equal(map.focusNeighbors(),true);
 
 const rect=map.availableRect();

@@ -1,5 +1,5 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=27';
-import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=28';
+import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=4';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js';
 import {themeText} from './theme-copy.js?v=2';
@@ -336,13 +336,19 @@ async function initialize(){
     });
   }
   document.querySelector('.category-legend')?.addEventListener('toggle',()=>{if(map)map.needsDraw=true;});
-  map=new GameMap($('map-canvas'),{onSelect:game=>selectGame(game),onNeighbors:renderMapNeighbors,onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;}});
+  const neighborZoom=$('map-neighbor-zoom');
+  map=new GameMap($('map-canvas'),{
+    onSelect:game=>selectGame(game),
+    onNeighbors:renderMapNeighbors,
+    onLayoutAnimation:animating=>{if(neighborZoom)neighborZoom.disabled=animating;},
+    onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;},
+  });
   $('map-neighbors')?.addEventListener('toggle',event=>{
     if(!event.currentTarget.open)map.setNeighborPreview(null);
     positionMapNeighbors();
     map.needsDraw=true;
   });
-  $('map-neighbor-zoom')?.addEventListener('click',()=>map.focusNeighbors());
+  neighborZoom?.addEventListener('click',()=>map.focusNeighbors());
   if(typeof ResizeObserver==='function'){
     const observer=new ResizeObserver(positionMapNeighbors);
     for(const element of [$('map-stage'),$('refine-panel'),$('detail-panel'),$('theme-panel'),document.querySelector('.map-navigation'),document.querySelector('.app-header')]){

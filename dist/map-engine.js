@@ -41,7 +41,7 @@ export function gameRegion(game) {
 }
 
 export class GameMap {
-  constructor(canvas, {onSelect, onHover, onCamera, onNeighbors} = {}) {
+  constructor(canvas, {onSelect, onHover, onCamera, onNeighbors, onLayoutAnimation} = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', {alpha: true});
     this.terrainCanvas=document.createElement('canvas');this.gpuCanvas=document.createElement('canvas');
@@ -57,6 +57,7 @@ export class GameMap {
     this.onCamera = onCamera;
     this.onHover = onHover;
     this.onNeighbors = onNeighbors;
+    this.onLayoutAnimation = onLayoutAnimation;
     this.games = []; this.nodes = []; this.nodeById = new Map(); this.regions = [];
     this.camera = {x: 1300, y: 900, zoom: .45}; this.targetCamera = {...this.camera};
     this.viewMode='overview';this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;this.panBounds=null;
@@ -93,7 +94,9 @@ export class GameMap {
     this.theme = document.body.dataset.theme || 'atlas';this.cartography?.setTheme(this.theme);this.classicCartography?.setTheme(this.theme);this.themeIcons?.setTheme(this.theme); this.needsDraw = true;
   }
   setData(games, layout) {
+    const wasAnimating=this.layoutAnimating;
     this.games = games;this.layoutAnimating=false;this.layoutProgress=1;this.hovered=null;
+    if(wasAnimating)this.onLayoutAnimation?.(false);
     this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;this.panBounds=null;
     const positions = layout?.positions || layout || {};
     this.nodes = games.map((g,index) => {
@@ -121,6 +124,7 @@ export class GameMap {
     this.updateSemanticCenters();
     this.animationStart = performance.now(); this.animationDuration = this.reducedMotion ? 1 : 1100;
     this.layoutAnimating = true;this.layoutProgress=0;this.gpu.updateNodes(this.nodes); this.tooltip.hidden=true; this.needsDraw = true;
+    this.onLayoutAnimation?.(true);
     this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;
     if(this.viewMode==='overview')this.resetView();else this.constrainZoom();
   }
@@ -429,7 +433,21 @@ export class GameMap {
     let moving=target!==this.targetCamera;this.targetCamera=target;
     for(const k of ['x','y','zoom']){const diff=this.targetCamera[k]-this.camera[k];if(Math.abs(diff)>(k==='zoom' ? .0001 : .05)){this.camera[k]=lerp(this.camera[k],this.targetCamera[k],this.reducedMotion ? 1 : .13);moving=true;}else this.camera[k]=this.targetCamera[k];}
     const camera=this.constrainPan(this.camera,rect);if(camera!==this.camera){this.camera=camera;moving=true;}
-    if(this.layoutAnimating){const raw=clamp((t-this.animationStart)/this.animationDuration,0,1);this.layoutProgress=1-Math.pow(1-raw,3);moving=true;if(raw===1){this.layoutAnimating=false;this.panBounds=null;for(const n of this.nodes){n.x=n.targetX;n.y=n.targetY;}this.spatialIndex.rebuild(this.nodes);this.refreshNeighbors();this.rebuildRegions();this.constrainZoom();}}
+    if(this.layoutAnimating){
+      const raw=clamp((t-this.animationStart)/this.animationDuration,0,1);
+      this.layoutProgress=1-Math.pow(1-raw,3);
+      moving=true;
+      if(raw===1){
+        this.layoutAnimating=false;
+        this.panBounds=null;
+        for(const n of this.nodes){n.x=n.targetX;n.y=n.targetY;}
+        this.spatialIndex.rebuild(this.nodes);
+        this.refreshNeighbors();
+        this.rebuildRegions();
+        this.constrainZoom();
+        this.onLayoutAnimation?.(false);
+      }
+    }
     const pulse=!this.reducedMotion && this.selectedId && t-(this.lastDraw||0)>55;
     if(this.needsDraw||moving||pulse){this.draw(t);this.lastDraw=t;this.needsDraw=false;}
     this.frame=requestAnimationFrame(v=>this.tick(v));

@@ -66,7 +66,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   const games=[['steam:367520','Hollow Knight'],['custom:space game','Another Game']];
   const manifest={version:'test',count:games.length,indexUrl:'index',mapUrl:'map',metaUrl:'meta'};
   class MockMap{
-    constructor(){this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};}
+    constructor(_canvas,{onLayoutAnimation}){this.onLayoutAnimation=onLayoutAnimation;this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};}
     setData(games){this.games=games;this.overview=true;}
     setFilter(){}setPopularityWeight(){}updateTheme(){}
     setSelection(game,recommendations=[]){this.selectedId=game?.id??null;this.recommendations=recommendations;}
@@ -88,6 +88,15 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   assert.equal(errors.length,0,'Startup must not fail on empty, unknown, or malformed link fragments');
   assert(document.body.classList.contains('is-loaded'),'The overview must finish loading');
   return {...context.app,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons};
+}
+
+{
+  const app=await startup('');
+  const zoom=app.elements.get('map-neighbor-zoom');
+  app.map.onLayoutAnimation(true);
+  assert.equal(zoom.disabled,true,'Neighbor zoom is unavailable while map positions change');
+  app.map.onLayoutAnimation(false);
+  assert.equal(zoom.disabled,false,'Neighbor zoom returns once the map settles');
 }
 
 for(const hash of ['','#unknown-game','#%E0%A4%A']){
