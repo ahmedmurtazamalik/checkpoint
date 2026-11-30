@@ -275,7 +275,10 @@ class SelectedScopeV2Tests(unittest.TestCase):
         import json,tempfile
         from console_selected_primary import article_sections,RIGHTS
         game,data,box,scope,hardware,source,document=self.make_v2()
-        directory=tempfile.TemporaryDirectory(prefix='selected-primary-test-',dir=ROOT/'.cache/console-expansion-3/supplemental/raw');self.addCleanup(directory.cleanup)
+        raw_directory=ROOT/'.cache/console-expansion-3/supplemental/raw'
+        raw_directory.mkdir(parents=True,exist_ok=True)
+        directory=tempfile.TemporaryDirectory(prefix='selected-primary-test-',dir=raw_directory)
+        self.addCleanup(directory.cleanup)
         heading='Example Review';dated='By Reviewer on June 2, 2000';hardware_quote='Platforms\nGBC'
         alternate='The Game Boy Color version is a different game: players rotate tiles to complete picture puzzles instead of exploring the original PlayStation levels.'
         raw=('<html><title>'+heading+'</title><body><h1>'+heading+'</h1><p>'+dated+'</p><p>Platforms</p><p>GBC</p><p>'+alternate+'</p><p>'+'The published review records the released product and compares actual original player activities with the separate handheld game. '*15+'</p></body></html>').encode()
