@@ -1,4 +1,5 @@
 import {decodeFeatures,FACTOR_NAMES,normalize,shardFor} from './packed-format.js';
+import {scoreRecommendation} from '../dist/ranking-policy.js';
 
 const GENERAL_TERMS=new Set(['action','adventure','rpg','strategy','simulation','casual','indie','singleplayer','multiplayer','2d','3d','great soundtrack','early access','free to play']);
 const normalizeSearch=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -236,8 +237,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       // Settled on the reference model's grid so proportional vectors tie exactly.
       const similarity=candidateMass?Math.round(sums[index]/Math.sqrt(queryMass*candidateMass)*confidence*1e9)/1e9:0;
       if(similarity<=.075)continue;eligible++;
-      const prominence=1-options.popularityWeight+options.popularityWeight*features.audiences[index];
-      const score=Math.pow(similarity,1.18)*prominence*(.87+.13*features.receptions[index]);
+      const score=scoreRecommendation(similarity,features.audiences[index],features.receptions[index],options.popularityWeight);
       const result={index,score,similarity,popularity:features.popularities[index]};
       if(ranked.length>=options.limit&&compare(result,ranked[ranked.length-1])>=0)continue;
       if(options.diversifyFranchises&&seriesIds[index]){

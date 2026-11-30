@@ -1,3 +1,5 @@
+import {scoreRecommendation} from './ranking-policy.js';
+
 /**
  * Waypoint's deliberately inspectable content model.
  * Six IDF-weighted tag blocks are combined at query time. Each block's share
@@ -355,16 +357,10 @@ function rankingScore(query, candidate, weights, popularityWeight) {
   const similarity=similarityScore(query,candidate,weights);
   const influence=clamp(Number(popularityWeight));
   const popularity=candidate._popularity ?? clamp(Number(candidate.popularity) || 0);
-  // Shrink tiny review samples toward a neutral prior. Reception is deliberately
-  // modest; established, relevant games benefit strongly from audience size.
+  // Use the packed index's float32 precision for the audience and reception.
   const reception=Math.fround(receptionScore(candidate));
-  // Log-normalized catalog popularity alone compresses a 3k-review niche title
-  // and a 100k-review landmark too tightly. Saturation gives audience size a
-  // meaningful influence, with diminishing returns above established audiences.
-  // Both signals use the packed index's float32 precision.
   const audience=Math.fround(audienceScore(candidate));
-  const prominence=(1-influence) + influence * audience;
-  const score=Math.pow(similarity,1.18) * prominence * (.87 + .13 * reception);
+  const score=scoreRecommendation(similarity,audience,reception,influence);
   return { score, similarity, popularity };
 }
 export function scoreGames(query, candidate, weights=DEFAULT_WEIGHTS, popularityWeight=DEFAULT_POPULARITY_WEIGHT) {
