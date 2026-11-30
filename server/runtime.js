@@ -227,10 +227,12 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     }
     const accept=filterFor(options.filters),ranked=[];let eligible=0;
     const queryTitle=titleIds[queryIndex];
+    const queryEdition=rows[queryIndex][7];
     for(let index=0;index<rows.length;index++){
       if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
       if(index===queryIndex||!sums[index]||!accept(index))continue;
-      if(!options.includeFranchise&&(franchises[queryIndex]&&franchises[index]===franchises[queryIndex]||queryTitle&&titleIds[index]===queryTitle))continue;
+      if(!options.includeFranchise&&(franchises[queryIndex]&&franchises[index]===franchises[queryIndex] ||
+        queryEdition&&rows[index][7]===queryEdition || queryTitle&&titleIds[index]===queryTitle))continue;
       const confidence=.25+.75*Math.pow(Math.min(1,evidenceSupport[index]/3),1.5);
       let candidateMass=0;
       for(let f=0;f<FACTOR_NAMES.length;f++)candidateMass+=factorWeights[f]*factorMass[f][index];

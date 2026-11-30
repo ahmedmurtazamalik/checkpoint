@@ -449,6 +449,7 @@ export function getRecommendations(game, games, options={}, limit=12) {
     if(candidate.id===game.id || !matchesFilters(candidate,options.filters)) continue;
     if(options.includeFranchise!==true) {
       if(franchise && normalize(candidate._franchise!==undefined?candidate._franchise:getFranchise(candidate))===franchise) continue;
+      if(game.editionKey && candidate.editionKey===game.editionKey) continue;
       // Another edition of the selected game is not a recommendation.
       if(game._title && candidate._title===game._title) continue;
     }
