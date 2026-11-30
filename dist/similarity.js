@@ -1,4 +1,4 @@
-import {scoreRecommendation} from './ranking-policy.js';
+import {normalizeEditionTitle, scoreRecommendation, stripEdition} from './ranking-policy.js';
 
 /**
  * Waypoint's deliberately inspectable content model.
@@ -168,19 +168,17 @@ function rawFeatures(game) {
 const evidenceStrength = key => key.startsWith('cue:') ? .28 : key.startsWith('tag:') ? (GENERAL.has(key.slice(4)) ? .35 : 1) : 0;
 // Title-derived identity. Source franchise fields miss many sequels and list
 // some editions as separate records, so discovery lists repeated one series.
-const EDITION_SUFFIX = /(?:^|\s+)(?:the\s+)?(?:remaster(?:ed)?|definitive|enhanced|extended|complete|ultimate|deluxe|gold|goty|game of the year|special|anniversary|collector'?s|director'?s cut|final cut|hd|redux|edition|version)$/;
 const SEQUEL_SUFFIX = /\s+(?:(?:vol(?:ume)?|episode|part|chapter|season)\.?\s*)?(?:\d{1,2}|(?:19|20)\d\d|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii|xiv|xv|xvi)$/;
 // Titles keep letters and digits of every script; the ASCII tag normalizer
 // would reduce "幻想三国志2" and "明星志願2" to the same "2".
 const titleKey = text => text.replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const stripEdition = text => { let previous; do { previous = text; text = text.replace(EDITION_SUFFIX, ''); } while (text !== previous); return text; };
 /**
  * title: the name without trailing edition wording ("Mafia: Definitive
  * Edition" and "Mafia" are one game). stems: the name, and each prefix that
  * ends at a subtitle separator, without a trailing sequel number.
  */
 function titleForms(name) {
-  const clean = String(name ?? '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[\u2122\u00ae\u00a9]/g, '').replace(/[\u2018\u2019`]/g, "'").replace(/\(\s*(?:19|20)\d\d\s*\)/g, ' ').toLowerCase().replace(/\s+/g, ' ').trim();
+  const clean = normalizeEditionTitle(name);
   const parts = clean.split(/\s*[:\u2013\u2014]\s+|\s+-\s+/).filter(Boolean), stems = [];
   for (let count = 1; count <= parts.length; count++) {
     const text = stripEdition(parts.slice(0, count).join(' ')), numbered = SEQUEL_SUFFIX.test(text);
