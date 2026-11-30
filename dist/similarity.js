@@ -8,8 +8,8 @@ import {similarityEvidence, similarityTagWeight, similarityReasonTerm, similarit
 import {extractGameplayProfile} from './gameplay-profiles.js';
 import {DEFAULT_EMBEDDING_WEIGHT, embeddingSimilarity, blendSimilarity} from './similarity-embeddings.js';
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-30.v4';
-export const EMBEDDING_TEXT_VERSION = '2026-11-26.3';
+export const MODEL_VERSION = '2026-11-30.v4.1';
+export const EMBEDDING_TEXT_VERSION = '2026-11-30.1';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -23,7 +23,7 @@ const normalize = value => String(value ?? '').toLowerCase().replace(/&/g, ' and
   .replace(/\brogue like\b/g,'roguelike').replace(/\brogue lite\b/g,'roguelite').replace(/\bsoulslike\b/g,'souls like');
 const phraseSet = text => new Set(text.split('|').map(normalize));
 const TAGS = {
-  gameplay: phraseSet('Metroidvania|Souls-like|Roguelike|Roguelite|Action Roguelike|Traditional Roguelike|Dungeon Crawler|Platformer|2D Platformer|3D Platformer|Precision Platformer|Puzzle Platformer|Action-Adventure|Action RPG|CRPG|JRPG|RPG|Tactical RPG|Strategy RPG|Turn-Based Strategy|Real Time Strategy|RTS|Grand Strategy|4X|Turn-Based Tactics|Tactical|City Builder|Colony Sim|Base Building|Management|Automation|Factory|Farming Sim|Life Sim|Immersive Sim|Walking Simulator|Survival|Survival Crafting|Crafting|Sandbox|Building|Tower Defense|Card Game|Deckbuilding|Roguelike Deckbuilder|Board Game|Auto Battler|MOBA|MMORPG|Battle Royale|Hero Shooter|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Shoot Em Up|Bullet Hell|Looter Shooter|Arena Shooter|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Stealth|Racing|Driving|Racing Sim|Automobile Sim|Flight|Space Sim|Sports|Football|Soccer|Basketball|Fishing|Golf|Rhythm|Music|Puzzle|Logic|Hidden Object|Point and Click|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Dating Sim|Horror|Survival Horror|Adventure|Simulation|Strategy|Action|Casual|Relaxing|Clicker|Idler|Incremental|Party Game|Physics|Destruction|Parkour|Programming|Investigation|Creature Collector|Trading|Collectathon|Extraction Shooter|Hunting|Time Management'),
+  gameplay: phraseSet('Metroidvania|Souls-like|Roguelike|Roguelite|Action Roguelike|Traditional Roguelike|Dungeon Crawler|Platformer|2D Platformer|3D Platformer|Precision Platformer|Puzzle Platformer|Action-Adventure|Action RPG|CRPG|JRPG|RPG|Tactical RPG|Strategy RPG|Turn-Based Strategy|Real Time Strategy|RTS|Grand Strategy|4X|Turn-Based Tactics|Tactical|City Builder|Colony Sim|Base Building|Management|Automation|Factory|Farming Sim|Life Sim|Immersive Sim|Walking Simulator|Survival|Survival Crafting|Crafting|Sandbox|Building|Tower Defense|Card Game|Deckbuilding|Roguelike Deckbuilder|Board Game|Auto Battler|MOBA|MMORPG|Battle Royale|Hero Shooter|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Shoot Em Up|Bullet Hell|Looter Shooter|Arena Shooter|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Stealth|Racing|Kart Racing|Driving|Racing Sim|Automobile Sim|Flight|Space Sim|Sports|Football|Soccer|Basketball|Fishing|Golf|Rhythm|Music|Puzzle|Logic|Hidden Object|Point and Click|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Dating Sim|Horror|Survival Horror|Adventure|Simulation|Strategy|Action|Casual|Relaxing|Clicker|Idler|Incremental|Party Game|Physics|Destruction|Parkour|Programming|Investigation|Creature Collector|Trading|Collectathon|Extraction Shooter|Hunting|Time Management'),
   combat: phraseSet('Souls-like|Soulslike|Combat|Action RPG|Action Roguelike|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Spectacle fighter|Character Action Game|Swordplay|Martial Arts|Melee|Sword|Souls|Boss Rush|Difficult|Precision Platformer|Metroidvania|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Looter Shooter|Arena Shooter|Tactical Shooter|Hero Shooter|Shoot Em Up|Bullet Hell|Bullet Time|Gun Customization|Military|Gore|Violent|Stealth|Turn-Based Combat|Turn-Based Tactics|Real-Time with Pause|Party-Based RPG|Tactical RPG|Strategy RPG|CRPG|JRPG|Perma Death|Roguelike|Action-Adventure|Magic|Archery|Naval Combat|Vehicular Combat|PvP|PvE|Loot|Fast-Paced|Heist|Hunting'),
   exploration: phraseSet('Metroidvania|Exploration|Open World|Open World Survival Craft|Nonlinear|Non-linear|Sandbox|Adventure|Action-Adventure|Dungeon Crawler|Dungeons and Dragons|Mystery|Investigation|Puzzle|Puzzle Platformer|Collectathon|Platformer|2D Platformer|3D Platformer|Parkour|Traversal|Underwater|Space|Space Sim|Walking Simulator|Immersive Sim|Survival|Survival Crafting|Crafting|Building|Base Building|Procedural Generation|Roguelike|Roguelite|Hidden Object|Secrets|Lore-Rich|Nature|Travel|Multiple Endings|Detective|Escape Room|Historical|World War II'),
   story: phraseSet('Story Rich|Narrative|Narration|Choices Matter|Multiple Endings|Branching Narratives|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Conversation|Dialogue|Text-Based|Point and Click|Detective|Mystery|Investigation|Lore-Rich|Emotional|Drama|Romance|Dating Sim|LGBTQ+|Female Protagonist|Silent Protagonist|Villain Protagonist|Character Customization|Party-Based RPG|CRPG|JRPG|RPG|Cinematic|Time Travel|Political|Politics|Philosophical|Psychological|Psychological Horror|Faith|Mythology'),
@@ -38,6 +38,7 @@ const CONCEPTS = [
   // to connect these games to platformers and action RPGs across the map.
   ['traversal combat', ['metroidvania'], { gameplay: 1.1, combat: .6, exploration: 1 }],
   ['platform traversal', ['platformer','2d platformer','3d platformer','precision platformer','puzzle platformer','metroidvania'], { gameplay: 1.2, exploration: 1 }],
+  ['kart race', ['kart racing'], { gameplay: 1.5, challenge: .55 }],
   ['brawler combat', ['beat em up'], { gameplay: 1.6, combat: 1.6 }],
   ['real time melee', ['souls like','soulslike','hack and slash','swordplay','martial arts','melee','beat em up','character action game','spectacle fighter'], { gameplay: 1.1, combat: 1.8 }],
   ['ranged combat', ['fps','third person shooter','top down shooter','twin stick shooter','looter shooter','arena shooter','hero shooter','tactical shooter'], { gameplay: .8, combat: 1.6 }],
@@ -60,6 +61,15 @@ const FACTOR_DESCRIPTIONS = {
   atmosphere: [ ['dark fantasy', /\bdark fantasy\b/i], ['cyberpunk', /\bcyberpunk\b/i], ['hand drawn', /\bhand.drawn\b/i], ['sci fi', /\b(?:sci.fi|science.fiction)\b/i] ],
   challenge: [ ['difficult', /\b(?:challenging combat|punishing|unforgiving|demanding combat)\b/i] ],
 };
+// Exact, narrow genre claims retained from the catalog source, as supplemental evidence.
+const SOURCE_SUBGENRES = new Map([
+  ['souls like','Souls-like'],
+  ['dark fantasy video game','Dark Fantasy'],
+  ['survival horror','Survival Horror'],
+  ['kart racing game','Kart Racing'],
+  ['mascot racer','Kart Racing'],
+]);
+const SOURCE_SUBGENRE_STRENGTH = .75;
 const SOURCE_MECHANIC_CUES = [
   ['inline skating', /\binline skat(?:e|es|er|ers|ing)\b/gi],
   ['platform fighter', /\bplatform fighter\b/gi],
@@ -104,16 +114,31 @@ function rawFeatures(game, profileWeight) {
     // Keep specific, unclassified tags without letting them define a whole factor.
     if (!classified && similarityReasonTerm(key) && tag.length > 2) add(raw.gameplay, key, prominence * .55 * weight);
   }
-  for (const [concept, related, blocks] of CONCEPTS) if (related.some(t => normalized.has(t))) {
-    for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength);
-  }
   const text = String(game.description || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
+  const sourceGenres=new Set((Array.isArray(game.source?.originalGenres)?game.source.originalGenres:[]).map(normalize));
+  // A direct opening genre statement supplies the same evidence as a source genre label.
+  if(positiveMechanicCue(text.slice(0,450),/\b(?:is (?:a|an)|features) (?:\d{4} )?(?:arcade[- ]style )?kart[- ]racing (?:video )?game\b/gi)){
+    sourceGenres.add('kart racing game');
+  }
+  const inferred=new Set();
+  for(const claim of sourceGenres){
+    const label=SOURCE_SUBGENRES.get(claim);
+    if(!label)continue;
+    const tag=normalize(label);
+    if(normalized.has(tag)||inferred.has(tag))continue;
+    inferred.add(tag);
+    labelMap.set(tag,label);
+    for(const factor of FACTORS)if(TAGS[factor].has(tag))add(raw[factor],`tag:${tag}`,SOURCE_SUBGENRE_STRENGTH*similarityTagWeight(tag));
+  }
+  for (const [concept, related, blocks] of CONCEPTS) {
+    const support=related.some(tag=>normalized.has(tag))?1:related.some(tag=>inferred.has(tag))?SOURCE_SUBGENRE_STRENGTH:0;
+    if(support)for(const [factor, strength] of Object.entries(blocks))add(raw[factor],`concept:${concept}`,strength*support);
+  }
   // Reviewed encyclopedia annotations already exclude comparisons and
   // negations. Otherwise inspect only the source description's opening text;
   // authored discovery summaries are display copy and never enter the model.
   const evidence=game.source?.mechanicTagEvidence;
   const cueText=Array.isArray(evidence)?evidence.map(item=>String(item.sourceExcerpt||'')).join('\n'):text.slice(0,700);
-  const sourceGenres=new Set((Array.isArray(game.source?.originalGenres)?game.source.originalGenres:[]).map(normalize));
   for(const [term,pattern] of SOURCE_MECHANIC_CUES)if(!normalized.has(term)&&
       (positiveMechanicCue(cueText,pattern)||(term==='platform fighter'&&sourceGenres.has(term)))){
     add(raw.gameplay,`cue:${term}`,.28);labelMap.set(term,term);

@@ -14,7 +14,7 @@ The version hashes source metadata, layout, the scoring model, runtime asset bui
 
 The build turns six evidence-scaled feature blocks into inverted postings of game IDs and Float32 values. It packs six precomputed 32-dimensional signed-byte vectors per game alongside them. When two games share an active embedding factor, the worker blends the weighted embedding and sparse scores at 60% and 40%, respectively. Pairs without a shared active embedding use the sparse score. Candidate selection uses the same filters, franchise and edition exclusions, and series diversification as the reference model.
 
-The worker evaluates every eligible catalog entry. Parity checks compare ordering and explanations with the reference scorer and allow a small score tolerance for Float32 storage.
+Search and game details load the metadata columns first. The worker fetches inverted postings and embeddings when the first recommendation request arrives, then reuses them. It evaluates every eligible catalog entry. Parity checks compare ordering and explanations with the reference scorer and allow a small score tolerance for Float32 storage.
 
 Known-factor masks, edition and series IDs, years, ratings, and metadata lookups occupy typed arrays. Compact query records store term keys and labels. The worker reads their numeric values from the postings. Query records and rich details are fetched from separate sets of 1,024 hash shards. A two-shard cache and two concurrent shard reads limit memory during result hydration. Feature and map asset parts are at most 8 MiB.
 

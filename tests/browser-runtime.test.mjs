@@ -15,7 +15,7 @@ const {CatalogClient,MAX_PENDING_REQUESTS}=await import(pathToFileURL(path.join(
 const {createRuntime,ApiError}=await import(pathToFileURL(path.join(assets,'catalog-runtime.js')).href);
 const {shardFor}=await import(pathToFileURL(path.join(assets,'packed-format.js')).href);
 const workerSource=await fs.readFile(path.join(assets,'catalog-worker.js'),'utf8');
-const importStatement=/^import\s+\{createRuntime,\s*ApiError\}\s+from\s+['"]\.\/catalog-runtime\.js\?v=2['"];?\s*/m;
+const importStatement=/^import\s+\{createRuntime,\s*ApiError\}\s+from\s+['"]\.\/catalog-runtime\.js\?v=3['"];?\s*/m;
 assert.match(workerSource,importStatement,'The real worker must load the shared browser runtime');
 const workerProgram=workerSource.replace(importStatement,'');
 
@@ -130,7 +130,11 @@ test('real worker cold reads, exact ranking, persistent warm cache and bounded v
   const worker=realWorker({caches});result(await worker.init());assert.equal(worker.reads.length,0,'Initialization must remain lazy');
   assert.equal(result(await worker.call(2,'game',{id:selectedId})).game.id,selectedId);
   assert.equal(result(await worker.call(3,'search',{query:selectedName,limit:7})).games[0].id,selectedId);
+  const scoringPaths=config.featureParts.filter(part=>part.scoring).map(part=>part.url);
+  assert.ok(scoringPaths.length);
+  assert.ok(scoringPaths.every(url=>!worker.reads.includes(url)),'Search and details must load without the recommendation index');
   const ranked=result(await worker.call(4,'recommendations',{id:selectedId,limit:rankingLimit}));
+  assert.ok(scoringPaths.every(url=>worker.reads.includes(url)),'The first recommendation must load the scoring index');
   const coldElapsed=performance.now()-coldStarted;
   const reference=await createRuntime(config,url=>staticResponse(new URL(url,origin).href));
   const expected=await reference.recommendations({id:selectedId,limit:rankingLimit});
@@ -184,6 +188,29 @@ test('real worker recovers from interrupted download and malformed feature bytes
     assert.equal((await caches.keys()).includes(name),mode!=='malformed','Network failure preserves known-good assets; malformed data invalidates its version cache');
     assert.equal(result(await worker.call(3,'search',{query:selectedName,limit:1})).games[0].id,selectedId,'The failed startup promise or malformed cached bytes must not poison retry');
     assert.deepEqual(worker.failures,[]);
+  }
+});
+
+test('deferred scoring failures leave details and search usable and can be retried',async()=>{
+  const scoringPart=config.featureParts.find(part=>part.scoring);
+  assert.ok(scoringPart,'the generated configuration must split scoring data from metadata');
+  for(const mode of ['offline','malformed']){
+    let attempts=0;
+    const worker=realWorker({fetchHook:url=>{
+      if(url.pathname!==scoringPart.url||++attempts!==1)return;
+      return mode==='offline'?new Response('Offline',{status:503}):new Response(new Uint8Array(3));
+    }});
+    result(await worker.init());
+    assert.equal(result(await worker.call(2,'game',{id:selectedId})).game.id,selectedId);
+    assert.equal(attempts,0);
+    remoteError(await worker.call(3,'recommendations',{id:selectedId,limit:3}),503);
+    assert.equal(result(await worker.call(4,'search',{query:selectedName,limit:1})).games[0].id,selectedId);
+    assert.equal(attempts,1,'search must not retry the deferred scoring read');
+    const recovered=result(await worker.call(5,'recommendations',{id:selectedId,limit:3}));
+    assert.equal(recovered.results.length,3);
+    assert.equal(attempts,2);
+    assert.deepEqual(result(await worker.call(6,'recommendations',{id:selectedId,limit:3})).results,recovered.results);
+    assert.equal(attempts,2,'subsequent recommendations reuse the loaded scoring index');
   }
 });
 

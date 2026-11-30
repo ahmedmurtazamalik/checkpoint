@@ -112,6 +112,8 @@ test('real catalog: packed index matches the reference for every evaluation seed
   const bully=byId.get('steam-12200');
   const bullyMatches=getRecommendations(bully,games,{},24).map(result=>result.game.id);
   assert.ok(bullyMatches.includes('steam-1030840'),'Bully still finds the story-led action of Mafia: Definitive Edition');
+  assert.ok(bullyMatches.includes('steam-307690'),'Bully finds the open-world action of Sleeping Dogs: Definitive Edition');
+  assert.ok(bullyMatches.includes('steam-638970'),'Bully finds the story-led brawling of Yakuza 0');
   assert.ok(!bullyMatches.includes('steam-265930'),'shared humor and open-world tags alone do not prioritize Goat Simulator');
   const packedBully=await runtime.recommendations({id:bully.id,limit:24});
   assert.deepEqual(packedBully.results.map(result=>result.game.id),bullyMatches);

@@ -33,7 +33,7 @@ export class CatalogClient {
     const config=await response.json();
     if(config?.manifest?.version!==this.manifest.version||config.manifest.count!==this.manifest.count)throw versionError();
     if(this.disposed||generation!==this.generation)throw abortError();
-    const worker=this.workerFactory(new URL('./catalog-worker.js?v=2',import.meta.url),{type:'module'});
+    const worker=this.workerFactory(new URL('./catalog-worker.js?v=3',import.meta.url),{type:'module'});
     this.worker=worker;
     worker.onmessage=({data})=>{
       if(this.worker!==worker||generation!==this.generation||!data)return;

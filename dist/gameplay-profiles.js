@@ -3,7 +3,7 @@
  * how a game is organized, or the experience of playing it. A missing term is
  * unknown. Neither discovery copy, audience information nor names enter the model.
  */
-export const GAMEPLAY_PROFILE_VERSION = '1';
+export const GAMEPLAY_PROFILE_VERSION = '2';
 
 const words = value => String(value ?? '').toLowerCase().replace(/&/g, ' and ')
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -146,6 +146,10 @@ const FACTS = [
     tags:'Racing Sim|Automobile Sim',
     text:/\b(?:realistic (?:car|vehicle|driving|handling) physics|simulate[sd]? (?:vehicle|tire|tyre|driving|suspension))\b/i,
   }),
+  fact('driving freely through an open world', 'player actions', {gameplay:1.25, exploration:1.03}, {
+    when:all(foreground('Open World'),has('Racing','Driving')),
+    text:/\bopen[- ]world (?:racing|(?:action )?driving)(?: (?:game|experience))?\b/i,
+  }),
   fact('arcade vehicle control', 'player actions', {gameplay:1, challenge:.61}, {
     when:all(has('Arcade'),any('Racing','Driving')),
     text:/\b(?:arcade[- ]style (?:racing|driving|car handling)|drift(?:ing)? (?:round|around) corners)\b/i,
@@ -252,6 +256,9 @@ const FACTS = [
   fact('reading and dialogue progression', 'narrative structure', {story:1.16, gameplay:.72}, {
     tags:'Visual Novel|Interactive Fiction',
     text:/\b(?:visual novel|interactive fiction|dialogue[- ]driven (?:story|role[- ]playing|gameplay))\b/i,
+  }),
+  fact('narrative choices in role playing', 'narrative structure', {gameplay:1.45, story:1.15}, {
+    when:known=>has('RPG','CRPG','Story Rich','Choices Matter')(known) ?? has('RPG','Dice','Tabletop','Narrative')(known),
   }),
   fact('relationship and social roles', 'narrative structure', {story:1.08, gameplay:.55}, {
     tags:'Dating Sim',

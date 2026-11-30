@@ -47,6 +47,24 @@ test('tag-only narrative action needs an explicit third-person label', () => {
   assert.equal(match({description:'Move across the city in this open-world action adventure.'}).evidence.kind, 'source-description');
 });
 
+test('open-world driving requires affirmative play evidence or a foreground driving combination', () => {
+  const match=(game,factor='gameplay')=>matches(features(game),'driving freely through an open world',factor);
+  assert.equal(match({tags:['Open World','Racing','Driving']},'exploration').evidence.kind,'tag-combination');
+  assert.equal(match({description:'An open-world action driving game.'}).evidence.kind,'source-description');
+  assert.equal(match({description:'An optional open-world racing mode.'}).role,'secondary');
+  assert.equal(match({description:'Unlike an open-world racing game, this game has fixed tracks.'}),undefined);
+  assert.equal(match({tags:['Racing','Driving','Arcade','Multiplayer','Open World']}),undefined);
+  assert.equal(match({tags:['Open World','Adventure','Driving']}),undefined);
+});
+
+test('narrative role-playing profiles require a supported combination of mechanics and story', () => {
+  const match=tags=>matches(features({tags}),'narrative choices in role playing','story');
+  assert.equal(match(['RPG','CRPG','Story Rich','Choices Matter']).evidence.kind,'tag-combination');
+  assert.equal(match(['RPG','Dice','Tabletop','Narrative']).role,'core');
+  assert.equal(match(['RPG','CRPG','Story Rich']),undefined);
+  assert.equal(match(['RPG','Dice','Tabletop']),undefined);
+});
+
 test('real catalog: profiles separate narrative action, physics toys, and traversal', () => {
   const catalog = readCatalog();
   const games = new Map((Array.isArray(catalog) ? catalog : catalog.games).map(game => [game.id, game]));

@@ -121,6 +121,29 @@ test('reviewed genre claims and direct introductions add a platform-fighter cue,
   assert.ok(!games[2]._terms.gameplay.some(term=>term.key==='cue:platform fighter'));
 });
 
+test('specific source subgenres enter recommendations without changing catalog filters',async()=>{
+  const tags=['Racing','Combat Racing'];
+  const [claimed,affirmed,negated,displayOnly,souls]=prepareGames([
+    {...fixture('claimed',tags),source:{originalGenres:['kart racing game','mascot racer']},description:'2014 racing video game'},
+    {...fixture('affirmed',tags),description:'This is a 2012 kart racing video game.'},
+    {...fixture('negated',tags),description:'This is not a kart racing game.'},
+    {...fixture('display-only',tags),discoveryDescription:'This is a kart racing game.'},
+    {...fixture('souls',['Action RPG','Melee']),source:{originalGenres:['soulslike','dark fantasy video game']}},
+  ]);
+  const matching=(game,factor,tag)=>game._terms[factor].filter(term=>term.key===`tag:${tag}`);
+  assert.equal(matching(claimed,'gameplay','kart racing').length,1,'source aliases collapse into one genre signal');
+  assert.equal(matching(affirmed,'gameplay','kart racing').length,1);
+  assert.equal(matching(negated,'gameplay','kart racing').length,0);
+  assert.equal(matching(displayOnly,'gameplay','kart racing').length,0);
+  assert.equal(matching(souls,'combat','souls like').length,1);
+  assert.equal(matching(souls,'atmosphere','dark fantasy').length,1);
+  assert.deepEqual(claimed.tags,tags);
+  assert.equal(matchesFilters(claimed,{genres:['Kart Racing']}),false,'source terms do not change catalog filters');
+  assert.ok(similarityScore(claimed,affirmed)>similarityScore(claimed,negated));
+  const runtime=await packedRuntime([claimed,affirmed,negated,displayOnly,souls]);
+  assert.equal((await runtime.recommendations({id:claimed.id,limit:1})).results[0].game.id,affirmed.id);
+});
+
 test('packed scoring matches symmetric evidence confidence for sparse and rich metadata under custom weights',async()=>{
   const games=prepareGames([fixture('q',['Tennis','Sports','Story Rich']),fixture('specific',['Tennis','Sports'],.28),fixture('generic',['Sports'],.97),
     fixture('general',['Action']),fixture('fighter',['Fighting','Platformer','Parkour']),fixture('related',['Metroidvania','Platformer','Parkour']),fixture('empty',[])]);

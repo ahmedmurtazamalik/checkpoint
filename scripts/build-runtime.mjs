@@ -109,9 +109,9 @@ const postingOffsets=new Uint32Array(termCount+1);
 for(let i=0;i<termCount;i++)postingOffsets[i+1]=postingOffsets[i]+counts[i];
 const cursor=postingOffsets.slice(0,-1),postingDocs=new Uint32Array(nonzeros),postingValues=new Float32Array(nonzeros);
 games.forEach((game,index)=>FACTORS.forEach((factor,f)=>game._vectors[factor].keys.forEach((key,k)=>{const slot=cursor[f*vocabularySize+key]++;postingDocs[slot]=index;postingValues[slot]=game._vectors[factor].values[k];})));
-const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds,corroboratedEditionIds};
-arrays.embeddings=embeddingAssets.index.values;
+const arrays={audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds,corroboratedEditionIds};
 for(const kind of Object.keys(dictionaries)){arrays[`${kind}Offsets`]=new Uint32Array(collectionOffsets[kind]);arrays[`${kind}Values`]=new Uint16Array(collectionValues[kind]);}
+Object.assign(arrays,{postingOffsets,postingDocs,postingValues,knownMasks,embeddings:embeddingAssets.index.values});
 const schema={count:games.length,vocabularySize,termCount,nonzeros,sections:{}};
 schema.embeddingDimensions=embeddingAssets.index.dimensions;
 let bytes=32;
@@ -120,9 +120,15 @@ const packed=new ArrayBuffer(align4(bytes));
 new Uint32Array(packed,0,8).set([MAGIC,FORMAT_VERSION,games.length,vocabularySize,termCount,nonzeros,0,0]);
 for(const [name,array] of Object.entries(arrays))new Uint8Array(packed,schema.sections[name].offset,array.byteLength).set(new Uint8Array(array.buffer,array.byteOffset,array.byteLength));
 const featureParts=[];
-for(let offset=0,part=0;offset<packed.byteLength;offset+=8*1024*1024,part++){
-  const chunk=Buffer.from(packed,offset,Math.min(8*1024*1024,packed.byteLength-offset));
-  const filename=`features-${part}.bin`;fs.writeFileSync(path.join(client,base,filename),chunk);featureParts.push({url:`${base}/${filename}`,offset,bytes:chunk.length});
+const scoringOffset=schema.sections.postingOffsets.offset;
+for(let offset=0;offset<packed.byteLength;){
+  const scoring=offset>=scoringOffset;
+  const end=scoring?packed.byteLength:scoringOffset;
+  const chunk=Buffer.from(packed,offset,Math.min(8*1024*1024,end-offset));
+  const filename=`features-${featureParts.length}.bin`;
+  fs.writeFileSync(path.join(client,base,filename),chunk);
+  featureParts.push({url:`${base}/${filename}`,offset,bytes:chunk.length,...(scoring?{scoring:true}:{})});
+  offset+=chunk.length;
 }
 
 function region(game){const t=(game.tags||[]).join(' ').toLowerCase();if(/horror|survival horror|psychological horror/.test(t))return 7;if(/racing|sports|football|basketball/.test(t))return 5;if(/strategy|tactical|turn-based|4x|tower defense|rts/.test(t))return 2;if(/simulation|farming|city builder|management|automation/.test(t))return 4;if(/rpg|role-playing|souls-like|jrpg/.test(t))return 1;if(/metroidvania|exploration|adventure|open world/.test(t))return 3;if(/puzzle|casual|hidden object|relaxing/.test(t))return 6;return 0;}

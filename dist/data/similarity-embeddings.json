@@ -11,10 +11,10 @@
   ],
   "dimensions": 32,
   "idsSha256": "5ab18b5528530c5022d519d2feba6bf7cfd3b834f2da14904418dcd97959aeb3",
-  "sha256": "5f667c92f6a414e69a4e83391afeefc054910f6588029e250936ca914a64b17d",
+  "sha256": "676560cbdbcb67c286b22a8e0371fb6581915dd14b03060450f6dca203e1bb86",
   "bytes": 6907584,
   "embeddingModel": "TF-IDF",
   "projection": "lsa32Int8",
-  "sourceTextModel": "2026-11-26.3",
+  "sourceTextModel": "2026-11-30.1",
   "catalogSha256": "564d43a047c4149ec08015a61b98f2b577c144e7bf0dc15c861673d292b326f9"
 }

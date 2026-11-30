@@ -49,9 +49,19 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   // Keep that rejection observed; the original promise still rejects below.
   serverIndexPromise.catch(()=>{});
   const featureBuffer=new ArrayBuffer(config.featureBytes),destination=new Uint8Array(featureBuffer);
-  // Bounded parts keep each static asset below Cloudflare's per-file limit and
-  // keep cold-start peak memory to one final buffer plus one 8 MiB part.
-  for(const part of config.featureParts){const response=await readAsset(part.url);if(!response.ok)throw Error('Recommendation features unavailable');const bytes=await response.arrayBuffer();if(bytes.byteLength!==part.bytes)throw Error('Incomplete recommendation features');destination.set(new Uint8Array(bytes),part.offset);}
+  // Keep cold-start peak memory to one final buffer plus one bounded part.
+  // Search and detail need metadata columns, but can leave the scoring index unread.
+  async function readParts(parts) {
+    for(const part of parts){
+      const response=await readAsset(part.url);
+      if(!response.ok)throw Error('Recommendation features unavailable');
+      const bytes=await response.arrayBuffer();
+      if(bytes.byteLength!==part.bytes)throw Error('Incomplete recommendation features');
+      destination.set(new Uint8Array(bytes),part.offset);
+    }
+  }
+  const scoringParts=config.featureParts.filter(part=>part.scoring);
+  await readParts(config.featureParts.filter(part=>!part.scoring));
   const {rows,dictionaries,vocabulary,termLabels}=await serverIndexPromise;
   if(!Array.isArray(rows)||rows.length!==config.schema.count||rows.length!==config.manifest.count
     ||!rows.every(row=>Array.isArray(row)&&typeof row[0]==='string'&&typeof row[1]==='string'&&row[1].length)
@@ -60,9 +70,17 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   if(queryFormat!=='objects-v1'&&(!Array.isArray(termLabels)||!termLabels.every(label=>typeof label==='string')))throw Error('Invalid catalog term labels');
   const vocabularyEvidence=vocabulary.map(similarityEvidence);
   const features=decodeFeatures(featureBuffer,config.schema);
-  const embeddingIndex=features.embeddings ? createEmbeddingIndex(features.embeddings,rows.length,config.schema.embeddingDimensions) : null;
   const embeddingWeight=config.embeddingWeight??DEFAULT_EMBEDDING_WEIGHT;
   if(!Number.isFinite(embeddingWeight)||embeddingWeight<0||embeddingWeight>1)throw Error('Invalid catalog embedding weight');
+  let initializingScoring;
+  function loadScoring(){
+    if(!initializingScoring){
+      initializingScoring=readParts(scoringParts)
+        .then(()=>features.embeddings&&embeddingWeight?createEmbeddingIndex(features.embeddings,rows.length,config.schema.embeddingDimensions):null)
+        .catch(error=>{initializingScoring=null;throw error;});
+    }
+    return initializingScoring;
+  }
   const byId=new Map(rows.map((row,index)=>[row[0],index]));
   if(byId.size!==rows.length)throw Error('Duplicate catalog index identity');
   const names=rows.map(row=>normalizeSearch(row[1]));
@@ -197,7 +215,9 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     check();
     const started=performance.now(),options=validateOptions(input,config),queryIndex=byId.get(options.id);
     if(queryIndex===undefined)throw new ApiError('Game not found',404);
-    const {query}=await record(options.id,signal),sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
+    const embeddingIndex=await loadScoring();
+    const {query}=await record(options.id,signal);
+    const sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
     const factorWeights=FACTOR_NAMES.map(f=>options.weights[f]);
     const maximumWeight=Math.max(...factorWeights);
     check();
