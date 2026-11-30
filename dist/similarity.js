@@ -85,7 +85,7 @@ function termWeight(documents, frequency) {
 // A factor block's length saturates with its evidence instead of always being
 // one. In units of the strongest possible single tag, a block reaches half of
 // its full share at this much combined evidence.
-const FACTOR_EVIDENCE_SCALE = .85;
+const FACTOR_EVIDENCE_SCALE = .6;
 // Wikidata genre claims (P136) kept with console records as
 // source.originalGenres. Reviewed display tags stay untouched; a claim the tags
 // do not already state enters the model at a discount.
