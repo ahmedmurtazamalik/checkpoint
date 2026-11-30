@@ -1,4 +1,4 @@
-import {normalizeEditionTitle, scoreRecommendation, stripEdition} from './ranking-policy.js';
+import {hasEditionQualifier, normalizeEditionTitle, scoreRecommendation, stripEdition} from './ranking-policy.js';
 
 /**
  * Waypoint's deliberately inspectable content model.
@@ -8,7 +8,7 @@ import {normalizeEditionTitle, scoreRecommendation, stripEdition} from './rankin
  * ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-28.1';
+export const MODEL_VERSION = '2026-11-30.v3.1';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -187,7 +187,7 @@ function titleForms(name) {
   }
   const title = titleKey(stripEdition(parts.join(' ')));
   // A title without any letter ("100$", "€100") identifies nothing.
-  return { title: /\p{L}/u.test(title) ? title : '', stems };
+  return { title: /\p{L}/u.test(title) ? title : '', stems, qualifier:hasEditionQualifier(name) };
 }
 // More unnumbered "Name: Subtitle" records than this mark a licence or brand
 // umbrella ("Star Wars: ..."), not one series.
@@ -211,6 +211,8 @@ function discoverySeries(games, titles) {
     if (!group.whole.length) continue;
     const members = new Set([...group.whole, ...group.numbered, ...(group.subtitled.length <= MAX_SUBTITLE_MEMBERS ? group.subtitled : [])]);
     if (members.size < 2) continue;
+    // A shared bare name can refer to independently developed games.
+    if (![...members].some(index => titles[index].qualifier || titles[index].title !== titles[group.whole[0]].title)) continue;
     // Join the source franchise when the titled series maps to exactly one.
     const franchises = new Set([...members].map(index => explicit[index]).filter(Boolean));
     keys.set(stem, { members, key: franchises.size === 1 ? [...franchises][0] : `title:${stem}` });
@@ -222,6 +224,36 @@ function discoverySeries(games, titles) {
     for (const form of titles[index].stems) { const entry = keys.get(form.stem); if (entry?.members.has(index) && (!best || form.stem.length > best.stem.length)) best = { stem: form.stem, key: entry.key }; }
     return best ? best.key : '';
   });
+}
+
+// Distinct records can describe the same release. A matching bare title alone
+// is ambiguous, while matching year and substantial source copy corroborate it.
+function corroboratedEditions(games, titles, series) {
+  const titleCounts = new Map();
+  for (const {title} of titles) if (title) titleCounts.set(title,(titleCounts.get(title)||0)+1);
+  const groups = new Map();
+  games.forEach((game,index)=>{
+    const title = titles[index].title;
+    if (!(titleCounts.get(title)>1) || !Number.isInteger(game.year) || game.year<=0) return;
+    const description = String(game.description ?? '').trim();
+    if (description.length<120) return;
+    const key = JSON.stringify([title,game.year,description]);
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(index);
+  });
+  const editions = new Uint32Array(games.length);
+  for (const members of groups.values()) {
+    if (members.length<2) continue;
+    const existing = new Set(members.map(index=>series[index]).filter(Boolean));
+    const reviewed = new Set(members.map(index=>games[index].editionKey).filter(Boolean));
+    if (existing.size>1 || reviewed.size>1) continue;
+    const id = members[0]+1, group = existing.values().next().value ?? `release:${id}`;
+    for (const index of members) {
+      editions[index] = id;
+      series[index] = group;
+    }
+  }
+  return editions;
 }
 
 /** Prepare an entire catalog together so document frequencies are consistent. */
@@ -237,6 +269,7 @@ export function prepareGames(games) {
   const vocabulary = new Map([...documentFrequency.keys()].sort().map((key, i) => [key, i]));
   const version = ++vocabularyVersion;
   const titles = games.map(game => titleForms(game.name || game.title)), series = discoverySeries(games, titles);
+  const editions = corroboratedEditions(games,titles,series);
   games.forEach((game, i) => {
     const { raw, tags, labelMap } = raws[i];
     game._vectors = {};
@@ -262,6 +295,8 @@ export function prepareGames(games) {
     game._vocabularyVersion = version;
     game._franchise = getFranchise(game);
     game._title = titles[i].title;
+    game._hasEditionQualifier = titles[i].qualifier;
+    game._corroboratedEdition = editions[i];
     game._series = series[i];
     game._popularity = clamp(Number.isFinite(Number(game.popularity)) ? Number(game.popularity) : Math.log1p(Number(game.positive || 0) + Number(game.negative || 0)) / 14);
   });
@@ -450,8 +485,8 @@ export function getRecommendations(game, games, options={}, limit=12) {
     if(options.includeFranchise!==true) {
       if(franchise && normalize(candidate._franchise!==undefined?candidate._franchise:getFranchise(candidate))===franchise) continue;
       if(game.editionKey && candidate.editionKey===game.editionKey) continue;
-      // Another edition of the selected game is not a recommendation.
-      if(game._title && candidate._title===game._title) continue;
+      if(game._corroboratedEdition && candidate._corroboratedEdition===game._corroboratedEdition) continue;
+      if(game._title && candidate._title===game._title && (game._hasEditionQualifier || candidate._hasEditionQualifier)) continue;
     }
     const result=rankingScore(game,candidate,weights,popularityWeight);
     if(result.similarity>.075) results.push({game:candidate,...result});

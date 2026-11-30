@@ -1,5 +1,5 @@
 import {decodeFeatures,FACTOR_NAMES,normalize,shardFor} from './packed-format.js';
-import {scoreRecommendation} from '../dist/ranking-policy.js';
+import {hasEditionQualifier,scoreRecommendation} from '../dist/ranking-policy.js';
 
 const GENERAL_TERMS=new Set(['action','adventure','rpg','strategy','simulation','casual','indie','singleplayer','multiplayer','2d','3d','great soundtrack','early access','free to play']);
 const normalizeSearch=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -78,6 +78,8 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   let seriesIds=features.seriesIds;
   if(!seriesIds){const known=new Map();seriesIds=Uint32Array.from(franchises,name=>{if(!name)return 0;if(!known.has(name))known.set(name,known.size+1);return known.get(name);});}
   const titleIds=features.titleIds||new Uint16Array(rows.length);
+  const corroboratedEditionIds=features.corroboratedEditionIds||new Uint32Array(rows.length);
+  const editionQualifiers=titleIds.map((title,index)=>title&&hasEditionQualifier(rows[index][1])?1:0);
   const shardCache=new Map(),pendingShards=new Map();
   const shardQueue=[];let activeShardReads=0;
   const finishShard=(task,error,value)=>{
@@ -228,11 +230,14 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     const accept=filterFor(options.filters),ranked=[];let eligible=0;
     const queryTitle=titleIds[queryIndex];
     const queryEdition=rows[queryIndex][7];
+    const queryCorroboratedEdition=corroboratedEditionIds[queryIndex];
     for(let index=0;index<rows.length;index++){
       if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
       if(index===queryIndex||!sums[index]||!accept(index))continue;
       if(!options.includeFranchise&&(franchises[queryIndex]&&franchises[index]===franchises[queryIndex] ||
-        queryEdition&&rows[index][7]===queryEdition || queryTitle&&titleIds[index]===queryTitle))continue;
+        queryEdition&&rows[index][7]===queryEdition ||
+        queryCorroboratedEdition&&corroboratedEditionIds[index]===queryCorroboratedEdition ||
+        queryTitle&&titleIds[index]===queryTitle&&(editionQualifiers[index]||editionQualifiers[queryIndex])))continue;
       const confidence=.25+.75*Math.pow(Math.min(1,evidenceSupport[index]/3),1.5);
       let candidateMass=0;
       for(let f=0;f<FACTOR_NAMES.length;f++)candidateMass+=factorWeights[f]*factorMass[f][index];

@@ -37,12 +37,13 @@ async function packedRuntime(games){
   games.forEach((game,index)=>FACTORS.forEach((factor,f)=>game._vectors[factor].keys.forEach((key,k)=>{const slot=cursor[f*vocabularySize+key]++;postingDocs[slot]=index;postingValues[slot]=game._vectors[factor].values[k];})));
   // Discovery series and repeated titles, numbered as the runtime build does.
   const seriesIds=new Uint16Array(count),titleIds=new Uint16Array(count),seriesKeys=new Map(),titleKeys=new Map(),titleCounts=new Map();
+  const corroboratedEditionIds=Uint32Array.from(games,game=>game._corroboratedEdition);
   for(const game of games)titleCounts.set(game._title,(titleCounts.get(game._title)||0)+1);
   games.forEach((game,index)=>{
     if(game._series){if(!seriesKeys.has(game._series))seriesKeys.set(game._series,seriesKeys.size+1);seriesIds[index]=seriesKeys.get(game._series);}
     if(game._title&&titleCounts.get(game._title)>1){if(!titleKeys.has(game._title))titleKeys.set(game._title,titleKeys.size+1);titleIds[index]=titleKeys.get(game._title);}
   });
-  const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds};
+  const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds,corroboratedEditionIds};
   for(const kind of Object.keys(dictionaries)){arrays[`${kind}Offsets`]=new Uint32Array(collectionOffsets[kind]);arrays[`${kind}Values`]=new Uint16Array(collectionValues[kind]);}
   const schema={count,vocabularySize,termCount,nonzeros,sections:{}},types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,f32:Float32Array};let bytes=32;
   for(const [name,array]of Object.entries(arrays)){bytes=align4(bytes);schema.sections[name]={offset:bytes,length:array.length,type:Object.keys(types).find(type=>array instanceof types[type])};bytes+=array.byteLength;}
@@ -136,9 +137,12 @@ test('packed scoring matches symmetric evidence confidence for sparse and rich m
 
 test('packed discovery matches title-derived series, edition exclusion and evidence-scaled factors',async()=>{
   const tags=['Racing','Driving','Arcade'],named=(id,name,extra={})=>({...fixture(id,tags),name,...extra});
+  const description='Drive in point-to-point races against the clock. Compete on four distinct tracks and upgrade your garage between tours to improve your car.';
   const games=prepareGames([
     named('query','Rally Kings: Definitive Edition'),named('same-game','Rally Kings'),named('sequel','Rally Kings 2',{audience:{score:.9}}),named('spin-off','Rally Kings: Dirt Days'),
     named('owned','Mud League',{franchise:'Mud League'}),named('owned-sequel','Mud League 2'),named('other','Gravel Stars'),
+    named('dust-1997','Dust Burst (1997)'),named('dust-2001','Dust Burst (2001)'),
+    named('sprinter-base','Dirt Sprinter',{description}),named('sprinter-copy','Dirt Sprinter',{description}),
     {...fixture('thin',['Racing']),name:'One Label'},{...fixture('story',['Racing','Story Rich','Choices Matter','Multiple Endings']),name:'Racing Drama'},
   ]);
   const runtime=await packedRuntime(games);
@@ -155,6 +159,12 @@ test('packed discovery matches title-derived series, edition exclusion and evide
   assert.ok(!ids.includes('same-game'),'another edition of the selected game is not recommended');
   assert.equal(ids.filter(id=>['sequel','spin-off'].includes(id)).length,1,'one installment represents a title-derived series');
   assert.equal(ids.filter(id=>['owned','owned-sequel'].includes(id)).length,1,'an untagged sequel joins its source franchise for diversification');
+  assert.ok(ids.includes('dust-1997')&&ids.includes('dust-2001'),'two independent games sharing a name stay discoverable');
+  assert.ok((await runtime.recommendations({id:'dust-1997',limit:20})).results.some(result=>result.game.id==='dust-2001'),
+    'an unrelated same-name game is not treated as an edition of the query');
+  assert.equal(ids.filter(id=>id==='sprinter-base'||id==='sprinter-copy').length,1,'records backed by the same source copy keep one representative');
+  assert.ok(!(await runtime.recommendations({id:'sprinter-base',limit:20})).results.some(result=>result.game.id==='sprinter-copy'),
+    'the same release recorded twice is excluded when selected');
 });
 
 test('Nintendo family includes explicit historical hardware in reference and packed filtering',async()=>{

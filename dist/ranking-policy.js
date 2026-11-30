@@ -15,6 +15,10 @@ export function stripEdition(title) {
   return title;
 }
 
+export function hasEditionQualifier(name) {
+  return EDITION_SUFFIX.test(normalizeEditionTitle(name));
+}
+
 export function scoreRecommendation(similarity, audience, reception, popularityWeight) {
   // Keep audience influence bounded even when the slider is all the way up.
   const prominence = 1 - .75 * popularityWeight * (1 - audience);
