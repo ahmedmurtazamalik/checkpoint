@@ -17,7 +17,6 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.linalg import orthogonal_procrustes
 from sklearn.decomposition import TruncatedSVD
-from sklearn.preprocessing import normalize
 from pynndescent import NNDescent
 
 FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge']
@@ -39,6 +38,8 @@ def main():
     count, block_size = len(rows), dimensions // len(FACTORS)
     if count < 3 or dimensions % len(FACTORS):
         raise ValueError('Expected at least three rows of six equal-size factor blocks')
+    if layout.get('modelVersion') != data['modelVersion']:
+        raise ValueError('Overview and dynamic features must use the same similarity model')
     keys, values, pointers = [], [], [0]
     for row in rows:
         keys.extend(row['keys']); values.extend(row['values']); pointers.append(len(keys))
@@ -51,7 +52,7 @@ def main():
     base_center = base.mean(axis=0)
     centered_base = base - base_center
 
-    def neighbors_for(block, wanted, name, valid=None):
+    def neighbors_for(block, wanted, name, valid=None, rerank_by_evidence=False):
         valid = np.arange(count, dtype=np.int32) if valid is None else valid
         if len(valid) < 2:
             return np.empty(0, dtype=np.uint64)
@@ -62,7 +63,13 @@ def main():
                            n_trees=6, n_iters=7, max_candidates=30,
                            random_state=42, n_jobs=int(os.environ.get('NUMBA_NUM_THREADS', '2')),
                            low_memory=True, verbose=False)
-        graph = search.neighbor_graph[0]
+        graph, distances = search.neighbor_graph
+        if rerank_by_evidence:
+            # A cosine shortlist finds the right directions. Within that list,
+            # the candidate's block norm restores the evidence-sensitive dot order.
+            strengths = np.sqrt(np.asarray(block.multiply(block).sum(axis=1)).ravel())[valid]
+            dots = np.where(graph >= 0, (1 - distances) * strengths[np.maximum(graph, 0)], -np.inf)
+            graph = np.take_along_axis(graph, np.argsort(-dots, axis=1, kind='stable'), axis=1)
         starts, ends = [], []
         for local, row in enumerate(graph):
             source = int(valid[local]); kept = 0
@@ -77,13 +84,15 @@ def main():
                     break
         return np.asarray(starts, dtype=np.uint64) * count + np.asarray(ends, dtype=np.uint64)
 
+    total_weight = sum(data['weights'].values())
     for f, name in enumerate(FACTORS):
-        block = normalize(matrix[:, f * block_size:(f + 1) * block_size], norm='l2', copy=True).tocsr()
+        default_scale = np.sqrt(data['weights'][name] / total_weight)
+        block = (matrix[:, f * block_size:(f + 1) * block_size] / default_scale).tocsr()
         known = np.diff(block.indptr) > 0
         masks[known] |= np.uint8(1 << f)
         blocks.append(block)
         valid = np.flatnonzero(known)
-        candidates.append(neighbors_for(block, args.neighbors, name, valid))
+        candidates.append(neighbors_for(block, args.neighbors, name, valid, rerank_by_evidence=True))
         # Aligned data-derived projections provide global anchors for changed weights.
         # Subtracting the default anchor mix in the worker preserves the UMAP overview.
         components = min(3, min(block.shape) - 1)
@@ -106,7 +115,7 @@ def main():
     codes = np.unique(np.concatenate(candidates))
     left = (codes // count).astype('<u4'); right = (codes % count).astype('<u4')
     edge_count = len(left)
-    print(f'Computing six cosine blocks for {edge_count:,} undirected candidate edges', flush=True)
+    print(f'Computing six evidence-weighted block scores for {edge_count:,} undirected candidate edges', flush=True)
     similarities = np.zeros((edge_count, len(FACTORS)), dtype=np.uint8)
     # Batch sparse elementwise products avoid a dense N-by-N similarity matrix.
     for f, block in enumerate(blocks):
@@ -125,9 +134,10 @@ def main():
         offsets[key] = {'offset': size, 'bytes': len(blob)}
         payloads.append(blob); size += len(blob)
     header = {'version': 1, 'count': count, 'edges': edge_count, 'factors': FACTORS,
+              'modelVersion': data['modelVersion'],
               'defaultWeights': data['weights'], 'arrays': offsets,
               'idsHash': hashlib.sha256('\n'.join(row['id'] for row in rows).encode()).hexdigest(),
-              'method': 'Union of per-factor and default cosine approximate-neighbor graphs; aligned factor SVD anchors; weighted sparse graph relaxation',
+              'method': 'Union of per-factor and default cosine shortlists; evidence-weighted edges; aligned factor SVD anchors; weighted sparse graph relaxation',
               'parameters': {'neighborsPerFactor': args.neighbors, 'defaultNeighbors': args.default_neighbors, 'seed': 42, 'passes': 28},
               'builtAt': datetime.now(timezone.utc).isoformat()}
     encoded = json.dumps(header, separators=(',', ':')).encode()

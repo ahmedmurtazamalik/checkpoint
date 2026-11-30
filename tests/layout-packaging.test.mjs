@@ -16,6 +16,8 @@ const dynamic=JSON.parse(read('data/dynamic-layout.json'));
 for(const part of dynamic.parts)assert.equal(crypto.createHash('sha256').update(read('data/'+part.url)).digest('hex'),part.sha256,'Repacked graph parts must retain valid integrity hashes');
 const bytes=Buffer.concat(dynamic.parts.map(part=>read('data/'+part.url)));
 const graph=readDynamicGraph(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+assert.equal(layout.modelVersion,manifest.modelVersion,'The layout features must use the catalog scoring model');
+assert.equal(graph.meta.modelVersion,manifest.modelVersion,'The interactive map must use the catalog scoring model');
 assert.deepEqual(graph.base,coordinates,'Interactive presets must start from the same compacted overview');
 assert.deepEqual(await generateDynamicLayout(graph,graph.meta.defaultWeights),coordinates,'Balanced must restore the packaged overview exactly');
 const nodes=index.rows.map((row,i)=>({index:i,region:row[6],visible:true,x:coordinates[i*2],y:coordinates[i*2+1]})),anchors=findCategoryAnchors(nodes);

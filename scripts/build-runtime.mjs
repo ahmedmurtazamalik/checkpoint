@@ -20,6 +20,7 @@ const source=JSON.parse(sourceBytes), sourceGames=Array.isArray(source)?source:s
 const identityReview=applyIdentityReview(sourceGames,readIdentityReview()),games=identityReview.games;
 const descriptions=readDiscoveryDescriptions(games,{requireComplete:process.argv.includes('--require-description-coverage')});
 const layout=JSON.parse(layoutBytes);
+if(layout.modelVersion!==MODEL_VERSION)throw Error('Export features for the current similarity model with node scripts/build-layout.mjs --preserve-overview');
 if(!games.length || new Set(games.map(game=>game.id)).size!==games.length) throw Error('Catalog must contain unique game IDs');
 for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layout.positions[game.id].every(Number.isFinite)) throw Error(`Missing finite map position: ${game.id}`);
 const rawMap=Float32Array.from(games.flatMap(game=>layout.positions[game.id]));
@@ -52,6 +53,7 @@ if(fs.existsSync(dynamicPath)){
   const graph=readDynamicGraph(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
   const idsHash=crypto.createHash('sha256').update(games.map(game=>game.id).join('\n')).digest('hex');
   if(graph.count!==games.length||graph.meta.idsHash!==idsHash)throw Error('Dynamic map does not match catalog order');
+  if(graph.meta.modelVersion!==MODEL_VERSION)throw Error('Rebuild the dynamic map for the current similarity model with scripts/build-dynamic-layout.py');
   graph.base.set(map);
   const compactedBytes=Buffer.from(graph.base.buffer);
   for(const part of parts){

@@ -1,4 +1,4 @@
-"""Fit the shipped static map to the browser's exact normalized tag features.
+"""Fit the shipped static map to the browser's evidence-weighted gameplay features.
 
 UMAP is a two-dimensional overview, not a recommendation distance. Spatial
 HDBSCAN groups are used only to find readable, evidence-based map labels.
@@ -74,7 +74,8 @@ for label, count in Counter(labels).most_common():
 result = {
     'positions': {row['id']: [round(float(value), 2) for value in point] for row, point in zip(rows, points)},
     'regions': regions,
-    'method': 'Cosine UMAP over six IDF-weighted, evidence-scaled tag and genre metadata blocks; runtime changes rebuild weighted approximate neighbors and relax the existing map',
+    'method': 'Cosine UMAP over six IDF-weighted gameplay feature blocks with evidence scaling; runtime weight changes relax an approximate neighbor graph',
+    'modelVersion': data['modelVersion'],
     'parameters': {'n_neighbors': 50, 'min_dist': .15, 'spread': 1.2, 'random_state': 42, 'n_epochs': 400},
     'factors': data['weights'], 'count': len(rows),
     'builtAt': datetime.now(timezone.utc).isoformat(),

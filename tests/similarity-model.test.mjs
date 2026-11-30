@@ -111,6 +111,12 @@ test('real catalog: packed index matches the reference for every evaluation seed
   const runtime=await createRuntime(config,async pathname=>{try{return new Response(await fs.readFile(path.join(root,'dist/client',pathname)));}catch{return new Response('Not found',{status:404});}});
   const games=loadGames(),byId=new Map(games.map(game=>[game.id,game]));
   assert.equal(runtime.stats.count,games.length);
+  const bully=byId.get('steam-12200');
+  const bullyMatches=getRecommendations(bully,games,{},24).map(result=>result.game.id);
+  assert.ok(bullyMatches.includes('steam-1030840'),'Bully still finds the story-led action of Mafia: Definitive Edition');
+  assert.ok(!bullyMatches.includes('steam-265930'),'shared humor and open-world tags alone do not prioritize Goat Simulator');
+  const packedBully=await runtime.recommendations({id:bully.id,limit:24});
+  assert.deepEqual(packedBully.results.map(result=>result.game.id),bullyMatches);
   const solo=FACTORS.map(factor=>({weights:only(factor)}));
   const extremes=FACTORS.flatMap(factor=>[{weights:{...DEFAULT_WEIGHTS,[factor]:0}},{weights:{...DEFAULT_WEIGHTS,[factor]:100}}]);
   const FULL=6; // seeds that also run every factor at 0 and at 100

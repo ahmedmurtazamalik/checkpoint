@@ -8,7 +8,7 @@ import {hasEditionQualifier, normalizeEditionTitle, scoreRecommendation, stripEd
  * ranking, never the semantic similarity calculation.
  */
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-30.v3.1';
+export const MODEL_VERSION = '2026-11-30.v3.2';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -145,6 +145,16 @@ function rawFeatures(game) {
   for (const [concept, related, blocks] of CONCEPTS) {
     const support=related.some(t => normalized.has(t))?1:related.some(t => claimed.has(t))?SOURCE_GENRE_STRENGTH:0;
     if(support)for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength*support);
+  }
+  // The combination of tags establishes story-led action in an open world.
+  // A derived concept adds no independent support to the confidence estimate.
+  const leadingTags=new Set([...normalized].slice(0,15));
+  if(leadingTags.has('open world')&&leadingTags.has('story rich')&&normalized.has('third person')&&
+      ['action','action adventure','action rpg','third person shooter'].some(tag=>normalized.has(tag))){
+    const progression='story led open world action';
+    add(raw.gameplay,`concept:${progression}`,1.05);
+    add(raw.exploration,`concept:${progression}`,.7);
+    add(raw.story,`concept:${progression}`,.6);
   }
   const text = String(game.description || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
   // Reviewed encyclopedia annotations already exclude comparisons and
