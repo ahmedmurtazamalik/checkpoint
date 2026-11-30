@@ -1,8 +1,8 @@
 # Catalog runtime
 
-`npm run build` reads the catalog and genuine UMAP positions under `dist/data/`, and emits a Worker at `dist/server/index.js` plus static assets under `dist/client/`. The files directly under `dist/` remain frontend source. `npm start` previews the same API with a filesystem implementation of the Cloudflare `ASSETS` binding.
+`npm run build` reads the catalog and UMAP positions under `dist/data/` and writes the static app to `dist/client/`. The files directly under `dist/` remain frontend source. `npm start` previews the static app. Run `node scripts/dev-server.mjs --reference-api` to enable the optional API with a filesystem implementation of the Cloudflare `ASSETS` binding.
 
-The deployment manifest omits `static`. The generated Wrangler configuration binds `ASSETS` to `../client` and runs the Worker first. The Worker delegates static requests to that binding. Catalog records and artwork remain subject to their individual source terms; the runtime does not query external game services when a visitor opens a game.
+The generated reference Worker at `dist/server/index.js` provides the same scoring logic used by the browser worker. The static client serves catalog records and loads artwork from its recorded URLs. Catalog records and artwork remain subject to their individual source terms.
 
 ## Loading
 
@@ -16,7 +16,7 @@ The build runs the shared `prepareGames` model once over the complete catalog. S
 
 This is exact candidate evaluation using float32 precomputed features. The reference model keeps its vector values, audience and reception at the same float32 precision and both implementations add terms in the same order, so they rank from identical numbers. Parity tests require identical result ordering and explanations, and scores within `1e-6` of the shared model, for every evaluation seed at the default, at both audience extremes, without diversification and with each factor alone; six seeds also run each factor at 0 and at 100.
 
-Known-factor masks, years, ratings, audience scores, and metadata dictionary lookups occupy typed arrays. The Worker does not retain the complete rich catalog or per-game vector objects. Selected query vectors and rich details are fetched from 256 hash shards. A two-shard LRU and two concurrent shard reads limit memory during result hydration. Features and dynamic map assets are split into parts of at most 8 MiB to stay below per-file hosting limits.
+Known-factor masks, years, ratings, audience scores, and metadata dictionary lookups occupy typed arrays. The Worker does not retain the complete rich catalog or per-game vector objects. Selected query records and rich details are fetched from separate sets of 1,024 hash shards. A two-shard LRU and two concurrent shard reads limit memory during result hydration. Features and dynamic map assets are split into parts of at most 8 MiB to stay below per-file hosting limits.
 
 Storage and memory grow roughly linearly with game count and nonzero features. The current build prints exact startup and feature byte counts. A 150,000-title deployment still requires a real Worker memory, latency, and concurrent-request benchmark; extrapolated byte counts alone are not a completed load test.
 

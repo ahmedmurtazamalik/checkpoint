@@ -233,10 +233,7 @@ and rebuilding the source catalog, run the production preservation and evidence
 audit against that rebuilt export:
 
 ```sh
-python3 scripts/audit-console-expansion-3.py \
-  --quality-report scripts/console-metadata-quality.json.gz \
-  --approved-baseline-updates scripts/console-metadata-reviews.json \
-  --min-console-only 5000
+PATH="$PWD/.venv/bin:$PATH" npm run audit:consoles
 ```
 
 Then rebuild the genuine overview/dynamic layouts and production runtime, check
