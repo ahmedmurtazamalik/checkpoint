@@ -330,8 +330,8 @@ body[data-theme=wasteland] .detail-loading h1{font-family:monospace;}
 /* Keep discovery prose readable in cards; selecting a game opens the full text. */
 .recommendation-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;line-clamp:4}
 
-/* Atlas: a quiet night canvas, with the connections providing the color. */
-body[data-theme=atlas] .map-vignette{background:none;box-shadow:inset 0 0 90px 12px #0c0f1426}
+/* Atlas: celestial color and engraved chart details beneath the games. */
+body[data-theme=atlas] .map-vignette{background:linear-gradient(90deg,#0c0f142e,transparent 28%,transparent 80%,#0c0f141f);box-shadow:inset 0 0 125px 20px #080d133d}
 .theme-preview-atlas{background:#0c0f14;color:#93e4c1;border-color:#394657;background-image:radial-gradient(circle at 26% 40%,#f28f83 0 1px,transparent 2px),radial-gradient(circle at 66% 26%,#bc9cf0 0 1px,transparent 2px),radial-gradient(circle at 48% 70%,#75c7e0 0 1px,transparent 2px)}
 .theme-preview-atlas:before,.theme-preview-atlas:after,.theme-preview-atlas i{opacity:.18}
 .theme-preview-atlas i:nth-child(4){opacity:1;box-shadow:13px 10px 0 #e8c779,24px -5px 0 #bc9cf0}
@@ -349,21 +349,73 @@ body[data-theme=atlas] .map-vignette{background:none;box-shadow:inset 0 0 90px 1
 .category-list>button:hover,.category-list>button:focus-visible{background:var(--surface-hover);color:var(--accent-ink)}
 .category-list i{display:inline-block;width:8px;height:8px;flex-shrink:0}
 /* Content-sized siblings keep every theme's discovery label clear of Categories. */
-.map-navigation{max-width:calc(100% - 68px);flex-wrap:wrap;gap:10px;row-gap:8px}
+.map-navigation{max-width:calc(100% - 68px);flex-wrap:wrap;gap:10px;row-gap:8px;z-index:auto}
+/* Stack the controls individually so Categories can layer above Refine. */
+.map-navigation>*{z-index:5}
+.map-navigation>.category-legend[open]{z-index:23}
 .map-navigation>.zoom-control,.map-navigation>.map-nav-button,.map-navigation>.category-legend{flex:0 0 auto;min-width:0}
 .map-navigation>.surprise-button{max-width:100%;height:auto;min-height:35px;padding-top:6px;padding-bottom:6px;line-height:1.3}
 .map-navigation .surprise-button>span{white-space:normal;overflow-wrap:anywhere}
 .map-navigation .category-legend summary{height:100%;min-height:35px;padding-top:6px;padding-bottom:6px}
 @media(max-width:1000px){
   /* The second row shares space between the category key and selected-game toggle. */
-  .map-navigation{left:16px;right:16px;bottom:25px;max-width:none;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:8px;align-items:stretch;z-index:16}
+  .map-navigation{left:16px;right:16px;bottom:25px;max-width:none;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:8px;align-items:stretch}
+  .map-navigation>*{z-index:16}
   .map-navigation>.zoom-control,.map-navigation>.map-nav-button{height:auto;min-height:35px}
   .map-navigation>#reset-view{width:35px}
-  .map-navigation>.category-legend{grid-column:1 / 3;grid-row:2;justify-self:start}
+  .map-navigation>.category-legend{grid-column:1 / 3;grid-row:2;justify-self:start;z-index:23}
   .map-navigation .category-legend summary{gap:7px;padding-left:10px;padding-right:10px}
-  .map-navigation>#mobile-detail-toggle{display:block;position:relative;inset:auto;grid-column:3;grid-row:2;max-width:none;min-width:0;width:100%;height:auto;min-height:35px;margin:0;padding-right:25px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+  .map-navigation>#mobile-detail-toggle{display:block;position:relative;inset:auto;grid-column:3;grid-row:2;max-width:none;min-width:0;width:100%;height:auto;min-height:35px;margin:0;padding-right:25px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;z-index:16}
   .map-navigation>#mobile-detail-toggle:after{position:absolute;right:9px;top:50%;transform:translateY(-50%)}
   .map-navigation .category-list{left:0;right:auto;top:auto;bottom:calc(100% + 9px);width:360px;max-width:calc(100vw - 32px);max-height:min(60dvh,calc(100dvh - 150px));overflow:auto}
   .detail-panel{bottom:118px;max-height:calc(100dvh - 189px)}
   .detail-panel.is-expanded{height:min(620px,calc(100dvh - 189px))}
+}
+
+/* Paragraph typography across themes and screen sizes. */
+body[data-theme] .detail-panel .game-description{
+  font-size:13px;
+  line-height:1.65;
+  color:var(--ink);
+}
+body[data-theme] .detail-panel .game-description:not(.is-expanded){
+  -webkit-line-clamp:5;
+  line-clamp:5;
+}
+body[data-theme] .detail-panel .game-description.is-expanded{
+  display:block;
+  -webkit-line-clamp:unset;
+  line-clamp:unset;
+}
+body[data-theme] #detail-content :is(.map-distance-note,.section-description,.recommendation-reason),
+body[data-theme] .refine-panel #similarity-weight-hint{
+  font-size:14px;
+  line-height:1.6;
+  color:var(--ink);
+}
+body[data-theme] .detail-panel .recommendation-name{
+  font-size:15px;
+  line-height:1.35;
+}
+body[data-theme] #detail-content .section-heading :is(h2,h3){
+  font-size:14px;
+  line-height:1.45;
+}
+
+/* Keep the original lower edge while the refinement form grows upward. */
+body[data-theme] #refine-panel{
+  top:auto;
+  bottom:101px;
+  height:auto;
+  max-height:none;
+  overflow:visible;
+}
+@media(min-width:1600px){
+  body[data-theme] #refine-panel{bottom:107px}
+}
+@media(max-height:800px) and (min-width:1001px){
+  body[data-theme] #refine-panel{bottom:82px}
+}
+@media(max-width:1000px){
+  body[data-theme] #refine-panel{bottom:24px}
 }

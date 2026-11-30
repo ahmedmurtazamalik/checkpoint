@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {getPointStyle,drawPointGlyph} from '../dist/point-style.js';
+import {GPUPoints} from '../dist/gpu-points.js';
+
+const css=['styles.css','game-themes.css','classic-game-themes.css'].map(name=>fs.readFileSync(new URL(`../dist/${name}`,import.meta.url),'utf8')).join('\n');
+const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+const luminance=hex=>rgb(hex).reduce((sum,c,i)=>sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4),0);
+const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+function palette(theme){
+  const rules=[...css.matchAll(new RegExp(`body\\[data-theme=${theme}\\]\\{([^}]+)\\}`,'g'))];
+  return Array.from({length:8},(_,i)=>rules.flatMap(([,body])=>[...body.matchAll(new RegExp(`--map-cluster-${i}:(#[a-f\\d]{6})`,'g'))].map(([,color])=>color)).at(-1));
+}
+
+// Both land and ink lines appear under dots. Across the entire luminance range,
+// either the colored center or its edge must retain at least 3:1 contrast.
+for(const theme of ['frontier','elden-ring','hallownest']){
+  const style=getPointStyle(theme),colors=palette(theme);
+  assert.equal(style.opacity,1,`${theme} category centers must remain opaque`);
+  assert(style.outlineWidth>0&&style.outlineWidth<1,`${theme} needs a thin separating edge`);
+  assert.equal(new Set(colors).size,8,`${theme} must retain eight distinct category hues`);
+  for(const color of colors){
+    const center=luminance(color),edge=luminance(style.outline);
+    for(let level=0;level<=255;level++){
+      const byte=level.toString(16).padStart(2,'0'),backdrop=luminance(`#${byte}${byte}${byte}`);
+      assert(Math.max(contrast(center,backdrop),contrast(edge,backdrop))>=3,`${theme} ${color} loses its center and edge on background luminance ${backdrop}`);
+    }
+  }
+}
+
+// Canvas must retain the logical dot radius and category/selection color, with
+// a separate ring so dimmed centers never blend against the outline first.
+const events=[],ctx={beginPath(){},arc(x,y,radius){events.push({kind:'arc',x,y,radius});},fill(rule){events.push({kind:'fill',color:this.fillStyle,alpha:this.globalAlpha,rule});},fillRect(...args){events.push({kind:'rect',args,color:this.fillStyle,alpha:this.globalAlpha});}};
+for(const theme of ['frontier','elden-ring','hallownest']){
+  events.length=0;const style=getPointStyle(theme);
+  drawPointGlyph(ctx,{x:30,y:40,radius:.65,color:'#ffbb66',style,dimmed:true});
+  assert.deepEqual(events.filter(e=>e.kind==='arc').map(e=>e.radius),[.65+style.outlineWidth,.65,.65]);
+  const fills=events.filter(e=>e.kind==='fill');
+  assert.equal(fills[0].rule,'evenodd','The outline must have an empty center');
+  assert.equal(fills[0].color,style.outline);assert.equal(fills[1].color,'#ffbb66');
+  assert(fills.every(e=>e.alpha===style.dimmedOpacity),'Both renderers must use the same dimming');
+}
+for(const theme of ['atlas','night-city','wasteland','sheikah','skyrim']){
+  const style=getPointStyle(theme);assert.equal(style.outlineWidth,0);assert.equal(style.opacity,.9);assert.equal(style.dimmedOpacity,.58);
+  events.length=0;drawPointGlyph(ctx,{x:30,y:40,radius:2,color:'#112233',style,square:theme==='night-city'||theme==='wasteland'});
+  if(theme==='night-city'||theme==='wasteland')assert.deepEqual(events[0].args,[28.6,38.6,2.8,2.8]);
+  else assert.equal(events.filter(e=>e.kind==='arc').length,1);
+}
+
+// Theme changes must replace the GPU uniforms instead of leaving an edge or
+// extra opacity behind when returning to an unchanged theme.
+const uniforms=new Map(),gl={viewport(){},clearColor(){},clear(){},useProgram(){},bindBuffer(){},enableVertexAttribArray(){},vertexAttribPointer(){},uniform1f(key,value){uniforms.set(key,value);},uniform2f(key,...value){uniforms.set(key,value);},uniform3fv(key,value){uniforms.set(key,value);},drawArrays(){}};
+const gpu=Object.create(GPUPoints.prototype);
+Object.assign(gpu,{available:true,data:new Float32Array(7),count:1,canvas:{width:600,height:400},gl,attributes:{from:0,to:1,popularity:2,region:3,visible:4,state:5},uniforms:Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','weight','selected','colors','selection','square','outline','outlineWidth','opacity'].map(name=>[name,name]))});
+for(const theme of ['frontier','elden-ring','hallownest','atlas','wasteland']){
+  assert.equal(gpu.draw({camera:{x:0,y:0,zoom:.5},width:600,height:400,dpr:2,palette:{clusters:palette('hallownest'),selection:'#fff0a6'},theme,selected:true}),true);
+  const style=getPointStyle(theme);
+  assert.equal(uniforms.get('outlineWidth'),style.outlineWidth);
+  assert.deepEqual(uniforms.get('outline'),rgb(style.outline));
+  assert.deepEqual(uniforms.get('opacity'),[style.opacity,style.dimmedOpacity]);
+}
+console.log('Point contrast checks passed: eight category hues remain visible over light and dark artwork, Canvas rings preserve color, and GPU theme switches reset their styling.');

@@ -70,8 +70,8 @@ body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-t
 body[data-theme=elden-ring]{
   --map-bg:#34392f;--map-land:#77755a;--map-contour:#3c453a;--map-grid:#4c5545;
   --map-text:#f0e7c6;--map-muted:#c7bd94;--map-accent:#e7c566;--map-selection:#ffe391;--map-link:#efce70;
-  --map-cluster-0:#e29d7b;--map-cluster-1:#ac9ee0;--map-cluster-2:#cbb76f;--map-cluster-3:#70cfbe;
-  --map-cluster-4:#85b4d0;--map-cluster-5:#d7ca80;--map-cluster-6:#c2b481;--map-cluster-7:#9ebf89;
+  --map-cluster-0:#ffc0a0;--map-cluster-1:#d1beff;--map-cluster-2:#ffe08a;--map-cluster-3:#93f1dc;
+  --map-cluster-4:#afdfff;--map-cluster-5:#f4f0ae;--map-cluster-6:#f1bddd;--map-cluster-7:#c2ec9c;
   --surface:rgba(31,32,25,.94);--surface-solid:#24251d;--surface-hover:#3c3c2d;--surface-subtle:#2c2e23;
   --ink:#e5ddc7;--ink-strong:#f6edda;--muted:#c1b99f;--subtle:#a99f83;
   --line:#777056;--line-strong:#b39a61;--accent:#e7c566;--accent-bg:#5b4c28;--accent-ink:#f8dc83;
@@ -223,8 +223,8 @@ body[data-theme=skyrim] .map-tooltip{box-shadow:0 5px 18px #0710148c,inset 0 0 0
 body[data-theme=hallownest]{
   --map-bg:#040a10;--map-land:#13222b;--map-contour:#526d7b;--map-grid:#263e49;
   --map-text:#f5f2e4;--map-muted:#a4bac4;--map-accent:#fff0a6;--map-selection:#fff0a6;--map-link:#e7d88c;
-  --map-cluster-0:#c78d8e;--map-cluster-1:#69c3b7;--map-cluster-2:#a5b982;--map-cluster-3:#b2a0c8;
-  --map-cluster-4:#7d9ebe;--map-cluster-5:#a0bcc8;--map-cluster-6:#b5a0be;--map-cluster-7:#c6b77e;
+  --map-cluster-0:#ffc3be;--map-cluster-1:#8ef2df;--map-cluster-2:#d6ef9c;--map-cluster-3:#d5c4ff;
+  --map-cluster-4:#a8dcff;--map-cluster-5:#e1edff;--map-cluster-6:#ffc4ee;--map-cluster-7:#f5de95;
   --surface:rgba(5,10,14,.96);--surface-solid:#080f15;--surface-hover:#162029;--surface-subtle:#10181f;
   --ink:#e6e7df;--ink-strong:#fffdf1;--muted:#c8cfca;--subtle:#99a8aa;
   --line:#6e7c7c;--line-strong:#d3d7ca;--accent:#fff0a6;--accent-bg:#5e572e52;--accent-ink:#fff0a6;

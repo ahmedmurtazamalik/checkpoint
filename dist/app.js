@@ -1,8 +1,8 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=20';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=26';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js';
-import {themeText} from './theme-copy.js';
+import {themeText} from './theme-copy.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,6 +73,7 @@ function clearSelection(){
   const panel=$('detail-panel'),toggle=$('mobile-detail-toggle');
   if(panel){panel.hidden=true;panel.classList.remove('is-open','is-expanded');}
   if(toggle){toggle.hidden=true;toggle.textContent='Selected game';toggle.setAttribute('aria-expanded','false');}
+  map.constrainZoom();
   if($('detail-content'))$('detail-content').innerHTML='';
   try{history.replaceState(null,'',`${location.pathname}${location.search}`);}catch{}
   if($('map-announcement'))setCopy($('map-announcement'),'selectionClosed',{name:game.name});
@@ -95,7 +96,7 @@ function setPanel(which,open){
   const next=open??panel.hidden;
   panel.hidden=!next;panel.classList.toggle('is-open',next);panel.setAttribute('aria-hidden',String(!next));
   toggle?.setAttribute('aria-expanded',String(next));toggle?.classList.toggle('is-active',next);
-  if(which==='theme')syncDetailPanel();
+  if(which==='theme')syncDetailPanel();else map?.constrainZoom();
   if(map)map.needsDraw=true;
 }
 function filtersChanged(){state.filters={platform:$('platform-filter')?.value || 'all',minRating:Number($('reception-filter')?.value || 0),minYear:Number($('year-filter')?.value || 0)};map?.setFilter(g=>matchesFilters(g,state.filters));renderCounts();updateRecommendations();const active=Number(state.filters.platform!=='all')+Number(state.filters.minRating>0)+Number(state.filters.minYear>0);if($('active-filter-count')){$('active-filter-count').hidden=!active;$('active-filter-count').textContent=active;}const count=state.games.filter(g=>matchesFilters(g,state.filters)).length;if(!count)toastCopy('filtersEmpty');}
@@ -135,7 +136,7 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
       <button class="text-button description-toggle" id="description-toggle" type="button" aria-expanded="false">Read more <span aria-hidden="true">↗</span></button>
       ${narrativeUrl?`<p class="catalog-note">Based on <a href="${esc(narrativeUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.name||'Source')} contributors</a>${licenseUrl?` · <a href="${esc(licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.license||'Source license')}</a>`:''}${artworkUrl?` · <a href="${esc(artworkUrl)}" target="_blank" rel="noopener noreferrer">Artwork information</a>`:''}.</p>`:''}
       ${metadataSources.length?`<details class="catalog-note"><summary>Metadata sources</summary><ul>${metadataSources.map(url=>`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace(/^www\./,''))} ↗</a></li>`).join('')}</ul>${metadataSources.some(url=>/^https:\/\/en\.wikipedia\.org\//.test(url))?'<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>':''}</details>`:''}
-      <div class="section-heading"><h2>${themed('similarHeading')}</h2>${themed('popularFirst',{},'span','id="recommendation-caption"')}</div>
+      <div class="section-heading"><h2>Similar Games</h2>${themed('popularFirst',{},'span','id="recommendation-caption"')}</div>
       ${themed('distanceNote',{},'p','class="map-distance-note"')}
       <div id="recommendations-list" class="recommendations-list"></div>
       <button class="more-matches" id="more-matches" type="button">${themed('moreMatches')}</button>

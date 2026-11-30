@@ -1,4 +1,5 @@
 import {pointRadiusBounds} from './spatial-index.js?v=4';
+import {getPointStyle} from './point-style.js?v=1';
 const VERTEX=`
 precision highp float;
 attribute vec2 a_from;
@@ -11,39 +12,54 @@ uniform vec2 u_camera;
 uniform vec2 u_viewport;
 uniform float u_zoom;
 uniform vec2 u_radiusBounds;
-uniform float u_dpr;
+uniform mediump float u_dpr;
 uniform float u_progress;
 uniform float u_weight;
 uniform float u_selected;
+uniform mediump float u_outlineWidth;
+uniform vec2 u_opacity;
 uniform mediump float u_square;
 uniform vec3 u_colors[8];
 uniform vec3 u_selection;
 varying mediump vec4 v_color;
 varying mediump float v_visible;
+varying mediump float v_radius;
 void main(){
  vec2 screen=(mix(a_from,a_to,u_progress)-u_camera)*u_zoom+u_viewport*.5;
  gl_Position=vec4(screen/u_viewport*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
  float radius=clamp((.65+pow(max(0.,a_popularity),.8)*1.7*(.35+u_weight*1.1))*sqrt(u_zoom+.12),u_radiusBounds.x,u_radiusBounds.y);
  radius+=a_state>1.5&&a_state<2.5?1.8:a_state>2.5?.9:a_state>.5?.7:0.;
- gl_PointSize=max(1.,radius*2.*u_dpr*(u_square>.5?.7:1.));
+ gl_PointSize=max(1.,(radius+u_outlineWidth)*2.*u_dpr*(u_square>.5?.7:1.));
  vec3 color=u_colors[0];
  for(int i=0;i<8;i++){if(abs(a_region-float(i))<.5)color=u_colors[i];}
  if(a_state>1.5&&a_state<2.5)color=u_selection;
- v_color=vec4(color,u_selected>.5&&a_state<.5?.58:.9);
+ v_color=vec4(color,u_selected>.5&&a_state<.5?u_opacity.y:u_opacity.x);
  v_visible=a_visible;
+ v_radius=radius;
 }`;
 const FRAGMENT=`
 precision mediump float;
 varying mediump vec4 v_color;
 varying mediump float v_visible;
+varying mediump float v_radius;
 uniform mediump float u_square;
+uniform mediump float u_outlineWidth;
+uniform mediump float u_dpr;
+uniform vec3 u_outline;
 void main(){
  if(v_visible<.5)discard;
  vec2 p=gl_PointCoord*2.-1.;
  float d=u_square>.5?max(abs(p.x),abs(p.y)):length(p);
  float alpha=1.-smoothstep(.72,1.,d);
+ vec3 color=v_color.rgb;
+ if(u_outlineWidth>0.){
+   float outerRadius=v_radius+u_outlineWidth;
+   float radialDistance=d*outerRadius;
+   color=mix(color,u_outline,smoothstep(v_radius-.15,v_radius+.15,radialDistance));
+   alpha=1.-smoothstep(outerRadius-.4/u_dpr,outerRadius,radialDistance);
+ }
  if(alpha<.01)discard;
- gl_FragColor=vec4(v_color.rgb,v_color.a*alpha);
+ gl_FragColor=vec4(color,v_color.a*alpha);
 }`;
 function colorRGB(css){
   const match=/^#([a-f\d]{3}|[a-f\d]{6})$/i.exec(css);
@@ -68,7 +84,7 @@ export class GPUPoints {
       gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
       this.attributes=Object.fromEntries(['from','to','popularity','region','visible','state'].map(k=>[k,gl.getAttribLocation(program,`a_${k}`)]));
-      this.uniforms=Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','weight','selected','colors','selection','square'].map(k=>[k,gl.getUniformLocation(program,`u_${k}${k==='colors'?'[0]':''}`)]));
+      this.uniforms=Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','weight','selected','colors','selection','square','outline','outlineWidth','opacity'].map(k=>[k,gl.getUniformLocation(program,`u_${k}${k==='colors'?'[0]':''}`)]));
       this.buffer=gl.createBuffer();this.stateBuffer=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.available=true;
     }catch(error){console.warn('GPU map unavailable; using Canvas rendering.',error);this.available=false;}
   }
@@ -99,6 +115,8 @@ export class GPUPoints {
     gl.bindBuffer(gl.ARRAY_BUFFER,this.stateBuffer);gl.enableVertexAttribArray(this.attributes.state);gl.vertexAttribPointer(this.attributes.state,1,gl.FLOAT,false,0,0);
     gl.uniform2f(u.camera,camera.x,camera.y);gl.uniform2f(u.viewport,width,height);gl.uniform1f(u.zoom,camera.zoom);gl.uniform1f(u.dpr,dpr);gl.uniform1f(u.progress,progress);gl.uniform1f(u.weight,weight);gl.uniform1f(u.selected,selected?1:0);
     gl.uniform2f(u.radiusBounds,...pointRadiusBounds(camera.zoom));
+    const style=getPointStyle(theme);
+    gl.uniform3fv(u.outline,colorRGB(style.outline));gl.uniform1f(u.outlineWidth,style.outlineWidth);gl.uniform2f(u.opacity,style.opacity,style.dimmedOpacity);
     gl.uniform3fv(u.colors,palette.clusters.flatMap(colorRGB));gl.uniform3fv(u.selection,colorRGB(palette.selection));gl.uniform1f(u.square,theme==='night-city'||theme==='wasteland'?1:0);
     gl.drawArrays(gl.POINTS,0,this.count);return true;
   }

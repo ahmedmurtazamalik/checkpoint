@@ -66,10 +66,11 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   const games=[['steam:367520','Hollow Knight'],['custom:space game','Another Game']];
   const manifest={version:'test',count:games.length,indexUrl:'index',mapUrl:'map',metaUrl:'meta'};
   class MockMap{
-    constructor(){this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.camera={x:0,y:0,zoom:1};}
+    constructor(){this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};}
     setData(games){this.games=games;this.overview=true;}
     setFilter(){}setPopularityWeight(){}updateTheme(){}
     setSelection(game,recommendations=[]){this.selectedId=game?.id??null;this.recommendations=recommendations;}
+    constrainZoom(){this.zoomConstraints++;}
     focusGame(id){this.gameFocusCalls.push(id);this.camera={x:150,y:250,zoom:4};this.overview=false;}
     focusCategory(index){this.categoryFocusCalls.push(index);if(this.categoryFocusSuccess)this.overview=false;return this.categoryFocusSuccess;}
   }
@@ -114,6 +115,7 @@ for(const viewportWidth of [1400,390]){
   assert(themes.hidden&&!detail.hidden&&!refine.hidden,'Selecting a game must immediately replace Themes with details while preserving Refine');
   assert.equal(panels.elements.get('themes-toggle').getAttribute('aria-expanded'),'false');
   const camera={...panels.map.camera};
+  const zoomConstraints=panels.map.zoomConstraints;
   panels.elements.get('themes-toggle').click();
   assert(!themes.hidden&&detail.hidden&&panels.elements.get('mobile-detail-toggle').hidden,'Themes and game details must never occupy the right side together');
   panels.detailRequests[0].resolve({game:panels.state.games[0],related:[]});
@@ -123,6 +125,7 @@ for(const viewportWidth of [1400,390]){
   assert(!detail.hidden&&!panels.elements.get('mobile-detail-toggle').hidden,'Closing Themes must restore the selected game');
   assert.equal(panels.state.selected.id,panels.state.games[0].id,'Opening Themes must preserve selection');
   assert.deepEqual(panels.map.camera,camera,'Opening and closing Themes must preserve the map camera');
+  assert.equal(panels.map.zoomConstraints,zoomConstraints,'The Themes panel must not refit the map as it replaces game details');
   assert.equal(panels.detailRequests.length,1,'Restoring selected details must reuse loaded content');
   panels.elements.get('themes-toggle').click();
   await panels.selectGame(panels.state.games[0],{focus:false});
@@ -264,6 +267,7 @@ assert.equal(note.textContent,THEME_COPY.atlas.distanceNote);
 for(const theme of [...themeNames.slice(1),'atlas']){
   themedSelection.applyTheme(theme);
   assert.equal(themedSelection.document.body.dataset.theme,theme);
+  assert.match(detail.innerHTML,/<h2>Similar Games<\/h2>/,'Every theme must use the same recommendation heading');
   assert.equal(themedSelection.elements.get('similarity-weight-hint').textContent,themeText(theme,'sliderHint'),'An already-visible slider hint must immediately use the selected theme');
   assert.equal(note.textContent,themeText(theme,'distanceNote'),'An already-visible recommendation explanation must immediately use the selected theme');
   assert.equal(themedSelection.elements.get('layout-status').textContent,themeText(theme,'mapReady'),'The visible map status must change with the theme');

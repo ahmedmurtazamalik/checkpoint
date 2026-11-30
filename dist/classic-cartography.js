@@ -1,7 +1,8 @@
 // Registered map illustrations and vector details for the three classic themes.
 // This layer is decorative: it never moves games or participates in matching.
-import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=3';
+import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=10';
 import {rasterDetailOpacity} from './raster-clarity.js?v=1';
+import {mapNavigationBounds} from './map-bounds.js?v=2';
 const TAU=Math.PI*2;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const CLASSIC_THEMES=Object.freeze(['night-city','frontier','wasteland']);
@@ -20,28 +21,70 @@ export function nightCityWorldBounds(bounds,aspect=1.5){
   return {x:bounds.x-width/2,y:bounds.y-height/2,width,height};
 }
 
-const elevation=(u,v)=>Math.sin(u*3.1+v*.4)*.43+Math.cos(v*4.2-u*.5)*.26+Math.sin((u+v)*8)*.13+Math.cos(u*17-v*11)*.055;
+// At minimum zoom, cover the full canvas at both pan stops, including the area
+// behind panels. Higher zooms see a subset of this same finite world frame.
+export function nightCityNavigationWorldBounds(navigation,rect,width,height,minimumZoom,aspect=1.5){
+  if(!navigation||!rect||![navigation.minX,navigation.maxX,navigation.minY,navigation.maxY,rect.left,rect.right,rect.top,rect.bottom].every(Number.isFinite)||![width,height,minimumZoom,aspect].every(n=>Number.isFinite(n)&&n>0)||navigation.minX>navigation.maxX||navigation.minY>navigation.maxY||rect.left>=rect.right||rect.top>=rect.bottom)return null;
+  const axis=(min,max,start,end,size)=>{
+    let low=min-(start-size/2)/minimumZoom,high=max-(end-size/2)/minimumZoom;
+    if(low>high)low=high=(low+high)/2;
+    return [low-(size/2+2)/minimumZoom,high+(size/2+2)/minimumZoom];
+  };
+  const [minX,maxX]=axis(navigation.minX,navigation.maxX,rect.left,rect.right,width),[minY,maxY]=axis(navigation.minY,navigation.maxY,rect.top,rect.bottom,height);
+  const h=Math.max(maxY-minY,(maxX-minX)/aspect),w=h*aspect;
+  return {x:(minX+maxX-w)/2,y:(minY+maxY-h)/2,width:w,height:h};
+}
+
+// The city must stay visible at its navigable overview even when covering all
+// outer islands requires magnifying the source. Fade only on deliberate detail
+// zooms; the other raster themes keep their source-pixel clarity thresholds.
+export function nightCityDetailOpacity(zoom,referenceZoom){
+  if(![zoom,referenceZoom].every(n=>Number.isFinite(n)&&n>0))return 0;
+  const t=clamp((zoom/referenceZoom-1.25)/2.75,0,1);
+  return 1-t*t*(3-2*t);
+}
+
+function expandCityWorld(previous,required,aspect){
+  if(!previous)return required;
+  const epsilon=1e-8;
+  if(required.x>=previous.x-epsilon&&required.y>=previous.y-epsilon&&required.x+required.width<=previous.x+previous.width+epsilon&&required.y+required.height<=previous.y+previous.height+epsilon)return previous;
+  const minX=Math.min(previous.x,required.x),minY=Math.min(previous.y,required.y),maxX=Math.max(previous.x+previous.width,required.x+required.width),maxY=Math.max(previous.y+previous.height,required.y+required.height);
+  const height=Math.max(maxY-minY,(maxX-minX)/aspect),width=height*aspect;
+  return {x:(minX+maxX-width)/2,y:(minY+maxY-height)/2,width,height};
+}
+
+const elevation=(u,v)=>Math.sin(u*8.1+v*1.7)*.32+Math.cos(v*11.2-u*2.5)*.25+Math.sin(u*19+v*13)*.10+Math.cos(u*31-v*23)*.035;
 export function buildWastelandGeometry(bounds){
   if(!bounds)return null;
-  const f=frameFor(bounds),contours=[],roads=[],rail=[],lakes=[],towns=[],random=seeded(1987),steps=56;
-  // A continuous elevation field, rather than rings around genre clusters.
-  for(const level of [-.5,-.23,.02,.26,.5])for(let y=0;y<steps;y++)for(let x=0;x<steps;x++){
-    const u=-1.7+x*3.4/steps,v=-1.7+y*3.4/steps,s=3.4/steps,corners=[[u,v],[u+s,v],[u+s,v+s],[u,v+s]],crossings=[];
-    for(let edge=0;edge<4;edge++){const a=corners[edge],b=corners[(edge+1)%4],ha=elevation(...a),hb=elevation(...b);if((ha>=level)===(hb>=level))continue;const t=(level-ha)/(hb-ha);crossings.push(project(f,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t));}
-    for(let i=0;i+1<crossings.length;i+=2)contours.push(feature([crossings[i],crossings[i+1]]));
+  const f=frameFor(bounds),contours=[],roads=[],rail=[],lakes=[],towns=[],ruins=[],uplands=[],craters=[],random=seeded(1987),steps=144,step=1.8/steps;
+  // Cache the continuous elevation field once. Fine vector contours stay crisp
+  // at the tighter overview scale, without another raster or per-frame work.
+  const heights=Array.from({length:steps+1},(_,y)=>Array.from({length:steps+1},(_,x)=>elevation(-.9+x*step,-.9+y*step)));
+  for(const level of [-.48,-.36,-.24,-.12,0,.12,.24,.36,.48])for(let y=0;y<steps;y++)for(let x=0;x<steps;x++){
+    const u=-.9+x*step,v=-.9+y*step,corners=[[u,v],[u+step,v],[u+step,v+step],[u,v+step]],h=[heights[y][x],heights[y][x+1],heights[y+1][x+1],heights[y+1][x]],crossings=[];
+    for(let edge=0;edge<4;edge++){const next=(edge+1)%4,a=corners[edge],b=corners[next],ha=h[edge],hb=h[next];if((ha>=level)===(hb>=level))continue;const t=(level-ha)/(hb-ha);crossings.push(project(f,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t));}
+    for(let i=0;i+1<crossings.length;i+=2)contours.push(feature([crossings[i],crossings[i+1]],{major:level===0||Math.abs(level)===.36}));
   }
-  for(let row=-5;row<=5;row++)roads.push(feature(sampled(f,80,t=>{const u=-1.65+t*3.3;return [u,row*.245+.065*Math.sin(u*3+row)+.035*Math.cos(u*8-row)];}),{major:row%3===0}));
-  for(let col=-4;col<=4;col++)roads.push(feature(sampled(f,80,t=>{const v=-1.65+t*3.3;return [col*.29+.07*Math.sin(v*3.5+col)+.03*Math.sin(v*9),v];}),{major:col%3===0}));
+  for(const [u,v,rx,ry] of [[-.32,-.29,.17,.12],[.28,.09,.15,.23],[-.18,.34,.19,.11]])uplands.push(feature(sampled(f,65,t=>{const a=t*TAU,n=1+.14*Math.sin(a*3)+.07*Math.cos(a*7);return [u+Math.cos(a)*rx*n,v+Math.sin(a)*ry*n];})));
+  for(let row=-5;row<=5;row++)roads.push(feature(sampled(f,80,t=>{const u=-.95+t*1.9;return [u,row*.128+.045*Math.sin(u*5+row)+.018*Math.cos(u*13-row)];}),{major:row%3===0}));
+  for(let col=-4;col<=4;col++)roads.push(feature(sampled(f,80,t=>{const v=-.95+t*1.9;return [col*.15+.045*Math.sin(v*5.5+col)+.015*Math.sin(v*14),v];}),{major:col%3===0}));
   rail.push(feature(sampled(f,120,t=>{const v=-1.7+t*3.4;return [.23+.18*Math.sin(v*1.7)+.025*Math.sin(v*6),v];})));
   rail.push(feature(sampled(f,120,t=>{const u=-1.7+t*3.4;return [u,-.65+.12*Math.sin(u*2.1)];})));
   for(const [u,v,rx,ry] of [[-.71,-.69,.075,.11],[.18,-.23,.048,.08],[-.29,.76,.055,.038],[.56,.48,.045,.065]])lakes.push(feature(sampled(f,49,t=>{const a=t*TAU,n=1+.15*Math.sin(a*3)+.08*Math.sin(a*7);return [u+Math.cos(a)*rx*n,v+Math.sin(a)*ry*n];})));
-  for(let i=0;i<12;i++){
-    const u=(random()-.5)*1.7,v=(random()-.5)*1.7,angle=(random()-.5)*.7;
-    for(let k=-3;k<=3;k++){towns.push(feature([mapPoint(f,u,v,angle,-.065,k*.016),mapPoint(f,u,v,angle,.065,k*.016)]));towns.push(feature([mapPoint(f,u,v,angle,k*.016,-.055),mapPoint(f,u,v,angle,k*.016,.055)]));}
+  // Small, irregular ruined districts, with gaps instead of a uniform city grid.
+  for(const [u,v] of [[-.34,-.24],[-.13,-.25],[.31,-.34],[-.28,.04],[.05,.06],[.31,.17],[-.22,.30],[.15,.35],[.43,-.02]]){
+    const angle=(random()-.5)*1.2;
+    for(let k=-2;k<=2;k++)towns.push(feature([mapPoint(f,u,v,angle,-.034,k*.014),mapPoint(f,u,v,angle,.034,k*.014)]));
+    for(let row=-2;row<=1;row++)for(let col=-2;col<=1;col++){
+      if(random()<.35)continue;
+      const x=col*.014+.003,y=row*.014+.003,w=.005+random()*.005,h=.005+random()*.004;
+      ruins.push(feature([[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([a,b])=>mapPoint(f,u,v,angle,a,b))));
+    }
   }
+  for(const [u,v,r] of [[-.12,-.045,.047],[.35,.29,.033]])for(let ring=0;ring<3;ring++)craters.push(feature(sampled(f,65,t=>{const a=t*TAU,n=1+.055*Math.sin(a*5)+.035*Math.cos(a*9),radius=r*(1-ring*.19)*n;return [u+Math.cos(a)*radius,v+Math.sin(a)*radius*.78];}),{outer:ring===0}));
   const coast=sampled(f,120,t=>{const v=-1.8+t*3.6;return [.81+.1*Math.sin(v*2.2)+.06*Math.sin(v*7.1),v];});
   const river=sampled(f,100,t=>{const v=-1.8+t*3.6;return [-.48+.07*Math.sin(v*2.8)+.035*Math.sin(v*6),v];});
-  return {bounds,frame:f,contours,roads,rail,lakes,towns,coast,river,land:[project(f,-1.8,-1.8),...coast,project(f,-1.8,1.8)]};
+  return {bounds,frame:f,contours,roads,rail,lakes,towns,ruins,uplands,craters,coast,river,land:[project(f,-1.8,-1.8),...coast,project(f,-1.8,1.8)]};
 }
 
 function viewport(map){const a=map.toWorld(0,0),b=map.toWorld(map.width,map.height);return {minX:a.x,minY:a.y,maxX:b.x,maxY:b.y};}
@@ -74,20 +117,40 @@ export class ClassicCartography{
   drawCity(ctx,map,g){
     ctx.fillStyle='#091c29';ctx.fillRect(0,0,map.width,map.height);
     const state=this.cityImage;if(!state?.ready)return;
-    const image=state.image,world=nightCityWorldBounds(g.bounds,image.naturalWidth/image.naturalHeight);
-    const opacity=rasterDetailOpacity(world,image,map.camera);if(opacity===0)return;
+    const image=state.image,aspect=image.naturalWidth/image.naturalHeight;
+    let world=nightCityWorldBounds(g.bounds,aspect),referenceZoom;
+    if(map.navigationBounds&&map.minimumZoom&&map.availableRect){
+      const minimum=map.minimumZoom(),navigation=map.navigationBounds(),rect=map.availableRect(),required=nightCityNavigationWorldBounds(navigation,rect,map.width,map.height,minimum,aspect);
+      if(required){
+        g.world=expandCityWorld(g.world,required,aspect);
+        // A smaller final layout can center a previously scrollable axis.
+        // Reserve that final canvas view at animation start to avoid a jump
+        // in the artwork when the starting positions are released.
+        if(map.layoutAnimating){
+          if(g.animationNavigation!==navigation){g.animationNavigation=navigation;g.finalNavigation=mapNavigationBounds(map.nodes||[]);}
+          const final=nightCityNavigationWorldBounds(g.finalNavigation,rect,map.width,map.height,minimum,aspect);
+          if(final)g.world=expandCityWorld(g.world,final,aspect);
+        }
+        world=g.world;referenceZoom=map.zoomOutBounds&&map.overviewCamera?map.overviewCamera(map.zoomOutBounds).zoom:minimum;
+      }
+    }
+    const opacity=referenceZoom?nightCityDetailOpacity(map.camera.zoom,referenceZoom):rasterDetailOpacity(world,image,map.camera);if(opacity===0)return;
     const rect=clippedImageRect(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight);if(!rect)return;
     ctx.globalAlpha=opacity;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     ctx.drawImage(image,rect.sx,rect.sy,rect.sw,rect.sh,rect.x,rect.y,rect.width,rect.height);
   }
   drawWasteland(ctx,map,g,view,zoom,fade){
     ctx.fillStyle='#07180c';ctx.fillRect(0,0,map.width,map.height);ctx.fillStyle='#102b16';ctx.beginPath();path(ctx,map,g.land,true);ctx.fill();
-    ctx.globalAlpha=fade*.38;ctx.strokeStyle='#30643a';ctx.lineWidth=.65;strokeFeatures(ctx,map,g.contours,view);
-    ctx.strokeStyle='#49814d';ctx.globalAlpha=fade*.4;ctx.lineWidth=.7;strokeFeatures(ctx,map,g.towns,view);
-    for(const major of [false,true]){ctx.strokeStyle=major?'#528b55':'#37633c';ctx.globalAlpha=fade*(major?.65:.55);ctx.lineWidth=major?1.5:.8;strokeFeatures(ctx,map,g.roads.filter(r=>r.major===major),view);if(major){ctx.strokeStyle='#122c17';ctx.lineWidth=.55;strokeFeatures(ctx,map,g.roads.filter(r=>r.major),view);}}
+    ctx.globalAlpha=fade*.5;ctx.fillStyle='#1b3a20';for(const area of g.uplands)if(intersects(area,view)){ctx.beginPath();path(ctx,map,area.points,true);ctx.fill();}
+    for(const major of [false,true]){ctx.globalAlpha=fade*(major?.45:.25);ctx.strokeStyle=major?'#41784a':'#30643a';ctx.lineWidth=major?.8:.6;strokeFeatures(ctx,map,g.contours.filter(c=>c.major===major),view);}
+    ctx.globalAlpha=fade*.45;ctx.strokeStyle='#4a7b4e';ctx.lineWidth=.75;strokeFeatures(ctx,map,g.craters,view);
+    ctx.strokeStyle='#49814d';ctx.globalAlpha=fade*.28;ctx.lineWidth=.65;strokeFeatures(ctx,map,g.towns,view);
+    ctx.globalAlpha=fade*.5;ctx.fillStyle='#2b5330';ctx.strokeStyle='#5b8d5d';ctx.lineWidth=.65;
+    if(g.frame.span*zoom*.005>=2)for(const block of g.ruins)if(intersects(block,view)){ctx.beginPath();path(ctx,map,block.points,true);ctx.fill();ctx.stroke();}
+    for(const major of [false,true]){ctx.strokeStyle=major?'#528b55':'#37633c';ctx.globalAlpha=fade*(major?.58:.4);ctx.lineWidth=major?1.5:.7;strokeFeatures(ctx,map,g.roads.filter(r=>r.major===major),view);if(major){ctx.strokeStyle='#122c17';ctx.lineWidth=.55;strokeFeatures(ctx,map,g.roads.filter(r=>r.major),view);}}
     ctx.globalAlpha=fade*.65;ctx.strokeStyle='#4b854f';ctx.lineWidth=.8;strokeFeatures(ctx,map,g.rail,view);
     if(zoom>.08){ctx.beginPath();for(const track of g.rail)for(let i=1;i<track.points.length-1;i+=2){const p=track.points[i];if(p.x<view.minX||p.x>view.maxX||p.y<view.minY||p.y>view.maxY)continue;const a=map.toScreen(track.points[i-1].x,track.points[i-1].y),b=map.toScreen(track.points[i+1].x,track.points[i+1].y),pt=map.toScreen(p.x,p.y),d=Math.hypot(b.x-a.x,b.y-a.y)||1,half=clamp(zoom*3,1.5,4);ctx.moveTo(pt.x-(b.y-a.y)/d*half,pt.y+(b.x-a.x)/d*half);ctx.lineTo(pt.x+(b.y-a.y)/d*half,pt.y-(b.x-a.x)/d*half);}ctx.stroke();}
-    ctx.globalAlpha=fade;ctx.fillStyle='#07180c';for(const lake of g.lakes){ctx.beginPath();path(ctx,map,lake.points,true);ctx.fill();}ctx.strokeStyle='#07180c';ctx.lineWidth=clamp(g.frame.span*.018*zoom,1,48);ctx.beginPath();path(ctx,map,g.river);ctx.stroke();ctx.strokeStyle='#2b6236';ctx.lineWidth=1;ctx.beginPath();path(ctx,map,g.coast);ctx.stroke();
+    ctx.globalAlpha=fade;ctx.fillStyle='#07180c';ctx.strokeStyle='#35673d';ctx.lineWidth=.8;for(const lake of g.lakes)if(intersects(lake,view)){ctx.beginPath();path(ctx,map,lake.points,true);ctx.fill();ctx.stroke();}ctx.strokeStyle='#2b5833';ctx.lineWidth=clamp(g.frame.span*.018*zoom+2,2,50);ctx.beginPath();path(ctx,map,g.river);ctx.stroke();ctx.strokeStyle='#07180c';ctx.lineWidth=clamp(g.frame.span*.018*zoom,1,48);ctx.stroke();ctx.strokeStyle='#2b6236';ctx.lineWidth=1;ctx.beginPath();path(ctx,map,g.coast);ctx.stroke();
   }
   drawMarkers(ctx,map){
     if(!CLASSIC_THEMES.includes(map.theme)||map.layoutAnimating||map.camera.zoom>3.1)return;

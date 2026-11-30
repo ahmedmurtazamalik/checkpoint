@@ -1,6 +1,7 @@
 // Decorative cartography only. Game positions, recommendation scores, picking,
 // and the GPU point layer never depend on this module.
 import {rasterDetailOpacity} from './raster-clarity.js?v=1';
+import {centralMapBounds} from './map-bounds.js?v=1';
 const TAU=Math.PI*2;
 export const CARTOGRAPHIC_THEMES=Object.freeze(['elden-ring','sheikah','skyrim','hallownest']);
 export const RASTER_THEMES=Object.freeze([...CARTOGRAPHIC_THEMES,'frontier']);
@@ -44,6 +45,14 @@ export function baselineBounds(nodes){
   return {x:(minX+maxX)/2,y:(minY+maxY)/2,width,height};
 }
 
+// Generic terrain describes the central game area used by the overview. Capture
+// it once from all baseline nodes; filters and later camera/layout motion must
+// not move the artwork. Hallownest keeps its authored full-world registration.
+export function decorativeBaselineBounds(nodes){
+  const bounds=centralMapBounds(nodes);if(!bounds)return null;
+  return {x:(bounds.minX+bounds.maxX)/2,y:(bounds.minY+bounds.maxY)/2,width:Math.max(160,bounds.maxX-bounds.minX),height:Math.max(160,bounds.maxY-bounds.minY)};
+}
+
 // Keep the background registered to the baseline world, rather than the
 // viewport or the current filters/preferences. Changing themes preserves it.
 export function imageWorldBounds(bounds,aspect=1.5){
@@ -63,14 +72,30 @@ export function clippedImageRect(world,camera,width,height,imageWidth,imageHeigh
 }
 
 // Extend the same registered illustration with reflected neighboring sheets.
-// The adjoining edge pixels match exactly, so a viewport that is wider than
-// the game world never exposes a rectangular texture boundary. Each sheet is
-// clipped before drawing; even a very distant overview uses at most 9 draws.
+// Adjacent edge pixels match. Find the sheets intersecting the camera instead
+// of assuming the visible area is near the origin.
 export function reflectedImageTiles(world,camera,width,height,imageWidth,imageHeight){
-  if(!world)return [];
+  if(!world||![world.width,world.height,camera.zoom,width,height,imageWidth,imageHeight]
+    .every(value=>Number.isFinite(value)&&value>0))return [];
+  const visibleRange=(center,viewport,origin,span)=>{
+    const half=viewport/(2*camera.zoom);
+    return [Math.floor((center-half-origin)/span),Math.ceil((center+half-origin)/span)-1];
+  };
+  let sheet=world;
+  let [firstX,lastX]=visibleRange(camera.x,width,sheet.x,sheet.width);
+  let [firstY,lastY]=visibleRange(camera.y,height,sheet.y,sheet.height);
+  // At unusually low scales enlarge the copies around the same world center
+  // so filling the canvas does not require hundreds of draw calls.
+  if((lastX-firstX+1)*(lastY-firstY+1)>36){
+    const scale=Math.max(width/(1.99*world.width*camera.zoom),height/(1.99*world.height*camera.zoom));
+    sheet={x:world.x+(1-scale)*world.width/2,y:world.y+(1-scale)*world.height/2,width:world.width*scale,height:world.height*scale};
+    [firstX,lastX]=visibleRange(camera.x,width,sheet.x,sheet.width);
+    [firstY,lastY]=visibleRange(camera.y,height,sheet.y,sheet.height);
+  }
+  if(![firstX,lastX,firstY,lastY].every(Number.isSafeInteger))return [];
   const rects=[];
-  for(let ty=-1;ty<=1;ty++)for(let tx=-1;tx<=1;tx++){
-    const tile={...world,x:world.x+tx*world.width,y:world.y+ty*world.height},rect=clippedImageRect(tile,camera,width,height,imageWidth,imageHeight);
+  for(let ty=firstY;ty<=lastY;ty++)for(let tx=firstX;tx<=lastX;tx++){
+    const tile={...sheet,x:sheet.x+tx*sheet.width,y:sheet.y+ty*sheet.height},rect=clippedImageRect(tile,camera,width,height,imageWidth,imageHeight);
     if(!rect)continue;
     rect.flipX=Math.abs(tx)%2===1;rect.flipY=Math.abs(ty)%2===1;
     if(rect.flipX)rect.sx=Math.max(0,imageWidth-rect.sx-rect.sw);
@@ -81,8 +106,8 @@ export function reflectedImageTiles(world,camera,width,height,imageWidth,imageHe
 }
 
 export class ThemeCartography{
-  constructor({redraw=()=>{},imageFactory=()=>new Image(),canvasFactory=rasterCanvas}={}){this.redraw=redraw;this.imageFactory=imageFactory;this.canvasFactory=canvasFactory;this.images=new Map();this.ambienceImages=new Map();this.theme=null;this.bounds=null;this.destroyed=false;}
-  setBaseline(nodes){this.bounds=baselineBounds(nodes);}
+  constructor({redraw=()=>{},imageFactory=()=>new Image(),canvasFactory=rasterCanvas}={}){this.redraw=redraw;this.imageFactory=imageFactory;this.canvasFactory=canvasFactory;this.images=new Map();this.ambienceImages=new Map();this.theme=null;this.bounds=null;this.decorativeBounds=null;this.destroyed=false;}
+  setBaseline(nodes){this.bounds=baselineBounds(nodes);this.decorativeBounds=decorativeBaselineBounds(nodes);}
   setTheme(theme){this.theme=theme;if(RASTER_THEMES.includes(theme))this.load(theme);if(AMBIENCE_ASSETS[theme])this.loadImage(this.ambienceImages,theme,AMBIENCE_ASSETS[theme]);}
   load(theme){this.loadImage(this.images,theme,RASTER_ASSETS[theme]);}
   loadImage(cache,theme,url){
@@ -128,7 +153,7 @@ export class ThemeCartography{
     const ambienceDrawn=this.drawAmbience(ctx,map);
     if(ambienceDrawn&&map.theme==='hallownest')this.drawSceneContrast(ctx,map);
     const entry=this.images.get(map.theme);if(entry?.status!=='ready'||!this.bounds)return ambienceDrawn;
-    const image=entry.image,world=imageWorldBounds(this.bounds,image.naturalWidth/image.naturalHeight);
+    const image=entry.image,bounds=map.theme==='hallownest'?this.bounds:this.decorativeBounds,world=imageWorldBounds(bounds,image.naturalWidth/image.naturalHeight);
     const alpha=rasterDetailOpacity(world,image,map.camera);if(alpha===0)return true;
     const single=map.theme==='hallownest',rect=single?clippedImageRect(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight):null;
     const rects=single?(rect?[rect]:[]):reflectedImageTiles(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight);
@@ -144,7 +169,7 @@ export class ThemeCartography{
     for(const r of map.regions){if((r.purity??1)<.6)continue;const p=map.toScreen(r.x,r.y);if(p.x<0||p.x>map.width||p.y<80||p.y>map.height-40)continue;drawMapPin(ctx,map.theme,p.x,p.y-25,7,map.palette,false,r.i);}
     ctx.restore();
   }
-  destroy(){this.destroyed=true;for(const cache of [this.images,this.ambienceImages]){for(const entry of cache.values()){entry.image.onload=null;entry.image.onerror=null;if(entry.source){entry.source.width=0;entry.source.height=0;entry.source=null;}}cache.clear();}}
+  destroy(){this.destroyed=true;for(const cache of [this.images,this.ambienceImages]){for(const entry of cache.values()){entry.image.onload=null;entry.image.onerror=null;if(entry.source){entry.source.width=0;entry.source.height=0;entry.source=null;}}cache.clear();}this.bounds=null;this.decorativeBounds=null;}
 }
 
 export function drawMapPin(ctx,theme,x,y,size,palette,selected=false,variant=0){
