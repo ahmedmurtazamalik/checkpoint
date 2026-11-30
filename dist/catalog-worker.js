@@ -1,4 +1,4 @@
-import {createRuntime,ApiError} from './catalog-runtime.js';
+import {createRuntime,ApiError} from './catalog-runtime.js?v=2';
 
 const CACHE_PREFIX='waypoint-catalog-',MAX_CACHE_ENTRIES=160,MAX_REQUESTS=8;
 let config,runtimePromise,assetCachePromise,active=false;

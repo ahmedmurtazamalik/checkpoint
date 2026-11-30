@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import {readCatalog} from '../scripts/catalog-source.mjs';
-import { prepareGames, getRecommendations, scoreGames, similarityScore, matchesFilters, getFranchise, audienceScore, receptionScore, DEFAULT_WEIGHTS, PRESETS } from '../dist/similarity.js';
+import {loadGameEmbeddings} from '../scripts/game-embeddings.mjs';
+import {similarityRankingScore} from '../dist/similarity-scoring.js';
+import { prepareGames, getRecommendations, scoreGames, factorSimilarities, similarityScore, matchesFilters, getFranchise, audienceScore, receptionScore, DEFAULT_WEIGHTS, PRESETS } from '../dist/similarity.js';
 import { generateLayout } from '../dist/layout-worker.js';
 import {normalize as packedNormalize} from '../server/packed-format.js';
 
@@ -30,7 +32,22 @@ test('audience preference meaningfully reorders equally similar games without ch
   const games=prepareGames([fixture('q','Query',tags),fixture('n','Niche',tags,500),fixture('p','Popular',tags,80000)]);
   assert.equal(similarityScore(games[0],games[1]),similarityScore(games[0],games[2]));
   assert.ok(Math.abs(scoreGames(games[0],games[1],DEFAULT_WEIGHTS,0).score-scoreGames(games[0],games[2],DEFAULT_WEIGHTS,0).score)<.01);
-  assert.ok(scoreGames(games[0],games[2]).score>scoreGames(games[0],games[1]).score*1.7);
+  const ratio=scoreGames(games[0],games[2]).score/scoreGames(games[0],games[1]).score;
+  assert.ok(ratio>1.10&&ratio<1.65,'audience preference meaningfully orders otherwise similar games');
+  assert.equal(similarityRankingScore(.40,1,.75,1),similarityRankingScore(.40,0,.75,1));
+  assert.ok(similarityRankingScore(.70,0,.75,1)>similarityRankingScore(.40,1,.75,1));
+});
+
+test('generic action contributes no combat signal and humor contributes to atmosphere',()=>{
+  const [a,b]=prepareGames([
+    fixture('a','Open-world A',['Action','Open World','Comedy','Funny','Dark Humor']),
+    fixture('b','Open-world B',['Action','Open World','Comedy','Funny','Dark Humor']),
+  ]);
+  const factors=factorSimilarities(a,b);
+  assert.equal(factors.combat,0);
+  assert.equal(factors.story,0);
+  assert.ok(factors.atmosphere>0);
+  assert.ok(similarityScore(a,b)<.4,'related broad labels give limited evidence');
 });
 
 test('changing active factors changes the retrieved nearest game',()=>{
@@ -60,7 +77,10 @@ test('franchise installments are excluded and filter bounds apply',()=>{
 
 test('real catalog: established Hollow Knight matches precede small-audience matches',()=>{
   const source=readCatalog();
-  const games=prepareGames(Array.isArray(source)?source:source.games);
+  const catalog=Array.isArray(source)?source:source.games;
+  const embeddings=loadGameEmbeddings(catalog);
+  assert.ok(embeddings,'the production embeddings must be available for recommendation quality checks');
+  const games=prepareGames(catalog,{embeddings:embeddings.index});
   assert.ok(games.length>=30000,`expanded catalog should have at least 30,000 games, got ${games.length}`);
   const query=games.find(g=>g.name==='Hollow Knight');
   const results=getRecommendations(query,games,{},5000);

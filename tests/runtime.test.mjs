@@ -4,7 +4,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readCatalog} from '../scripts/catalog-source.mjs';
 import {applyIdentityReview,readIdentityReview} from '../scripts/identity-review.mjs';
-import {prepareGames,getRecommendations,DEFAULT_WEIGHTS,PRESETS,matchesFilters,getFranchise,audienceScore} from '../dist/similarity.js';
+import {loadGameEmbeddings} from '../scripts/game-embeddings.mjs';
+import {prepareGames,getRecommendations,DEFAULT_WEIGHTS,FACTORS,PRESETS,matchesFilters,getFranchise,audienceScore} from '../dist/similarity.js';
 import {createRuntime,validateOptions,ApiError} from '../server/runtime.js';
 import {shardFor} from '../server/packed-format.js';
 import {createHandler} from '../server/worker.js';
@@ -17,7 +18,15 @@ const asset=async pathname=>{assetReads++;const detail=pathname.includes('/detai
 const env={ASSETS:{fetch:request=>asset(new URL(request.url).pathname)}};
 const runtime=await createRuntime(config,asset);
 const source=readCatalog();
-const games=prepareGames(applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview()).games);
+const catalog=applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview()).games;
+const embeddingAsset=loadGameEmbeddings(catalog);
+assert.equal(Boolean(config.schema.sections.embeddings),Boolean(embeddingAsset),'Build packed features from the current catalog embedding assets');
+if(embeddingAsset){
+  assert.equal(config.schema.sections.embeddings.type,'i8');
+  assert.equal(config.schema.sections.embeddings.length,embeddingAsset.index.values.length);
+  assert.equal(config.schema.embeddingDimensions,embeddingAsset.index.dimensions);
+}
+const games=prepareGames(catalog,{embeddings:embeddingAsset?.index,embeddingWeight:config.embeddingWeight});
 assert.equal(runtime.stats.count,games.length);
 const query=games.find(game=>game.name==='Hollow Knight')||games[0];
 
@@ -107,7 +116,24 @@ assert.ok(maxDetailReads>0&&maxDetailReads<=2,'Rich detail hydration must bound 
 const cardFields=['id','name','year','franchise','editionKey','steamId','cover','platforms','tags','genres','rating','ratingSource','popularity','discoveryDescription'];
 const compactCard=game=>Object.fromEntries(cardFields.filter(key=>Object.hasOwn(game,key)).map(key=>[key,game[key]]));
 const sourceIndex=JSON.parse(await fs.readFile(path.join(client,config.serverIndexUrl),'utf8'));
-const expandedQuery=query=>config.queryFormat==='tuples-v1'?query.map(([keys,values,labels])=>({keys,values,terms:keys.map((key,index)=>({key:sourceIndex.vocabulary[key],value:values[index],label:sourceIndex.termLabels[labels[index]]}))})):query;
+const gamesById=new Map(games.map(game=>[game.id,game]));
+function expandedQuery(id,query){
+  const compact=config.queryFormat==='tuples-v2';
+  if(!compact&&config.queryFormat!=='tuples-v1')return query;
+  return query.map((factor,f)=>{
+    const [keys]=factor,labels=factor.at(-1);
+    let values=factor[1];
+    if(compact){
+      assert.equal(factor.length,2,'Compact records only carry term keys and labels');
+      const reference=gamesById.get(id)._vectors[FACTORS[f]];
+      assert.deepEqual(keys,reference.keys,`Packed query keys must match ${id}/${FACTORS[f]}`);
+      // Rebuild the legacy record from the reference model at posting precision.
+      // This independently checks that compact records recover the right values.
+      values=reference.values.map(Math.fround);
+    }
+    return {keys,values,terms:keys.map((key,index)=>({key:sourceIndex.vocabulary[key],value:values[index],label:sourceIndex.termLabels[labels[index]]}))};
+  });
+}
 const portableConfig={...config,recordBase:`${config.base}/test-records`,recordShardCount:1024,detailShardCount:1024,queryFormat:'objects-v1'};
 const portablePaths=[];let portableActive=0,portableMaximum=0;
 const portableAsset=async pathname=>{
@@ -119,7 +145,7 @@ const portableAsset=async pathname=>{
     const sourceCount=record?(config.recordShardCount??config.detailShardCount??256):(config.detailShardCount??256);
     const base=record?(config.recordBase??`${config.base}/details`):`${config.base}/details`;
     const original=JSON.parse(await fs.readFile(path.join(client,`${base}/${number%sourceCount}.json`),'utf8'));
-    const selected=Object.fromEntries(Object.entries(original).filter(([id])=>shardFor(id,1024)===number).map(([id,value])=>[id,record?{game:compactCard(value.game),query:expandedQuery(value.query)}:{game:value.game}]));
+    const selected=Object.fromEntries(Object.entries(original).filter(([id])=>shardFor(id,1024)===number).map(([id,value])=>[id,record?{game:compactCard(value.game),query:expandedQuery(id,value.query)}:{game:value.game}]));
     return Response.json(selected);
   }finally{portableActive--;}
 };
@@ -194,7 +220,7 @@ const tupleAsset=async pathname=>{
 };
 const tupleConfig={...portableConfig,queryFormat:'tuples-v1'},tuples=await createRuntime(tupleConfig,tupleAsset);
 const tupleResult=await tuples.recommendations({id:query.id,limit:12});
-assert.deepEqual(tupleResult.results,withoutYields.results,'Lossless query tuples preserve every exact score, reason and compact card');
+assert.deepEqual(tupleResult.results,withoutYields.results,'Legacy query tuples preserve every exact score, reason and compact card');
 assert.deepEqual((await tuples.game(query.id)).game,details.game);
 for(const mutate of [
   query=>query.pop(),
@@ -211,12 +237,27 @@ for(const mutate of [
   });
   await assert.rejects(()=>malformed.recommendations({id:query.id}),/catalog/);
 }
+if(config.queryFormat==='tuples-v2'){
+  const recordPath=`${config.recordBase}/${shardFor(query.id,config.recordShardCount)}.json`;
+  const malformed=await createRuntime(config,async pathname=>{
+    const response=await asset(pathname);
+    if(pathname!==recordPath)return response;
+    const shard=await response.json();
+    const factor=shard[query.id].query.find(([keys])=>keys.length);
+    const keys=new Set(factor[0]);
+    const missing=sourceIndex.vocabulary.findIndex((_,index)=>!keys.has(index));
+    assert.ok(missing>=0,'The fixture needs a valid term absent from the query factor');
+    factor[0][0]=missing;
+    return Response.json(shard);
+  });
+  await assert.rejects(()=>malformed.recommendations({id:query.id}),/Invalid catalog factor value/);
+}
 const beforeInvalidPortable=portablePaths.length,preAborted=new AbortController();preAborted.abort();
 await assert.rejects(()=>portable.recommendations({id:query.id,limit:101}),ApiError);
 await assert.rejects(()=>portable.game('../bad'),ApiError);
 await assert.rejects(()=>portable.game(query.id,{signal:preAborted.signal}),error=>error.status===499);
 assert.equal(portablePaths.length,beforeInvalidPortable);
-console.log('PASS 1024 compact/full and lossless-tuple parity, bounded caches/reads, queued/shared cancellation and cooperative CPU cancellation');
+console.log('PASS 1024 compact/full and legacy record parity, bounded caches/reads, queued/shared cancellation and cooperative CPU cancellation');
 
 let startupUnhandled=0;
 const unhandled=()=>startupUnhandled++;

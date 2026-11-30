@@ -1,14 +1,15 @@
-import {hasEditionQualifier, normalizeEditionTitle, scoreRecommendation, stripEdition} from './ranking-policy.js';
-
+import {normalizeEditionTitle,stripEdition,hasEditionQualifier} from './ranking-policy.js';
 /**
- * Waypoint's deliberately inspectable content model.
- * Six IDF-weighted tag blocks are combined at query time. Each block's share
- * of a comparison follows how much evidence it holds, so a block resting on
- * one broad label cannot count like a well-described one. Reviews affect
- * ranking, never the semantic similarity calculation.
+ * Checkpoint recommendation scoring.
+ * Six IDF-weighted feature blocks are combined at query time. Each block
+ * retains its evidence strength. Audience and reception only affect ranking.
  */
+import {similarityEvidence, similarityTagWeight, similarityReasonTerm, similarityFactorScale, similarityConfidence, similarityEvidenceSupport, similarityRankingScore} from './similarity-scoring.js';
+import {extractGameplayProfile} from './gameplay-profiles.js';
+import {DEFAULT_EMBEDDING_WEIGHT, embeddingSimilarity, blendSimilarity} from './similarity-embeddings.js';
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
-export const MODEL_VERSION = '2026-11-30.v3.2';
+export const MODEL_VERSION = '2026-11-30.v4';
+export const EMBEDDING_TEXT_VERSION = '2026-11-26.3';
 export const DEFAULT_WEIGHTS = Object.freeze({ gameplay: 84, combat: 60, exploration: 69, story: 39, atmosphere: 48, challenge: 45 });
 export const DEFAULT_POPULARITY_WEIGHT = .58;
 export const PRESETS = Object.freeze({
@@ -23,11 +24,11 @@ const normalize = value => String(value ?? '').toLowerCase().replace(/&/g, ' and
 const phraseSet = text => new Set(text.split('|').map(normalize));
 const TAGS = {
   gameplay: phraseSet('Metroidvania|Souls-like|Roguelike|Roguelite|Action Roguelike|Traditional Roguelike|Dungeon Crawler|Platformer|2D Platformer|3D Platformer|Precision Platformer|Puzzle Platformer|Action-Adventure|Action RPG|CRPG|JRPG|RPG|Tactical RPG|Strategy RPG|Turn-Based Strategy|Real Time Strategy|RTS|Grand Strategy|4X|Turn-Based Tactics|Tactical|City Builder|Colony Sim|Base Building|Management|Automation|Factory|Farming Sim|Life Sim|Immersive Sim|Walking Simulator|Survival|Survival Crafting|Crafting|Sandbox|Building|Tower Defense|Card Game|Deckbuilding|Roguelike Deckbuilder|Board Game|Auto Battler|MOBA|MMORPG|Battle Royale|Hero Shooter|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Shoot Em Up|Bullet Hell|Looter Shooter|Arena Shooter|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Stealth|Racing|Driving|Racing Sim|Automobile Sim|Flight|Space Sim|Sports|Football|Soccer|Basketball|Fishing|Golf|Rhythm|Music|Puzzle|Logic|Hidden Object|Point and Click|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Dating Sim|Horror|Survival Horror|Adventure|Simulation|Strategy|Action|Casual|Relaxing|Clicker|Idler|Incremental|Party Game|Physics|Destruction|Parkour|Programming|Investigation|Creature Collector|Trading|Collectathon|Extraction Shooter|Hunting|Time Management'),
-  combat: phraseSet('Souls-like|Soulslike|Combat|Action|Action RPG|Action Roguelike|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Spectacle fighter|Character Action Game|Swordplay|Martial Arts|Melee|Sword|Souls|Boss Rush|Difficult|Precision Platformer|Metroidvania|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Looter Shooter|Arena Shooter|Tactical Shooter|Hero Shooter|Shoot Em Up|Bullet Hell|Bullet Time|Gun Customization|Military|Gore|Violent|Stealth|Turn-Based Combat|Turn-Based Tactics|Real-Time with Pause|Party-Based RPG|Tactical RPG|Strategy RPG|CRPG|JRPG|Perma Death|Roguelike|Action-Adventure|Magic|Archery|Naval Combat|Vehicular Combat|PvP|PvE|Loot|Fast-Paced|Heist|Hunting'),
-  exploration: phraseSet('Metroidvania|Exploration|Open World|Open World Survival Craft|Nonlinear|Non-linear|Sandbox|Adventure|Action-Adventure|Dungeon Crawler|Dungeons and Dragons|Mystery|Investigation|Puzzle|Puzzle Platformer|Collectathon|Platformer|2D Platformer|3D Platformer|Parkour|Traversal|Underwater|Space|Space Sim|Walking Simulator|Immersive Sim|Survival|Survival Crafting|Crafting|Building|Base Building|Procedural Generation|Roguelike|Roguelite|Hidden Object|Secrets|Lore-Rich|Story Rich|Nature|Travel|Multiple Endings|Detective|Escape Room|Historical|World War II'),
-  story: phraseSet('Story Rich|Narrative|Narration|Great Soundtrack|Choices Matter|Multiple Endings|Branching Narratives|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Conversation|Dialogue|Text-Based|Point and Click|Detective|Mystery|Investigation|Lore-Rich|Emotional|Drama|Romance|Dating Sim|LGBTQ+|Female Protagonist|Silent Protagonist|Villain Protagonist|Character Customization|Party-Based RPG|CRPG|JRPG|RPG|Cinematic|Time Travel|Political|Politics|Philosophical|Psychological|Psychological Horror|Dark Comedy|Comedy|Satire|Surreal|Faith|Mythology'),
-  atmosphere: phraseSet('Atmospheric|Dark|Dark Fantasy|Fantasy|Gothic|Horror|Survival Horror|Psychological Horror|Lovecraftian|Supernatural|Demons|Vampire|Zombies|Post-apocalyptic|Dystopian|Cyberpunk|Sci-fi|Science Fiction|Space|Space Sim|Futuristic|Robots|Steampunk|Dieselpunk|Western|Historical|Medieval|Mythology|Ninja|Samurai|Pirates|Vikings|World War I|World War II|Cold War|Military|Modern|Nature|Underwater|Dinosaurs|Aliens|Cute|Colorful|Wholesome|Cozy|Relaxing|Beautiful|Emotional|Surreal|Dreamlike|Mystery|Dark Humor|Dark Comedy|Comedy|Funny|Anime|Cartoony|Cartoon|Hand-drawn|Hand drawn|Pixel Graphics|Pixel Art|Voxel|Low-poly|Minimalist|Realistic|Photorealistic|Stylized|Retro|2D|3D|2.5D|Great Soundtrack|Music|Soundtrack|Cinematic|Noir|Hentai|Sexual Content|Nudity'),
-  challenge: phraseSet('Difficult|Unforgiving|Souls-like|Soulslike|Precision Platformer|Perma Death|Permadeath|Roguelike|Traditional Roguelike|Roguelite|Action Roguelike|Bullet Hell|Boss Rush|Fast-Paced|Hardcore|Tactical|Tactical RPG|Turn-Based Tactics|Strategy|Grand Strategy|RTS|Real Time Strategy|4X|Puzzle|Logic|Programming|Automation|Resource Management|Economy|Competitive|PvP|Esports|e-sports|Survival|Survival Horror|Stealth|Time Attack|Replay Value|Relaxing|Casual|Cozy|Wholesome|Family Friendly|Clicker|Idler|Walking Simulator|Story Rich|Visual Novel'),
+  combat: phraseSet('Souls-like|Soulslike|Combat|Action RPG|Action Roguelike|Fighting|2D Fighter|3D Fighter|Beat em up|Hack and Slash|Spectacle fighter|Character Action Game|Swordplay|Martial Arts|Melee|Sword|Souls|Boss Rush|Difficult|Precision Platformer|Metroidvania|FPS|Third-Person Shooter|Top-Down Shooter|Twin Stick Shooter|Looter Shooter|Arena Shooter|Tactical Shooter|Hero Shooter|Shoot Em Up|Bullet Hell|Bullet Time|Gun Customization|Military|Gore|Violent|Stealth|Turn-Based Combat|Turn-Based Tactics|Real-Time with Pause|Party-Based RPG|Tactical RPG|Strategy RPG|CRPG|JRPG|Perma Death|Roguelike|Action-Adventure|Magic|Archery|Naval Combat|Vehicular Combat|PvP|PvE|Loot|Fast-Paced|Heist|Hunting'),
+  exploration: phraseSet('Metroidvania|Exploration|Open World|Open World Survival Craft|Nonlinear|Non-linear|Sandbox|Adventure|Action-Adventure|Dungeon Crawler|Dungeons and Dragons|Mystery|Investigation|Puzzle|Puzzle Platformer|Collectathon|Platformer|2D Platformer|3D Platformer|Parkour|Traversal|Underwater|Space|Space Sim|Walking Simulator|Immersive Sim|Survival|Survival Crafting|Crafting|Building|Base Building|Procedural Generation|Roguelike|Roguelite|Hidden Object|Secrets|Lore-Rich|Nature|Travel|Multiple Endings|Detective|Escape Room|Historical|World War II'),
+  story: phraseSet('Story Rich|Narrative|Narration|Choices Matter|Multiple Endings|Branching Narratives|Visual Novel|Interactive Fiction|Choose Your Own Adventure|Conversation|Dialogue|Text-Based|Point and Click|Detective|Mystery|Investigation|Lore-Rich|Emotional|Drama|Romance|Dating Sim|LGBTQ+|Female Protagonist|Silent Protagonist|Villain Protagonist|Character Customization|Party-Based RPG|CRPG|JRPG|RPG|Cinematic|Time Travel|Political|Politics|Philosophical|Psychological|Psychological Horror|Faith|Mythology'),
+  atmosphere: phraseSet('Atmospheric|Dark|Dark Fantasy|Fantasy|Gothic|Horror|Survival Horror|Psychological Horror|Lovecraftian|Supernatural|Demons|Vampire|Zombies|Post-apocalyptic|Dystopian|Cyberpunk|Sci-fi|Science Fiction|Space|Space Sim|Futuristic|Robots|Steampunk|Dieselpunk|Western|Historical|Medieval|Mythology|Ninja|Samurai|Pirates|Vikings|World War I|World War II|Cold War|Military|Modern|Nature|Underwater|Dinosaurs|Aliens|Cute|Colorful|Wholesome|Cozy|Relaxing|Beautiful|Emotional|Surreal|Dreamlike|Mystery|Dark Humor|Dark Comedy|Comedy|Funny|Satire|Anime|Cartoony|Cartoon|Hand-drawn|Hand drawn|Pixel Graphics|Pixel Art|Voxel|Low-poly|Minimalist|Realistic|Photorealistic|Stylized|Retro|2D|3D|2.5D|Great Soundtrack|Music|Soundtrack|Cinematic|Noir|Hentai|Sexual Content|Nudity'),
+  challenge: phraseSet('Difficult|Unforgiving|Souls-like|Soulslike|Precision Platformer|Perma Death|Permadeath|Roguelike|Traditional Roguelike|Roguelite|Action Roguelike|Bullet Hell|Boss Rush|Fast-Paced|Hardcore|Tactical|Tactical RPG|Turn-Based Tactics|Strategy|Grand Strategy|RTS|Real Time Strategy|4X|Puzzle|Logic|Programming|Automation|Resource Management|Economy|Competitive|PvP|Esports|e-sports|Survival|Survival Horror|Stealth|Time Attack|Replay Value|Relaxing|Casual|Cozy|Wholesome|Family Friendly|Clicker|Idler|Walking Simulator'),
 };
 
 // Coherent concepts connect closely related terms without discarding their
@@ -51,7 +52,7 @@ const CONCEPTS = [
   ['speculative future', ['sci fi','science fiction','cyberpunk','futuristic','space','robots','aliens'], { atmosphere: .9 }],
   ['illustrated world', ['hand drawn','2d','anime','cartoony','cartoon','pixel graphics','pixel art'], { atmosphere: .6 }],
 ];
-const GENERAL = new Set(['action','adventure','rpg','strategy','simulation','casual','indie','singleplayer','multiplayer','2d','3d','great soundtrack','early access','free to play']);
+const nonPlayingTags = new Set(['controller','classic','cult classic','early access','free to play','mature','achievements','steam achievements','includes level editor','steam workshop','moddable']);
 const FACTOR_DESCRIPTIONS = {
   combat: [ ['swordplay', /\b(?:sword|swords|parry|parrying|melee|katana|swordplay)\b/i], ['turn based combat', /turn.based (?:combat|battle)/i] ],
   exploration: [ ['exploration', /\b(?:explore|exploration|interconnected)\b/i], ['metroidvania', /\bmetroidvania\b/i] ],
@@ -73,38 +74,6 @@ function positiveMechanicCue(text,pattern) {
   }
   return false;
 }
-// Retain rare-term emphasis while preserving some evidence from terms that
-// bridge adjacent genres and from catalogs with sparse metadata.
-const IDF_CAP = 3.5, IDF_POWER = 1.5;
-function termWeight(documents, frequency) {
-  const idf = Math.log(1 + documents / (frequency + 8));
-  const concentrated = Math.pow(Math.min(IDF_CAP, idf) / IDF_CAP, IDF_POWER);
-  const bounded = (.8 + Math.min(1.5, idf * .35)) / 2.3;
-  return Math.pow(concentrated,.9) * Math.pow(bounded,.1);
-}
-// A factor block's length saturates with its evidence instead of always being
-// one. In units of the strongest possible single tag, a block reaches half of
-// its full share at this much combined evidence.
-const FACTOR_EVIDENCE_SCALE = .6;
-// Wikidata genre claims (P136) kept with console records as
-// source.originalGenres. Reviewed display tags stay untouched; a claim the tags
-// do not already state enters the model at a discount.
-const SOURCE_GENRE_STRENGTH = .75;
-const SOURCE_GENRES = new Map(Object.entries({ // keys are normalized on construction
-  'soulslike':'Souls-like','survival horror':'Survival Horror','dark fantasy video game':'Dark Fantasy','kart racing game':'Kart Racing','mascot racer':'Kart Racing',
-  'vehicular combat game':'Vehicular Combat','metroidvania':'Metroidvania','hack and slash':'Hack and Slash','beat em up':'Beat em up','character action video game':'Character Action Game',
-  'action role playing game':'Action RPG','tactical role playing game':'Tactical RPG','turn based japanese role playing game':'JRPG','japanese role playing video game':'JRPG','role playing video game':'RPG',
-  'action adventure game':'Action-Adventure','platform game':'Platformer','2d platform game':'2D Platformer','3d platform game':'3D Platformer','puzzle platformer':'Puzzle Platformer','collect a thon platformer':'Collectathon',
-  'racing video game':'Racing','sim racing':'Racing Sim','fighting game':'Fighting','3d fighting game':'3D Fighter','shoot em up':'Shoot Em Up','run and gun':'Run and Gun',
-  'third person shooter':'Third-Person Shooter','first person shooter':'FPS','tactical shooter':'Tactical Shooter','rail shooter':'On-Rails Shooter','light gun shooter':'On-Rails Shooter','shooter game':'Shooter',
-  'stealth game':'Stealth','survival game':'Survival','visual novel':'Visual Novel','dating sim':'Dating Sim','roguelike':'Roguelike','dungeon crawl':'Dungeon Crawler','point and click adventure':'Point and Click',
-  'real time strategy':'RTS','turn based strategy video game':'Turn-Based Strategy','turn based tactics':'Turn-Based Tactics','real time tactics':'Real Time Tactics','tower defense':'Tower Defense','grand strategy wargame':'Grand Strategy',
-  'city building game':'City Builder','construction and management simulation':'Management','life simulation game':'Life Sim','sandbox game':'Sandbox','flight simulation video game':'Flight','combat flight simulator game':'Flight',
-  'rhythm game':'Rhythm','music video game':'Music','party video game':'Party Game','puzzle video game':'Puzzle','sports video game':'Sports',
-  'massively multiplayer online role playing game':'MMORPG','multiplayer online battle arena':'MOBA','battle royale game':'Battle Royale',
-  'science fiction video game':'Sci-fi','post apocalyptic video game':'Post-apocalyptic','cyberpunk video game':'Cyberpunk','fantasy video game':'Fantasy','horror video game':'Horror','psychological horror fiction':'Psychological Horror','historical video game':'Historical','mecha video game':'Mechs',
-  'adventure video game':'Adventure','action game':'Action','simulation video game':'Simulation','strategy video game':'Strategy',
-}).map(([label, tag]) => [normalize(label), tag]));
 let vocabularyVersion = 0;
 
 function gameTags(game) {
@@ -112,49 +81,31 @@ function gameTags(game) {
   return source.map(t => typeof t === 'string' ? t : t.name || t.description || '').filter(Boolean);
 }
 function add(map, key, value) { map.set(key, Math.max(map.get(key) || 0, value)); }
-function rawFeatures(game) {
+function rawFeatures(game, profileWeight) {
   const raw = Object.fromEntries(FACTORS.map(f => [f, new Map()]));
   const tags = gameTags(game);
   const normalized = new Set(tags.map(normalize));
   const labelMap = new Map(tags.map(t => [normalize(t), t]));
   const genres = (game.genres || []).map(g => typeof g === 'string' ? g : g.name || g.description || '');
   for (const g of genres) if (!normalized.has(normalize(g))) { normalized.add(normalize(g)); labelMap.set(normalize(g), g); }
-  // Source genre claims that the reviewed tags and genres do not already state.
-  const claimed=new Set();
-  for(const label of Array.isArray(game.source?.originalGenres)?game.source.originalGenres:[]){
-    const translated=SOURCE_GENRES.get(normalize(label));if(!translated)continue;
-    const tag=normalize(translated);
-    if(!normalized.has(tag)&&!claimed.has(tag)){claimed.add(tag);labelMap.set(tag,translated);}
-  }
-  for(const tag of claimed){
-    for (const factor of FACTORS) if (TAGS[factor].has(tag)) add(raw[factor], `tag:${tag}`, SOURCE_GENRE_STRENGTH * (GENERAL.has(tag) ? .35 : 1));
-    if (!GENERAL.has(tag) && !FACTORS.some(f => TAGS[f].has(tag))) add(raw.gameplay, `tag:${tag}`, SOURCE_GENRE_STRENGTH * .55);
-  }
   let index = 0;
   for (const tag of normalized) {
     if (!tag) continue;
     // Steam's tag order is meaningful. Give early, specific mechanics more
     // influence without discarding later evidence in verbose tag lists.
     const prominence = Math.max(.4, 1 - index++ * .04);
+    if (nonPlayingTags.has(tag)) continue;
+    const key = `tag:${tag}`, weight = similarityTagWeight(tag);
+    let classified = false;
     for (const factor of FACTORS) if (TAGS[factor].has(tag)) {
-      add(raw[factor], `tag:${tag}`, prominence * (GENERAL.has(tag) ? .35 : 1));
+      add(raw[factor], key, prominence * weight);
+      classified = true;
     }
-    // Unclassified, specific tags still contribute to mechanics rather than vanish.
-    if (!GENERAL.has(tag) && !FACTORS.some(f => TAGS[f].has(tag)) && tag.length > 2) add(raw.gameplay, `tag:${tag}`, prominence * .55);
+    // Keep specific, unclassified tags without letting them define a whole factor.
+    if (!classified && similarityReasonTerm(key) && tag.length > 2) add(raw.gameplay, key, prominence * .55 * weight);
   }
-  for (const [concept, related, blocks] of CONCEPTS) {
-    const support=related.some(t => normalized.has(t))?1:related.some(t => claimed.has(t))?SOURCE_GENRE_STRENGTH:0;
-    if(support)for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength*support);
-  }
-  // The combination of tags establishes story-led action in an open world.
-  // A derived concept adds no independent support to the confidence estimate.
-  const leadingTags=new Set([...normalized].slice(0,15));
-  if(leadingTags.has('open world')&&leadingTags.has('story rich')&&normalized.has('third person')&&
-      ['action','action adventure','action rpg','third person shooter'].some(tag=>normalized.has(tag))){
-    const progression='story led open world action';
-    add(raw.gameplay,`concept:${progression}`,1.05);
-    add(raw.exploration,`concept:${progression}`,.7);
-    add(raw.story,`concept:${progression}`,.6);
+  for (const [concept, related, blocks] of CONCEPTS) if (related.some(t => normalized.has(t))) {
+    for (const [factor, strength] of Object.entries(blocks)) add(raw[factor], `concept:${concept}`, strength);
   }
   const text = String(game.description || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
   // Reviewed encyclopedia annotations already exclude comparisons and
@@ -170,12 +121,14 @@ function rawFeatures(game) {
   for (const [factor, terms] of Object.entries(FACTOR_DESCRIPTIONS)) for (const [term, regex] of terms) {
     if (!normalized.has(term) && regex.test(text)) { add(raw[factor], `tag:${term}`, .28); labelMap.set(term, term); }
   }
+  if (profileWeight) {
+    for (const {factor, term, strength, role} of extractGameplayProfile(game).features) {
+      if (role === 'core') add(raw[factor], `profile:${term}`, strength * profileWeight);
+    }
+  }
   return { raw, labelMap, tags: normalized };
 }
 
-// How much one shared term corroborates a match: source tags count fully,
-// general labels and description cues weakly, generated concepts not at all.
-const evidenceStrength = key => key.startsWith('cue:') ? .28 : key.startsWith('tag:') ? (GENERAL.has(key.slice(4)) ? .35 : 1) : 0;
 // Title-derived identity. Source franchise fields miss many sequels and list
 // some editions as separate records, so discovery lists repeated one series.
 const SEQUEL_SUFFIX = /\s+(?:(?:vol(?:ume)?|episode|part|chapter|season)\.?\s*)?(?:\d{1,2}|(?:19|20)\d\d|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii|xiv|xv|xvi)$/;
@@ -267,16 +220,18 @@ function corroboratedEditions(games, titles, series) {
 }
 
 /** Prepare an entire catalog together so document frequencies are consistent. */
-export function prepareGames(games) {
+export function prepareGames(games, {profileWeight = 1, embeddings = null, embeddingWeight = DEFAULT_EMBEDDING_WEIGHT} = {}) {
+  if (embeddings && embeddings.count !== games.length) throw new Error('Embeddings must align with the game catalog');
   const documentFrequency = new Map();
   const raws = games.map(game => {
-    const result = rawFeatures(game);
+    const result = rawFeatures(game, profileWeight);
     const seen = new Set();
     for (const block of Object.values(result.raw)) for (const key of block.keys()) seen.add(key);
     for (const key of seen) documentFrequency.set(key, (documentFrequency.get(key) || 0) + 1);
     return result;
   });
   const vocabulary = new Map([...documentFrequency.keys()].sort().map((key, i) => [key, i]));
+  const evidenceByKey = [...vocabulary.keys()].map(similarityEvidence);
   const version = ++vocabularyVersion;
   const titles = games.map(game => titleForms(game.name || game.title)), series = discoverySeries(games, titles);
   const editions = corroboratedEditions(games,titles,series);
@@ -284,22 +239,20 @@ export function prepareGames(games) {
     const { raw, tags, labelMap } = raws[i];
     game._vectors = {};
     game._terms = {};
+    game._evidenceByKey = evidenceByKey;
+    game._embeddingIndex = embeddings;
+    game._embeddingRow = i;
+    game._embeddingWeight = embeddingWeight;
     for (const factor of FACTORS) {
       const entries = [...raw[factor]].map(([key, value]) => {
-        const idf = termWeight(games.length, documentFrequency.get(key));
+        // Bounded IDF avoids rare, noisy tags dominating a known genre.
+        const idf = .8 + Math.min(1.5, Math.log(1 + games.length / (documentFrequency.get(key) + 8)) * .35);
         return [vocabulary.get(key), value * idf, key];
       }).sort((a,b) => a[0] - b[0]);
-      const squared = entries.reduce((sum, e) => sum + e[1] ** 2, 0);
-      // Soft normalization: a rich block approaches unit length, a block with
-      // one broad label stays short and so claims little of the comparison.
-      const norm = Math.sqrt(squared + FACTOR_EVIDENCE_SCALE ** 2);
-      // Values are kept at the packed index's float32 precision, so both
-      // implementations rank from identical numbers.
-      const values = entries.map(e => Math.fround(e[1] / norm));
-      // The block's mass is its squared length, summed from the stored values
-      // in key order so the packed index reproduces it exactly.
-      game._vectors[factor] = { keys: entries.map(e => e[0]), values, evidence: entries.map(e => evidenceStrength(e[2])), mass: values.reduce((sum, value) => sum + value * value, 0) };
-      game._terms[factor] = entries.map((e, index) => ({ key: e[2], value: values[index], label: labelMap.get(e[2].replace(/^(?:tag|cue):/, '')) || e[2].replace(/^(?:tag|cue|concept):/, '') }));
+      const norm = Math.sqrt(entries.reduce((sum, e) => sum + e[1] ** 2, 0)) || 1;
+      const scale = similarityFactorScale(raw[factor]) / norm;
+      game._vectors[factor] = { keys: entries.map(e => e[0]), values: entries.map(e => e[1] * scale) };
+      game._terms[factor] = entries.map(e => ({ key: e[2], value: e[1] * scale, label: labelMap.get(e[2].replace(/^(?:tag|cue):/, '')) || e[2].replace(/^(?:tag|cue|concept|profile):/, '') }));
     }
     game._tags = [...tags];
     game._vocabularyVersion = version;
@@ -331,43 +284,31 @@ export function similarityScore(a, b, weights=DEFAULT_WEIGHTS) {
   const maximumWeight=Math.max(0,...FACTORS.map(f=>Math.max(0,Number(weights[f]??DEFAULT_WEIGHTS[f]))));
   for (const factor of FACTORS) {
     const weight = Math.max(0, Number(weights[factor] ?? DEFAULT_WEIGHTS[factor]));
-    // Each side is normalized by the evidence it actually holds: an absent
-    // block contributes nothing and a thin block contributes little.
-    const massA=a._vectors?.[factor]?.mass||0,massB=b._vectors?.[factor]?.mass||0;
-    const knownA=massA>0,knownB=massB>0;
-    totalA+=weight*massA;totalB+=weight*massB;
+    const knownA=Boolean(a._vectors?.[factor]?.keys.length),knownB=Boolean(b._vectors?.[factor]?.keys.length);
+    if(knownA)totalA+=weight;if(knownB)totalB+=weight;
     if (weight && knownA && knownB) {
       const left=a._vectors[factor],right=b._vectors[factor];
       let i=0,j=0;
       while(i<left.keys.length&&j<right.keys.length){
         if(left.keys[i]===right.keys[j]){
           similarity+=weight*left.values[i]*right.values[j];
-          const strength=left.evidence[i];
-          if(strength){
-            const term=left.keys[i],support=weight/maximumWeight*strength;
-            if(!(sharedEvidence.get(term)>=support))sharedEvidence.set(term,support);
+          const evidence=a._evidenceByKey?.[left.keys[i]];
+          if(evidence?.strength){
+            const support=similarityEvidenceSupport(weight/maximumWeight*evidence.strength,left.values[i],right.values[j]);
+            sharedEvidence.set(evidence.family,Math.max(sharedEvidence.get(evidence.family)||0,support));
           }
           i++;j++;
         }else if(left.keys[i]<right.keys[j])i++;else j++;
       }
     }
   }
-  // Unit normalization can make a single shared annotation look complete. Count
-  // distinct shared tag facts once across factors; generated taxonomy concepts
-  // do not corroborate their own source tag. General tags carry their existing
-  // .35 strength, and nearly disabled factors contribute proportionally less.
-  // Three corroborating facts remove this bounded confidence discount. A weak
-  // comparison retains a .25 floor rather than treating missing data as dislike.
-  // Summed in vocabulary order, as the packed index does, so both agree exactly.
-  let support=0;
-  for(const [,value] of [...sharedEvidence].sort((x,y)=>x[0]-y[0]))support+=value;
-  const confidence=.25+.75*Math.pow(Math.min(1,support/3),1.5);
-  return totalA&&totalB ? settle(similarity / Math.sqrt(totalA*totalB)*confidence) : 0;
+  const support=[...sharedEvidence.values()].reduce((sum,value)=>sum+value,0);
+  const sparse = totalA&&totalB ? similarity / Math.sqrt(totalA*totalB)*similarityConfidence(support) : 0;
+  if (!a._embeddingIndex || a._embeddingIndex !== b._embeddingIndex || !a._embeddingWeight) return sparse;
+  const dense = embeddingSimilarity(a._embeddingIndex,a._embeddingRow,b._embeddingRow,
+    FACTORS.map(f=>Math.max(0,Number(weights[f]??DEFAULT_WEIGHTS[f]))));
+  return blendSimilarity(sparse,dense,a._embeddingWeight);
 }
-// Records whose vectors differ only by a constant factor are exactly as similar
-// as each other; rounding must not decide their order. Settling similarity on
-// a fine grid leaves such ties to the audience and identifier tie-breaks.
-const settle = value => Math.round(value * 1e9) / 1e9;
 function explain(a,b,weights) {
   const terms = new Map();
   for (const factor of FACTORS) {
@@ -375,7 +316,7 @@ function explain(a,b,weights) {
     if (!weight) continue;
     const other = new Map((b._terms?.[factor] || []).map(t => [t.key,t]));
     for (const term of a._terms?.[factor] || []) {
-      if (!other.has(term.key) || term.key.startsWith('concept:') || GENERAL.has(term.key.slice(4))) continue;
+      if (!other.has(term.key) || !similarityReasonTerm(term.key)) continue;
       const previous=terms.get(term.key);
       const contribution=term.value * other.get(term.key).value * weight;
       terms.set(term.key, { label: term.label, value: contribution + (previous?.value || 0) });
@@ -399,17 +340,13 @@ export function receptionScore(game) {
 }
 function rankingScore(query, candidate, weights, popularityWeight) {
   const similarity=similarityScore(query,candidate,weights);
-  const influence=clamp(Number(popularityWeight));
   const popularity=candidate._popularity ?? clamp(Number(candidate.popularity) || 0);
-  // Use the packed index's float32 precision for the audience and reception.
-  const reception=Math.fround(receptionScore(candidate));
-  const audience=Math.fround(audienceScore(candidate));
-  const score=scoreRecommendation(similarity,audience,reception,influence);
-  return { score, similarity, popularity };
+  const score=similarityRankingScore(similarity,audienceScore(candidate),receptionScore(candidate),popularityWeight);
+  return {score, similarity, popularity};
 }
 export function scoreGames(query, candidate, weights=DEFAULT_WEIGHTS, popularityWeight=DEFAULT_POPULARITY_WEIGHT) {
   if (!query._vectors || !candidate._vectors) prepareGames([query,candidate]);
-  return { ...rankingScore(query,candidate,weights,popularityWeight), reasons: explain(query,candidate,weights) };
+  return {...rankingScore(query,candidate,weights,popularityWeight), reasons:explain(query,candidate,weights)};
 }
 
 const FRANCHISES = [
@@ -502,7 +439,6 @@ export function getRecommendations(game, games, options={}, limit=12) {
     if(result.similarity>.075) results.push({game:candidate,...result});
   }
   const ranked=results.sort((a,b)=>b.score-a.score || (b.game.positive||0)-(a.game.positive||0) || String(a.game.id).localeCompare(String(b.game.id)));
-  // Explanations are only needed for the returned cards, not every candidate.
   const finish=list=>list.map(result=>({...result,reasons:explain(game,result.game,weights)}));
   if(options.diversifyFranchises===false)return finish(ranked.slice(0,limit));
   // Keep one representative of each external series in the discovery list.
@@ -518,4 +454,4 @@ export function getRecommendations(game, games, options={}, limit=12) {
   return finish(diverse);
 }
 
-export const MODEL_DESCRIPTION = 'Six IDF-weighted tag and genre blocks, each scaled by the evidence it holds, with discounted source genre claims and low-weight description cues. Exact catalog-wide cosine similarity over the weighted blocks receives a bounded, symmetric confidence adjustment for distinct shared metadata evidence before audience size and review reception affect ranking. Discovery keeps one representative per series. The initial overview uses cosine UMAP; runtime weight changes rebuild an approximate neighbor graph and relax the existing geography.';
+export const MODEL_DESCRIPTION = 'Six gameplay feature blocks retain their evidence strength and blend with precomputed semantic embeddings. Catalog-wide scoring discounts weak or repeated evidence and caps audience and reception adjustments. The overview uses cosine UMAP on gameplay features and interactive weights relax an approximate neighbor graph.';

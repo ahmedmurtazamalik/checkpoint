@@ -15,7 +15,7 @@ const {CatalogClient,MAX_PENDING_REQUESTS}=await import(pathToFileURL(path.join(
 const {createRuntime,ApiError}=await import(pathToFileURL(path.join(assets,'catalog-runtime.js')).href);
 const {shardFor}=await import(pathToFileURL(path.join(assets,'packed-format.js')).href);
 const workerSource=await fs.readFile(path.join(assets,'catalog-worker.js'),'utf8');
-const importStatement=/^import\s+\{createRuntime,\s*ApiError\}\s+from\s+['"]\.\/catalog-runtime\.js['"];?\s*/m;
+const importStatement=/^import\s+\{createRuntime,\s*ApiError\}\s+from\s+['"]\.\/catalog-runtime\.js\?v=2['"];?\s*/m;
 assert.match(workerSource,importStatement,'The real worker must load the shared browser runtime');
 const workerProgram=workerSource.replace(importStatement,'');
 

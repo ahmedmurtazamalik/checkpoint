@@ -5,28 +5,33 @@ import { fileURLToPath } from 'node:url';
 import {readCatalogBytes} from './catalog-source.mjs';
 import {readDiscoveryDescriptions,applyDiscoveryDescriptions} from './discovery-descriptions.mjs';
 import {readIdentityReview,applyIdentityReview,IDENTITY_REVIEW_PATH} from './identity-review.mjs';
-import {prepareGames,getFranchise,audienceScore,receptionScore,FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,MODEL_VERSION} from '../dist/similarity.js';
+import {loadGameEmbeddings} from './game-embeddings.mjs';
+import {prepareGames,getFranchise,audienceScore,receptionScore,FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,MODEL_VERSION,EMBEDDING_TEXT_VERSION} from '../dist/similarity.js';
+import {DEFAULT_EMBEDDING_WEIGHT} from '../dist/similarity-embeddings.js';
 import {MAGIC,FORMAT_VERSION,align4,normalize,shardFor} from '../server/packed-format.js';
 import {compactIslands} from '../dist/layout-geometry.js';
 import {readDynamicGraph} from '../dist/dynamic-layout-worker.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const client=path.join(root,'dist/client');
-const types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,f32:Float32Array};
+const types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,i8:Int8Array,f32:Float32Array};
 const json=(file,value)=>fs.writeFileSync(file,JSON.stringify(value));
 const sourceBytes=readCatalogBytes();
 const layoutBytes=fs.readFileSync(path.join(root,'dist/data/layout.json'));
 const source=JSON.parse(sourceBytes), sourceGames=Array.isArray(source)?source:source.games;
 const identityReview=applyIdentityReview(sourceGames,readIdentityReview()),games=identityReview.games;
+const embeddingAssets=loadGameEmbeddings(games,undefined,sourceBytes);
 const descriptions=readDiscoveryDescriptions(games,{requireComplete:process.argv.includes('--require-description-coverage')});
 const layout=JSON.parse(layoutBytes);
-if(layout.modelVersion!==MODEL_VERSION)throw Error('Export features for the current similarity model with node scripts/build-layout.mjs --preserve-overview');
 if(!games.length || new Set(games.map(game=>game.id)).size!==games.length) throw Error('Catalog must contain unique game IDs');
+if(!embeddingAssets || embeddingAssets.metadata.sourceTextModel!==EMBEDDING_TEXT_VERSION)throw Error('Rebuild the embeddings using the factor text and projection commands in scripts/LAYOUT.md');
+if(layout.modelVersion!==MODEL_VERSION)throw Error('Rebuild the overview for the current similarity model with node scripts/build-layout.mjs');
 for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layout.positions[game.id].every(Number.isFinite)) throw Error(`Missing finite map position: ${game.id}`);
 const rawMap=Float32Array.from(games.flatMap(game=>layout.positions[game.id]));
 const compacted=compactIslands(rawMap),map=compacted.coordinates;
 const versionHash=crypto.createHash('sha256').update(sourceBytes).update(layoutBytes).update(MODEL_VERSION).update(fs.readFileSync(path.join(root,'dist/similarity.js'))).update(fs.readFileSync(fileURLToPath(import.meta.url)));
-for(const filename of ['server/runtime.js','server/packed-format.js','dist/ranking-policy.js','dist/catalog-worker.js','dist/catalog-client.js','dist/layout-geometry.js','dist/dynamic-layout-worker.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
+for(const filename of ['server/runtime.js','server/packed-format.js','dist/ranking-policy.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','dist/gameplay-profiles.js','dist/catalog-worker.js','dist/catalog-client.js','dist/layout-geometry.js','dist/dynamic-layout-worker.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
+versionHash.update(embeddingAssets.metadataBytes);
 versionHash.update(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/discovery-descriptions.mjs')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/identity-review.mjs'))).update(fs.readFileSync(IDENTITY_REVIEW_PATH));
@@ -39,8 +44,10 @@ fs.mkdirSync(path.join(client,base,'details'),{recursive:true});
 fs.mkdirSync(path.join(client,base,'records'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist'),{withFileTypes:true})) if(entry.isFile() && /\.(?:html|js|css|svg|ico|woff2?)$/.test(entry.name)) fs.copyFileSync(path.join(root,'dist',entry.name),path.join(client,entry.name));
 for(const directory of ['fonts','theme-assets'])fs.cpSync(path.join(root,'dist',directory),path.join(client,directory),{recursive:true});
-const runtimeSource=fs.readFileSync(path.join(root,'server/runtime.js'),'utf8');
-fs.writeFileSync(path.join(client,'catalog-runtime.js'),runtimeSource.replace("'../dist/ranking-policy.js'", "'./ranking-policy.js'"));
+const browserRuntime=fs.readFileSync(path.join(root,'server/runtime.js'),'utf8')
+  .replaceAll("from '../dist/", "from './")
+  .replace("from './packed-format.js'", "from './packed-format.js?v=2'");
+fs.writeFileSync(path.join(client,'catalog-runtime.js'),browserRuntime);
 fs.copyFileSync(path.join(root,'server/packed-format.js'),path.join(client,'packed-format.js'));
 fs.mkdirSync(path.join(client,'data'),{recursive:true});
 for(const entry of fs.readdirSync(path.join(root,'dist/data'))) if(entry==='catalog-meta.json' || /^(?:dynamic-|preset-)/.test(entry)) fs.copyFileSync(path.join(root,'dist/data',entry),path.join(client,'data',entry));
@@ -103,8 +110,10 @@ for(let i=0;i<termCount;i++)postingOffsets[i+1]=postingOffsets[i]+counts[i];
 const cursor=postingOffsets.slice(0,-1),postingDocs=new Uint32Array(nonzeros),postingValues=new Float32Array(nonzeros);
 games.forEach((game,index)=>FACTORS.forEach((factor,f)=>game._vectors[factor].keys.forEach((key,k)=>{const slot=cursor[f*vocabularySize+key]++;postingDocs[slot]=index;postingValues[slot]=game._vectors[factor].values[k];})));
 const arrays={postingOffsets,postingDocs,postingValues,knownMasks,audiences,receptions,popularities,positives,years,ratings,seriesIds,titleIds,corroboratedEditionIds};
+arrays.embeddings=embeddingAssets.index.values;
 for(const kind of Object.keys(dictionaries)){arrays[`${kind}Offsets`]=new Uint32Array(collectionOffsets[kind]);arrays[`${kind}Values`]=new Uint16Array(collectionValues[kind]);}
 const schema={count:games.length,vocabularySize,termCount,nonzeros,sections:{}};
+schema.embeddingDimensions=embeddingAssets.index.dimensions;
 let bytes=32;
 for(const [name,array] of Object.entries(arrays)){bytes=align4(bytes);schema.sections[name]={offset:bytes,length:array.length,type:Object.keys(types).find(type=>array instanceof types[type])};bytes+=array.byteLength;}
 const packed=new ArrayBuffer(align4(bytes));
@@ -132,8 +141,8 @@ for(const game of games){
   const detail=Object.fromEntries(Object.entries(game).filter(([key])=>!key.startsWith('_')));
   detail.franchise=franchiseById.get(game.id);
   const card=Object.fromEntries(cardFields.filter(key=>Object.hasOwn(detail,key)).map(key=>[key,detail[key]]));
-  // Recommendations hydrate compact cards and exact query vectors; selecting
-  // a game separately fetches its complete source and display metadata.
+  // Keep query keys and display labels in records. The worker reads the
+  // corresponding scores from postings instead of downloading duplicate floats.
   const query=FACTORS.map(factor=>{
     const {keys,values}=game._vectors[factor],terms=game._terms[factor];
     if(keys.length!==values.length||keys.length!==terms.length)throw Error(`Query alignment mismatch: ${game.id}/${factor}`);
@@ -145,9 +154,7 @@ for(const game of games){
       encodedTerms++;
       return label;
     });
-    // Each original term is exactly {key: vocabulary[keys[i]], value: values[i],
-    // label: termLabels[labels[i]]}; no numeric rounding or scoring changes.
-    return [keys,values,labels];
+    return [keys,labels];
   });
   const shard=shardFor(game.id,shardCount);
   detailShards[shard][game.id]={game:detail};
@@ -164,14 +171,16 @@ json(path.join(client,'data/catalog-meta.json'),metadata);
 json(path.join(client,base,'catalog-meta.json'),metadata);
 json(path.join(client,'data/discovery-description-coverage.json'),descriptions.coverage);
 const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,runtimeConfigUrl:`${base}/config.json`,regions:compacted.transformRegions(layout.regions||[]),layoutMethod:(layout.method||'Metadata cosine UMAP')+'; disconnected island gaps compacted with local geometry preserved',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:`${base}/catalog-meta.json`,sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
-const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,queryFormat:'tuples-v1',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT};
+manifest.embeddingModel=embeddingAssets.metadata.projection;
+const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,queryFormat:'tuples-v2',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT,embeddingWeight:DEFAULT_EMBEDDING_WEIGHT};
 json(path.join(client,'runtime-manifest.json'),manifest);
 json(path.join(client,base,'config.json'),config);
 json(path.join(root,'server/runtime-config.json'),config);
 // Keep cache rules disjoint: hosts combine values from matching header blocks.
 const revalidated=['/',...fs.readdirSync(client,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>`/${entry.name}`),'/data/*'];
 fs.writeFileSync(path.join(client,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n\n'+revalidated.map(url=>`${url}\n  Cache-Control: public, max-age=0, must-revalidate\n`).join('\n')+'\n/runtime/*\n  Cache-Control: public, max-age=31536000, immutable\n');
-const fragments=['dist/ranking-policy.js','server/packed-format.js','server/runtime.js','server/worker.js'].map(filename=>fs.readFileSync(path.join(root,filename),'utf8').replace(/^import .*?;\s*$/gm,'').replace(/^export (?!default)/gm,''));
+const fragments=['dist/ranking-policy.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','server/packed-format.js','server/runtime.js','server/worker.js']
+  .map(filename=>fs.readFileSync(path.join(root,filename),'utf8').replace(/^import .*?;\s*$/gm,'').replace(/^export (?!default)/gm,''));
 fs.mkdirSync(path.join(root,'dist/server'),{recursive:true});
 fs.writeFileSync(path.join(root,'dist/server/index.js'),`// Generated by scripts/build-runtime.mjs.\nconst RUNTIME_CONFIG=${JSON.stringify(config)};\n${fragments.join('\n')}\n`);
 // The generated API bundle is a reference implementation, outside the static

@@ -24,6 +24,7 @@
  */
 import fs from 'node:fs';
 import {readCatalog} from './catalog-source.mjs';
+import {loadGameEmbeddings} from './game-embeddings.mjs';
 import {applyIdentityReview,readIdentityReview} from './identity-review.mjs';
 import {prepareGames,getRecommendations,getFranchise,FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,MODEL_VERSION} from '../dist/similarity.js';
 
@@ -77,7 +78,10 @@ const jaccard=(a,b)=>{const A=new Set(a),B=new Set(b);let both=0;for(const x of 
 export function loadGames(){
   const source=readCatalog();
   // Use exactly the records the runtime build prepares.
-  return prepareGames(applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview()).games);
+  const games=applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview()).games;
+  const embeddings=loadGameEmbeddings(games);
+  if(!embeddings)throw Error('The release embedding vectors are missing. See scripts/LAYOUT.md for rebuild instructions.');
+  return prepareGames(games,{embeddings:embeddings.index});
 }
 
 function seedReport(games,byId,seed,popularityWeight){

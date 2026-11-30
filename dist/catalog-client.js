@@ -8,7 +8,7 @@ const versionError=()=>Object.assign(new Error('The atlas has been updated. Relo
 export class CatalogClient {
   constructor(manifest,{workerFactory,fetchAsset}={}) {
     this.manifest=manifest;
-    this.workerFactory=workerFactory||(()=>new Worker(new URL('./catalog-worker.js',import.meta.url),{type:'module'}));
+    this.workerFactory=workerFactory||((url,options)=>new Worker(url,options));
     this.fetchAsset=fetchAsset||((...args)=>fetch(...args));
     this.pending=new Map();this.nextId=0;this.generation=0;this.worker=null;this.ready=null;this.initializing=null;this.disposed=false;
   }
@@ -33,7 +33,7 @@ export class CatalogClient {
     const config=await response.json();
     if(config?.manifest?.version!==this.manifest.version||config.manifest.count!==this.manifest.count)throw versionError();
     if(this.disposed||generation!==this.generation)throw abortError();
-    const worker=this.workerFactory(new URL('./catalog-worker.js',import.meta.url),{type:'module'});
+    const worker=this.workerFactory(new URL('./catalog-worker.js?v=2',import.meta.url),{type:'module'});
     this.worker=worker;
     worker.onmessage=({data})=>{
       if(this.worker!==worker||generation!==this.generation||!data)return;

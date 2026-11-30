@@ -42,7 +42,7 @@ node scripts/build-runtime.mjs
 node scripts/dev-server.mjs
 ```
 
-The preview serves `http://127.0.0.1:4173`. Python layout requirements are in `scripts/layout-requirements.txt`. The JavaScript application has no package dependencies.
+The preview serves `http://127.0.0.1:4173`. Python layout and embedding requirements are in `scripts/layout-requirements.txt`. The JavaScript application has no package dependencies. After refreshing the catalog, regenerate the offline vectors before packaging. [Rebuild instructions](scripts/LAYOUT.md#rebuild)
 
 The source catalog is versioned as `dist/data/games.json.gz` to fit the source host's per-file limit. Source readers accept that snapshot directly; refreshing the catalog also writes an ignored, uncompressed working copy. This source storage format is separate from the compact runtime assets served to browsers.
 
@@ -58,13 +58,13 @@ build permits partial local QA and reports actual coverage.
 
 The browser loads a versioned compact title/filter index and Float32 map coordinates. Full descriptions and images are fetched on selection; feature vectors are prepared offline. Images remain external and load only for displayed cards.
 
-A browser Web Worker uses a packed inverted feature index to score the selected game against the entire catalog. Its first lookup downloads about 12.8 MB of uncompressed scoring and lookup data; later requests reuse it. Scores combine six independently adjustable semantic factors, an audience preference, and a modest reception adjustment. Distinctive tags outweigh labels most of the catalog shares, and each factor counts in proportion to the evidence a game has for it. Exact weighted scoring preserves custom slider choices and narrow filters without an approximate retrieval shortlist. Same-franchise titles appear in a separate section, with one representative per other series in discovery results; sequels and editions the source leaves without a franchise are recognized from their titles.
+A browser Web Worker uses a packed inverted feature index to score the selected game against the entire catalog. Its first lookup downloads about 20.3 MB of uncompressed scoring and lookup data. Later requests reuse it. Each similarity slider weights a block of tags and source-backed gameplay facts and a semantic embedding. Audience and reception refine the resulting order. Exact weighted scoring preserves custom slider choices and narrow filters without an approximate retrieval shortlist. Same-franchise titles appear in a separate section, with one representative per other series in discovery results; sequels and editions the source leaves without a franchise are recognized from their titles.
 
 When available, CacheStorage retains up to 160 current-version catalog assets, keeping the scoring index and feature files while evicting older shards. Prior build caches are removed. Storage denial or quota exhaustion falls back to network reads; the runtime holds only two fetched shards in memory and allows two shard downloads at a time. Recommendations do not require a server function.
 
 WebGL renders point glyphs; Canvas draws cartography, labels, and selection paths. A spatial index handles picking and bounded label selection. A Canvas fallback supports devices without WebGL. Reduced-motion preferences are respected.
 
-A separate browser worker downloads the sparse multi-factor neighbor graph, about 11.8 MB uncompressed, only when map reshaping is needed. Custom weights change edge strengths and reshape every point in the background. The overview is cosine UMAP with excessive gaps between disconnected islands compacted while preserving each island's internal geometry. Interactive springs preserve the overview's local spacing and respond continuously to weight changes; screen distances are not recommendation scores. Balanced resets use the compacted overview and recent custom/preset layouts are cached in the browser session.
+A separate browser worker downloads the sparse multi-factor neighbor graph, about 11.1 MB uncompressed, only when map reshaping is needed. Custom weights change edge strengths and reshape every point in the background. The overview is cosine UMAP with excessive gaps between disconnected islands compacted while preserving each island's internal geometry. Interactive springs preserve the overview's local spacing and respond continuously to weight changes; screen distances are not recommendation scores. Balanced resets use the compacted overview and recent custom/preset layouts are cached in the browser session.
 
 The app opens with the central game map filling the available screen and no game selected, unless its URL links to a valid game. Zooming out fits the main game area and representative category islands into the usable viewport. Dragging and arrow keys stop at the padded edges of the full map, and distant islands remain reachable by panning. The limits adapt to the viewport and custom layouts. Filters keep the full map navigation range, and maximum zoom-in is 256.
 
@@ -101,7 +101,7 @@ in [scripts/CATALOG.md](scripts/CATALOG.md).
 
 Console games have no invented Steam reviews or reception. Encyclopedia coverage is an explicitly identified audience proxy where direct review evidence is absent. It is not a sales or player count. Artwork retains its original ownership and licensing.
 
-An IGDB importer supports future richer multi-platform syncs using credentials supplied as environment variables, never browser code. No live IGDB sync is implied without those credentials. AI reranking and natural-language preference interpretation remain future work.
+An IGDB importer supports future richer multi-platform syncs using credentials supplied as environment variables, never browser code. No live IGDB sync is implied without those credentials. The similarity embeddings are built offline from the catalog. Recommendations run in the browser without an external model service.
 
 ## Validation
 
