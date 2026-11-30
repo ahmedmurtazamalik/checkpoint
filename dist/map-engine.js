@@ -9,6 +9,7 @@ import {AtlasBackground} from './atlas-background.js?v=2';
 import {getPointStyle,drawPointGlyph} from './point-style.js?v=1';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
+const NEIGHBOR_LIMIT = 4, NEIGHBOR_RADIUS = 8;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
@@ -40,7 +41,7 @@ export function gameRegion(game) {
 }
 
 export class GameMap {
-  constructor(canvas, {onSelect, onHover, onCamera} = {}) {
+  constructor(canvas, {onSelect, onHover, onCamera, onNeighbors} = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', {alpha: true});
     this.terrainCanvas=document.createElement('canvas');this.gpuCanvas=document.createElement('canvas');
@@ -55,10 +56,12 @@ export class GameMap {
     this.onSelect = onSelect;
     this.onCamera = onCamera;
     this.onHover = onHover;
+    this.onNeighbors = onNeighbors;
     this.games = []; this.nodes = []; this.nodeById = new Map(); this.regions = [];
     this.camera = {x: 1300, y: 900, zoom: .45}; this.targetCamera = {...this.camera};
     this.viewMode='overview';this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;this.panBounds=null;
     this.palette = {}; this.selectedId = null; this.recommendationIds = [];
+    this.neighborIds = []; this.neighborPreviewId = null;
     this.pointer = null; this.dragging = false; this.moved = false; this.hovered = null;
     this.needsDraw = true; this.animationStart = 0; this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.tooltip = document.createElement('div'); this.tooltip.className = 'map-tooltip'; this.tooltip.setAttribute('role', 'tooltip'); this.tooltip.hidden = true;
@@ -106,6 +109,7 @@ export class GameMap {
     this.classicCartography?.setBaseline(this.nodes);
     this.semanticRegions=(layout?.regions || []).map(r=>({...r}));
     this.spatialIndex.rebuild(this.nodes);this.captureSemanticMembers();this.gpu.setNodes(this.nodes);this.syncPointStates();
+    this.refreshNeighbors(!!this.selectedId);
     this.rebuildRegions(); this.resetView(false); this.needsDraw = true;
   }
   setPositions(layout) {
@@ -158,8 +162,50 @@ export class GameMap {
       return {...r,i,cartographyAnchor:{x:near[0].x,y:near[0].y,i:near[0].region,local:true,members:near},rx:clamp(dx[Math.floor(dx.length*.85)]*1.5,65,360),ry:clamp(dy[Math.floor(dy.length*.85)]*1.5,60,300)};
     }).filter(Boolean);
   }
-  setFilter(predicate) { for (const n of this.nodes) n.visible=predicate(n.game);this.overviewBounds=null;if(this.viewMode==='overview')this.resetView();this.spatialIndex.rebuild(this.nodes);this.gpu.updateNodes(this.nodes); this.rebuildRegions(); this.hovered=null;this.syncPointStates(); this.tooltip.hidden=true; this.needsDraw=true; }
-  setSelection(game, recommendations=[]) { this.selectedId=game?.id || null;if(game)this.viewMode='focused'; this.recommendationIds=recommendations.map(r=>r.game?.id || r.id);this.syncPointStates(); this.needsDraw=true; }
+  setFilter(predicate) { for (const n of this.nodes) n.visible=predicate(n.game);this.overviewBounds=null;if(this.viewMode==='overview')this.resetView();this.spatialIndex.rebuild(this.nodes);this.refreshNeighbors();this.gpu.updateNodes(this.nodes); this.rebuildRegions(); this.hovered=null;this.syncPointStates(); this.tooltip.hidden=true; this.needsDraw=true; }
+  setSelection(game, recommendations=[]) {
+    const id=game?.id || null, selectionChanged=id!==this.selectedId;
+    this.selectedId=id;
+    if(game)this.viewMode='focused';
+    this.recommendationIds=recommendations.map(r=>r.game?.id || r.id);
+    if(selectionChanged){
+      this.neighborPreviewId=null;
+      this.refreshNeighbors(true);
+    }
+    this.syncPointStates();
+    this.needsDraw=true;
+  }
+  refreshNeighbors(selectionChanged=false) {
+    const selected=this.nodeById?.get(this.selectedId), previous=this.neighborIds || [];
+    let ids=[];
+    if(selected?.visible){
+      if(this.layoutAnimating){
+        // Keep the last settled neighbors during reflow, while respecting new filters.
+        if(!selectionChanged)ids=previous.filter(id=>this.nodeById.get(id)?.visible);
+      }else if(Number.isFinite(selected.x)&&Number.isFinite(selected.y)){
+        const {x,y}=selected, r=NEIGHBOR_RADIUS;
+        ids=this.spatialIndex.queryRect({minX:x-r,minY:y-r,maxX:x+r,maxY:y+r})
+          .map(index=>this.nodes[index])
+          .filter(node=>node.id!==selected.id)
+          .map(node=>({id:node.id,distance:(node.x-x)**2+(node.y-y)**2}))
+          .filter(node=>node.distance<=r*r)
+          .sort((a,b)=>a.distance-b.distance||(a.id<b.id?-1:a.id>b.id?1:0))
+          .slice(0,NEIGHBOR_LIMIT)
+          .map(node=>node.id);
+      }
+    }
+    if(!selectionChanged&&ids.length===previous.length&&ids.every((id,i)=>id===previous[i]))return;
+    this.neighborIds=ids;
+    if(!ids.includes(this.neighborPreviewId))this.neighborPreviewId=null;
+    this.onNeighbors?.(ids.map(id=>this.nodeById.get(id).game));
+    this.needsDraw=true;
+  }
+  setNeighborPreview(id) {
+    const next=this.neighborIds.includes(id)?id:null;
+    if(next===this.neighborPreviewId)return;
+    this.neighborPreviewId=next;
+    this.needsDraw=true;
+  }
   setPopularityWeight(weight) { this.popularityWeight=weight; this.needsDraw=true; }
   availableRect() {
     const mobile=this.width<=1000,hasSelection=!!this.selectedId,margin=clamp(Math.min(this.width,this.height)*.035,16,42);
@@ -280,6 +326,37 @@ export class GameMap {
     const rect=this.availableRect(); const z=clamp(zoom ?? Math.max(this.camera.zoom, .8),this.minimumZoom(),MAX_ZOOM);
     this.targetCamera=this.constrainPan({x:node.targetX-((rect.left+rect.right)/2-this.width/2)/z,y:node.targetY-((rect.top+rect.bottom)/2-this.height/2)/z,zoom:z},rect); this.needsDraw=true;
   }
+  focusNeighbors() {
+    if(!this.neighborIds.length||this.layoutAnimating)return false;
+    const selected=this.nodeById.get(this.selectedId);
+    const nodes=[selected,...this.neighborIds.map(id=>this.nodeById.get(id))];
+    const xs=nodes.map(node=>node.x),ys=nodes.map(node=>node.y);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const rect=this.availableRect();
+    const panel=globalThis.document?.getElementById?.('map-neighbors');
+    if(panel&&!panel.hidden){
+      const origin=this.canvas.getBoundingClientRect(), bounds=panel.getBoundingClientRect();
+      const top=bounds.top-origin.top, right=bounds.right-origin.left;
+      if(right>rect.left&&bounds.left-origin.left<rect.right&&top<rect.bottom&&bounds.bottom-origin.top>rect.top){
+        const above=top-16-rect.top, beside=rect.right-right-16;
+        if(above>=96)rect.bottom=top-16;
+        else if(beside>=128)rect.left=right+16;
+      }
+    }
+    const width=rect.right-rect.left,height=rect.bottom-rect.top;
+    const zoom=clamp(Math.min(
+      Math.max(16,width-80)/Math.max(.01,maxX-minX),
+      Math.max(16,height-100)/Math.max(.01,maxY-minY)
+    ),this.minimumZoom(),MAX_ZOOM);
+    this.viewMode='focused';
+    this.targetCamera=this.constrainPan({
+      x:(minX+maxX)/2-((rect.left+rect.right)/2-this.width/2)/zoom,
+      y:(minY+maxY)/2-((rect.top+rect.bottom)/2-this.height/2)/zoom,
+      zoom,
+    },rect);
+    this.needsDraw=true;
+    return true;
+  }
   focusCategory(index) {
     if(!Number.isInteger(index)||index<0||index>=MAP_CATEGORIES.length)return false;
     // Follow the representative neighborhood, including its new destination
@@ -352,7 +429,7 @@ export class GameMap {
     let moving=target!==this.targetCamera;this.targetCamera=target;
     for(const k of ['x','y','zoom']){const diff=this.targetCamera[k]-this.camera[k];if(Math.abs(diff)>(k==='zoom' ? .0001 : .05)){this.camera[k]=lerp(this.camera[k],this.targetCamera[k],this.reducedMotion ? 1 : .13);moving=true;}else this.camera[k]=this.targetCamera[k];}
     const camera=this.constrainPan(this.camera,rect);if(camera!==this.camera){this.camera=camera;moving=true;}
-    if(this.layoutAnimating){const raw=clamp((t-this.animationStart)/this.animationDuration,0,1);this.layoutProgress=1-Math.pow(1-raw,3);moving=true;if(raw===1){this.layoutAnimating=false;this.panBounds=null;for(const n of this.nodes){n.x=n.targetX;n.y=n.targetY;}this.spatialIndex.rebuild(this.nodes);this.rebuildRegions();this.constrainZoom();}}
+    if(this.layoutAnimating){const raw=clamp((t-this.animationStart)/this.animationDuration,0,1);this.layoutProgress=1-Math.pow(1-raw,3);moving=true;if(raw===1){this.layoutAnimating=false;this.panBounds=null;for(const n of this.nodes){n.x=n.targetX;n.y=n.targetY;}this.spatialIndex.rebuild(this.nodes);this.refreshNeighbors();this.rebuildRegions();this.constrainZoom();}}
     const pulse=!this.reducedMotion && this.selectedId && t-(this.lastDraw||0)>55;
     if(this.needsDraw||moving||pulse){this.draw(t);this.lastDraw=t;this.needsDraw=false;}
     this.frame=requestAnimationFrame(v=>this.tick(v));
@@ -399,7 +476,7 @@ export class GameMap {
   labelObstacles(showIntro) {
     // A handful of UI rectangles, never one DOM element per game or label.
     const origin=this.canvas.getBoundingClientRect(),rects=[];
-    const selectors='.app-header,.floating-panel:not([hidden]),.map-navigation,.map-legend,.category-legend[open] .category-list,#layout-status,.map-status';
+    const selectors='.app-header,.floating-panel:not([hidden]),.map-navigation,.map-legend,.category-legend[open] .category-list,#map-neighbors:not([hidden]),#layout-status,.map-status';
     const elements=[...document.querySelectorAll(selectors)];
     if(showIntro){const intro=document.querySelector('.map-intro');if(intro)elements.push(intro);}
     for(const element of elements){const r=element.getBoundingClientRect();if(r.width&&r.height)rects.push({x:r.left-origin.left-8,y:r.top-origin.top-8,w:r.width+16,h:r.height+16});}
@@ -453,6 +530,54 @@ export class GameMap {
     }
     ctx.restore();
   }
+  drawNeighborRings(ctx,selected,activeIds) {
+    if(!selected?.visible||!this.neighborIds.length)return;
+    const marker=(node,state,padding)=>({
+      ...this.screenNode(node),
+      id:node.id,
+      radius:pointRadius(node.popularity,this.camera.zoom,this.popularityWeight??.58,state)+padding,
+    });
+    const origin=marker(selected,2,6),groups=[[origin]];
+    let preview=null;
+    for(const id of this.neighborIds){
+      const node=this.nodeById.get(id);
+      if(!node?.visible)continue;
+      const active=activeIds.has(id), hovered=this.hovered?.id===id;
+      const mark=marker(node,hovered?3:active?1:0,active||hovered?6:3);
+      if(id===this.neighborPreviewId)preview=mark;
+      // Keep distinct centers readable even when deep zoom grows the dot glyphs.
+      const overlapping=groups.filter(group=>group.some(point=>
+        Math.hypot(point.x-mark.x,point.y-mark.y)<Math.min(16,Math.max(point.radius,mark.radius)+Math.min(point.radius,mark.radius)*.35)
+      ));
+      if(!overlapping.length){groups.push([mark]);continue;}
+      const group=overlapping[0];
+      group.push(mark);
+      for(const other of overlapping.slice(1)){
+        group.push(...other);
+        groups.splice(groups.indexOf(other),1);
+      }
+    }
+    ctx.save();
+    ctx.setLineDash([2,3]);
+    const ring=(x,y,radius,highlight=false)=>{
+      ctx.beginPath();ctx.arc(x,y,radius,0,TAU);
+      ctx.lineWidth=highlight?3.5:3;ctx.strokeStyle=this.palette.bg;ctx.globalAlpha=.65;ctx.stroke();
+      ctx.lineWidth=highlight?1.8:1.25;ctx.strokeStyle=this.palette.text;ctx.globalAlpha=highlight?1:.72;ctx.stroke();
+    };
+    for(const group of groups){
+      if(group.length===1){
+        const [point]=group;
+        if(point!==origin)ring(point.x,point.y,point.radius);
+        continue;
+      }
+      const x=group.reduce((sum,point)=>sum+point.x,0)/group.length;
+      const y=group.reduce((sum,point)=>sum+point.y,0)/group.length;
+      const radius=Math.max(...group.map(point=>Math.hypot(point.x-x,point.y-y)+point.radius))+4;
+      ring(x,y,radius);
+    }
+    if(preview)ring(preview.x,preview.y,preview.radius+2,true);
+    ctx.restore();
+  }
   draw(t) {
     let ctx=this.terrainCtx;const p=this.palette;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.fillStyle=p.bg;ctx.fillRect(0,0,this.width,this.height);
     const showIntro=this.camera.zoom<=.58&&!this.isWideOverview();
@@ -488,7 +613,7 @@ export class GameMap {
       ctx.restore();
     }
     ctx.globalAlpha=1;
-    const labelCandidates=[],specials=new Set([this.selectedId,this.hovered?.id,...activeIds]);
+    const labelCandidates=[],specials=new Set([this.selectedId,this.hovered?.id,...activeIds,...this.neighborIds]);
     const bounds=viewportBounds(this.camera,this.width,this.height,100);
     const landmarks=this.layoutAnimating?[]:this.spatialIndex.queryLandmarks(bounds,{perCell:this.camera.zoom>1.3?8:this.camera.zoom>.6?4:2,limit:320});
     const indices=new Set(landmarks);for(const id of specials){const n=this.nodeById.get(id);if(n)indices.add(n.index);}
@@ -497,16 +622,17 @@ export class GameMap {
     this.cpuVisibleIndices=gpuDrawn?null:points;
     const pointStyle=getPointStyle(this.theme);
     for(const index of points){const n=this.nodes[index];if(!n.visible)continue;const pt=this.screenNode(n);if(pt.x<-100||pt.x>this.width+100||pt.y<-20||pt.y>this.height+20)continue;
-      const active=activeIds.has(n.id),sel=n.id===this.selectedId,hover=n.id===this.hovered?.id;
+      const active=activeIds.has(n.id),sel=n.id===this.selectedId,hover=n.id===this.hovered?.id,preview=n.id===this.neighborPreviewId;
       const size=pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,sel?2:hover?3:active?1:0);
       if(!gpuDrawn)drawPointGlyph(ctx,{x:pt.x,y:pt.y,radius:size,color:sel?p.selection:p.clusters[n.region],style:pointStyle,square:this.theme==='night-city'||this.theme==='wasteland',dimmed:!!selected&&!active&&!sel});
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}}
       if(sel){ctx.globalAlpha=1;this.themeIcons?.draw(ctx,this.theme,pt.x,pt.y-Math.max(24,size+22),36,0,true);}
-      if(sel||hover||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:active?5:0)+n.popularity});
+      if(sel||hover||preview||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:preview?8:active?5:0)+n.popularity});
     }
     ctx.globalAlpha=1;
+    this.drawNeighborRings(ctx,selected,activeIds);
     // Categories lead the overview; individual titles become the landmarks as we zoom in.
     const occupied=this.labelObstacles(showIntro);
     if(selected?.visible){const pt=this.screenNode(selected),size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);occupied.push({x:pt.x-18,y:pt.y-Math.max(24,size+22)-18,w:36,h:36});}

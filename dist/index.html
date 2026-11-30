@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c0f14">
   <meta name="description" content="A living atlas of video games. Explore the connections, follow what you love, and find your next great game.">
   <title>Checkpoint — Find your next world</title>
-  <link rel="stylesheet" href="./styles.css?v=16">
+  <link rel="stylesheet" href="./styles.css?v=17">
   <link rel="stylesheet" href="./game-themes.css?v=4">
   <link rel="stylesheet" href="./classic-game-themes.css?v=2">
   <link rel="stylesheet" href="./theme-fonts.css?v=1">
@@ -93,6 +93,17 @@
       <div id="detail-content"></div>
     </aside>
 
+    <details id="map-neighbors" class="map-neighbors" hidden>
+      <summary>
+        <span class="map-neighbor-ring" aria-hidden="true"></span>
+        <span class="map-neighbor-title">Map neighbors</span>
+        <span id="map-neighbor-count" class="map-neighbor-count"></span>
+      </summary>
+      <p class="map-neighbor-caption">Closest by map position</p>
+      <ul id="map-neighbor-list" class="map-neighbor-list"></ul>
+      <button id="map-neighbor-zoom" class="map-neighbor-zoom text-button" type="button">Zoom to neighbors</button>
+    </details>
+
     <div class="map-navigation" aria-label="Map navigation"><div class="zoom-control"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><span class="nav-rule"></span><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button></div><button id="reset-view" class="map-nav-button" aria-label="Reset map view" title="Reset map view"><svg class="icon"><use href="#i-compass"/></svg></button><button id="shuffle-button" class="map-nav-button surprise-button"><svg class="icon"><use href="#i-shuffle"/></svg><span data-theme-copy="shuffle">Surprise me</span></button>
     <details class="map-legend category-legend" aria-label="Game categories">
       <summary><span class="legend-label">Categories</span><span class="category-count">8</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
@@ -105,6 +116,6 @@
   </main>
 
   <dialog id="sources-dialog" class="sources-dialog" aria-labelledby="sources-title"><div class="dialog-heading"><span class="eyebrow" data-theme-copy="aboutEyebrow">BEHIND THE CONNECTIONS</span><button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-mark" aria-hidden="true">c.</div><h2 id="sources-title" data-theme-copy="aboutTitle">A little direction. A lot to discover.</h2><p data-theme-copy="aboutIntro">Checkpoint is an interactive atlas of games. Find a familiar starting point, adjust what matters to you, and explore the connections.</p><div id="sources-content"><h3>How the map works</h3><p>Games are connected through their gameplay, combat, exploration, stories, atmosphere, and challenge. Your preferences change both the recommendations and the landscape. Popularity gives well-loved games priority among relevant matches.</p><h3>The catalog</h3><p>The current catalog is an initial collection. Rankings and map positions are exploratory, and will improve as the catalog grows.</p></div><div class="dialog-footer" data-theme-copy="aboutFooter">Made for the joy of finding your next great game.</div></dialog>
-  <script type="module" src="./app.js?v=29"></script>
+  <script type="module" src="./app.js?v=30"></script>
 </body>
 </html>
