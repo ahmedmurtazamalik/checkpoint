@@ -275,7 +275,7 @@ function inspectModule(url,from=source){
 const entry=[...html.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g)];
 assert(entry.length>0,'Production needs a module entry point');
 for(const [,url] of entry)inspectModule(url);
-for(const required of ['theme-copy.js','theme-cartography.js','classic-cartography.js','theme-icons.js','raster-clarity.js'])assert(reachable.has(required),`${required} must be reachable from the production entry point`);
+for(const required of ['theme-copy.js','theme-cartography.js','classic-cartography.js','theme-icons.js','raster-clarity.js','map-bounds.js'])assert(reachable.has(required),`${required} must be reachable from the production entry point`);
 assert(!reachable.has('hallownest-geometry.js'),'Retired generated-room geometry must not remain in the production module graph');
 
 // The Sites limit applies to the complete expanded upload, including metadata.

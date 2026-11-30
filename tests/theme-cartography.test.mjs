@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {baselineBounds,imageWorldBounds,clippedImageRect,reflectedImageTiles,maskHallownestVoid,ambienceImageRect,HALLOWNEST_SCENE_MATTE,ThemeCartography,RASTER_THEMES,AMBIENCE_ASSETS} from '../dist/theme-cartography.js';
+import {baselineBounds,decorativeBaselineBounds,imageWorldBounds,clippedImageRect,reflectedImageTiles,maskHallownestVoid,ambienceImageRect,HALLOWNEST_SCENE_MATTE,ThemeCartography,RASTER_THEMES,AMBIENCE_ASSETS} from '../dist/theme-cartography.js';
 import {rasterDetailOpacity} from '../dist/raster-clarity.js';
 import {GameMap} from '../dist/map-engine.js';
 
@@ -53,6 +53,8 @@ const original=structuredClone(nodes),bounds=baselineBounds(nodes);
 assert.deepEqual(bounds,{x:100,y:50,width:400,height:160},'Baseline registration must include filtered nodes and ignore invalid coordinates');
 assert.deepEqual(nodes,original,'Decorative terrain must not change game positions or visibility');
 assert.equal(baselineBounds([]),null);
+assert.deepEqual(decorativeBaselineBounds(nodes),bounds,'Small maps must retain their complete baseline registration');
+assert.equal(decorativeBaselineBounds([]),null);
 const world=imageWorldBounds(bounds,1.5);
 assert(Math.abs(world.width/world.height-1.5)<1e-12);
 assert(world.x<-100&&world.x+world.width>300,'The terrain surrounds the full baseline world');
@@ -221,7 +223,7 @@ assert.equal(lateFactory.canvases.length,0,'A late image callback must never all
 const clarity=new ThemeCartography({canvasFactory:makeCanvasFactory(),imageFactory:()=>({naturalWidth:1536,naturalHeight:1024})});clarity.setBaseline(split);
 for(const theme of RASTER_THEMES){
   clarity.setTheme(theme);const image=clarity.images.get(theme).image;image.onload();
-  const world=imageWorldBounds(clarity.bounds,image.naturalWidth/image.naturalHeight),unit=world.width/image.naturalWidth;
+  const registration=theme==='hallownest'?clarity.bounds:clarity.decorativeBounds,world=imageWorldBounds(registration,image.naturalWidth/image.naturalHeight),unit=world.width/image.naturalWidth;
   for(const magnification of [.5,1.25,2.625,3.999,4,256]){
     const draws=[],context={save(){},restore(){},translate(){},scale(){},drawImage(){draws.push({opacity:this.globalAlpha,smoothing:this.imageSmoothingEnabled,quality:this.imageSmoothingQuality,filter:this.filter,blend:this.globalCompositeOperation});}};
     const camera={x:clarity.bounds.x,y:clarity.bounds.y,zoom:magnification/unit};clarity.drawBackground(context,{theme,camera,width:1280,height:720});
@@ -231,6 +233,35 @@ for(const theme of RASTER_THEMES){
   }
 }
 clarity.destroy();
+
+const outlying=Array.from({length:100},(_,i)=>({x:i*10,y:i*5,visible:i===50}));
+outlying[0].x=outlying[0].y=-10000;outlying[99].x=outlying[99].y=10000;
+const outlyingBefore=structuredClone(outlying),registered=new ThemeCartography({canvasFactory:makeCanvasFactory(),imageFactory:()=>({naturalWidth:1448,naturalHeight:1086})});
+registered.setBaseline(outlying);
+const fixedFull=registered.bounds,fixedCore=registered.decorativeBounds;
+assert.deepEqual(fixedFull,{x:0,y:0,width:20000,height:20000});
+assert.deepEqual(fixedCore,{x:495,y:247.5,width:950,height:475},'All baseline games, including hidden ones, must define the static central terrain frame');
+assert(fixedCore.width<fixedFull.width/10,'A few distant games must not force generic artwork to enlarge across their empty gaps');
+for(const theme of RASTER_THEMES){
+  registered.setTheme(theme);const image=registered.images.get(theme).image;image.onload();
+  const reference=theme==='hallownest'?fixedFull:fixedCore,world=imageWorldBounds(reference,image.naturalWidth/image.naturalHeight);
+  for(const camera of [{x:reference.x,y:reference.y,zoom:.04},{x:reference.x+100,y:reference.y-60,zoom:.4}]){
+    const imagesDrawn=[],ctx={save(){},restore(){},translate(){},scale(){},drawImage(...args){imagesDrawn.push(args);}};
+    registered.drawBackground(ctx,{theme,width:1280,height:720,camera,selectedId:'game',filteredNodes:[]});
+    const expected=rasterDetailOpacity(world,image,camera)===0?[]:theme==='hallownest'?[clippedImageRect(world,camera,1280,720,image.naturalWidth,image.naturalHeight)].filter(Boolean):reflectedImageTiles(world,camera,1280,720,image.naturalWidth,image.naturalHeight);
+    assert.equal(imagesDrawn.length,expected.length,'Each theme must draw from its intended static baseline frame');
+    for(const [i,draw] of imagesDrawn.entries()){
+      const rect=expected[i];
+      assert.deepEqual(draw.slice(1,5),[rect.sx,rect.sy,rect.sw,rect.sh],'Source crops must preserve the registered image landmark through camera changes');
+      assert.deepEqual(draw.slice(-2),[rect.width,rect.height]);
+    }
+    assert.equal(registered.bounds,fixedFull);assert.equal(registered.decorativeBounds,fixedCore,'Selection, filtering, theme changes and camera movement must not recalculate terrain framing');
+  }
+  registered.setTheme('atlas');registered.setTheme(theme);
+  assert.equal(registered.decorativeBounds,fixedCore,'Revisiting a theme must reuse its baseline registration');
+}
+assert.deepEqual(outlying,outlyingBefore,'Choosing clearer artwork framing must preserve every game coordinate and visibility');
+registered.destroy();assert.equal(registered.decorativeBounds,null);
 
 const labels=Object.create(GameMap.prototype),fonts=[];
 Object.assign(labels,{width:1200,height:800,camera:{zoom:.5},theme:'atlas',fontDisplay:'"Game Display",serif',fontUI:'"Game UI",sans-serif',toScreen:(x,y)=>({x,y}),palette:{bg:'#000',text:'#fff',muted:'#aaa',clusters:Array(8).fill('#ccc')},regions:[{category:true,i:0,label:'Action',x:300,y:250}],semanticRegions:[{label:'Platformer',x:700,y:500}]});

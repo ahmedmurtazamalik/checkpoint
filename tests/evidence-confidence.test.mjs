@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {test} from 'node:test';
 import {readCatalog} from '../scripts/catalog-source.mjs';
-import {FACTORS,DEFAULT_WEIGHTS,PRESETS,prepareGames,similarityScore,scoreGames,getRecommendations,audienceScore,receptionScore,matchesFilters} from '../dist/similarity.js';
+import {FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,prepareGames,similarityScore,scoreGames,getRecommendations,audienceScore,receptionScore,matchesFilters} from '../dist/similarity.js';
 import {createRuntime} from '../server/runtime.js';
 import {MAGIC,FORMAT_VERSION,align4,normalize,shardFor} from '../server/packed-format.js';
 
@@ -46,7 +46,7 @@ async function packedRuntime(games){
   const assets=new Map([['/features',packed],['/index',{rows:games.map(g=>[g.id,g.name,g.franchise||null,g.steamId||null,null,0,null,g.editionKey||null]),dictionaries,vocabulary}]]);
   for(const [id,shard]of shards)assets.set(`/fixture/details/${id}.json`,shard);
   const config={manifest:{version:'synthetic-confidence',count},base:'/fixture',serverIndexUrl:'/index',schema,featureBytes:packed.byteLength,
-    featureParts:[{url:'/features',offset:0,bytes:packed.byteLength}],defaults:DEFAULT_WEIGHTS,defaultPopularity:.58};
+    featureParts:[{url:'/features',offset:0,bytes:packed.byteLength}],defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT};
   return createRuntime(config,async path=>assets.has(path)?new Response(assets.get(path) instanceof ArrayBuffer?assets.get(path):JSON.stringify(assets.get(path))):new Response('Not found',{status:404}));
 }
 

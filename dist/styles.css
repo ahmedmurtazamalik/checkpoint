@@ -330,8 +330,8 @@ body[data-theme=wasteland] .detail-loading h1{font-family:monospace;}
 /* Keep discovery prose readable in cards; selecting a game opens the full text. */
 .recommendation-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;line-clamp:4}
 
-/* Atlas: a quiet night canvas, with the connections providing the color. */
-body[data-theme=atlas] .map-vignette{background:none;box-shadow:inset 0 0 90px 12px #0c0f1426}
+/* Atlas: celestial color and engraved chart details beneath the games. */
+body[data-theme=atlas] .map-vignette{background:linear-gradient(90deg,#0c0f142e,transparent 28%,transparent 80%,#0c0f141f);box-shadow:inset 0 0 125px 20px #080d133d}
 .theme-preview-atlas{background:#0c0f14;color:#93e4c1;border-color:#394657;background-image:radial-gradient(circle at 26% 40%,#f28f83 0 1px,transparent 2px),radial-gradient(circle at 66% 26%,#bc9cf0 0 1px,transparent 2px),radial-gradient(circle at 48% 70%,#75c7e0 0 1px,transparent 2px)}
 .theme-preview-atlas:before,.theme-preview-atlas:after,.theme-preview-atlas i{opacity:.18}
 .theme-preview-atlas i:nth-child(4){opacity:1;box-shadow:13px 10px 0 #e8c779,24px -5px 0 #bc9cf0}
@@ -349,21 +349,185 @@ body[data-theme=atlas] .map-vignette{background:none;box-shadow:inset 0 0 90px 1
 .category-list>button:hover,.category-list>button:focus-visible{background:var(--surface-hover);color:var(--accent-ink)}
 .category-list i{display:inline-block;width:8px;height:8px;flex-shrink:0}
 /* Content-sized siblings keep every theme's discovery label clear of Categories. */
-.map-navigation{max-width:calc(100% - 68px);flex-wrap:wrap;gap:10px;row-gap:8px}
+.map-navigation{max-width:calc(100% - 68px);flex-wrap:wrap;gap:10px;row-gap:8px;z-index:auto}
+/* Stack the controls individually so Categories can layer above Refine. */
+.map-navigation>*{z-index:5}
+.map-navigation>.category-legend[open]{z-index:23}
 .map-navigation>.zoom-control,.map-navigation>.map-nav-button,.map-navigation>.category-legend{flex:0 0 auto;min-width:0}
 .map-navigation>.surprise-button{max-width:100%;height:auto;min-height:35px;padding-top:6px;padding-bottom:6px;line-height:1.3}
 .map-navigation .surprise-button>span{white-space:normal;overflow-wrap:anywhere}
 .map-navigation .category-legend summary{height:100%;min-height:35px;padding-top:6px;padding-bottom:6px}
 @media(max-width:1000px){
   /* The second row shares space between the category key and selected-game toggle. */
-  .map-navigation{left:16px;right:16px;bottom:25px;max-width:none;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:8px;align-items:stretch;z-index:16}
+  .map-navigation{left:16px;right:16px;bottom:25px;max-width:none;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:8px;align-items:stretch}
+  .map-navigation>*{z-index:16}
   .map-navigation>.zoom-control,.map-navigation>.map-nav-button{height:auto;min-height:35px}
   .map-navigation>#reset-view{width:35px}
-  .map-navigation>.category-legend{grid-column:1 / 3;grid-row:2;justify-self:start}
+  .map-navigation>.category-legend{grid-column:1 / 3;grid-row:2;justify-self:start;z-index:23}
   .map-navigation .category-legend summary{gap:7px;padding-left:10px;padding-right:10px}
-  .map-navigation>#mobile-detail-toggle{display:block;position:relative;inset:auto;grid-column:3;grid-row:2;max-width:none;min-width:0;width:100%;height:auto;min-height:35px;margin:0;padding-right:25px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+  .map-navigation>#mobile-detail-toggle{display:block;position:relative;inset:auto;grid-column:3;grid-row:2;max-width:none;min-width:0;width:100%;height:auto;min-height:35px;margin:0;padding-right:25px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;z-index:16}
   .map-navigation>#mobile-detail-toggle:after{position:absolute;right:9px;top:50%;transform:translateY(-50%)}
   .map-navigation .category-list{left:0;right:auto;top:auto;bottom:calc(100% + 9px);width:360px;max-width:calc(100vw - 32px);max-height:min(60dvh,calc(100dvh - 150px));overflow:auto}
   .detail-panel{bottom:118px;max-height:calc(100dvh - 189px)}
   .detail-panel.is-expanded{height:min(620px,calc(100dvh - 189px))}
+}
+
+/* Paragraph typography across themes and screen sizes. */
+body[data-theme] .detail-panel .game-description{
+  font-size:13px;
+  line-height:1.65;
+  color:var(--ink);
+}
+body[data-theme] .detail-panel .game-description:not(.is-expanded){
+  -webkit-line-clamp:5;
+  line-clamp:5;
+}
+body[data-theme] .detail-panel .game-description.is-expanded{
+  display:block;
+  -webkit-line-clamp:unset;
+  line-clamp:unset;
+}
+body[data-theme] #detail-content :is(.map-distance-note,.section-description,.recommendation-reason),
+body[data-theme] .refine-panel #similarity-weight-hint{
+  font-size:14px;
+  line-height:1.6;
+  color:var(--ink);
+}
+body[data-theme] .detail-panel .recommendation-name{
+  font-size:15px;
+  line-height:1.35;
+}
+body[data-theme] #detail-content .section-heading :is(h2,h3){
+  font-size:14px;
+  line-height:1.45;
+}
+
+/* Keep the original lower edge while the refinement form grows upward. */
+body[data-theme] #refine-panel{
+  top:auto;
+  bottom:101px;
+  height:auto;
+  max-height:none;
+  overflow:visible;
+}
+@media(min-width:1600px){
+  body[data-theme] #refine-panel{bottom:107px}
+}
+@media(max-height:800px) and (min-width:1001px){
+  body[data-theme] #refine-panel{bottom:82px}
+}
+@media(max-width:1000px){
+  body[data-theme] #refine-panel{bottom:24px}
+}
+
+.map-neighbors{
+  position:absolute;
+  z-index:12;
+  left:var(--map-neighbors-left,34px);
+  bottom:var(--map-neighbors-bottom,82px);
+  width:max-content;
+  max-width:calc(100% - var(--map-neighbors-left,34px) - 16px);
+  max-height:max(46px,var(--map-neighbors-max-height,calc(100dvh - 170px)));
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  border:1px solid var(--line-strong);
+  border-radius:var(--panel-radius);
+  background:var(--surface-solid);
+  box-shadow:var(--shadow);
+  color:var(--ink);
+  font-family:var(--font-ui);
+}
+.map-neighbors[open]{width:221px}
+.map-neighbors>summary{
+  position:sticky;
+  z-index:1;
+  top:0;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:37px;
+  padding:7px 12px;
+  list-style:none;
+  cursor:pointer;
+  background:var(--surface-solid);
+  color:var(--ink-strong);
+  font-size:12px;
+  font-weight:650;
+  line-height:1.35;
+}
+.map-neighbors>summary::-webkit-details-marker{display:none}
+.map-neighbors>summary:hover{background:var(--surface-hover)}
+.map-neighbors>summary:focus-visible{outline-offset:-3px}
+.map-neighbors>summary::after{
+  content:'';
+  flex:none;
+  width:6px;
+  height:6px;
+  margin:0 1px 3px 1px;
+  border:solid var(--muted);
+  border-width:0 1px 1px 0;
+  transform:rotate(45deg);
+}
+.map-neighbors[open]>summary{border-bottom:1px solid var(--line)}
+.map-neighbors[open]>summary::after{margin-top:5px;transform:rotate(225deg)}
+.map-neighbor-title{flex:1}
+.map-neighbor-ring{
+  display:inline-block;
+  flex:none;
+  width:12px;
+  height:12px;
+  border:1px dashed color-mix(in srgb,var(--muted) 80%,var(--ink));
+  border-radius:50%;
+}
+.map-neighbor-count{color:var(--muted);font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}
+.map-neighbor-caption{margin:8px 11px 4px;color:var(--muted);font-size:11px;line-height:1.4}
+.map-neighbor-list{margin:0;padding:0 6px 6px;list-style:none}
+.map-neighbor-list:empty{display:none}
+.map-neighbor-list button{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  min-height:30px;
+  padding:4px 5px;
+  border-radius:5px;
+  color:var(--ink);
+  text-align:left;
+  overflow-wrap:anywhere;
+  font-size:12px;
+  line-height:1.35;
+}
+.map-neighbor-list button:hover,.map-neighbor-list button:focus-visible{background:var(--surface-hover);color:var(--ink-strong)}
+.map-neighbor-list button:focus-visible{outline-offset:-2px}
+.map-neighbor-list .map-neighbor-ring{width:10px;height:10px}
+.map-neighbor-list small{color:var(--accent-ink);font-size:10px;white-space:nowrap}
+.map-neighbor-empty{padding:3px 5px 6px;color:var(--ink);font-size:12px;line-height:1.4}
+.map-neighbor-zoom{
+  width:calc(100% - 12px);
+  min-height:30px;
+  margin:0 6px 6px;
+  padding:4px 5px;
+  border-top:1px solid var(--line);
+  color:var(--accent-ink);
+  font-size:11px;
+  text-align:left;
+}
+.map-neighbor-zoom:hover{background:var(--surface-hover)}
+.map-neighbor-zoom:focus-visible{outline-offset:-2px}
+@media(min-width:1600px){
+  .map-neighbors{left:var(--map-neighbors-left,43px);bottom:var(--map-neighbors-bottom,92px)}
+}
+@media(max-width:1000px){
+  .map-neighbors{z-index:24;left:var(--map-neighbors-left,16px);bottom:var(--map-neighbors-bottom,112px)}
+  .map-neighbors>summary{min-height:42px}
+  body[data-theme] #refine-panel.is-neighbor-constrained{
+    max-height:var(--map-neighbors-refine-max-height);
+    overflow:auto;
+    overscroll-behavior:contain;
+  }
+}
+@media(pointer:coarse){
+  .map-neighbors>summary,.map-neighbor-list button,.map-neighbor-zoom{min-height:44px}
 }

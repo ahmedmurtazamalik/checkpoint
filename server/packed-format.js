@@ -10,7 +10,7 @@ export function decodeFeatures(buffer, schema) {
   const header=new Uint32Array(buffer,0,8);
   if(header[0]!==MAGIC || header[1]!==FORMAT_VERSION || header[2]!==schema.count) throw Error('Incompatible recommendation index');
   const output={};
-  const types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,f32:Float32Array};
+  const types={u32:Uint32Array,u16:Uint16Array,u8:Uint8Array,i8:Int8Array,f32:Float32Array};
   for(const [name,section] of Object.entries(schema.sections)) output[name]=new types[section.type](buffer,section.offset,section.length);
   return output;
 }

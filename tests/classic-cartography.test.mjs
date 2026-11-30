@@ -17,9 +17,11 @@ const bounds={x:1437,y:923,width:1327,height:1132};
 const wasteland=buildWastelandGeometry(bounds);
 assert.equal(buildWastelandGeometry(null),null);
 assert.deepEqual(buildWastelandGeometry(bounds),wasteland,'Pip-Boy geography must stay deterministic');
-assert(wasteland.contours.length>500&&wasteland.contours.length<4000,'Pip-Boy terrain must use continuous, bounded elevation geometry');
+assert(wasteland.contours.length>500&&wasteland.contours.length<12000,'Pip-Boy terrain must use continuous, bounded elevation geometry');
 assert.equal(wasteland.roads.length,20);assert.equal(wasteland.rail.length,2);assert.equal(wasteland.lakes.length,4);
-for(const features of [wasteland.contours,wasteland.roads,wasteland.rail,wasteland.lakes])for(const shape of features){
+assert(wasteland.ruins.length>50&&wasteland.ruins.length<120,'Ruined districts should add restrained, bounded detail');
+assert.equal(wasteland.uplands.length,3);assert.equal(wasteland.craters.length,6);
+for(const features of [wasteland.contours,wasteland.roads,wasteland.rail,wasteland.lakes,wasteland.towns,wasteland.ruins,wasteland.uplands,wasteland.craters])for(const shape of features){
   assert(shape.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
   assert([shape.minX,shape.maxX,shape.minY,shape.maxY].every(Number.isFinite)&&shape.minX<=shape.maxX&&shape.minY<=shape.maxY,'Every feature must have finite culling bounds');
   assert(shape.points.every(p=>p.x>=shape.minX-1e-7&&p.x<=shape.maxX+1e-7&&p.y>=shape.minY-1e-7&&p.y<=shape.maxY+1e-7),'Culling bounds must contain the whole feature');
@@ -51,19 +53,26 @@ assert.equal(renderer.cityImage.ready,true);
 renderer.setTheme('night-city');assert.equal(renderer.cache.get('night-city'),cached,'Theme changes must reuse the baseline image registration');
 assert.equal(cityRequests.length,1,'Theme revisits must reuse the downloaded bitmap');
 renderer.setTheme('wasteland');assert.equal(renderer.cache.size,2,'Pip-Boy geometry and bitmap registration must remain independently cached');
+const cachedWasteland=renderer.cache.get('wasteland');
 for(const theme of ['night-city','wasteland'])for(const zoom of [.005,.5,256]){
   map.theme=theme;map.camera.zoom=zoom;const {ctx,calls}=context();renderer.drawBackground(ctx,map);
   assert(calls.length>0&&calls.length<50000,'All camera scales must keep Canvas work bounded');
   assert.equal(renderer.cache.get('night-city'),cached,'Camera motion must not regenerate bitmap registration');
+  assert.equal(renderer.cache.get('wasteland'),cachedWasteland,'Panning and zooming must reuse the generated terrain');
+  if(theme==='wasteland')assert(!calls.some(call=>call.method==='drawImage'),'Wasteland terrain must stay vector-sharp at every zoom');
   if(theme==='night-city'){
     assert(calls.filter(call=>call.method==='drawImage').length<=1,'The city map must be one finite bitmap, never repeated sheets');
     assert(!calls.some(call=>['lineTo','rect','arc','scale'].includes(call.method)),'Procedural buildings, roads, or mirrored tiles must not cover the bitmap');
   }
 }
+map.theme='wasteland';map.camera={x:1e10,y:-1e10,zoom:256};
+const distantWasteland=context();renderer.drawBackground(distantWasteland.ctx,map);
+assert(distantWasteland.calls.filter(call=>call.method==='lineTo').length<400,'Offscreen terrain details must be culled rather than drawing all contour segments and ruins');
+assert(!distantWasteland.calls.some(call=>call.method==='fill'&&call.fill==='#2b5330'),'Offscreen ruined districts must not be filled');
 map.theme='night-city';map.camera={x:bounds.x,y:bounds.y,zoom:.5};
 const registered=nightCityWorldBounds(renderer.bounds,images[0].naturalWidth/images[0].naturalHeight);
 assert(Object.values(registered).every(Number.isFinite)&&registered.width>0&&registered.height>0);
-assert(registered.x<=renderer.bounds.x-renderer.bounds.width/2&&registered.x+registered.width>=renderer.bounds.x+renderer.bounds.width/2,'The finite image must surround the baseline games');
+assert(registered.x<=renderer.bounds.x-renderer.bounds.width/2&&registered.x+registered.width>=renderer.bounds.x+renderer.bounds.width/2,'The finite image must surround every baseline game, including outer islands');
 for(const magnification of [.5,1.25,2.625,3.999,4,256]){
   map.camera={x:bounds.x,y:bounds.y,zoom:magnification/(registered.width/images[0].naturalWidth)};
   const draw=context();renderer.drawBackground(draw.ctx,map);const imagesDrawn=draw.calls.filter(call=>call.method==='drawImage'),expected=rasterDetailOpacity(registered,images[0],map.camera);

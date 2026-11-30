@@ -123,8 +123,8 @@ body[data-theme=night-city] .theme-copy small{font-size:12px}
 body[data-theme=frontier]{
   --map-bg:#d8d1bb;--map-land:#d1c8ad;--map-contour:#817b64;--map-grid:#aaa38b;
   --map-text:#2d2c27;--map-muted:#696650;--map-accent:#b32b26;--map-selection:#bc2d27;--map-link:#ad3028;
-  --map-cluster-0:#a13e35;--map-cluster-1:#455b58;--map-cluster-2:#756043;--map-cluster-3:#557054;
-  --map-cluster-4:#576975;--map-cluster-5:#8b713d;--map-cluster-6:#7d5e66;--map-cluster-7:#66744c;
+  --map-cluster-0:#771a17;--map-cluster-1:#243f39;--map-cluster-2:#4d3065;--map-cluster-3:#1f4426;
+  --map-cluster-4:#1e3e5c;--map-cluster-5:#513800;--map-cluster-6:#64263e;--map-cluster-7:#374016;
   --surface:#181815;--surface-solid:#181815;--surface-hover:#37352d;--surface-subtle:#24241e;
   --ink:#e4e0d3;--ink-strong:#fcf5e6;--muted:#c2beae;--subtle:#a19d8c;
   --line:#625e50;--line-strong:#a29a81;--accent:#e4c89e;--accent-bg:#8f2925;--accent-ink:#fff5dc;

@@ -12,11 +12,11 @@ The version hashes source metadata, layout, the scoring model, runtime asset bui
 
 ## Exact comparisons
 
-The build runs the shared `prepareGames` model once over the complete catalog. Six independently normalized sparse vectors become inverted postings: each term stores the IDs and float32 values of games containing it. A request accumulates the selected game's weighted terms over these postings. It then evaluates all candidate games with the same missing-factor normalization, popularity influence, reception adjustment, filters, franchise exclusion, and external-franchise diversification as the reference model. There is no fixed recommendation shortlist; changing weights can promote any catalog entry.
+The build turns the six evidence-scaled sparse blocks into inverted postings of game IDs and Float32 values. It packs six precomputed signed-byte embedding blocks beside them. Each request evaluates both signals across the catalog and applies the same relevance, audience, reception, filter, and franchise rules as the reference model. The six slider weights operate on both signals.
 
-This is exact candidate evaluation using float32 precomputed features, with normal floating-point rounding. Parity tests require identical result ordering and explanations, and scores within `1e-6` of the shared model.
+This is exact catalog-wide evaluation of the packed features. Parity tests require identical result ordering and explanations, and scores within `1e-6` of the shared model.
 
-Known-factor masks, years, ratings, audience scores, and metadata dictionary lookups occupy typed arrays. The Worker does not retain the complete rich catalog or per-game vector objects. Selected query vectors and rich details are fetched from 256 hash shards. A two-shard LRU and two concurrent shard reads limit memory during result hydration. Features and dynamic map assets are split into parts of at most 8 MiB to stay below per-file hosting limits.
+Known-factor masks, years, ratings, audience scores, and metadata dictionary lookups occupy typed arrays. Selected query records fetch factor keys and explanation labels from hash shards, and numeric values come from the postings. Rich details are sharded separately. A two-shard LRU and two concurrent shard reads limit memory during hydration. Features and dynamic map assets are split into parts of at most 8 MiB.
 
 Storage and memory grow roughly linearly with game count and nonzero features. The current build prints exact startup and feature byte counts. A 150,000-title deployment still requires a real Worker memory, latency, and concurrent-request benchmark; extrapolated byte counts alone are not a completed load test.
 
@@ -33,7 +33,7 @@ Recommendation body:
 {
   "id": "steam-367520",
   "weights": {"gameplay": 84, "combat": 60, "exploration": 69, "story": 39, "atmosphere": 48, "challenge": 45},
-  "popularityWeight": 0.58,
+  "popularityWeight": 0.25,
   "filters": {"platform": "all", "minYear": 0, "minRating": 0},
   "limit": 24
 }

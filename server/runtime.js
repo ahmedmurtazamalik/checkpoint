@@ -1,6 +1,7 @@
 import {decodeFeatures,FACTOR_NAMES,normalize,shardFor} from './packed-format.js';
+import {similarityEvidence,similarityReasonTerm,similarityConfidence,similarityEvidenceSupport,similarityRankingScore} from '../dist/similarity-scoring.js';
+import {DEFAULT_EMBEDDING_WEIGHT,createEmbeddingIndex,embeddingSimilarity,blendSimilarity} from '../dist/similarity-embeddings.js';
 
-const GENERAL_TERMS=new Set(['action','adventure','rpg','strategy','simulation','casual','indie','singleplayer','multiplayer','2d','3d','great soundtrack','early access','free to play']);
 const normalizeSearch=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export class ApiError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const finite=(value,name,min,max)=>{if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)throw new ApiError(`${name} must be between ${min} and ${max}`);return value;};
@@ -40,7 +41,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   const recordShardCount=hasRecords?shardCount(config.recordShardCount):detailShardCount;
   const recordBase=hasRecords?config.recordBase:`${config.base}/details`;
   const queryFormat=config.queryFormat??'objects-v1';
-  if(!['objects-v1','tuples-v1'].includes(queryFormat)||queryFormat==='tuples-v1'&&!hasRecords)throw Error('Invalid catalog query format');
+  if(!['objects-v1','tuples-v1','tuples-v2'].includes(queryFormat)||queryFormat!=='objects-v1'&&!hasRecords)throw Error('Invalid catalog query format');
   const readJson=async path=>{const response=await readAsset(path);if(!response.ok)throw Error(`Catalog asset unavailable: ${path}`);return response.json();};
   const serverIndexPromise=readJson(config.serverIndexUrl);
   // Feature loading can fail before the concurrently requested JSON is awaited.
@@ -55,9 +56,12 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     ||!rows.every(row=>Array.isArray(row)&&typeof row[0]==='string'&&typeof row[1]==='string'&&row[1].length)
     ||!Array.isArray(vocabulary)||!vocabulary.every(key=>typeof key==='string')
     ||!['platforms','genres','tags'].every(kind=>Array.isArray(dictionaries?.[kind])))throw Error('Invalid catalog index');
-  if(queryFormat==='tuples-v1'&&(!Array.isArray(termLabels)||!termLabels.every(label=>typeof label==='string')))throw Error('Invalid catalog term labels');
-  const evidenceStrength=Float64Array.from(vocabulary,key=>key?.startsWith('cue:')?.28:key?.startsWith('tag:')?(GENERAL_TERMS.has(key.slice(4))?.35:1):0);
+  if(queryFormat!=='objects-v1'&&(!Array.isArray(termLabels)||!termLabels.every(label=>typeof label==='string')))throw Error('Invalid catalog term labels');
+  const vocabularyEvidence=vocabulary.map(similarityEvidence);
   const features=decodeFeatures(featureBuffer,config.schema);
+  const embeddingIndex=features.embeddings ? createEmbeddingIndex(features.embeddings,rows.length,config.schema.embeddingDimensions) : null;
+  const embeddingWeight=config.embeddingWeight??DEFAULT_EMBEDDING_WEIGHT;
+  if(!Number.isFinite(embeddingWeight)||embeddingWeight<0||embeddingWeight>1)throw Error('Invalid catalog embedding weight');
   const byId=new Map(rows.map((row,index)=>[row[0],index]));
   if(byId.size!==rows.length)throw Error('Duplicate catalog index identity');
   const names=rows.map(row=>normalizeSearch(row[1]));
@@ -103,20 +107,33 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     return value;
   };
   const decodedRecords=new WeakMap();
+  const postingValue=(term,gameIndex)=>{
+    let low=features.postingOffsets[term],high=features.postingOffsets[term+1];
+    while(low<high){
+      const middle=(low+high)>>>1,doc=features.postingDocs[middle];
+      if(doc===gameIndex)return features.postingValues[middle];
+      if(doc<gameIndex)low=middle+1;else high=middle;
+    }
+    return NaN;
+  };
   const record=async(id,signal)=>{
     const value=await entry(id,recordBase,recordShardCount,signal);
-    if(queryFormat!=='tuples-v1')return value;
+    if(queryFormat==='objects-v1')return value;
     if(decodedRecords.has(value))return decodedRecords.get(value);
     const invalid=message=>{shardCache.delete(`${recordBase}/${shardFor(id,recordShardCount)}.json`);throw Error(message);};
     if(!Array.isArray(value.query)||value.query.length!==FACTOR_NAMES.length)invalid('Invalid catalog query tuple');
-    const query=value.query.map(factor=>{
-      if(!Array.isArray(factor)||factor.length!==3||!factor.every(Array.isArray))invalid('Invalid catalog factor tuple');
-      const [keys,values,labels]=factor;
-      if(keys.length!==values.length||keys.length!==labels.length)invalid('Incomplete catalog factor tuple');
+    const compact=queryFormat==='tuples-v2',gameIndex=byId.get(id);
+    const query=value.query.map((factor,f)=>{
+      if(!Array.isArray(factor)||factor.length!==(compact?2:3)||!factor.every(Array.isArray))invalid('Invalid catalog factor tuple');
+      const keys=factor[0],labels=factor.at(-1),values=compact?[]:factor[1];
+      if((!compact&&keys.length!==values.length)||keys.length!==labels.length)invalid('Incomplete catalog factor tuple');
       const terms=keys.map((key,index)=>{
-        const label=labels[index],weight=values[index];
+        const label=labels[index];
         if(!Number.isInteger(key)||key<0||key>=vocabulary.length||key>=config.schema.vocabularySize||typeof vocabulary[key]!=='string'
-          ||!Number.isInteger(label)||label<0||label>=termLabels.length||typeof weight!=='number'||!Number.isFinite(weight)||weight<0)invalid('Invalid catalog factor value');
+          ||!Number.isInteger(label)||label<0||label>=termLabels.length)invalid('Invalid catalog factor key or label');
+        const weight=compact?postingValue(f*config.schema.vocabularySize+key,gameIndex):values[index];
+        if(typeof weight!=='number'||!Number.isFinite(weight)||weight<0)invalid('Invalid catalog factor value');
+        if(compact)values.push(weight);
         return {key:vocabulary[key],value:weight,label:termLabels[label]};
       });
       return {keys,values,terms};
@@ -160,7 +177,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     FACTOR_NAMES.forEach((factor,f)=>{
       if(!weights[factor])return;
       const other=new Map(candidate[f].terms.map(term=>[term.key,term]));
-      for(const term of query[f].terms){if(!other.has(term.key)||term.key.startsWith('concept:')||GENERAL_TERMS.has(term.key.slice(4)))continue;const previous=shared.get(term.key);shared.set(term.key,{label:term.label,value:term.value*other.get(term.key).value*weights[factor]+(previous?.value||0)});}
+      for(const term of query[f].terms){if(!other.has(term.key)||!similarityReasonTerm(term.key))continue;const previous=shared.get(term.key);shared.set(term.key,{label:term.label,value:term.value*other.get(term.key).value*weights[factor]+(previous?.value||0)});}
     });
     return [...shared.values()].sort((a,b)=>b.value-a.value).slice(0,3).map(term=>term.label);
   }
@@ -172,13 +189,16 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     const started=performance.now(),options=validateOptions(input,config),queryIndex=byId.get(options.id);
     if(queryIndex===undefined)throw new ApiError('Game not found',404);
     const {query}=await record(options.id,signal),sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
-    const maximumWeight=Math.max(...FACTOR_NAMES.map(f=>options.weights[f]));
+    const factorWeights=FACTOR_NAMES.map(f=>options.weights[f]);
+    const maximumWeight=Math.max(...factorWeights);
     check();
     let work=0,yieldAfter=0;
     const cooperate=async()=>{check();await yieldControl();check();yieldAfter=performance.now()+6;};
     for(let mask=1;mask<64;mask++)for(let f=0;f<FACTOR_NAMES.length;f++)if(mask&(1<<f))weightByMask[mask]+=options.weights[FACTOR_NAMES[f]];
     const queryMass=weightByMask[features.knownMasks[queryIndex]];
-    if(!queryMass)return {results:[],version:config.manifest.version,compared:rows.length-1,eligible:0,elapsedMs:performance.now()-started};
+    const useEmbeddings=Boolean(embeddingIndex&&embeddingWeight&&factorWeights.some((weight,f)=>
+      weight&&embeddingIndex.inverseNorms[queryIndex*FACTOR_NAMES.length+f]));
+    if(!queryMass&&!useEmbeddings)return {results:[],version:config.manifest.version,compared:rows.length-1,eligible:0,elapsedMs:performance.now()-started};
     for(let f=0;f<FACTOR_NAMES.length;f++){
       const weight=options.weights[FACTOR_NAMES[f]];if(!weight)continue;
       for(let i=0;i<query[f].keys.length;i++){
@@ -187,35 +207,38 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
           sums[features.postingDocs[offset]]+=scale*features.postingValues[offset];
           if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
         }
-        if(evidenceStrength[key]){
-          if(!evidenceGroups.has(key))evidenceGroups.set(key,[]);
-          evidenceGroups.get(key).push({term,support:weight/maximumWeight*evidenceStrength[key]});
+        const evidence=vocabularyEvidence[key];
+        if(evidence?.strength){
+          if(!evidenceGroups.has(evidence.family))evidenceGroups.set(evidence.family,[]);
+          evidenceGroups.get(evidence.family).push({term,strength:weight/maximumWeight*evidence.strength,value:query[f].values[i]});
         }
       }
     }
-    // Match the reference model's distinct shared evidence exactly. Visit each
-    // tag or source cue's factors in descending weight so its first match is
-    // its strongest;
-    // repeats across factors and generated concepts cannot inflate confidence.
-    const evidenceSupport=new Float64Array(rows.length),seenEvidence=new Uint32Array(rows.length);let stamp=0;
+    // Keep just the strongest overlap per family for each candidate.
+    const evidenceSupport=new Float64Array(rows.length),bestEvidence=new Float64Array(rows.length),touched=new Uint32Array(rows.length);
     for(const group of evidenceGroups.values()){
-      stamp++;group.sort((a,b)=>b.support-a.support);
-      for(const {term,support} of group)for(let offset=features.postingOffsets[term];offset<features.postingOffsets[term+1];offset++){
+      let touchedCount=0;
+      for(const {term,strength,value} of group)for(let offset=features.postingOffsets[term];offset<features.postingOffsets[term+1];offset++){
         if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
-        const index=features.postingDocs[offset];if(seenEvidence[index]===stamp)continue;
-        seenEvidence[index]=stamp;evidenceSupport[index]+=support;
+        const index=features.postingDocs[offset],support=similarityEvidenceSupport(strength,value,features.postingValues[offset]);
+        if(!support)continue;
+        if(!bestEvidence[index])touched[touchedCount++]=index;
+        bestEvidence[index]=Math.max(bestEvidence[index],support);
       }
+      for(let i=0;i<touchedCount;i++){const index=touched[i];evidenceSupport[index]+=bestEvidence[index];bestEvidence[index]=0;}
     }
     const accept=filterFor(options.filters),ranked=[];let eligible=0;
     for(let index=0;index<rows.length;index++){
       if(yieldControl&&++work%4096===0&&performance.now()>=yieldAfter)await cooperate();
-      if(index===queryIndex||!sums[index]||!accept(index))continue;
+      if(index===queryIndex||(!sums[index]&&!useEmbeddings)||!accept(index))continue;
       if(!options.includeFranchise&&franchises[queryIndex]&&franchises[index]===franchises[queryIndex])continue;
-      const confidence=.25+.75*Math.pow(Math.min(1,evidenceSupport[index]/3),1.5);
-      const candidateMass=weightByMask[features.knownMasks[index]],similarity=candidateMass?sums[index]/Math.sqrt(queryMass*candidateMass)*confidence:0;
+      const confidence=similarityConfidence(evidenceSupport[index]);
+      const candidateMass=weightByMask[features.knownMasks[index]];
+      const sparse=queryMass&&candidateMass ? sums[index]/Math.sqrt(queryMass*candidateMass)*confidence : 0;
+      const dense=useEmbeddings ? embeddingSimilarity(embeddingIndex,queryIndex,index,factorWeights) : null;
+      const similarity=blendSimilarity(sparse,dense,embeddingWeight);
       if(similarity<=.075)continue;eligible++;
-      const prominence=1-options.popularityWeight+options.popularityWeight*features.audiences[index];
-      const score=Math.pow(similarity,1.18)*prominence*(.87+.13*features.receptions[index]);
+      const score=similarityRankingScore(similarity,features.audiences[index],features.receptions[index],options.popularityWeight);
       const result={index,score,similarity,popularity:features.popularities[index]};
       if(ranked.length>=options.limit&&compare(result,ranked[ranked.length-1])>=0)continue;
       if(options.diversifyFranchises&&franchises[index]){

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import {readCatalog} from './catalog-source.mjs';
-import { prepareGames, DEFAULT_WEIGHTS, FACTORS } from '../dist/similarity.js';
+import { prepareGames, DEFAULT_WEIGHTS, FACTORS, MODEL_VERSION } from '../dist/similarity.js';
 import { generateLayout } from '../dist/layout-worker.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const source=readCatalog();
@@ -11,7 +11,10 @@ const games=Array.isArray(source)?source:source.games;
 prepareGames(games);
 const started=Date.now();
 const python=path.join(root,'.venv/bin/python');
-if(fs.existsSync(python) && !process.argv.includes('--force-graph')) {
+const overviewPath=path.join(root,'dist/data/layout.json');
+const preserveOverview=process.argv.includes('--preserve-overview');
+if(preserveOverview&&process.argv.includes('--force-graph'))throw Error('Choose either the existing overview or a graph refit');
+if(preserveOverview || fs.existsSync(python) && !process.argv.includes('--force-graph')) {
   let size=1;
   for(const game of games)for(const factor of FACTORS)for(const key of game._vectors[factor].keys)size=Math.max(size,key+1);
   const total=Object.values(DEFAULT_WEIGHTS).reduce((a,b)=>a+b,0);
@@ -25,12 +28,23 @@ if(fs.existsSync(python) && !process.argv.includes('--force-graph')) {
   });
   fs.mkdirSync(path.join(root,'.cache'),{recursive:true});
   const featurePath=path.join(root,'.cache/layout-features.json');
-  fs.writeFileSync(featurePath,JSON.stringify({rows,dimensions:size*FACTORS.length,weights:DEFAULT_WEIGHTS}));
-  const result=spawnSync(python,[path.join(root,'scripts/build_umap.py'),featurePath,path.join(root,'dist/data/layout.json')],{stdio:'inherit',env:{...process.env,NUMBA_NUM_THREADS:'2',NUMBA_CACHE_DIR:path.join(root,'.cache/numba')}});
+  fs.writeFileSync(featurePath,JSON.stringify({rows,dimensions:size*FACTORS.length,weights:DEFAULT_WEIGHTS,modelVersion:MODEL_VERSION}));
+  if(preserveOverview){
+    const previous=JSON.parse(fs.readFileSync(overviewPath,'utf8'));
+    if(!previous.positions||Object.keys(previous.positions).length!==games.length||
+        games.some(game=>previous.positions[game.id]?.length!==2||!previous.positions[game.id].every(Number.isFinite))){
+      throw Error('The existing overview does not cover the current game IDs. Refit the overview without --preserve-overview.');
+    }
+    const overviewModelVersion=Object.hasOwn(previous,'overviewModelVersion')?previous.overviewModelVersion:previous.modelVersion??null;
+    fs.writeFileSync(overviewPath,JSON.stringify({...previous,overviewModelVersion,modelVersion:MODEL_VERSION,preservedOverview:true}));
+    console.log(`Exported model features and retained existing overview for ${games.length} games`);
+    process.exit(0);
+  }
+  const result=spawnSync(python,[path.join(root,'scripts/build_umap.py'),featurePath,overviewPath],{stdio:'inherit',env:{...process.env,NUMBA_NUM_THREADS:'2',NUMBA_CACHE_DIR:path.join(root,'.cache/numba')}});
   if(result.status!==0)process.exit(result.status||1);
   console.log(`Built ${games.length} UMAP positions in ${((Date.now()-started)/1000).toFixed(1)}s`);
   process.exit(0);
 }
 const result=generateLayout(games,DEFAULT_WEIGHTS,null,(progress,message)=>console.log(`${Math.round(progress*100)}% ${message}`));
-fs.writeFileSync(path.join(root,'dist/data/layout.json'),JSON.stringify({...result,builtAt:new Date().toISOString(),count:games.length}));
+fs.writeFileSync(overviewPath,JSON.stringify({...result,builtAt:new Date().toISOString(),count:games.length,modelVersion:MODEL_VERSION}));
 console.log(`Built ${games.length} positions and ${result.edges} graph edges in ${((Date.now()-started)/1000).toFixed(1)}s`);

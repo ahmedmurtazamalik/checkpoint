@@ -1,4 +1,4 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=20';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=26';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=3';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js';
@@ -48,6 +48,7 @@ async function selectGame(game,options={}) {
   const request=++selectionRequest;
   detailsController?.abort();recommendationController?.abort();recommendationRequest++;
   state.selected=game;state.recommendations=[];state.related=[];map.setSelection(game,[]);
+  syncMapNeighborMatches();
   if(options.focus!==false)map.focusGame(game.id);
   syncDetailPanel();
   try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
@@ -89,6 +90,7 @@ function syncDetailPanel(){
   const visible=Boolean(state.selected)&&($('theme-panel')?.hidden??true),panel=$('detail-panel');
   if(panel){panel.hidden=!visible;panel.classList.toggle('is-open',visible);panel.setAttribute('aria-hidden',String(!visible));}
   if($('mobile-detail-toggle'))$('mobile-detail-toggle').hidden=!visible;
+  positionMapNeighbors();
 }
 function setPanel(which,open){
   const panel=$(which+'-panel'),toggle=$(which==='theme'?'themes-toggle':which+'-toggle');if(!panel)return;
@@ -96,7 +98,79 @@ function setPanel(which,open){
   panel.hidden=!next;panel.classList.toggle('is-open',next);panel.setAttribute('aria-hidden',String(!next));
   toggle?.setAttribute('aria-expanded',String(next));toggle?.classList.toggle('is-active',next);
   if(which==='theme')syncDetailPanel();
+  if(which==='refine')positionMapNeighbors();
   if(map)map.needsDraw=true;
+}
+function positionMapNeighbors(){
+  const neighbors=$('map-neighbors');
+  const refinePanel=$('refine-panel');
+  if(!neighbors||neighbors.hidden){
+    refinePanel?.classList.remove('is-neighbor-constrained');
+    return;
+  }
+  const stage=$('map-stage').getBoundingClientRect();
+  const header=document.querySelector('.app-header').getBoundingClientRect();
+  const navigation=document.querySelector('.map-navigation').getBoundingClientRect();
+  const visibleRect=id=>{
+    const panel=$(id);
+    if(!panel||panel.hidden)return null;
+    const rect=panel.getBoundingClientRect();
+    return rect.width&&rect.height?rect:null;
+  };
+  let refine=visibleRect('refine-panel');
+  const mobile=innerWidth<=1000;
+  const besideRefine=refine&&(!mobile||stage.right-refine.right>=244);
+  const stackWithRefine=mobile&&!!refine&&!besideRefine;
+  const top=Math.max(header.bottom,stage.top)+8;
+  refinePanel?.classList.toggle('is-neighbor-constrained',stackWithRefine);
+  if(stackWithRefine){
+    // Reserve room above Refine and let each list scroll on short screens.
+    const height=refine.bottom-top;
+    const reserve=neighbors.open?Math.min(288,height*.44):46;
+    refinePanel.style.setProperty('--map-neighbors-refine-max-height',`${Math.max(100,height-reserve-10)}px`);
+    refine=visibleRect('refine-panel');
+  }
+  const left=(besideRefine?refine.right+12:navigation.left)-stage.left;
+  const lowerEdge=mobile?Math.min(navigation.top,visibleRect('detail-panel')?.top??Infinity,
+    visibleRect('theme-panel')?.top??Infinity,besideRefine?Infinity:refine?.top??Infinity):navigation.top;
+  const minHeight=neighbors.open?144:46;
+  const bottom=Math.max(0,Math.min(stage.bottom-lowerEdge+10,stage.bottom-top-minHeight));
+  neighbors.style.setProperty('--map-neighbors-left',`${left}px`);
+  neighbors.style.setProperty('--map-neighbors-bottom',`${bottom}px`);
+  neighbors.style.setProperty('--map-neighbors-max-height',`${Math.max(minHeight,stage.bottom-top-bottom)}px`);
+}
+function syncMapNeighborMatches(){
+  const list=$('map-neighbor-list');
+  if(!list)return;
+  const recommended=new Set(state.recommendations.slice(0,state.showMore?20:6).map(result=>result.game.id));
+  for(const button of list.querySelectorAll('[data-map-neighbor-id]')){
+    button.querySelector('small').hidden=!recommended.has(button.dataset.mapNeighborId);
+  }
+}
+function renderMapNeighbors(games){
+  const panel=$('map-neighbors'),list=$('map-neighbor-list');
+  if(!panel||!list)return;
+  const focusedId=document.activeElement?.dataset.mapNeighborId;
+  panel.hidden=!state.selected;
+  if(panel.hidden)panel.open=false;
+  $('map-neighbor-count').textContent=games.length;
+  $('map-neighbor-zoom').hidden=!games.length;
+  list.innerHTML=games.map(game=>`<li><button type="button" data-map-neighbor-id="${esc(game.id)}"><span class="map-neighbor-ring" aria-hidden="true"></span><span>${esc(game.name)}</span><small hidden>Also similar</small></button></li>`).join('')||
+    (state.selected?'<li class="map-neighbor-empty">No games close by in this map layout.</li>':'');
+  const buttons=[...list.querySelectorAll('[data-map-neighbor-id]')];
+  for(const [index,button] of buttons.entries()){
+    const game=games[index];
+    button.addEventListener('click',()=>selectGame(game));
+    button.addEventListener('pointerenter',()=>map.setNeighborPreview(game.id));
+    button.addEventListener('pointerleave',()=>map.setNeighborPreview(document.activeElement?.dataset.mapNeighborId));
+    button.addEventListener('focus',()=>map.setNeighborPreview(game.id));
+    button.addEventListener('blur',()=>map.setNeighborPreview(null));
+  }
+  syncMapNeighborMatches();
+  positionMapNeighbors();
+  if(focusedId&&!panel.hidden){
+    (buttons.find(button=>button.dataset.mapNeighborId===focusedId)||panel.querySelector('summary'))?.focus({preventScroll:true});
+  }
 }
 function filtersChanged(){state.filters={platform:$('platform-filter')?.value || 'all',minRating:Number($('reception-filter')?.value || 0),minYear:Number($('year-filter')?.value || 0)};map?.setFilter(g=>matchesFilters(g,state.filters));renderCounts();updateRecommendations();const active=Number(state.filters.platform!=='all')+Number(state.filters.minRating>0)+Number(state.filters.minYear>0);if($('active-filter-count')){$('active-filter-count').hidden=!active;$('active-filter-count').textContent=active;}const count=state.games.filter(g=>matchesFilters(g,state.filters)).length;if(!count)toastCopy('filtersEmpty');}
 function renderCounts(){const visible=state.games.filter(g=>matchesFilters(g,state.filters)).length;for(const id of ['catalog-count'])if($(id))$(id).textContent=state.games.length.toLocaleString();for(const id of ['visible-count','results-count'])if($(id))$(id).textContent=visible.toLocaleString();const label=$('catalog-caption');if(label)setCopy(label,'catalogCaption',{count:state.games.length.toLocaleString()});}
@@ -135,7 +209,7 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
       <button class="text-button description-toggle" id="description-toggle" type="button" aria-expanded="false">Read more <span aria-hidden="true">↗</span></button>
       ${narrativeUrl?`<p class="catalog-note">Based on <a href="${esc(narrativeUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.name||'Source')} contributors</a>${licenseUrl?` · <a href="${esc(licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.license||'Source license')}</a>`:''}${artworkUrl?` · <a href="${esc(artworkUrl)}" target="_blank" rel="noopener noreferrer">Artwork information</a>`:''}.</p>`:''}
       ${metadataSources.length?`<details class="catalog-note"><summary>Metadata sources</summary><ul>${metadataSources.map(url=>`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace(/^www\./,''))} ↗</a></li>`).join('')}</ul>${metadataSources.some(url=>/^https:\/\/en\.wikipedia\.org\//.test(url))?'<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>':''}</details>`:''}
-      <div class="section-heading"><h2>${themed('similarHeading')}</h2>${themed('popularFirst',{},'span','id="recommendation-caption"')}</div>
+      <div class="section-heading"><h2>Similar Games</h2>${themed('popularFirst',{},'span','id="recommendation-caption"')}</div>
       ${themed('distanceNote',{},'p','class="map-distance-note"')}
       <div id="recommendations-list" class="recommendations-list"></div>
       <button class="more-matches" id="more-matches" type="button">${themed('moreMatches')}</button>
@@ -167,10 +241,11 @@ async function updateRecommendations(){
     if(request!==recommendationRequest||selectedId!==state.selected?.id)return;
     state.recommendations=(result.results||[]).map(r=>({...r,game:hydrate(r.game,true)}));
     renderRecommendations();map.setSelection(state.selected,state.recommendations);
-  }catch(error){if(error.name==='AbortError'||request!==recommendationRequest)return;state.recommendations=[];map.setSelection(state.selected,[]);if($('recommendations-list'))$('recommendations-list').innerHTML=`<p class="empty-state">${themed('matchesFailure')} <button class="text-button" id="retry-recommendations">Try again</button></p>`;$('retry-recommendations')?.addEventListener('click',updateRecommendations);if($('recommendation-caption'))setCopy($('recommendation-caption'),'matchesUnavailable');}
+  }catch(error){if(error.name==='AbortError'||request!==recommendationRequest)return;state.recommendations=[];map.setSelection(state.selected,[]);syncMapNeighborMatches();if($('recommendations-list'))$('recommendations-list').innerHTML=`<p class="empty-state">${themed('matchesFailure')} <button class="text-button" id="retry-recommendations">Try again</button></p>`;$('retry-recommendations')?.addEventListener('click',updateRecommendations);if($('recommendation-caption'))setCopy($('recommendation-caption'),'matchesUnavailable');}
   finally{if(request===recommendationRequest)$('recommendations-list')?.removeAttribute('aria-busy');}
 }
 function renderRecommendations(){
+  syncMapNeighborMatches();
   const list=$('recommendations-list');if(!list)return;
   const shown=state.recommendations.slice(0,state.showMore?20:6);
   list.innerHTML=shown.length?shown.map((r,i)=>{
@@ -260,7 +335,19 @@ async function initialize(){
     });
   }
   document.querySelector('.category-legend')?.addEventListener('toggle',()=>{if(map)map.needsDraw=true;});
-  map=new GameMap($('map-canvas'),{onSelect:game=>selectGame(game),onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;}});
+  map=new GameMap($('map-canvas'),{onSelect:game=>selectGame(game),onNeighbors:renderMapNeighbors,onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;}});
+  $('map-neighbors')?.addEventListener('toggle',event=>{
+    if(!event.currentTarget.open)map.setNeighborPreview(null);
+    positionMapNeighbors();
+    map.needsDraw=true;
+  });
+  $('map-neighbor-zoom')?.addEventListener('click',()=>map.focusNeighbors());
+  if(typeof ResizeObserver==='function'){
+    const observer=new ResizeObserver(positionMapNeighbors);
+    for(const element of [$('map-stage'),$('refine-panel'),$('detail-panel'),$('theme-panel'),document.querySelector('.map-navigation'),document.querySelector('.app-header')]){
+      if(element)observer.observe(element);
+    }
+  }
   $('map-canvas').setAttribute('aria-label','Interactive game similarity map. Drag to pan, scroll or use plus and minus to zoom. Use search to select any game.');
   $('map-canvas').tabIndex=0;
   for(const theme of document.querySelectorAll('[data-theme-choice]'))theme.addEventListener('click',()=>applyTheme(theme.dataset.themeChoice,true));

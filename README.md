@@ -58,7 +58,7 @@ build permits partial local QA and reports actual coverage.
 
 The browser loads a versioned compact title/filter index and Float32 map coordinates. Full descriptions and images are fetched on selection; feature vectors are prepared offline. Images remain external and load only for displayed cards.
 
-A browser Web Worker uses a packed inverted feature index to score the selected game against the entire catalog. Its first lookup downloads about 12.6 MB of uncompressed scoring and lookup data; later requests reuse it. Scores combine six independently adjustable semantic factors, an audience preference, and a modest reception adjustment. Exact weighted scoring preserves custom slider choices and narrow filters without an approximate retrieval shortlist. Same-franchise titles appear in a separate section, with one representative per other known franchise in discovery results.
+A browser worker scores the selected game against the whole catalog. It combines source-backed gameplay profiles and tags with six precomputed semantic embeddings, one per slider. The first recommendation request loads the packed scoring data, and later requests reuse it. Popularity and reception have a bounded influence on relevance. Same-franchise titles appear in a separate section, with one representative per other known franchise in discovery results.
 
 When available, CacheStorage retains up to 160 current-version catalog assets, keeping the scoring index and feature files while evicting older shards. Prior build caches are removed. Storage denial or quota exhaustion falls back to network reads; the runtime holds only two fetched shards in memory and allows two shard downloads at a time. Recommendations do not require a server function.
 
@@ -66,7 +66,9 @@ WebGL renders point glyphs; Canvas draws cartography, labels, and selection path
 
 A separate browser worker downloads the sparse multi-factor neighbor graph, about 11.2 MB uncompressed, only when map reshaping is needed. Custom weights change edge strengths and reshape every point in the background. The overview is cosine UMAP with excessive gaps between disconnected islands compacted while preserving each island's internal geometry. Interactive springs preserve the overview's local spacing and respond continuously to weight changes; screen distances are not recommendation scores. Balanced resets use the compacted overview and recent custom/preset layouts are cached in the browser session.
 
-The app opens on the full overview with no game selected, unless its URL links to a valid game. Mouse, keyboard, and button zoom span 0.005–256, allowing individual-point inspection as well as distant overviews.
+The app opens with the central game map filling the available screen and no game selected, unless its URL links to a valid game. Zooming out fits the main game area inside the usable screen with a small margin, showing most games together; distant islands remain reachable by panning. Dragging and arrow keys stop at the padded edges of the full map, centering an axis when the whole map already fits along it. Resizing refits an untouched overview while preserving deliberate navigation and selected games within the navigation limits. Maximum zoom-in remains 256. Zoom and pan limits follow viewport and layout changes and remain based on the whole map when filters hide games.
+
+Decorative terrain is registered once to the central baseline game area, matching the tighter overview without excessively enlarging the original images. Camera motion, filters, and layout changes preserve that registration. Hallownest retains its authored full-world alignment. Night City's finite image instead covers the complete navigation range, including outer islands, custom-layout animation endpoints, and the canvas behind panels. Its frame can expand for a changed layout or viewport but stays fixed during panning and zooming; it remains visible at the normal overview and fades during deep zoom. This improves the usable detail scale without upscaling or changing the source artwork. Wasteland uses cached vector contours, subtle uplands, crater rims, roads, water, and small ruined districts to retain crisp detail at every zoom.
 
 The map recognizes eight broad game categories: Action & Combat, Role-Playing, Strategy, Worlds to Explore, Simulation, Racing & Sports, Puzzles & Play, and Shadows & Survival. Their colored map labels are anchored to actual games in locally representative neighborhoods, alongside more specific named island areas. Labels stay on those anchors rather than moving across unrelated neighborhoods to avoid overlap. The Categories key lists all eight on desktop and smaller screens. Click a category, or activate it with the keyboard, to smoothly zoom to its representative neighborhood among the games matching the current filters.
 
@@ -97,7 +99,7 @@ in [scripts/CATALOG.md](scripts/CATALOG.md).
 
 Console games have no invented Steam reviews or reception. Encyclopedia coverage is an explicitly identified audience proxy where direct review evidence is absent. It is not a sales or player count. Artwork retains its original ownership and licensing.
 
-An IGDB importer supports future richer multi-platform syncs using credentials supplied as environment variables, never browser code. No live IGDB sync is implied without those credentials. AI reranking and natural-language preference interpretation remain future work.
+An IGDB importer supports future richer multi-platform syncs using credentials supplied as environment variables. Gameplay profiles and semantic vectors are prepared from the catalog offline. The browser needs no model API or credentials to rank games.
 
 ## Validation
 
@@ -106,4 +108,4 @@ npm run check
 PATH="$PWD/.venv/bin:$PATH" npm test
 ```
 
-Checks cover ranking semantics, popular Hollow Knight recommendations, franchise exclusions, cross-genre connectivity, console audience handling, spatial picking/culling, API validation, and packed-index parity with the inspectable reference model. See [scripts/LAYOUT.md](scripts/LAYOUT.md) for projection and similarity details.
+Checks cover gameplay evidence, the Bully and Goat Simulator regression, Hollow Knight and Metroid Dread recommendations, franchise exclusions, console audience handling, map rendering, and packed worker parity. See [scripts/LAYOUT.md](scripts/LAYOUT.md) for the benchmark and model rebuild commands.
