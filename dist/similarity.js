@@ -73,14 +73,15 @@ function positiveMechanicCue(text,pattern) {
   }
   return false;
 }
-// Catalog-wide term weighting. A label carried by almost half the catalog
-// ("Adventure") says little; one carried by a few hundred games ("Souls-like")
-// is what makes two games feel alike. Weights span about 5x. Every label
-// carried by fewer than roughly 1,100 games shares the maximum, so a noisy
-// one-off tag cannot dominate a known genre and subgenres keep their bridges
-// to neighbouring genres.
+// Retain rare-term emphasis while preserving some evidence from terms that
+// bridge adjacent genres and from catalogs with sparse metadata.
 const IDF_CAP = 3.5, IDF_POWER = 1.5;
-const termWeight = (documents, frequency) => Math.pow(Math.min(IDF_CAP, Math.log(1 + documents / (frequency + 8))) / IDF_CAP, IDF_POWER);
+function termWeight(documents, frequency) {
+  const idf = Math.log(1 + documents / (frequency + 8));
+  const concentrated = Math.pow(Math.min(IDF_CAP, idf) / IDF_CAP, IDF_POWER);
+  const bounded = (.8 + Math.min(1.5, idf * .35)) / 2.3;
+  return Math.pow(concentrated,.9) * Math.pow(bounded,.1);
+}
 // A factor block's length saturates with its evidence instead of always being
 // one. In units of the strongest possible single tag, a block reaches half of
 // its full share at this much combined evidence.
