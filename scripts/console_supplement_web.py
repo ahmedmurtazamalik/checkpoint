@@ -16,18 +16,26 @@ def extract_supplemental_web(raw_bytes):
         return extract_search_document(document)
     url = document.get('sourceUrl', '')
     parts = urlsplit(url)
+    request = document.get('request', {})
+    opens = request.get('open', [])
     if (document.get('provider') != 'openai-web' or parts.scheme != 'https'
             or not parts.hostname or parts.username or parts.password
-            or document.get('request') != {'open': [{'ref_id': url}]}):
+            or set(request) != {'open'} or not isinstance(opens, list) or len(opens) != 1
+            or not isinstance(opens[0], dict) or opens[0].get('ref_id') != url
+            or set(opens[0]) not in ({'ref_id'}, {'ref_id', 'lineno'})):
         raise ValueError('Unverified single-page public retrieval receipt')
+    line_number = opens[0].get('lineno')
+    if 'lineno' in opens[0] and (type(line_number) is not int or line_number < 0):
+        raise ValueError('Invalid retrieval page line')
     response = document.get('responseText', '')
     if not isinstance(response, str):
         raise ValueError('Missing actual retrieval response')
     operations = re.findall(r'Source: open\((\{[^\n]*?\})\)', response)
-    if len(operations) != 1 or json.loads(operations[0]).get('ref_id') != url:
+    operation = json.loads(operations[0]) if len(operations) == 1 else {}
+    if (operation.get('ref_id') != url
+            or (line_number is not None and operation.get('lineno') != line_number)):
         raise ValueError('Receipt does not reproduce the requested source URL')
-    first = response.splitlines()[0] if response else ''
-    match = re.fullmatch(r'(.+) \((https?://[^\s]+)\)', first)
+    match = re.match(r'\A\s*([^\n]+?)(?:[ \t]+|\n[ \t]+)\((https?://[^\s]+)\)[ \t]*(?=\n|$)', response)
     if not match:
         raise ValueError('Missing retrieved document title and URL')
     lines = []
@@ -40,7 +48,11 @@ def extract_supplemental_web(raw_bytes):
         if text:
             lines.append(text)
     text = '\n'.join(lines)
-    if len(text.split()) < 100:
+    publisher_card = (parts.hostname == 'typemoon.com' and parts.path.startswith('/contents/')
+                      and match[1].endswith(' - TYPEMOON.COM') and match[2] == url
+                      and re.search(r'(?m)^\* 対応機種:\nPSP\n\* ジャンル:\n[^\n]+\n\* リリース:\n20\d{2}/\d{2}/\d{2}\n\* 開発:\n[^\n]+\n\* 発売:\n[^\n]+$', text)
+                      and 'c TYPE-MOON' in lines)
+    if len(text.split()) < 100 and not publisher_card:
         raise ValueError('Insufficient retrieved source narrative')
     headings = [re.sub(r'^#{1,6}\s+', '', line) for line in lines if re.match(r'^#{1,6}\s+', line)]
     return {'title': match[1], 'text': text, 'headings': headings,

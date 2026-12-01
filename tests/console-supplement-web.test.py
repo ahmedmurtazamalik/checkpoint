@@ -25,12 +25,46 @@ class WebSupplementTests(unittest.TestCase):
         self.assertIn('For PlayStation 2', result['text'])
         self.assertNotIn('Total lines', result['text'])
 
+    def test_line_wrapped_title_keeps_exact_retrieval_identity(self):
+        receipt = self.receipt()
+        receipt['responseText'] = receipt['responseText'].replace('Example Review (', '\n      Example Review\n     (', 1)
+        result = extract_supplemental_web(json.dumps(receipt).encode())
+        self.assertEqual(result['title'], 'Example Review')
+        self.assertEqual(result['finalUrl'], receipt['sourceUrl'])
+        receipt['request']['open'][0]['ref_id'] = 'https://other.example/game'
+        with self.assertRaises(ValueError):
+            extract_supplemental_web(json.dumps(receipt).encode())
+
     def test_other_urls_foreign_receipts_and_sparse_errors_fail(self):
         for field, value in [('provider', 'unverified'), ('sourceUrl', 'https://other.example/game'),
                              ('responseText', 'Failed to fetch the page')]:
             receipt = self.receipt(); receipt[field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
                 extract_supplemental_web(json.dumps(receipt).encode())
+
+    def test_response_line_defaults_and_explicit_line_requests(self):
+        receipt = self.receipt()
+        receipt['responseText'] = receipt['responseText'].replace('"lineno":null', '"lineno":92')
+        self.assertEqual(extract_supplemental_web(json.dumps(receipt).encode())['title'], 'Example Review')
+        request = receipt['request']['open'][0]
+        request['lineno'] = 92
+        self.assertEqual(extract_supplemental_web(json.dumps(receipt).encode())['title'], 'Example Review')
+        request['lineno'] = 93
+        with self.assertRaises(ValueError):
+            extract_supplemental_web(json.dumps(receipt).encode())
+
+    def test_short_typemoon_card_requires_a_complete_own_release_block(self):
+        url = 'https://typemoon.com/contents/section/game'
+        lines = ['フェイト/タイガーころしあむ', '* 対応機種:', 'PSP', '* ジャンル:', 'アクションゲーム',
+                 '* リリース:', '2007/09/13', '* 開発:', 'キャビア', '* 発売:', 'カプコン', 'c TYPE-MOON']
+        def document(values):
+            response = f'フェイト/タイガーころしあむ - TYPEMOON.COM ({url})\nSource: open({json.dumps({"ref_id": url})})\n'
+            response += '\n'.join(f'L{index}: {line}' for index, line in enumerate(values))
+            return json.dumps({'provider': 'openai-web', 'sourceUrl': url, 'request': {'open': [{'ref_id': url}]},
+                               'responseText': response})
+        self.assertIn('2007/09/13', extract_supplemental_web(document(lines))['text'])
+        with self.assertRaises(ValueError):
+            extract_supplemental_web(document([line for line in lines if line != '2007/09/13']))
 
     def search_receipt(self):
         url = 'https://www.example.com/game/'
