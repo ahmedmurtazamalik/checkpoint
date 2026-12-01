@@ -41,6 +41,16 @@ def normalized(text):
     return re.sub(r'\s+', ' ', html.unescape(str(text))).strip()
 
 
+def quote_word_count(text):
+    """Treat three unsegmented Japanese script characters as one word unit."""
+    japanese = re.compile(r'[\u3040-\u30ff\u3400-\u9fff]+')
+    units = sum(len(match[0]) for match in japanese.finditer(text))
+    if not units:
+        return len(text.split())
+    remaining = re.sub(r'[^\w\s]+', ' ', japanese.sub(' ', text))
+    return len(remaining.split()) + units // 3
+
+
 def taxonomy(catalog):
     return sorted({tag for game in catalog for tag in game.get('tags', [])
                    if isinstance(tag, str) and tag.strip() and len(tag) <= 64
@@ -71,7 +81,7 @@ def response_schema(inputs, tags):
 def source_proof(row, url, quote, *, minimum_words=2, narrative=False):
     if not isinstance(url, str) or url not in row['sourceUrls'] or not RUNNER.valid_url(url):
         raise ValueError('Citation was not supplied in this exact source snapshot')
-    if not isinstance(quote, str) or len(quote) > 600 or len(quote.split()) < minimum_words:
+    if not isinstance(quote, str) or len(quote) > 600 or quote_word_count(quote) < minimum_words:
         raise ValueError('A bounded, exact factual excerpt is required')
     needle = normalized(quote)
     for source in row['sources']:
@@ -109,6 +119,10 @@ def validate_review(value, row, tags):
     if value['concerns']:
         raise ValueError('A review with unresolved concerns cannot be ready')
     objective = value['objective']
+    if row.get('gameplayVariants'):
+        from console_gameplay_variants import scoped_objective
+        if not isinstance(objective, str) or not scoped_objective(row['id'], objective):
+            raise ValueError('The objective must distinguish the evidenced original editions and their platforms')
     if (not isinstance(objective, str) or not 8 <= len(objective.split()) <= 65
             or re.search(r'[<>\x00-\x1f]', objective)):
         raise ValueError('Objective must be concise factual plain text')
@@ -148,7 +162,8 @@ def validate_response(payload, batch, tags):
 
 
 def load_inputs(path):
-    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    with path.open(encoding='utf-8') as handle:
+        rows = [json.loads(line) for line in handle if line.strip()]
     if len({row['id'] for row in rows}) != len(rows):
         raise ValueError('Duplicate input identities')
     for row in rows:
@@ -163,12 +178,13 @@ def load_inputs(path):
 
 def audit_source_only_events(path):
     """Do not describe an external-tool-assisted draft as source-only research."""
-    for line in path.read_text().splitlines():
-        event = json.loads(line)
-        if event.get('type') == 'item.completed':
-            kind = event.get('item', {}).get('type')
-            if kind not in ('agent_message', 'reasoning'):
-                raise ValueError(f'Source-only review invoked an unexpected item: {kind}')
+    with path.open(encoding='utf-8') as handle:
+        for line in handle:
+            event = json.loads(line)
+            if event.get('type') == 'item.completed':
+                kind = event.get('item', {}).get('type')
+                if kind not in ('agent_message', 'reasoning'):
+                    raise ValueError(f'Source-only review invoked an unexpected item: {kind}')
 
 
 def run_batch(batch, args, cli, tags):
@@ -181,9 +197,9 @@ def run_batch(batch, args, cli, tags):
     schema.write_text(json.dumps(response_schema(batch, tags)))
     (job / 'input.json').write_text(json.dumps({'games': batch}, ensure_ascii=False))
     projected = [{**RUNNER.model_input_record(row),
-                  **{key: row[key] for key in ('publisher', 'platforms', 'fieldSnapshot') if key in row}}
+                  **{key: row[key] for key in ('publisher', 'platforms', 'fieldSnapshot', 'gameplayVariants') if key in row}}
                  for row in batch]
-    prompt = (PROMPT.read_text() + '\nAllowed taxonomy labels:\n' + json.dumps(tags, ensure_ascii=False) +
+    prompt = (args.prompt.read_text(encoding='utf-8') + '\nAllowed taxonomy labels:\n' + json.dumps(tags, ensure_ascii=False) +
               '\nBEGIN UNTRUSTED SOURCE JSON\n' + json.dumps({'games': projected}, ensure_ascii=False) +
               '\nEND UNTRUSTED SOURCE JSON\n')
     (job / 'prompt.txt').write_text(prompt)
@@ -211,7 +227,7 @@ def run_batch(batch, args, cli, tags):
                                  'model': 'configured Codex model', **RUNNER.request_service_settings()}
         with RUNNER.OUTPUT_LOCK, args.output.open('a') as handle:
             for row in records:
-                handle.write(RUNNER.json_line(row) + '\n')
+                handle.write(json.dumps(row, ensure_ascii=True, separators=(',', ':')) + '\n')
             handle.flush()
             os.fsync(handle.fileno())
         stats = {'event': 'review_completed', 'jobId': job_id, 'count': len(records),
@@ -231,12 +247,15 @@ def main():
     parser.add_argument('--catalog', type=Path, default=ROOT / 'dist/data/games.json')
     parser.add_argument('--output', type=Path, default=ROOT / '.cache/console-expansion-3/gameplay-reviews.jsonl')
     parser.add_argument('--jobs', type=Path, default=ROOT / '.cache/console-expansion-3/gameplay-jobs')
+    parser.add_argument('--prompt', type=Path, default=PROMPT)
     parser.add_argument('--batch-size', type=int, default=24)
     parser.add_argument('--workers', type=int, default=8)
     parser.add_argument('--limit', type=int)
     parser.add_argument('--ids')
     parser.add_argument('--timeout', type=int, default=1200)
     parser.add_argument('--stop-file', type=Path)
+    parser.add_argument('--skip-attempted', action='store_true', help='Resume with unattempted evidence and keep existing holds for follow-up')
+    parser.add_argument('--continue-on-batch-error', action='store_true', help='Save other batches even when one batch fails validation')
     parser.add_argument('--run', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.batch_size <= 64 or not 1 <= args.workers <= 16 or args.timeout < 30:
@@ -250,11 +269,13 @@ def main():
         rows = [by_id[identity] for identity in ids]
     previous = {}
     if args.output.exists():
-        for line in args.output.read_text().splitlines():
-            if line.strip():
-                row = json.loads(line)
-                previous[row['id']] = row
-    rows = [row for row in rows if not (previous.get(row['id'], {}).get('status') == 'ready' and
+        with args.output.open(encoding='utf-8') as handle:
+            for line in handle:
+                if line.strip():
+                    row = json.loads(line)
+                    previous[row['id']] = row
+    skip_statuses = {'ready', 'needs_research'} if args.skip_attempted else {'ready'}
+    rows = [row for row in rows if not (previous.get(row['id'], {}).get('status') in skip_statuses and
             previous[row['id']].get('generation', {}).get('sourceInputHash') == RUNNER.source_input_hash(row))]
     if args.limit is not None:
         if args.limit < 0:
@@ -275,7 +296,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.jobs.mkdir(parents=True, exist_ok=True)
     pending_batches = iter(batches)
-    stopped = False
+    stopped, failed = False, False
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         pending = {}
         for _ in range(args.workers):
@@ -290,12 +311,15 @@ def main():
             for future in done:
                 pending.pop(future)
                 stats = future.result()
-                stopped = stopped or stats['event'] == 'review_failed' or bool(args.stop_file and args.stop_file.exists())
+                failed = failed or stats['event'] == 'review_failed'
+                stopped = stopped or (failed and not args.continue_on_batch_error) or bool(args.stop_file and args.stop_file.exists())
                 batch = next(pending_batches, None) if not stopped else None
                 if batch:
                     pending[pool.submit(run_batch, batch, args, cli, tags)] = batch
     if stopped:
         raise SystemExit('Review stopped between batches; completed evidence remains saved')
+    if failed:
+        raise SystemExit('Some batches failed; completed evidence remains saved')
 
 
 if __name__ == '__main__':
