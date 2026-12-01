@@ -123,7 +123,8 @@ def codex_command(cli, *, search, schema_path, response_path):
     else:
         # Omitting --search inherits cached search by default; explicitly turn
         # it off so the source-only contract and recorded provenance agree.
-        command.extend(["--config", 'web_search="disabled"'])
+        command.extend(["--config", 'web_search="disabled"',
+                        "--disable", "shell_tool", "--disable", "unified_exec"])
     command.extend(["exec", "--ephemeral", "--sandbox", "read-only", "--json",
                     "--output-schema", str(schema_path), "--output-last-message", str(response_path), "-"])
     return command

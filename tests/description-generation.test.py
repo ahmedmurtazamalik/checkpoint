@@ -193,7 +193,8 @@ class StandardServiceTierTests(unittest.TestCase):
                 self.assertEqual(effective, expected)
                 self.assertEqual("--search" in command, search)
                 self.assertEqual(command[command.index("--disable") + 1], "multi_agent")
-                self.assertEqual([command[index + 1] for index, value in enumerate(command[:-1]) if value == "--disable"], ["multi_agent", "apps"])
+                disabled = [command[index + 1] for index, value in enumerate(command[:-1]) if value == "--disable"]
+                self.assertEqual(disabled, ["multi_agent", "apps"] if search else ["multi_agent", "apps", "shell_tool", "unified_exec"])
                 self.assertLess(command.index("--config"), command.index("exec"))
                 self.assertIn("--ephemeral", command)
                 self.assertEqual(command[command.index("--sandbox") + 1], "read-only")
