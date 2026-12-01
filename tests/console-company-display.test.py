@@ -87,6 +87,39 @@ class CompanyDisplayTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_company_display(raw, [], quality.field_values, quality.hardware_field)
 
+    def test_literal_multiple_hardware_labels_preserve_both_developers(self):
+        raw = ('{{Unbulleted list|[[Toys for Bob]] (PlayStation 2, GameCube, Xbox)'
+               '|[[Vicarious Visions]] (Game Boy Advance)}}')
+        credits = linked_company_hardware_credits(raw)
+        self.assertEqual([credit['platforms'] for credit in credits],
+                         [['PlayStation 2', 'GameCube', 'Xbox'], ['Game Boy Advance']])
+        self.check_both(raw, [], ['Toys for Bob', 'Vicarious Visions'], 'developer', qualified=credits)
+        for mixed in ('PlayStation 2, PC', 'PlayStation 2, Xbox, Xbox', 'GameCube,'):
+            with self.subTest(mixed=mixed), self.assertRaises(ValueError):
+                linked_company_hardware_credits(raw.replace('PlayStation 2, GameCube, Xbox', mixed))
+
+    def test_literal_small_hardware_qualifier_is_recognized_in_the_existing_credit_guard(self):
+        raw = '{{ubl|[[Acclaim Studios Salt Lake City]]|[[Crawfish Interactive]] {{small|(GBC)}}}}'
+        credits = linked_company_hardware_credits(raw)
+        self.assertEqual([credit['platforms'] for credit in credits], [['Game Boy Color']])
+        self.check_both(raw, [], ['Acclaim Studios Salt Lake City', 'Crawfish Interactive'], 'developer', qualified=credits)
+        self.assertEqual(linked_company_hardware_credits(raw.replace('small', 'efn')), [])
+
+    def test_small_html_hardware_scope_follows_the_linked_developer(self):
+        raw = ('[[Avalanche Software]]<br /><small>(GC, PS2, Xbox)</small><br />'
+               '[[Altron]] <small>(Nintendo DS)</small><br />[[WayForward|WayForward Technologies]] <small>(Game Boy Advance) </small>')
+        credits = linked_company_hardware_credits(raw)
+        self.assertEqual([credit['platforms'] for credit in credits],
+                         [['GameCube', 'PlayStation 2', 'Xbox'], ['Nintendo DS'], ['Game Boy Advance']])
+        self.check_both(raw, [], ['Avalanche Software', 'Altron', 'WayForward Technologies'], 'developer', qualified=credits)
+        self.assertEqual(len(linked_company_hardware_credits(raw.replace('</small>', '</i>', 1))), 2)
+
+    def test_plainlist_nds_and_ps2_credits_bind_their_hardware(self):
+        raw = '{{Plainlist|\n* [[Firebrand Games]] (NDS)\n* [[Eutechnyx]] (PS2)\n}}'
+        credits = linked_company_hardware_credits(raw)
+        self.assertEqual([credit['platforms'] for credit in credits], [['Nintendo DS'], ['PlayStation 2']])
+        self.check_both(raw, [], ['Firebrand Games', 'Eutechnyx'], 'developer', qualified=credits)
+
     def test_qualified_credit_rejects_rehashed_wrong_company_platform_and_offsets(self):
         raw = '{{vgrelease|EU|[[Sega]] (Dreamcast)|EU|[[Sony Computer Entertainment]] (PS2)|NA|[[Acclaim Entertainment]]}}'
         credits = linked_company_hardware_credits(raw)

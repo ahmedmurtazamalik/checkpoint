@@ -23,21 +23,25 @@ def linked_company_hardware_credits(raw):
     aliases = {" ".join(label.split()).casefold(): canonical
                for canonical, labels in _CONSOLE_ALIASES.items()
                for label in [canonical, *labels]}
-    pattern = re.compile(r"(?P<link>\[\[(?P<target>[^\[\]|\n]+)(?:\|(?P<label>[^\[\]|\n]+))?\]\])[ \t]*\((?P<hardware>[^()\n]{1,80})\)")
+    aliases.update({"gc": "GameCube", "gcn": "GameCube", "gb": "Game Boy", "gbc": "Game Boy Color",
+                    "gba": "Game Boy Advance", "nds": "Nintendo DS"})
+    pattern = re.compile(r"(?P<link>\[\[(?P<target>[^\[\]|\n]+)(?:\|(?P<label>[^\[\]|\n]+))?\]\])[ \t]*"
+                         r"(?:(?P<template>\{\{small\|)[ \t]*|(?P<small>(?:<br[ \t]*/?>[ \t]*)?<small>)[ \t]*)?"
+                         r"\((?P<hardware>[^()\n]{1,80})\)(?(template)[ \t]*\}\})(?(small)[ \t]*</small>)")
     credits = []
     for match in pattern.finditer(raw):
         target = match['target'].strip()
         label = (match['label'] or match['target']).strip()
         hardware = match['hardware'].strip()
-        platform = aliases.get(" ".join(hardware.split()).casefold())
-        if (not platform or not target or not label
+        platforms = [aliases.get(" ".join(part.split()).casefold()) for part in hardware.split(',')]
+        if (not all(platforms) or len(set(platforms)) != len(platforms) or not target or not label
                 or any(re.search(r"[<>{};]", value) for value in (target, label))
                 or " ".join(target.split()).casefold() in aliases
                 or " ".join(label.split()).casefold() in aliases):
             raise ValueError("Not a literal company link with an exact hardware qualifier")
         credits.append({"raw": match[0], "rawStart": match.start(), "rawEnd": match.end(),
                         "target": target, "label": label, "hardwareLabel": hardware,
-                        "platforms": [platform]})
+                        "platforms": platforms})
     return credits
 
 
@@ -48,7 +52,8 @@ def parse_company_display(raw, ignored_headings, field_values, hardware_field, q
         raise ValueError("Invalid reviewed company presentation")
     # These display labels are local to explicit bold hardware subheadings.
     aliases = {"Genesis/Mega Drive": ["Sega Genesis"], "Jaguar": ["Atari Jaguar"],
-               "Genesis and 32X": ["Sega Genesis", "Sega 32X"]}
+               "Genesis and 32X": ["Sega Genesis", "Sega 32X"],
+               "Super CD-ROM²": ["PC Engine Super CD-ROM²"]}
     headings = list(re.finditer(r"'''([^'\n]+)'''", raw))
     if [match[1] for match in headings] != ignored_headings:
         raise ValueError("Hardware headings are not the complete exact bold labels")
