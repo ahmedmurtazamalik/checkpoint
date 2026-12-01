@@ -260,9 +260,15 @@ function renderRecommendations(){
 }
 function renderFranchise(){const f=getFranchise(state.selected);const related=state.related||[];const section=$('franchise-section');if(!related.length){if(section)section.hidden=true;return;}if(section)section.hidden=false;$('franchise-list').innerHTML=related.map(g=>`<button class="franchise-card" type="button" data-game-id="${esc(g.id)}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year || ''} · ${esc(f)}</small></span><span aria-hidden="true">↗</span></button>`).join('');$('franchise-list').querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(state.games.find(g=>g.id===b.dataset.gameId))));attachImageFallbacks($('franchise-list'));}
 
+function dismissSearchResults(){
+  const input=$('search-input');
+  $('search-results').hidden=true;
+  input.setAttribute('aria-expanded','false');
+  input.removeAttribute('aria-activedescendant');
+}
 function search(query){
   const q=query.trim();const request=++searchRequest;searchIndex=-1;$('search-input').removeAttribute('aria-activedescendant');clearTimeout(searchTimer);searchController?.abort();searchResults=[];
-  if(!q){$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');return;}
+  if(!q){dismissSearchResults();return;}
   const root=$('search-results');root.hidden=false;root.innerHTML=themed('searchLoading',{},'p','class="empty-state"');$('search-input').setAttribute('aria-expanded','true');
   searchTimer=setTimeout(async()=>{
     searchController=new AbortController();
@@ -274,7 +280,16 @@ function search(query){
     }catch(error){if(error.name!=='AbortError'&&request===searchRequest)root.innerHTML=themed('searchFailure',{},'p','class="empty-state"');}
   },140);
 }
-function chooseSearch(index){const g=searchResults[index];if(!g)return;selectGame(g);$('search-input').value='';$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');$('search-input').removeAttribute('aria-activedescendant');$('search-input').blur();if(innerWidth<1000)setPanel('refine',false);}
+function chooseSearch(index){
+  const game=searchResults[index];
+  if(!game)return;
+  selectGame(game);
+  const input=$('search-input');
+  input.value='';
+  search(input.value);
+  input.blur();
+  if(innerWidth<1000)setPanel('refine',false);
+}
 function requestLayout(){clearTimeout(layoutTimer);layoutTimer=setTimeout(()=>runLayout(),300);}
 async function runLayout(){
   if(!state.games.length)return;
@@ -369,9 +384,37 @@ async function initialize(){
   for(const button of document.querySelectorAll('[data-preset]'))button.addEventListener('click',()=>{state.preset=button.dataset.preset;state.weights={...DEFAULT_WEIGHTS,...PRESETS[state.preset]};syncControls();updateRecommendations();savePreferences();requestLayout();});
   for(const id of ['platform-filter','reception-filter','year-filter'])$(id)?.addEventListener('change',filtersChanged);
   $('shuffle-button')?.addEventListener('click',()=>{const pool=state.games.filter(g=>matchesFilters(g,state.filters)&&g.popularity>.45);if(pool.length){const g=pool[Math.floor(Math.random()*pool.length)];selectGame(g);toastCopy('shuffleToast',{name:g.name});}});
-  $('search-input').addEventListener('input',e=>search(e.target.value));
-  $('search-input').addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').hidden=true;e.target.setAttribute('aria-expanded','false');e.target.removeAttribute('aria-activedescendant');e.target.blur();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!searchResults.length)return;searchIndex=searchIndex<0?(e.key==='ArrowDown'?0:searchResults.length-1):(searchIndex+(e.key==='ArrowDown'?1:-1)+searchResults.length)%searchResults.length;document.querySelectorAll('[data-result-index]').forEach((b,i)=>{b.classList.toggle('is-active',i===searchIndex);b.setAttribute('aria-selected',String(i===searchIndex));});e.target.setAttribute('aria-activedescendant',`search-option-${searchIndex}`);}if(e.key==='Enter'){e.preventDefault();chooseSearch(searchIndex<0?0:searchIndex);}});
-  document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap')&&!e.target.closest('.search-container')&&!e.target.closest('#search-results')&&e.target!==$('search-input')){$('search-results').hidden=true;$('search-input').setAttribute('aria-expanded','false');$('search-input').removeAttribute('aria-activedescendant');}});
+  const searchInput=$('search-input');
+  const searchList=$('search-results');
+  searchInput.addEventListener('input',()=>search(searchInput.value));
+  searchInput.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+      dismissSearchResults();
+      searchInput.blur();
+      return;
+    }
+    if(searchList.hidden||!searchInput.value.trim()||!searchResults.length)return;
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+      event.preventDefault();
+      const direction=event.key==='ArrowDown'?1:-1;
+      searchIndex=searchIndex<0
+        ? (direction===1?0:searchResults.length-1)
+        : (searchIndex+direction+searchResults.length)%searchResults.length;
+      searchList.querySelectorAll('[data-result-index]').forEach((button,index)=>{
+        const active=index===searchIndex;
+        button.classList.toggle('is-active',active);
+        button.setAttribute('aria-selected',String(active));
+      });
+      searchInput.setAttribute('aria-activedescendant',`search-option-${searchIndex}`);
+    }
+    if(event.key==='Enter'){
+      event.preventDefault();
+      chooseSearch(searchIndex<0?0:searchIndex);
+    }
+  });
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.search-wrap')&&!event.target.closest('.search-container')&&!event.target.closest('#search-results')&&event.target!==searchInput)dismissSearchResults();
+  });
   document.addEventListener('keydown',e=>{if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}});
   $('sources-button')?.addEventListener('click',()=>{$('sources-dialog')?.showModal();});
   $('close-sources')?.addEventListener('click',()=>$('sources-dialog')?.close());

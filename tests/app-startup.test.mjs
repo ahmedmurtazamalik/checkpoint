@@ -15,6 +15,14 @@ assert(html.indexOf('id="close-detail"')<html.indexOf('id="detail-content"'),'Th
 
 async function startup(hash,{pathname='/',search='',savedPreferences=null,viewportWidth=1400}={}){
   const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[];
+  const timeouts=new Map();
+  let nextTimeout=0;
+  async function flushTimeouts(){
+    for(const [id,callback] of timeouts){
+      timeouts.delete(id);
+      await callback();
+    }
+  }
   const decode=value=>value.replace(/&quot;/g,'\"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
   const dataKey=name=>name.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
   const matches=(node,selector)=>{
@@ -43,7 +51,9 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
       get innerHTML(){return this._html;},set innerHTML(value){this._html=String(value);this._text='';parseMarkup(this,this._html);},
       get className(){return [...classes].join(' ');},set className(value){classes.clear();for(const name of String(value).split(/\s+/).filter(Boolean))classes.add(name);},
       classList:{add(...names){for(const name of names)classes.add(name);},remove(...names){for(const name of names)classes.delete(name);},contains:name=>classes.has(name),toggle(name,force){const next=force??!classes.has(name);if(next)classes.add(name);else classes.delete(name);return next;}},
-      setAttribute(name,value){value=String(value);attributes.set(name,value);if(name==='id'){this.id=value;elements.set(value,this);}if(name==='class')this.className=value;if(name.startsWith('data-'))this.dataset[dataKey(name)]=value;if(name==='hidden')this.hidden=true;if(name==='value')this.value=value;},getAttribute:name=>attributes.get(name),removeAttribute(name){attributes.delete(name);},addEventListener(type,handler){listeners.set(type,handler);},click(){listeners.get('click')?.({target:this,currentTarget:this});},focus(){document.activeElement=this;},
+      setAttribute(name,value){value=String(value);attributes.set(name,value);if(name==='id'){this.id=value;elements.set(value,this);}if(name==='class')this.className=value;if(name.startsWith('data-'))this.dataset[dataKey(name)]=value;if(name==='hidden')this.hidden=true;if(name==='value')this.value=value;},getAttribute:name=>attributes.get(name),removeAttribute(name){attributes.delete(name);},addEventListener(type,handler){listeners.set(type,handler);},
+      dispatch(type,event={}){listeners.get(type)?.({target:this,currentTarget:this,preventDefault(){},...event});},
+      click(){this.dispatch('click');},focus(){document.activeElement=this;},blur(){if(document.activeElement===this)document.activeElement=document.body;},
       querySelectorAll(selector){const descendants=[];function visit(parent){for(const child of parent.children){if(matches(child,selector))descendants.push(child);visit(child);}}visit(this);return descendants;},querySelector(selector){return this.querySelectorAll(selector)[0]||null;},remove(){detach(this);},
       appendChild(child){child.parentElement=this;this.children.push(child);if(child.id)elements.set(child.id,child);},insertBefore(child){this.appendChild(child);}};
     nodes.add(node);if(id)elements.set(id,node);return node;
@@ -63,7 +73,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   const page=element();page.innerHTML=html;
   for(const id of ['map-stage','map-canvas','detail-panel','close-detail','detail-content','search-input','search-results','refine-panel','refine-toggle','theme-panel','sources-dialog','map-loading','map-announcement'])if(!elements.has(id))element(id);
   elements.get('detail-panel').hidden=true;
-  const games=[['steam:367520','Hollow Knight'],['custom:space game','Another Game']];
+  const games=[['steam:367520','Hollow Knight',['Windows'],.92],['custom:space game','Another Game',['Dreamcast'],.24]];
   const manifest={version:'test',count:games.length,indexUrl:'index',mapUrl:'map',metaUrl:'meta'};
   class MockMap{
     constructor(_canvas,{onLayoutAnimation}){this.onLayoutAnimation=onLayoutAnimation;this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};}
@@ -77,17 +87,19 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   class MockCatalog{
     game(id,{signal}){details.push(id);return new Promise((resolve,reject)=>detailRequests.push({id,signal,resolve,reject}));}
     recommendations(options,{signal}){return new Promise((resolve,reject)=>recommendationRequests.push({options,signal,resolve,reject}));}
+    async search(query){return {games:games.filter(([,name])=>name.toLowerCase().includes(query.toLowerCase())).map(([id,name])=>({id,name}))};}
   }
   const context={document,GameMap:MockMap,CatalogClient:MockCatalog,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
-    localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:viewportWidth,requestAnimationFrame:()=>0,addEventListener(){},setTimeout:()=>0,clearTimeout(){},AbortController,
+    localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:viewportWidth,requestAnimationFrame:()=>0,addEventListener(){},
+    setTimeout:callback=>{const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout:id=>timeouts.delete(id),AbortController,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
     fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array([0,0,150,250]).buffer}:
-      {ok:true,json:async()=>url==='index'?{columns:['id','name'],rows:games}:url==='meta'?{}:manifest}};
+      {ok:true,json:async()=>url==='index'?{columns:['id','name','platforms','popularity'],rows:games}:url==='meta'?{}:manifest}};
   vm.runInNewContext(`${source}\nglobalThis.app={initialize,selectGame,updateRecommendations,applyTheme,copy,setCopy,themed,refreshThemeCopy,renderRecommendations,search,state,get map(){return map;}};`,context,{filename:'app.js'});
   await context.app.initialize();
   assert.equal(errors.length,0,'Startup must not fail on empty, unknown, or malformed link fragments');
   assert(document.body.classList.contains('is-loaded'),'The overview must finish loading');
-  return {...context.app,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons};
+  return {...context.app,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons,flushTimeouts};
 }
 
 {
@@ -107,6 +119,38 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
   assert.equal(app.details.length,0,'The overview must not fetch any game details');
   assert.equal(app.historyUpdates.length,0,'Overview startup must not turn its URL into a game deep link');
 }
+
+{
+  const app=await startup('');
+  const searchInput=app.elements.get('search-input');
+  const searchResults=app.elements.get('search-results');
+  searchInput.focus();
+  searchInput.value='Hollow';
+  searchInput.dispatch('input');
+  await app.flushTimeouts();
+  searchInput.dispatch('keydown',{key:'ArrowDown'});
+  assert.equal(searchInput.getAttribute('aria-activedescendant'),'search-option-0');
+  searchInput.dispatch('keydown',{key:'Enter'});
+  assert.equal(app.state.selected.id,'steam:367520','Enter must select a visible search result');
+  assert.equal(searchInput.value,'');
+  assert(searchResults.hidden);
+  app.elements.get('close-detail').click();
+  searchInput.focus();
+  searchInput.dispatch('keydown',{key:'Enter'});
+  assert.equal(app.state.selected,null,'Enter in an empty search field must not select the previous result');
+  assert.deepEqual(app.details,['steam:367520']);
+
+  searchInput.value='Another';
+  searchInput.dispatch('input');
+  await app.flushTimeouts();
+  assert.equal(searchResults.querySelector('[data-result-index]').getAttribute('aria-selected'),'false');
+  searchInput.dispatch('keydown',{key:'Escape'});
+  searchInput.focus();
+  searchInput.dispatch('keydown',{key:'Enter'});
+  assert.equal(app.state.selected,null,'Enter must not select a result after the list is dismissed');
+  assert(searchResults.hidden);
+}
+
 const linked=await startup('#custom%3Aspace%20game');
 assert.equal(linked.state.selected.id,'custom:space game');
 assert.deepEqual(linked.details,['custom:space game'],'An explicit encoded link must still load the requested game');
@@ -347,4 +391,4 @@ assert.equal(announcements.elements.get('map-announcement').textContent,themeTex
 announcements.categoryButtons[2].click();
 announcements.applyTheme('wasteland');
 assert.equal(announcements.elements.get('map-announcement').textContent,themeText('wasteland','categoryFocused',{category:MAP_CATEGORIES[2]}),'Switching themes after category navigation must preserve the current navigation announcement');
-console.log('App startup checks passed: overview and game links, category navigation, close controls, stale responses, approved guidance, complete theme copy, and theme switching that preserves selection, expanded content, requests, and camera.');
+console.log('App startup checks passed: overview and game links, category navigation, search, close controls, stale responses, approved guidance, complete theme copy, and theme switching that preserves selection, expanded content, requests, and camera.');
