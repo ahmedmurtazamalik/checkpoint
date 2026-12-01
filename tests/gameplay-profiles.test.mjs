@@ -20,6 +20,15 @@ test('negated mechanics, comparisons and display prose do not become gameplay fa
   assert.deepEqual(features({id:'missing-publisher-prose', description:'1999 video game', tags:['Action']}), []);
 });
 
+test('a corrected DLC profile uses its documented mechanics in place of inherited prose', () => {
+  const values = features({
+    description:'Build your own base and harvest resources.',
+    steamProductReview:{playEvidence:{summary:'Choose your own goals.',url:'https://example.com/manual',section:'Rules'}},
+  });
+  assert.equal(matches(values,'freely chosen sandbox goals','gameplay').evidence.url,'https://example.com/manual');
+  assert.ok(!values.some(feature => /base|resources/.test(feature.term)));
+});
+
 test('only current reviewed tags count and optional co-op stays secondary', () => {
   const values = features({
     steamId:1234,

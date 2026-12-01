@@ -5,7 +5,7 @@ import {normalizeEditionTitle,stripEdition,hasEditionQualifier} from './ranking-
  * retains its evidence strength. Audience and reception only affect ranking.
  */
 import {similarityEvidence, similarityTagWeight, similarityReasonTerm, similarityFactorScale, similarityConfidence, similarityEvidenceSupport, similarityRankingScore} from './similarity-scoring.js';
-import {extractGameplayProfile} from './gameplay-profiles.js';
+import {extractGameplayProfile, productDescription} from './gameplay-profiles.js';
 import {DEFAULT_EMBEDDING_WEIGHT, embeddingSimilarity, blendSimilarity} from './similarity-embeddings.js';
 export const FACTORS = ['gameplay', 'combat', 'exploration', 'story', 'atmosphere', 'challenge'];
 export const MODEL_VERSION = '2026-11-30.v4.1';
@@ -114,7 +114,7 @@ function rawFeatures(game, profileWeight) {
     // Keep specific, unclassified tags without letting them define a whole factor.
     if (!classified && similarityReasonTerm(key) && tag.length > 2) add(raw.gameplay, key, prominence * .55 * weight);
   }
-  const text = String(game.description || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
+  const text = String(productDescription(game) || '').replace(/<[^>]*>/g, ' ').slice(0, 4000);
   const sourceGenres=new Set((Array.isArray(game.source?.originalGenres)?game.source.originalGenres:[]).map(normalize));
   // A direct opening genre statement supplies the same evidence as a source genre label.
   if(positiveMechanicCue(text.slice(0,450),/\b(?:is (?:a|an)|features) (?:\d{4} )?(?:arcade[- ]style )?kart[- ]racing (?:video )?game\b/gi)){
@@ -223,7 +223,7 @@ function corroboratedEditions(games, titles, series) {
   games.forEach((game,index)=>{
     const title = titles[index].title;
     if (!(titleCounts.get(title)>1) || !Number.isInteger(game.year) || game.year<=0) return;
-    const description = String(game.description ?? '').trim();
+    const description = String(productDescription(game) ?? '').trim();
     if (description.length<120) return;
     const key = JSON.stringify([title,game.year,description]);
     if (!groups.has(key)) groups.set(key,[]);

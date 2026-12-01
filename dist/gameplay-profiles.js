@@ -313,9 +313,12 @@ function sourceText(value) {
     .replace(/<[^>]*>/g, ' ').replace(/&(?:amp|nbsp);/g, ' ')
     .replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+export function productDescription(game) {
+  return game.steamProductReview?.playEvidence?.summary ?? game.description;
+}
 const list = value => Array.isArray(value) ? value : [];
 function urlFor(game) {
-  return game.editorialMetadata?.sourceUrl ||
+  return game.steamProductReview?.playEvidence?.url || game.editorialMetadata?.sourceUrl ||
     (game.steamId ? 'https://store.steampowered.com/app/' + game.steamId + '/' :
       game.source?.wikipediaUrl || game.source?.url || game.url);
 }
@@ -369,7 +372,9 @@ function factInput(game) {
     const text = sourceText(value);
     if (text) passages.push({kind, url:link, section, sentences:text.split(/(?<=[.!?;])\s+/)});
   }
-  addPassage(game.editorialMetadata?.sourceUrl ? 'reviewed-description' : 'source-description', game.description, url);
+  const exactProduct = game.steamProductReview?.playEvidence;
+  addPassage(exactProduct || game.editorialMetadata?.sourceUrl ? 'reviewed-description' : 'source-description',
+    productDescription(game), url, exactProduct?.section);
   for (const entry of list(game.gameplayEnrichment?.evidence)) {
     if (!entry?.sourceUrl || !entry.tag || !entry.excerpt || !supplied.has(words(entry.tag))) continue;
     add(entry.tag, 'reviewed-tag', entry.sourceUrl, .93, entry.section);

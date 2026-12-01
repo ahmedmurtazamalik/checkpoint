@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { EMBEDDING_TEXT_VERSION, FACTORS, prepareGames } from '../dist/similarity.js';
+import { productDescription } from '../dist/gameplay-profiles.js';
 import { readCatalogBytes } from './catalog-source.mjs';
 import { applyIdentityReview } from './identity-review.mjs';
 
@@ -65,7 +66,7 @@ const games = prepareGames(applyIdentityReview(source.games ?? source).games);
 const records = games.map(game => {
   const verified = game.source?.mechanicTagEvidence;
   const excerpts = Array.isArray(verified) ? verified.slice(0, 20).map(item => item.sourceExcerpt).filter(Boolean) : [];
-  const sentences = clauses([game.description, ...excerpts].filter(Boolean).join('\n'), game.name);
+  const sentences = clauses([productDescription(game), ...excerpts].filter(Boolean).join('\n'), game.name);
   return {id:game.id, texts:factorText(game,sentences,FACTORS)};
 });
 
