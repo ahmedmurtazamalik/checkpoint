@@ -8,14 +8,27 @@ from urllib.parse import urlsplit
 
 
 def article_sections(blocks, game, audit, root=None):
-    from console_metadata_quality import extract_supplemental_html
+    from console_metadata_quality import extract_supplemental_html, extract_supplemental_pdf
     from console_faithful_core_audit import publication_date,own_edition_devices
+    import console_nhl_edition_sources as nhl
+    import console_xena_original_scope as xena
     root=Path(root or audit.ROOT);texts={}
     official={'nintendo.com','nintendo.co.jp','playstation.com','xbox.com','ea.com','sega.com','konami.com','capcom.com','atlus.com','hallab.co.jp'}
     editorial={'gamespot.com','nintendoworldreport.com','rpgfan.com','nintendolife.com','eurogamer.net','ign.com','worthplaying.com','destructoid.com'}
     if not isinstance(blocks,list)or not 1<=len(blocks)<=6:return None
     for record in blocks:
         try:
+            if record['sourceUrl'] in xena.SOURCES:
+                sections = xena.source_sections(record, game, root, audit.AS_OF)
+                if texts.keys() & sections.keys():return None
+                texts.update(sections)
+                continue
+            if record['sourceUrl'] in nhl.URLS:
+                sections = nhl.source_sections(record,game,root,audit.AS_OF,
+                    extract_supplemental_html,extract_supplemental_pdf,independent=True)
+                if texts.keys() & sections.keys():return None
+                texts.update(sections)
+                continue
             product=record['product'];platforms=product['platforms'];kind=record['kind']
             if (record.get('metadataOnly')is not True or record.get('sourceLicense')!='Copyright/reuse terms are defined by the original source; no reuse license is inferred.'
                     or not record.get('basis')or kind not in {'official-product','published-review','contemporary-review'}
@@ -59,5 +72,5 @@ def article_sections(blocks, game, audit, root=None):
             name='Primary metadata: '+record['sourceId']+' ['+', '.join(platforms)+']'
             if name in texts:return None
             texts[name]=text
-        except(OSError,ValueError,KeyError,TypeError,AttributeError):return None
+        except(OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):return None
     return texts

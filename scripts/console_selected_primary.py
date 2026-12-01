@@ -16,10 +16,23 @@ RIGHTS='Copyright/reuse terms are defined by the original source; no reuse licen
 
 def article_sections(blocks, game, quality, root=None):
     import console_faithful_core as frames
+    import console_nhl_edition_sources as nhl
+    import console_xena_original_scope as xena
     root=Path(root or quality.ROOT);result={}
     if not isinstance(blocks,list)or not 1<=len(blocks)<=6:return None
     for block in blocks:
         try:
+            if block['sourceUrl'] in xena.SOURCES:
+                sections = xena.source_sections(block, game, root, quality.PLATFORMS.CUTOFF)
+                if result.keys() & sections.keys():return None
+                result.update(sections)
+                continue
+            if block['sourceUrl'] in nhl.URLS:
+                sections = nhl.source_sections(block,game,root,quality.PLATFORMS.CUTOFF,
+                    quality.extract_supplemental_html,quality.extract_supplemental_pdf)
+                if result.keys() & sections.keys():return None
+                result.update(sections)
+                continue
             product=block['product'];devices=product['platforms']
             if (block.get('metadataOnly')is not True or block.get('sourceLicense')!=RIGHTS
                     or not block.get('basis')or block.get('kind')not in {'official-product','published-review','contemporary-review'}
@@ -63,5 +76,5 @@ def article_sections(blocks, game, quality, root=None):
             label='Primary metadata: '+block['sourceId']+' ['+', '.join(devices)+']'
             if label in result:return None
             result[label]=text
-        except(OSError,ValueError,KeyError,TypeError,AttributeError):return None
+        except(OSError,ValueError,KeyError,TypeError,AttributeError,IndexError):return None
     return result
