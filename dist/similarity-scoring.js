@@ -73,5 +73,7 @@ export function similarityRankingScore(similarity, audience, reception, populari
   const relevance = Math.max(0, Math.min(1, (similarity - .43) / .27));
   const bonus = 1.05 * influence;
   const prominence = (1 + bonus * relevance * audience) / (1 + bonus);
-  return Math.pow(similarity, 1.18) * prominence * (.92 + .08 * reception);
+  const score = Math.pow(similarity, 1.18) * prominence * (.92 + .08 * reception);
+  // Give effectively equal scores the same deterministic tie-break in both rankers.
+  return Math.round(score * 1e12) / 1e12;
 }

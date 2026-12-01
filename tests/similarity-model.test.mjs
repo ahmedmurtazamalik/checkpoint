@@ -4,12 +4,19 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {FACTORS,DEFAULT_WEIGHTS,prepareGames,factorSimilarities,similarityScore,getRecommendations,getFranchise} from '../dist/similarity.js';
+import {similarityRankingScore} from '../dist/similarity-scoring.js';
 import {createRuntime} from '../server/runtime.js';
 import {SEEDS,loadGames,evaluate} from '../scripts/evaluate-similarity.mjs';
 
 const fixture=(id,tags,extra={})=>({id,name:`Fixture ${id}`,tags,genres:[],platforms:['Windows'],year:2020,positive:9000,negative:1000,rating:90,popularity:.6,...extra});
 const only=factor=>Object.fromEntries(FACTORS.map(name=>[name,name===factor?100:0]));
 const term=(game,factor,key)=>game._terms[factor].find(entry=>entry.key===key);
+
+test('floating-point noise does not order otherwise equivalent scores',()=>{
+  const score = similarity => similarityRankingScore(similarity, .5, .75, .35);
+  assert.equal(score(.8), score(.8 + Number.EPSILON));
+  assert.ok(score(.80001) > score(.8));
+});
 
 test('a label most of the catalog carries weighs less than a distinctive one',()=>{
   // Puzzle and Fishing both map to gameplay. Only Puzzle is common in this catalog.
