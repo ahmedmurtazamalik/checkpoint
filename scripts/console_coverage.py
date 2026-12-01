@@ -65,7 +65,7 @@ _CONSOLE_ALIASES = {
     "Sega Master System": ["Master System"], "Sega Saturn": ["Saturn"],
     "Dreamcast": ["Sega Dreamcast"], "Sega CD": ["Sega Mega-CD", "Sega CD/Mega CD", "Mega-CD"],
     "Sega 32X": ["32X"], "Game Gear": ["Sega Game Gear"], "SG-1000": [],
-    "Atari 2600": [], "Atari 5200": [], "Atari 7800": [],
+    "Atari 2600": [], "Atari 5200": [], "Atari 7800": [], "Atari VCS (2021)": [],
     "Atari Lynx": [], "Atari Jaguar": [], "Atari Jaguar CD": [],
     "TurboGrafx-16": ["PC Engine", "PC Engine/TurboGrafx-16"], "PC Engine SuperGrafx": ["SuperGrafx"],
     "TurboGrafx-CD": ["PC Engine CD-ROM²", "PC Engine CD"],
@@ -73,6 +73,8 @@ _CONSOLE_ALIASES = {
     # distinct from NEC computers and the earlier 1988 CD-ROM expansion:
     # https://consollection.de/model/pc-engine-super-cd-rom2
     "PC Engine Super CD-ROM²": ["PC Engine Super CD-ROM2", "TurboGrafx-16 Super CD-ROM²"],
+    # Konami identifies these as regional versions of its preloaded miniature console.
+    "PC Engine Mini": ["TurboGrafx-16 mini", "PC Engine CoreGrafx mini", "PC Engine Core Grafx mini"],
     # The Strong's 1992 manufacturer manual is catalogued as console hardware:
     # https://artsandculture.google.com/asset/igF5EZpvxiQ1Gw?hl=en
     "TurboDuo": [],
@@ -91,6 +93,13 @@ _CONSOLE_ALIASES = {
     "Philips Videopac+ G7400": ["Philips Videopac+", "Videopac+ G7400"],
     "WonderSwan": [], "WonderSwan Color": [], "Neo Geo AES": [],
     "Neo Geo CD": [], "Neo Geo Pocket": [], "Neo Geo Pocket Color": [],
+    # SNK documents the preloaded home systems and the standalone Arcade Stick Pro.
+    # https://game.snk-corp.co.jp/press/pdf/131003_01.pdf#page=2
+    # https://www.snk-corp.co.jp/us/press/2018/111301/
+    # https://www.snk-corp.co.jp/us/neogeoarcadestickpro/upgrade/
+    "Neo Geo X": [], "Neo Geo Mini": [], "Neo Geo Arcade Stick Pro": [],
+    # https://www.hypermegatech.com/neogeo-edition/
+    "Super Pocket": [],
     "Super Cassette Vision": [], "Entex Adventure Vision": [],
     "Pelican VG Pocket": [], "Ouya": [], "Zeebo": [],
     # The manufacturer identifies physical Evercade game cartridges and its
@@ -116,6 +125,15 @@ _CONSOLE_ALIASES = {
     # The Centre for Computing History identifies this as handheld console
     # hardware: https://www.computinghistory.org.uk/det/47352/Bitcorp-Gamate/
     "Gamate": ["Bit Corp Gamate", "Bitcorp Gamate", "Bit Corporation Gamate"],
+    # The Centre for Computing History holds the retail handheld console.
+    # https://www.computinghistory.org.uk/det/36022/Gizmondo/
+    "Gizmondo": [],
+    # The original Tiger manual identifies the Game.com cartridge and hardware.
+    # https://www.hasbro.com/common/instruct/MKT.PDF#page=9
+    "Tiger Game.com": ["Game.com"], "Tiger R-Zone": ["R-Zone"],
+    # The Australian developer event documents its European handheld release.
+    # https://www.tsumea.com/australasia/australia/news/090607/dissecta-presents-what-a-digiblast
+    "digiBlast": ["Nikko digiBlast"],
 }
 CONSOLE_PLATFORMS = {
     _key(alias): canonical
@@ -127,9 +145,9 @@ CONSOLE_PLATFORMS = {
 # games and historical home computers. Phone/game hybrids remain mobile here.
 _NON_CONSOLE = """
 Windows|Microsoft Windows|PC (Microsoft Windows)|PC|personal computer|IBM Personal Computer|IBM PC compatible|
-macOS|Mac|OS X|Mac OS X|Classic Mac OS|Mac operating system|Linux|Unix|Berkeley Software Distribution|
+macOS|Mac|OS X|Mac OS X|Classic Mac OS|Mac operating system|Linux|Unix|Berkeley Software Distribution|FreeBSD|OpenBSD|NetBSD|
 DOS|MS-DOS|Windows 9x|Universal Windows Platform|OS/2|RISC OS|ChromeOS|DESQview|X Window System|
-Commodore 64|Commodore 16|Commodore VIC-20|Commodore Plus/4|Commodore Amiga|Amiga|Amiga 1200|CDTV|
+Commodore 64|Commodore 16|Commodore VIC-20|Commodore Plus/4|Commodore Amiga|Amiga|Amiga 1200|CDTV|AmigaOS 4|MorphOS|AROS|
 ZX Spectrum|Amstrad CPC|Atari ST|Atari 520 ST|Atari 8-bit family|MSX|MSX 2|MSX2|FM Towns|FM-7|
 Apple II|Apple II series|Apple IIGS|Texas Instruments TI-99/4A|Acorn Archimedes|BBC Micro|Acorn Electron|
 NEC PC-8800 series|NEC PC-9800 series|PC-6000 series|PC-6600 series|Sharp X1|Sharp X68000|Sharp MZ-700|
@@ -137,10 +155,13 @@ Sharp MZ-2000|TRS-80 Model I|SAM Coupé|Dragon 32/64|Toshiba Pasopia|Basic Maste
 OLPC XO-1|HP 2100|PC booter|Electronic Delay Storage Automatic Calculator|Donner Model 30|
 Android|iOS|iPadOS|IPod touch|Windows Phone|Windows 10 Mobile|Windows Mobile|Pocket PC|mobile phone|mobile game|
 N-Gage|BlackBerry 10|BlackBerry Tablet OS|BlackBerry OS|Bada|Symbian|Series 40|Series 30+|Tizen|
-Kindle Fire HD|Fire OS|Amazon Fire|Nook Color|HarmonyOS NEXT|Palm OS|EPOC|Maemo|MeeGo|webOS|Sharp Zaurus|
-Java virtual machine|Java Platform, Micro Edition|tvOS|Apple TV|Roku|
+Kindle Fire|Kindle Fire HD|Fire OS|Amazon Fire|Nook Color|HarmonyOS NEXT|Palm OS|EPOC|Maemo|MeeGo|webOS|Sharp Zaurus|
+Java virtual machine|Java Platform, Micro Edition|tvOS|Apple TV|Roku|LG NetCast|
 web browser|browser game|WebGL|Facebook|Google+|Google Chrome|GNOME Web|
+Oculus Quest|Meta Quest 2|Meta Quest 3|Meta Quest 3S|Meta Quest Pro|Steam Deck|Steam Frame|Nvidia Shield Tablet|visionOS|
+PICO Neo3|PICO Neo3 Link|PICO 4|PICO 4 Pro|PICO 4 Ultra|VIVE XR Elite|VIVE Focus Vision|Samsung Galaxy XR|XREAL AURA|
 arcade video game machine|Arcade|PlayChoice-10|Nintendo Super System|Namco System 11|Namco Galaga|
+Neo Geo MVS|Neo Geo MVSX|Unico MVS Mini Arcade|
 watch|calculator
 """
 NON_CONSOLE_PLATFORMS = {_key(value): value.strip() for value in _NON_CONSOLE.split("|") if value.strip()}
@@ -154,8 +175,19 @@ _AUXILIARY = {
     "Xbox Network": "release-channel", "Xbox Live Arcade": "release-channel",
     "Nintendo e-Reader": "peripheral", "Super Game Boy": "peripheral",
     "PlayStation VR": "peripheral", "PlayStation VR2": "peripheral",
+    # Google's Stadia service streams games without establishing native hardware.
+    # https://blog.google/products-and-platforms/products/stadia/message-on-stadia-streaming-strategy/
+    "Stadia": "cloud-streaming",
+    # Nintendo's Super Famicom satellite adapter and THQ's drawing tablet.
+    # https://www.nintendo.co.jp/kessan/annual0303e.pdf#page=47
+    # https://ir.paramount.com/static-files/e3c2dd6a-b8c0-4b32-b42d-55c8525de0e1#page=2
+    "Satellaview": "peripheral", "uDraw": "peripheral",
+    # Nintendo's Famicom timeline identifies Bandai's Datach as a peripheral.
+    # https://www.nintendo.com/jp/famicom/history/index.html
+    "Datach Joint ROM System": "peripheral",
 }
 AUXILIARY_PLATFORMS = {_key(value): value for value in _AUXILIARY}
+AUXILIARY_PLATFORMS[_key("Google Stadia")] = "Stadia"
 
 
 def classify_platforms(platforms) -> dict:
