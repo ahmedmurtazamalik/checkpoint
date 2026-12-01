@@ -190,14 +190,17 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
   const specificTags=new Set(allTags.map(tagKey).filter(tag=>!generalTags.has(tag)));
   const tags=[...allTags.filter(tag=>!generalTags.has(tagKey(tag))),...allTags.filter(tag=>generalTags.has(tagKey(tag)))].slice(0,4);
   const informationUrl=[game.url,game.sourceUrl,game.source?.url].find(url=>typeof url==='string'&&/^https?:\/\//.test(url));
+  const directSteamListing=game.steamId&&(!game.steamProductReview||
+    ['same-app-named-edition','same-app-original-release'].includes(game.steamProductReview.kind));
   const narrative=game.descriptionSource||{};
   let narrativeUrl=typeof narrative.url==='string'&&/^https:\/\//.test(narrative.url)?narrative.url:'';
   if(narrativeUrl&&narrative.name==='Wikipedia'&&Number.isSafeInteger(narrative.revisionId))narrativeUrl+=`${narrativeUrl.includes('?')?'&':'?'}oldid=${narrative.revisionId}`;
   const licenseUrl=typeof narrative.licenseUrl==='string'&&/^https:\/\//.test(narrative.licenseUrl)?narrative.licenseUrl:'';
   const artworkUrl=typeof game.artworkSource?.fileUrl==='string'&&/^https:\/\//.test(game.artworkSource.fileUrl)?game.artworkSource.fileUrl:'';
   const qualitySource=game.metadataQuality||{};
-  const consoleSources=[...(game.consoleMetadataReview?.sourceUrls||[]),...(qualitySource.sourceUrls||[])].map(sourceUrl=>({sourceUrl,sourceRevision:sourceUrl===qualitySource.sourceUrl?qualitySource.sourceRevision:undefined}));
-  const metadataSources=[...new Set([...(game.gameplayEnrichment?.evidence||[]),...(game.metadataEnrichment?.platformReviews||[]).flatMap(review=>review.sources||[]),...consoleSources].flatMap(item=>{let url=item.sourceUrl||item.url;if(typeof url!=='string'||!/^https:\/\//.test(url))return [];const revision=item.sourceRevision||item.revision;if(/^https:\/\/en\.wikipedia\.org\//.test(url)&&Number.isSafeInteger(revision))url+=`${url.includes('?')?'&':'?'}oldid=${revision}`;return [url];}))];
+  const reviewedSources=[...(game.consoleMetadataReview?.sourceUrls||[]),...(game.steamProductReview?.sourceUrls||[]),...(qualitySource.sourceUrls||[])].map(sourceUrl=>({sourceUrl,sourceRevision:sourceUrl===qualitySource.sourceUrl?qualitySource.sourceRevision:undefined}));
+  const metadataSources=[...new Set([...(game.gameplayEnrichment?.evidence||[]),...(game.metadataEnrichment?.platformReviews||[]).flatMap(review=>review.sources||[]),...reviewedSources].flatMap(item=>{let url=item.sourceUrl||item.url;if(typeof url!=='string'||!/^https:\/\//.test(url))return [];const revision=item.sourceRevision||item.revision;if(/^https:\/\/en\.wikipedia\.org\//.test(url)&&Number.isSafeInteger(revision))url+=`${url.includes('?')?'&':'?'}oldid=${revision}`;return [url];}))];
+  const summary=game.discoveryDescription||game.steamProductReview?.playEvidence?.summary||game.description;
   $('detail-content').innerHTML=`
     <div class="game-hero">${cover(game,'game-cover',false)}<div class="game-hero-shade"></div><span class="game-cover-title">${esc(game.name)}</span>${themed('detailEyebrow',{},'span','class="game-hero-kicker"')}</div>
     <div class="game-detail-body">
@@ -206,7 +209,7 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
       <div class="game-meta">${game.developer?esc(game.developer):themed('developerFallback')}${reviews?` <span>·</span> ${format(reviews)} Steam reviews`:''}</div>
       <div class="availability-list" aria-label="Available platforms">${(game.platforms||[]).map(p=>`<span>${esc(p)}</span>`).join('')}</div>
       <div class="tag-list">${tags.map(t=>`<span class="game-tag">${esc(t)}</span>`).join('')}</div>
-      <p class="game-description">${game.discoveryDescription||game.description?esc(game.discoveryDescription||game.description):themed('descriptionFallback')}</p>
+      <p class="game-description">${summary?esc(summary):themed('descriptionFallback')}</p>
       <button class="text-button description-toggle" id="description-toggle" type="button" aria-expanded="false">Read more <span aria-hidden="true">↗</span></button>
       ${narrativeUrl?`<p class="catalog-note">Based on <a href="${esc(narrativeUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.name||'Source')} contributors</a>${licenseUrl?` · <a href="${esc(licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(narrative.license||'Source license')}</a>`:''}${artworkUrl?` · <a href="${esc(artworkUrl)}" target="_blank" rel="noopener noreferrer">Artwork information</a>`:''}.</p>`:''}
       ${metadataSources.length?`<details class="catalog-note"><summary>Metadata sources</summary><ul>${metadataSources.map(url=>`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace(/^www\./,''))} ↗</a></li>`).join('')}</ul>${metadataSources.some(url=>/^https:\/\/en\.wikipedia\.org\//.test(url))?'<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Wikipedia contributors · CC BY-SA 4.0</a>':''}</details>`:''}
@@ -216,7 +219,7 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
       <button class="more-matches" id="more-matches" type="button">${themed('moreMatches')}</button>
       <section id="franchise-section"><div class="section-heading"><h2>${themed('relatedHeading')}</h2></div><div id="franchise-list"></div></section>
       ${!reviews&&game.audience?.source?`<p class="catalog-note" title="${esc(game.audience.definition||'An audience proxy from the available catalog metadata; not sales or player counts.')}">Popularity is estimated from ${esc(game.audience.source==='wikidata-sitelinks'?'cross-language coverage':game.audience.source)}. ${!game.steamId&&qualitySource.status!=='ready'&&specificTags.size<4?'Gameplay metadata is limited.':''}</p>`:''}
-      <div class="detail-footer">${game.steamId?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:informationUrl?`<a href="${esc(informationUrl)}" target="_blank" rel="noopener noreferrer">Game information <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">${themed('centerGame')} <span aria-hidden="true">⌖</span></button></div>
+      <div class="detail-footer">${directSteamListing?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:informationUrl?`<a href="${esc(informationUrl)}" target="_blank" rel="noopener noreferrer">Game information <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">${themed('centerGame')} <span aria-hidden="true">⌖</span></button></div>
     </div>`;
   attachImageFallbacks($('detail-content'));
   $('description-toggle')?.addEventListener('click',e=>{const desc=$('detail-content').querySelector('.game-description');const expanded=desc.classList.toggle('is-expanded');e.currentTarget.innerHTML=expanded?'Read less <span aria-hidden="true">↙</span>':'Read more <span aria-hidden="true">↗</span>';e.currentTarget.setAttribute('aria-expanded',String(expanded));});

@@ -169,7 +169,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   };
   const detail=(id,signal)=>entry(id,`${config.base}/details`,detailShardCount,signal);
   const values=(kind,index)=>{const output=[];for(let offset=features[`${kind}Offsets`][index];offset<features[`${kind}Offsets`][index+1];offset++)output.push(dictionaries[kind][features[`${kind}Values`][offset]]);return output;};
-  const light=index=>{const row=rows[index],rating=features.ratings[index];return {id:row[0],name:row[1],franchise:row[2],steamId:row[3],cover:row[3]?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${row[3]}/header.jpg`:row[4],region:row[5],ratingSource:row[6],year:features.years[index]||null,rating:rating<0?null:rating,popularity:features.popularities[index],platforms:values('platforms',index),tags:values('tags',index).slice(0,3),genres:values('genres',index).slice(0,1)};};
+  const light=index=>{const row=rows[index],rating=features.ratings[index];return {id:row[0],name:row[1],franchise:row[2],steamId:row[3],cover:row[4]??(row[3]?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${row[3]}/header.jpg`:null),region:row[5],ratingSource:row[6],year:features.years[index]||null,rating:rating<0?null:rating,popularity:features.popularities[index],platforms:values('platforms',index),tags:values('tags',index).slice(0,3),genres:values('genres',index).slice(0,1)};};
 
   function filterFor(filters={}) {
     const platform=normalize(filters.platform),platformList=list(filters.platforms).map(normalize),genres=list(filters.genres).map(normalize),query=normalize(filters.query);

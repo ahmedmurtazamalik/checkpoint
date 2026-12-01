@@ -133,9 +133,11 @@ for(let offset=0;offset<packed.byteLength;){
 
 function region(game){const t=(game.tags||[]).join(' ').toLowerCase();if(/horror|survival horror|psychological horror/.test(t))return 7;if(/racing|sports|football|basketball/.test(t))return 5;if(/strategy|tactical|turn-based|4x|tower defense|rts/.test(t))return 2;if(/simulation|farming|city builder|management|automation/.test(t))return 4;if(/rpg|role-playing|souls-like|jrpg/.test(t))return 1;if(/metroidvania|exploration|adventure|open world/.test(t))return 3;if(/puzzle|casual|hidden object|relaxing/.test(t))return 6;return 0;}
 const columns=['id','name','year','rating','popularity','platforms','region','franchise','steamId','cover','tags','genres','ratingSource','audienceConfidence'];
-const browserRows=games.map(game=>[game.id,game.name,game.year??null,game.rating??null,game.popularity||0,game.platforms||[],region(game),franchiseById.get(game.id),game.steamId||null,game.steamId?null:game.cover||null,(game.tags||[]).slice(0,3),(game.genres||[]).slice(0,1),game.ratingSource||null,game.audience?.confidence||null]);
+const indexCover=game=>game.steamId&&(!game.steamProductReview||
+  ['same-app-named-edition','same-app-original-release'].includes(game.steamProductReview.kind))?null:game.cover||null;
+const browserRows=games.map(game=>[game.id,game.name,game.year??null,game.rating??null,game.popularity||0,game.platforms||[],region(game),franchiseById.get(game.id),game.steamId||null,indexCover(game),(game.tags||[]).slice(0,3),(game.genres||[]).slice(0,1),game.ratingSource||null,game.audience?.confidence||null]);
 json(path.join(client,base,'index.json'),{columns,rows:browserRows});
-const serverRows=games.map(game=>[game.id,game.name,franchiseById.get(game.id),game.steamId||null,game.steamId?null:game.cover||null,region(game),game.ratingSource||null,game.editionKey||null]);
+const serverRows=games.map(game=>[game.id,game.name,franchiseById.get(game.id),game.steamId||null,indexCover(game),region(game),game.ratingSource||null,game.editionKey||null]);
 fs.writeFileSync(path.join(client,base,'map.bin'),Buffer.from(map.buffer));
 const shardCount=1024;
 const detailShards=Array.from({length:shardCount},()=>({}));
