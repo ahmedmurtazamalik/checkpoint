@@ -10,6 +10,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 import console_metadata_quality as quality
+import console_fu_un_bakumatsu as bakumatsu
 from console_metadata_reviews import apply_console_metadata_reviews
 from console_mode_field_review import genre_label_rejection
 spec=importlib.util.spec_from_file_location('mode_field_audit',ROOT/'scripts/audit-console-expansion-3.py')
@@ -58,6 +59,26 @@ class ReviewedGenreInModeField(unittest.TestCase):
             apply_console_metadata_reviews([game],manual)
             result=quality.assess_game(game,[Path(directory)],metadata_reviews=manual,supplemental_sources={'version':1,'entries':[]},supplemental_manifest={'version':1,'entries':[]})
             self.assertFalse(result['modes'])
+
+
+class EditionPlayerCountReview(unittest.TestCase):
+    def test_bakumatsu_playstation_counts_cannot_be_applied_to_psp(self):
+        texts = {
+            'ps2': bakumatsu.PS2_PROOF + '\n品番\nSLPM-65813',
+            'ps3': bakumatsu.PS3_CARD + '\n' + bakumatsu.PS3_MODE,
+            'ps3Store': '本コンテンツ及び解説書は、PlayStation®2版発売当時の内容を再現しております。\n'
+                        '・このソフトウェアは、PlayStation®3でお楽しみいただけます。',
+            'psp': '配信元\nフロム・ソフトウェア\n元気株式会社より2005年1月20日にPlayStation2で発売された\n'
+                   '対応機種\nＰＳＰ\nジャンル\n本格歴史アクション\nプレイヤー人数\n１名\n'
+                   '発売日：2009/12/10\nプレイ人数：1人\n',
+        }
+        artifacts = {role: {'format': 'html', 'role': role} for role in texts}
+        with patch.object(bakumatsu, 'archived_text', side_effect=lambda artifact, url, root: texts[artifact['role']]):
+            self.assertEqual(bakumatsu.mode_claim(artifacts, ROOT),
+                {'PlayStation 2': [1, 2], 'PlayStation 3': [1, 2], 'PSP': [1]})
+            self.assertIsNone(bakumatsu.mode_claim({role: artifacts[role] for role in ('ps2', 'ps3', 'psp')}, ROOT))
+            texts['psp'] = texts['psp'].replace('１名', '２名')
+            self.assertIsNone(bakumatsu.mode_claim(artifacts, ROOT))
 
 
 if __name__=='__main__':unittest.main()
