@@ -30,6 +30,11 @@ def source_hash(game):
     return hashlib.sha256(str(game.get('description') or '').encode('utf-8')).hexdigest()
 
 
+def review_hash(entry):
+    payload = json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+
 def read_reviews(directory=None):
     directory = Path(directory) if directory else Path(__file__).parent
     result = {}
@@ -60,6 +65,44 @@ def validate_identity(game, entry):
         raise ValueError(f'Enrichment source description changed: {identity}')
 
 
+def reviewed_tag_exclusions(entry, original, filename, before, supported_tags):
+    if 'removeTags' not in entry and 'tagExclusions' not in entry:
+        return [], []
+    identity = entry['id']
+    steam_id = entry.get('steamId')
+    removed = entry.get('removeTags')
+    evidence = entry.get('tagExclusions')
+    receipt = entry.get('queueReview')
+    stored_original_tags = original.get('gameplayEnrichment', {}).get('originalTags', original.get('tags', []))
+    if (filename != 'gameplay-reviews.json' or type(steam_id) is not int
+            or identity != f'steam-{steam_id}' or original.get('steamId') != steam_id
+            or entry.get('originalTags') != stored_original_tags
+            or not isinstance(receipt, dict) or receipt.get('scope') != 'gameplay'
+            or not receipt.get('objective') or not receipt.get('objectiveEvidence')
+            or not public_url(receipt.get('objectiveSourceUrl'))
+            or not isinstance(removed, list) or not removed
+            or any(not isinstance(tag, str) or tag not in before for tag in removed)
+            or len(set(removed)) != len(removed) or set(removed) & supported_tags
+            or not isinstance(evidence, list) or len(evidence) != len(removed)):
+        raise ValueError(f'Invalid reviewed gameplay tag exclusion: {identity}')
+    remaining = set(removed)
+    for item in evidence:
+        if not isinstance(item, dict):
+            raise ValueError(f'Invalid reviewed gameplay tag exclusion evidence: {identity}')
+        tag = item.get('tag')
+        url = item.get('sourceUrl')
+        excerpt = item.get('excerpt')
+        if (not isinstance(tag, str) or tag not in remaining or not public_url(url)
+                or urlsplit(url).hostname != 'store.steampowered.com'
+                or urlsplit(url).path.strip('/').split('/')[:2] != ['app', str(steam_id)]
+                or not isinstance(excerpt, str) or not excerpt.strip()
+                or item.get('sourceExcerptSha256') != hashlib.sha256(excerpt.encode('utf-8')).hexdigest()
+                or not all(isinstance(item.get(key), str) and item[key].strip() for key in ('section', 'basis'))):
+            raise ValueError(f'Invalid reviewed gameplay tag exclusion evidence: {identity}')
+        remaining.remove(tag)
+    return removed, evidence
+
+
 def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
     """Validate the entire overlay before mutating any catalog record."""
     reviews = read_reviews() if reviews is None else reviews
@@ -68,18 +111,24 @@ def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
         raise ValueError('Catalog enrichment requires unique stable IDs')
     changes = {}
     tag_ids, platform_ids = set(), set()
+    latest_review = max((document.get('checkedAt', '') for document in reviews.values()), default='')
     for filename in FILES:
         document = reviews.get(filename)
         if document is None:
             continue
         if document.get('version') != 1 or not isinstance(document.get('entries'), list):
             raise ValueError(f'Invalid enrichment document: {filename}')
-        seen = set()
+        seen = {}
         for entry in document['entries']:
             identity = entry.get('id')
-            if identity in seen:
-                raise ValueError(f'Duplicate enrichment identity in {filename}: {identity}')
-            seen.add(identity)
+            previous = seen.get(identity)
+            supersedes = entry.get('supersedes')
+            if previous is not None or supersedes is not None:
+                if not (filename == 'platform-reviews.json' and previous is not None
+                        and previous.get('mode') == 'add' and entry.get('mode') == 'replace'
+                        and supersedes == review_hash(previous)):
+                    raise ValueError(f'Invalid superseding enrichment in {filename}: {identity}')
+            seen[identity] = entry
             original = by_id.get(identity)
             if original is None and allow_missing:
                 continue
@@ -88,11 +137,21 @@ def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
             checked = entry.get('checkedAt') or document.get('checkedAt')
             if not isinstance(checked, str) or len(checked) < 10:
                 raise ValueError(f'Enrichment requires a review date: {identity}')
+            latest_review = max(latest_review, checked)
             if filename.startswith('gameplay-'):
                 tags, evidence = entry.get('addTags'), entry.get('evidence')
-                if (not isinstance(tags, list) or not tags or len(set(tags)) != len(tags)
+                receipt = entry.get('queueReview')
+                confirmed = receipt.get('confirmedTags', []) if isinstance(receipt, dict) else []
+                confirmations = (filename == 'gameplay-reviews.json' and isinstance(confirmed, list)
+                                 and confirmed and receipt.get('scope') == 'gameplay'
+                                 and receipt.get('objective') and receipt.get('objectiveEvidence')
+                                 and public_url(receipt.get('objectiveSourceUrl')))
+                if (not isinstance(tags, list) or len(set(tags)) != len(tags)
                         or not all(isinstance(tag, str) and tag.strip() for tag in tags)
                         or not isinstance(evidence, list) or not evidence
+                        or not (tags or confirmations)
+                        or (confirmed and (not confirmations
+                            or not all(isinstance(tag, str) and tag in game.get('tags', []) for tag in confirmed)))
                         or not entry.get('sourceDescriptionSha256')):
                     raise ValueError(f'Invalid gameplay enrichment: {identity}')
                 supported = set()
@@ -102,14 +161,18 @@ def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
                     supported.update(item.get('tags', [item.get('tag')]))
                     if not (item.get('excerpt') or item.get('sourceExcerpt') or item.get('basis') or item.get('match')):
                         raise ValueError(f'Gameplay enrichment lacks factual evidence: {identity}')
-                if not set(tags).issubset(supported):
+                if not (set(tags) | set(confirmed)).issubset(supported):
                     raise ValueError(f'Unsupported gameplay tag: {identity}')
                 before = entry.get('originalTags', game.get('gameplayEnrichment', {}).get('originalTags', game.get('tags', [])))
                 if not isinstance(before, list):
                     raise ValueError(f'Invalid original gameplay tags: {identity}')
+                removed, exclusions = reviewed_tag_exclusions(entry, original, filename, before,
+                                                              set(tags) | set(confirmed))
                 if identity not in tag_ids:
                     previous = game.get('gameplayEnrichment') or {}
-                    expected_tags = list(dict.fromkeys(before + previous.get('addedTags', [])))
+                    previous_exclusions = set(previous.get('removedTags', []))
+                    expected_tags = list(dict.fromkeys(tag for tag in before + previous.get('addedTags', [])
+                                                       if tag not in previous_exclusions))
                     if game.get('tags', []) != expected_tags:
                         raise ValueError(f'Enrichment source tags changed: {identity}')
                     game['gameplayEnrichment'] = {'checkedAt': checked, 'sourceDescriptionSha256': entry['sourceDescriptionSha256'],
@@ -121,7 +184,12 @@ def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
                 provenance['addedTags'] = list(dict.fromkeys(provenance['addedTags'] + tags))
                 provenance['evidence'].extend(item for item in evidence if item not in provenance['evidence'])
                 provenance['reviewFiles'].append(filename)
-                game['tags'] = list(dict.fromkeys(before + provenance['addedTags']))
+                if removed:
+                    provenance['removedTags'] = list(dict.fromkeys(provenance.get('removedTags', []) + removed))
+                    provenance['tagExclusions'] = provenance.get('tagExclusions', []) + exclusions
+                excluded_tags = set(provenance.get('removedTags', []))
+                game['tags'] = list(dict.fromkeys(tag for tag in before + provenance['addedTags']
+                                                  if tag not in excluded_tags))
                 tag_ids.add(identity)
                 continue
             platforms, sources, mode = entry.get('platforms'), entry.get('sources'), entry.get('mode')
@@ -145,15 +213,34 @@ def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
             # a later curated replacement removes it again. Retaining that
             # original claim is not a newly researched release assertion.
             additions = set(after) - (set(before) | set(source_before))
-            # Existing Steam desktop support comes from the storefront snapshot.
-            if original.get('steamId') and (set(after) & DESKTOP) != (set(source_before) & DESKTOP):
-                raise ValueError(f'Enrichment cannot change Steam desktop OS support: {identity}')
+            desktop_receipt = entry.get('nativeSteamDesktopRelease')
+            proton_receipt = entry.get('steamProtonCompatibility')
+            desktop_proof = proton_proof = None
+            desktop_before, desktop_after = set(source_before) & DESKTOP, set(after) & DESKTOP
+            if original.get('steamId') and desktop_after != desktop_before:
+                if (mode == 'replace' and proton_receipt and not desktop_receipt
+                        and {'Windows', 'Linux'} <= desktop_before and desktop_after == desktop_before - {'Linux'}):
+                    from steam_desktop_release import proton_compatibility_release
+                    proton_proof = proton_compatibility_release(proton_receipt, original['steamId'], checked)
+                else:
+                    new_os = desktop_receipt.get('platform') if isinstance(desktop_receipt, dict) else None
+                    if (proton_receipt or new_os not in {'Linux', 'macOS'} or mode != 'replace' or new_os in source_before
+                            or desktop_after != desktop_before | {new_os}):
+                        raise ValueError(f'Enrichment cannot change Steam desktop OS support: {identity}')
+                    from steam_desktop_release import native_desktop_release
+                    desktop_proof = native_desktop_release(desktop_receipt, original['steamId'], checked)
+            elif desktop_receipt or proton_receipt:
+                raise ValueError(f'Unapplied Steam desktop release evidence: {identity}')
             if not additions.issubset(supported):
                 raise ValueError(f'Unsupported platform addition: {identity}')
             provenance = game.setdefault('metadataEnrichment', {'checkedAt': checked, 'originalPlatforms': source_before, 'platformReviews': []})
             provenance['checkedAt'] = max(checked, provenance.get('checkedAt', checked))
             record = {'reviewFile': filename, 'mode': mode, 'platforms': platforms, 'sources': sources,
                       'reason': entry['reason'], 'checkedAt': checked}
+            if desktop_proof:
+                record['nativeSteamDesktopRelease'] = desktop_proof
+            if proton_proof:
+                record['steamProtonCompatibility'] = proton_proof
             if entry.get('identityEvidence'):
                 record['identityEvidence'] = entry['identityEvidence']
             if record not in provenance['platformReviews']:
@@ -169,7 +256,7 @@ def apply_catalog_enrichment(games, reviews=None, *, allow_missing=False):
     mechanic_ids = {identity for identity in tag_ids if set(by_id[identity]['gameplayEnrichment']['addedTags']) - MODE_TAGS}
     added_modes = sum(len(set(by_id[identity]['gameplayEnrichment']['addedTags']) & MODE_TAGS) for identity in tag_ids)
     platform_ids = {identity for identity, game in changes.items() if game.get('metadataEnrichment') and game['platforms'] != game['metadataEnrichment']['originalPlatforms']}
-    return {'checkedAt': max((doc.get('checkedAt', '') for doc in reviews.values()), default=''),
+    return {'checkedAt': latest_review,
             'gameplayEnrichedGames': len(tag_ids), 'addedGameplayTags': added_tags,
             'mechanicsOrStyleEnrichedGames': len(mechanic_ids), 'playModeEnrichedGames': len(mode_ids), 'addedPlayModeTags': added_modes,
             'platformCorrectedGames': len(platform_ids), 'reviewedPlatformGames': len({identity for identity, game in changes.items() if game.get('metadataEnrichment')}),
