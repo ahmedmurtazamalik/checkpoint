@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -82,6 +83,14 @@ class SourcePlatformAudit(unittest.TestCase):
         self.assertIsNone(entry)
         self.assertEqual(status, 'no-concrete-hardware')
 
+    def test_original_standalone_quest_has_its_own_release_platform(self):
+        platforms, auxiliary, error = release.platform_field(
+            '[[Oculus Quest|Meta Quest 1]]<br>[[Meta Quest 2]]<br>[[PlayStation VR]]'
+        )
+        self.assertEqual(platforms, ['Oculus Quest', 'Meta Quest 2'])
+        self.assertEqual(auxiliary, ['PlayStation VR'])
+        self.assertIsNone(error)
+
     def test_future_cancelled_unknown_and_mixed_product_scopes_need_review(self):
         cases = [
             (fixture(released='{{vgrelease|WW|2027-01-01}}'), 'future-release-date'),
@@ -123,6 +132,46 @@ class SourcePlatformAudit(unittest.TestCase):
         entry, status = release.review(game(), wiki, 'Q123')
         self.assertEqual(status, 'changed')
         self.assertEqual(entry['platforms'], ['Windows', 'macOS', 'Linux', 'PlayStation 3', 'Nintendo Switch'])
+
+    def test_known_brand_marks_remove_typography_only_for_exact_product_review(self):
+        source = game()
+        source['name'] = 'Exact&trade; Game®℠'
+        self.assertEqual(release.review(source, fixture(), 'Q123'), (None, 'steam-product-title-needs-review'))
+        entry, status = release.review(source, fixture(), 'Q123', stage_markup=True)
+        self.assertEqual(status, 'changed')
+        self.assertIn('Nintendo Switch', entry['platforms'])
+        for name in ['Exact Game Plus', 'Exact Game 2', 'Exact Game™ HD', 'Exact Game TM']:
+            with self.subTest(name=name):
+                source['name'] = name
+                entry, _ = release.review(source, fixture(), 'Q123', stage_markup=True)
+                self.assertIsNone(entry)
+
+    def test_balanced_annotations_do_not_supply_hardware_or_release_dates(self):
+        source = game()
+        nested = '[[Nintendo Switch]]{{efn|Service available until {{date|June 1, 2027}}. See [[PlayStation 5]].}}'
+        entry, status = release.review(source, fixture(nested, '2018{{efn|Service ends in 2027.}}'), 'Q123', stage_markup=True)
+        self.assertEqual(status, 'changed')
+        self.assertEqual(entry['platforms'], ['Windows', 'macOS', 'Linux', 'PlayStation 3', 'Nintendo Switch'])
+        self.assertEqual(entry['sources'][0]['platformFieldSha256'], release.digest(nested))
+        entry, status = release.review(source, fixture(nested, '{{efn|Dated June 1, 2018.}}'), 'Q123', stage_markup=True)
+        self.assertIsNone(entry)
+        self.assertEqual(status, 'missing-release-date')
+
+    def test_annotations_cannot_hide_negative_or_separate_release_scope(self):
+        for note in ['Never released', 'Not available on this hardware', 'Backwards compatibility', 'Cloud streaming only',
+                     'An adaptation', 'Preview beta', 'Planned originally', 'Exclusive to this device family']:
+            with self.subTest(note=note):
+                entry, status = release.review(game(), fixture('[[Nintendo Switch]]{{efn|' + note + '}}'), 'Q123', stage_markup=True)
+                self.assertIsNone(entry)
+                self.assertEqual(status, 'annotation-release-scope-needs-review')
+
+    def test_undated_link_cannot_borrow_a_date_across_break_or_from_note(self):
+        for dated in ['Nintendo Switch 2<br>Windows June 1, 2018',
+                      "'''Nintendo Switch 2'''{{efn|'''Windows''' June 1, 2018}}<br>'''Windows''' June 1, 2018"]:
+            with self.subTest(dated=dated):
+                entry, status = release.review(game(), fixture('[[Windows]]<br>[[Nintendo Switch 2]]', dated), 'Q123')
+                self.assertIsNone(entry)
+                self.assertEqual(status, 'later-hardware-without-explicit-release-date:Nintendo Switch 2')
 
     def test_self_closing_references_cannot_swallow_platform_and_release_fields(self):
         wiki = fixture(extra='Narrative with <ref>paired reference.</ref>')
@@ -213,6 +262,76 @@ class SourcePlatformAudit(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Refusing to replace published platform evidence'):
                 release.build_overlay([game()], path)
             self.assertEqual(path.read_text(), text)
+
+    def test_staging_writes_candidates_without_a_publishable_entries_field(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / '.cache' / 'release-platforms'
+            (cache / 'wikipedia').mkdir(parents=True)
+            source = game()
+            source['name'] = 'Exact Game™'
+            (cache / 'wikipedia' / 'Q123.json').write_text(json.dumps(fixture()))
+            staging = root / 'staging.json'
+            with patch.object(release, 'ROOT', root), patch.object(release, 'CACHE', cache):
+                release.build_overlay([source], staging, stage_markup=True)
+            report = json.loads(staging.read_text())
+            self.assertNotIn('entries', report)
+            self.assertEqual(report['replayedExactIdentities'], 1)
+            [candidate] = report['reviewCandidates']
+            self.assertEqual(candidate['id'], source['id'])
+            self.assertEqual(candidate['previousStatus'], 'steam-product-title-needs-review')
+            self.assertEqual(candidate['candidateStatus'], 'changed')
+            self.assertIn('Nintendo Switch', candidate['candidateEntry']['platforms'])
+
+    def test_proton_only_listing_removes_linux_with_exact_public_evidence(self):
+        from catalog_enrichment import apply_catalog_enrichment, source_hash
+
+        source = game()
+        source['platforms'] = ['Windows', 'Linux']
+        checked_at = '2026-12-01'
+        store_url = 'https://store.steampowered.com/api/appdetails?appids=123'
+        app_url = 'https://steamraw.com/api/app/123/raw'
+        requirement = '<strong>OS:</strong> Ubuntu + Proton<br>'
+        store = {'123': {'success': True, 'data': {'steam_appid': 123,
+                 'platforms': {'windows': True, 'linux': True},
+                 'linux_requirements': {'minimum': requirement, 'recommended': requirement}}}}
+        app = {'appid': '123', 'common': {'oslist': 'windows'},
+               'config': {'launch': {'0': {'executable': 'game.exe', 'config': {'oslist': 'windows'}},
+                                     '1': {'executable': 'key.png', 'description': 'Show Key'}}},
+               'depots': {'124': {'config': {'oslist': 'windows'}, 'manifests': {'public': {'gid': '1234'}}},
+                          'branches': {'public': {'buildid': '4321'}}}}
+
+        def capture(url, data):
+            body = json.dumps(data)
+            return {'url': url, 'body': body, 'sha256': release.digest(body)}
+
+        review = {'id': source['id'], 'name': source['name'], 'year': source['year'], 'mode': 'replace',
+                  'sourceDescriptionSha256': source_hash(source), 'expectedPlatforms': source['platforms'],
+                  'platforms': ['Windows'], 'reason': 'The public Windows package uses Proton on Linux.',
+                  'sources': [{'url': store_url, 'basis': 'The Linux requirements explicitly name Proton.',
+                               'platforms': ['Windows'], 'excludedPlatforms': ['Linux']}],
+                  'steamProtonCompatibility': {'checkedAt': checked_at, 'store': capture(store_url, store),
+                                               'appInfo': capture(app_url, app)}}
+
+        def apply(candidate):
+            records = [copy.deepcopy(source)]
+            apply_catalog_enrichment(records, {'platform-reviews.json': {'version': 1, 'checkedAt': checked_at,
+                                                                          'entries': [candidate]}})
+            return records[0]
+
+        updated = apply(review)
+        self.assertEqual(updated['platforms'], ['Windows'])
+        provenance = updated['metadataEnrichment']
+        self.assertEqual(provenance['originalPlatforms'], ['Windows', 'Linux'])
+        self.assertEqual(provenance['platformReviews'][0]['steamProtonCompatibility']['buildId'], '4321')
+        changed_launch = copy.deepcopy(app)
+        changed_launch['config']['launch']['2'] = {'executable': 'game', 'config': {'oslist': 'linux'}}
+        conflicting = copy.deepcopy(review)
+        conflicting['steamProtonCompatibility']['appInfo'] = capture(app_url, changed_launch)
+        with self.assertRaisesRegex(ValueError, 'Windows-only launch'):
+            apply(conflicting)
+        with self.assertRaisesRegex(ValueError, 'cannot change Steam desktop OS support'):
+            apply({key: value for key, value in review.items() if key != 'steamProtonCompatibility'})
 
     def test_frozen_overlay_has_unique_identities_fact_provenance_and_no_article_prose(self):
         path = ROOT / 'scripts/release-platform-enrichment.json'

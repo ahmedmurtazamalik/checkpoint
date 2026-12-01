@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from console_coverage import CONSOLE_PLATFORMS, NON_CONSOLE_PLATFORMS, AUXILIARY_PLATFORMS, _key
+from console_coverage import CONSOLE_PLATFORMS, NON_CONSOLE_PLATFORMS, AUXILIARY_PLATFORMS, classify_game, _key
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.cache' / 'release-platforms'
@@ -39,12 +39,18 @@ NOT_RELEASE_HARDWARE = {_key(value) for value in ['ARM architecture', 'x86', 'x8
 MODERN_HARDWARE_YEARS = {'PSP': 2004, 'Xbox 360': 2005, 'PlayStation 3': 2006, 'Wii': 2006, 'Nintendo DSi': 2008,
                          'Nintendo 3DS': 2011, 'PS Vita': 2011, 'Wii U': 2012, 'PlayStation 4': 2013,
                          'Xbox One': 2013, 'Nintendo Switch': 2017, 'PlayStation 5': 2020,
-                         'Xbox Series X|S': 2020, 'Nintendo Switch 2': 2025}
+                         'Oculus Quest': 2019, 'Xbox Series X|S': 2020, 'Atari VCS (2021)': 2021, 'Nintendo Switch 2': 2025}
 RELEASE_LABEL_ALIASES = {'PSP': ['PSP', 'PlayStation Portable'], 'PS Vita': ['PS Vita', 'PlayStation Vita', 'Vita'],
                          'Nintendo DSi': ['Nintendo DSi', 'DSi', 'DSiWare'],
                          'PlayStation 3': ['PlayStation 3', 'PS3'], 'PlayStation 4': ['PlayStation 4', 'PS4'],
                          'PlayStation 5': ['PlayStation 5', 'PS5'], 'Xbox Series X|S': ['Xbox Series', 'Series X/S', 'Series X and Series S'],
-                         'Nintendo Switch': ['Nintendo Switch', 'Switch'], 'Nintendo Switch 2': ['Nintendo Switch 2', 'Switch 2']}
+                         'Nintendo Switch': ['Nintendo Switch', 'Switch'], 'Nintendo Switch 2': ['Nintendo Switch 2', 'Switch 2'],
+                         'Oculus Quest': ['Oculus Quest', 'Oculus Quest 1', 'Meta Quest 1']}
+ANNOTATION_TEMPLATE = re.compile(r'\{\{\s*(?:efn|sfn|sfnp|refn|note|notelist|citation needed|cn)(?=\s*[|}])', re.I)
+AMBIGUOUS_ANNOTATION = re.compile(
+    r'\b(?:no release|never|not|unavailable|cancel(?:led|ed)|unreleased|upcoming|planned|'
+    r'backwards?[-\s]+compatib\w*|emulat\w*|stream(?:ing|ed)|cloud(?:[-\s]+only)?|'
+    r'adaptation|exclusive(?:ly)?|bundled|beta|demo|prototype|early access)\b', re.I)
 CANONICAL = {**{key: value.strip() for key, value in NON_CONSOLE_PLATFORMS.items()}, **CONSOLE_PLATFORMS}
 for canonical, aliases in {
     'Windows': ['Microsoft Windows', 'PC (Microsoft Windows)', 'Windows PC'],
@@ -63,6 +69,7 @@ for canonical, aliases in {
     'Neo Geo': ['Neo Geo (system)', 'Neo Geo MVS'],
     'Nintendo Switch': ['Switch'],
     'Nintendo Switch 2': ['Switch 2'],
+    'Oculus Quest': ['Oculus Quest 1', 'Meta Quest 1'],
 }.items():
     for alias in [canonical, *aliases]:
         CANONICAL[_key(alias)] = canonical
@@ -273,6 +280,29 @@ def title_identity_key(value):
     return ''.join(character for character in value if character.isalnum())
 
 
+def release_product_title_key(value):
+    # NFKC expands ™ and ℠ to letters; discard the marks before normalizing.
+    return title_identity_key(re.sub(r'[®™℠]', '', html.unescape(value)))
+
+
+def separate_release_annotations(text):
+    """Extract complete annotation templates without taking facts from nested markup."""
+    parts, notes, offset = [], [], 0
+    while match := ANNOTATION_TEMPLATE.search(text, offset):
+        depth, end = 1, match.end()
+        while depth and end < len(text):
+            pair = text[end:end + 2]
+            if pair == '{{': depth += 1; end += 2
+            elif pair == '}}': depth -= 1; end += 2
+            else: end += 1
+        if depth:
+            break
+        parts.append(text[offset:match.start()])
+        notes.append(text[match.start():end])
+        offset = end
+    return ''.join([*parts, text[offset:]]), notes
+
+
 def resolve_platform(value):
     # These are distinct operating systems whose lossy alphanumeric keys collide.
     if value.strip().casefold() == 'mac os':
@@ -385,18 +415,7 @@ def explicit_released_date(segment):
     """A bounded source release date must have elapsed by the audit date."""
     # Footnotes may mention an original game's year without dating this port.
     # Keep release/date templates, but remove nested annotation templates.
-    removals = []
-    for match in re.finditer(r'\{\{\s*(?:efn|sfn|sfnp|refn|note|citation needed|cn)\b', segment, re.I):
-        depth, index = 1, match.end()
-        while depth and index < len(segment):
-            pair = segment[index:index + 2]
-            if pair == '{{': depth += 1; index += 2
-            elif pair == '}}': depth -= 1; index += 2
-            else: index += 1
-        if not depth:
-            removals.append((match.start(), index))
-    for start, end in reversed(removals):
-        segment = segment[:start] + segment[end:]
+    segment, _ = separate_release_annotations(segment)
     text = plain_wikitext(segment)
     months = '|'.join(dt.date(2020, value, 1).strftime('%B') for value in range(1, 13))
     for year, month, day in re.findall(r'\b(19\d{2}|20\d{2})[|/-](\d{1,2})[|/-](\d{1,2})\b', segment):
@@ -427,7 +446,7 @@ def platform_release_is_dated(platform, raw_release):
     aliases = RELEASE_LABEL_ALIASES.get(platform, [platform])
     suffix = r'(?!\s*2\b)' if platform == 'Nintendo Switch' else r'(?!\s*U\b)' if platform == 'Wii' else ''
     pattern = r'(?<!\w)(?:' + '|'.join(re.escape(alias) for alias in aliases) + r')(?!\w)' + suffix
-    raw_release = remove_refs(raw_release)
+    raw_release, _ = separate_release_annotations(remove_refs(raw_release))
     headers = list(re.finditer(r"'{3,}([^'\n]+)'{3,}", raw_release))
     for index, header in enumerate(headers):
         if re.search(pattern, plain_wikitext(header.group(1)), re.I):
@@ -437,7 +456,7 @@ def platform_release_is_dated(platform, raw_release):
     # An unbolded platform must still have a date in its own line/semicolon
     # block; another platform's earlier release cannot validate an undated port.
     if not headers:
-        plain = plain_wikitext(raw_release)
+        plain = plain_wikitext(re.sub(r'<br\s*/?>', '\n', raw_release, flags=re.I))
         for block in re.split(r'[;\n]', plain):
             match = re.search(pattern, block, re.I)
             if match and explicit_released_date(block[match.end():]):
@@ -445,7 +464,7 @@ def platform_release_is_dated(platform, raw_release):
     return False
 
 
-def review(game, wiki, qid, details=None):
+def review(game, wiki, qid, details=None, *, stage_markup=False):
     """Return a reviewed change or an explicit reason to retain existing data."""
     if wiki.get('wikidataId') != qid or not wiki.get('lastRevisionId') or not wiki.get('pageId'):
         return None, 'source-identity-unverified'
@@ -472,21 +491,33 @@ def review(game, wiki, qid, details=None):
     edition = r'\b(?:remaster(?:ed)?|remake|definitive edition|ultimate edition|complete edition|final cut|anniversary edition|enhanced edition|special edition|redux|game of the year edition|GOTY edition|HD|touch|xbox edition|collections?|trilogy)\b'
     if re.search(edition, game['name'], re.I) and not re.search(edition, plain_wikitext(box.get('title', '')), re.I):
         return None, 'edition-specific-record-needs-product-review'
+    exact_title = False
+    if game.get('steamId') or stage_markup:
+        title_key = release_product_title_key if stage_markup else title_identity_key
+        record_key = title_key(game['name'])
+        source_key = title_key(box.get('title') or wiki.get('title', ''))
+        exact_title = bool(record_key and record_key == source_key)
     if game.get('steamId'):
         # External IDs can aggregate base games and enhanced editions. A strict
         # title/infobox agreement is required for automatic platform replacement;
         # typography and a disambiguating year are the only normalizations.
-        source_title = box.get('title') or wiki.get('title', '')
-        record_key, source_key = title_identity_key(game['name']), title_identity_key(source_title)
-        if not record_key or not source_key or record_key != source_key:
+        if not exact_title:
             return None, 'steam-product-title-needs-review'
-    status = release_status(box.get('released') or box.get('release') or '')
+    release_markup = box.get('released') or box.get('release') or ''
+    platform_markup = raw
+    dated_markup = release_markup
+    if stage_markup and exact_title and (game.get('steamId') or classify_game(game)['status'] in {'mixed', 'non-console', 'reviewed-non-console-exclusive'}):
+        platform_markup, platform_notes = separate_release_annotations(raw)
+        dated_markup, release_notes = separate_release_annotations(release_markup)
+        if any(AMBIGUOUS_ANNOTATION.search(note) for note in platform_notes + release_notes):
+            return None, 'annotation-release-scope-needs-review'
+    status = release_status(dated_markup)
     if status:
         return None, status
-    release_years = [int(value) for value in re.findall(r'\b(19\d{2}|20\d{2})\b', remove_refs(box.get('released') or box.get('release') or ''))]
+    release_years = [int(value) for value in re.findall(r'\b(19\d{2}|20\d{2})\b', remove_refs(dated_markup))]
     if game.get('year') and min(release_years) > game['year']:
         return None, 'article-release-after-record-year'
-    platforms, auxiliary, error = platform_field(raw)
+    platforms, auxiliary, error = platform_field(platform_markup)
     if error:
         return None, error
     if not platforms:
@@ -496,7 +527,7 @@ def review(game, wiki, qid, details=None):
     for platform in platforms:
         if (platform not in original_platforms and platform in MODERN_HARDWARE_YEARS
                 and MODERN_HARDWARE_YEARS[platform] > min(release_years)):
-            if not platform_release_is_dated(platform, box.get('released') or box.get('release') or ''):
+            if not platform_release_is_dated(platform, dated_markup):
                 return None, 'later-hardware-without-explicit-release-date:' + platform
     # Peripheral-only assertions are audited but never made into platforms.
     if game.get('steamId'):
@@ -534,7 +565,7 @@ def review(game, wiki, qid, details=None):
              'sources': [{'url': wiki['sourceUrl'], 'title': wiki['title'], 'platforms': wikipedia_platforms,
                           'basis': 'Identity-checked video-game infobox explicitly lists the platforms attributed to this source; release dates were checked against the audit date. Independently retained Steam desktop OS and prior publisher corrections are not attributed to Wikipedia.',
                           'accessedAt': CHECKED_AT, 'revision': wiki['lastRevisionId'], 'sha256': digest(text), 'pageId': wiki['pageId'],
-                          'platformFieldSha256': digest(raw), 'releaseFieldSha256': digest(box.get('released') or box.get('release') or '')}],
+                          'platformFieldSha256': digest(raw), 'releaseFieldSha256': digest(release_markup)}],
              'reason': 'Add explicitly released hardware from the exact game article while preserving earlier platform claims pending separate review; normalize known aliases and exclude distribution channels, peripherals and CPU architectures.',
              'wikidata': qid, 'steamId': game.get('steamId'), 'sourceDescriptionSha256': digest(str(game.get('description') or '')), 'expectedPlatforms': original_platforms}
     if auxiliary:
@@ -549,13 +580,14 @@ def review(game, wiki, qid, details=None):
     return entry, 'changed'
 
 
-def build_overlay(games, output, allow_partial=False):
+def build_overlay(games, output, allow_partial=False, *, stage_markup=False):
     extra = CACHE / 'steam-identities.json'
     discoveries = json.loads(extra.read_text()).get('entries', {}) if extra.exists() else {}
     statuses, entries, unresolved, retained_claims = Counter(), [], [], []
+    candidates, replayed = [], 0
     qid_counts = Counter(game.get('externalIds', {}).get('wikidata') or discoveries.get(game['id'], {}).get('wikidata') for game in games)
     existing_cache = ROOT / '.cache' / 'console-expansion' / 'wikipedia'
-    if output.exists() and not allow_partial:
+    if output.exists() and not allow_partial and not stage_markup:
         published = json.loads(output.read_text())
         by_id = {game['id']: game for game in games}
         for entry in published.get('entries', []):
@@ -566,6 +598,8 @@ def build_overlay(games, output, allow_partial=False):
             if not game.get('externalIds', {}).get('wikidata') and discoveries.get(entry['id'], {}).get('wikidata') != qid:
                 raise ValueError('Refusing to replace published platform evidence without the exact Steam identity mapping cache; run --acquire --discover-steam first.')
     for game in games:
+        if stage_markup and (game.get('metadataQuality') or classify_game(game)['status'] == 'reported-console-only'):
+            continue
         qid = game.get('externalIds', {}).get('wikidata') or discoveries.get(game['id'], {}).get('wikidata')
         if not qid:
             statuses['no-exact-external-identity'] += 1
@@ -582,7 +616,18 @@ def build_overlay(games, output, allow_partial=False):
             unresolved.append({'id': game['id'], 'wikidata': qid, 'reason': 'no-exact-article-cache'})
             continue
         details = {}
-        entry, status = review(game, json.loads(path.read_text()), qid, details)
+        wiki = json.loads(path.read_text())
+        entry, status = review(game, wiki, qid, details)
+        if stage_markup:
+            replayed += 1
+            candidate, candidate_status = review(game, wiki, qid, stage_markup=True)
+            if (status, entry) != (candidate_status, candidate):
+                candidates.append({'id': game['id'], 'name': game['name'], 'wikidata': qid,
+                                   'sourceUrl': wiki.get('sourceUrl'), 'revision': wiki.get('lastRevisionId'),
+                                   'currentPlatforms': game.get('platforms', []),
+                                   'previousStatus': status, 'candidateStatus': candidate_status,
+                                   'candidateEntry': candidate})
+            continue
         if details.get('retainedOutsideInfobox'):
             retained_claims.append({'id': game['id'], 'platforms': details['retainedOutsideInfobox'], 'reason': 'Prior platform claims are absent from the infobox but have not been retracted; review article-body/publisher rerelease evidence before removing.'})
         statuses[status.split(':', 1)[0]] += 1
@@ -590,6 +635,15 @@ def build_overlay(games, output, allow_partial=False):
             entries.append(entry)
         elif status != 'confirmed-no-change':
             unresolved.append({'id': game['id'], 'wikidata': qid, 'reason': status})
+    if stage_markup:
+        result = {'version': 1, 'checkedAt': CHECKED_AT, 'replayedExactIdentities': replayed,
+                  'definition': 'Research candidates from frozen source markup. Product adaptations, edition-specific releases and hardware claims require independent source review before publication.',
+                  'reviewCandidates': candidates}
+        temporary = output.with_suffix('.part')
+        temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+        temporary.replace(output)
+        print(f'Staged {len(candidates)} candidate differences across {replayed} exact identities.', flush=True)
+        return
     result = {'version': 1, 'checkedAt': CHECKED_AT,
               'definition': 'Exact game identities and frozen Wikipedia revision infoboxes establish reported released hardware. This audit is not proof of exhaustive release history or native support through emulation/backward compatibility.',
               'entries': sorted(entries, key=lambda entry: entry['id']),
@@ -608,15 +662,19 @@ def build_overlay(games, output, allow_partial=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--catalog', type=Path, default=ROOT / 'dist' / 'data' / 'games.json.gz')
-    parser.add_argument('--output', type=Path, default=ROOT / 'scripts' / 'release-platform-enrichment.json')
+    parser.add_argument('--output', type=Path)
     parser.add_argument('--acquire', action='store_true')
     parser.add_argument('--discover-steam', action='store_true')
     parser.add_argument('--allow-partial', action='store_true', help='Research QA only: permit replacing an output whose previous source caches are missing')
+    parser.add_argument('--stage-markup', action='store_true', help='Compare conservative title and annotation normalization against existing rules. Requires a separate research output path.')
     args = parser.parse_args()
+    published_output = ROOT / 'scripts' / 'release-platform-enrichment.json'
+    if args.stage_markup and (args.output is None or args.output.resolve() == published_output):
+        parser.error('--stage-markup requires --output outside the published release-platform overlay')
     games = read_catalog(args.catalog)
     if args.acquire:
         acquire(games, args.discover_steam)
-    build_overlay(games, args.output, args.allow_partial)
+    build_overlay(games, args.output or published_output, args.allow_partial, stage_markup=args.stage_markup)
 
 
 if __name__ == '__main__':
