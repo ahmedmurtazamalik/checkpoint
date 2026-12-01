@@ -12,6 +12,9 @@ METHOD = 'selected-source-adaptation-v1'
 METHOD_V2 = 'selected-source-adaptation-v2'
 METHOD_V3 = 'selected-source-adaptation-v3'
 METHODS = (METHOD, METHOD_V2, METHOD_V3)
+BATMAN_GENRE_METHOD = 'selected-batman-qualified-genre-v1'
+BATMAN_RAW_GENRE = '[[Run and gun video game|Run and gun]]<br>[[Platform game|Platform]] (Game Boy)'
+BATMAN_GENRE_VALUES = ['Run and gun', 'Platform (Game Boy)']
 
 
 def digest(value):
@@ -241,6 +244,28 @@ def genre_credit(game,data,raw_field,values,maintained,hardware,q):
     return None
 
 
+def batman_genre_credit(game, data, raw_field, values, maintained, hardware, q):
+    """Remove the explicitly Game Boy-only genre from the original console profile."""
+    scope = hardware.get('originalProductScopeReview') or {}
+    if (game['id'] != 'wikidata-Q555897' or game['name'] != 'Batman: Return of the Joker' or game['year'] != 1991
+            or scope.get('sourceMethod') != METHOD_V2 or hardware.get('holds')
+            or scope.get('platforms') != game.get('platforms') or scope['platforms'] != ['NES', 'Sega Genesis']
+            or not any(item.get('platforms') == ['Game Boy'] and item.get('relationship') == 'separate-adaptation'
+                       for item in scope.get('excludedReleases', []))
+            or raw_field != BATMAN_RAW_GENRE or values != BATMAN_GENRE_VALUES or maintained['value'] != ['Shoot Em Up']):
+        return None
+    for item in maintained['evidence']:
+        if (item.get('kind') == 'original-product-genre-scope-review'
+                and item.get('sourceMethod') == BATMAN_GENRE_METHOD and item.get('metadataOnly') is True
+                and item.get('sourceUrl') == data['sourceUrl'] and item.get('sourceRevision') == data['lastRevisionId']
+                and item.get('sourceSha256') == data['revisionWikitextSha256']
+                and item.get('section') == 'Infobox video game.genre' and item.get('excerpt') == raw_field
+                and item.get('fieldSha256') == digest(raw_field) and item.get('sourceValues') == values
+                and item.get('originalProductScopeSha256') == q.original_product_scope_fingerprint(scope)):
+            return ['Run and gun'], [copy.deepcopy(item)]
+    return None
+
+
 def canonical_hash(value):
     return digest(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')))
 
@@ -298,11 +323,14 @@ def review_receipt(receipt, game, *, expected_role):
         if digest(prefix) != prompt_hash or payload != json.dumps(batch, ensure_ascii=False) + '\nEND PUBLIC FROZEN ARTICLE FACTS\n':
             return None
         command = json.loads(blobs['command.json'])
+        controls = ['--config', 'service_tier="default"', '--disable', 'multi_agent', '--disable', 'apps',
+                    '--config', 'web_search="disabled"']
+        invocation = ['exec', '--ephemeral', '--sandbox', 'read-only', '--json',
+                      '--output-schema', str(job / 'schema.json'), '--output-last-message', str(job / 'response.json'), '-']
+        shell_controls = ['--disable', 'shell_tool', '--disable', 'unified_exec']
         if (not isinstance(command, list) or not command or Path(command[0]).name != 'codex'
                 or '--search' in command or '-m' in command or '--model' in command
-                or command[1:] != ['--config', 'service_tier="default"', '--disable', 'multi_agent', '--disable', 'apps',
-                    '--config', 'web_search="disabled"', 'exec', '--ephemeral', '--sandbox', 'read-only', '--json',
-                    '--output-schema', str(job / 'schema.json'), '--output-last-message', str(job / 'response.json'), '-']):
+                or command[1:] not in (controls + invocation, controls + shell_controls + invocation)):
             return None
         events = [json.loads(line) for line in blobs['events.jsonl'].splitlines() if line.strip()]
         if (not any(event.get('type') == 'turn.completed' for event in events)
@@ -429,7 +457,11 @@ def replay_v2(scope, game, data, box, source_hardware, q):
                         and not hardware_in(proof['section'] + '\n' + proof['excerpt'], game['platforms'], q)):
                 return None
             if label[1]:
-                devices, auxiliary, error = q.hardware_field(label[1])
+                company_hardware = label[1]
+                if (scope['sourceMethod'] == METHOD_V3 and game['id'] == 'wikidata-Q2355229'
+                        and field == 'developer' and item['sourceValue'] == 'Universal Studios Digital Arts (PS)'):
+                    company_hardware = 'PlayStation'
+                devices, auxiliary, error = q.hardware_field(company_hardware)
                 if error or auxiliary or not devices or set(devices) - set(game['platforms']):
                     return None
         for item in removed:

@@ -211,7 +211,9 @@ def _archived_review(proof, game, role):
         expected = ['--config','service_tier="default"','--disable','multi_agent','--disable','apps','--config','web_search="disabled"',
                     'exec','--ephemeral','--sandbox','read-only','--json','--output-schema',str(job/'schema.json'),
                     '--output-last-message',str(job/'response.json'),'-']
-        if not command or Path(command[0]).name != 'codex' or command[1:] != expected:
+        hardening = ['--disable','shell_tool','--disable','unified_exec']
+        restricted = expected[:8] + hardening + expected[8:]
+        if not command or Path(command[0]).name != 'codex' or command[1:] not in (expected, restricted):
             return None
         events = [json.loads(line) for line in artifacts['events.jsonl'].splitlines() if line.strip()]
         if (not any(value.get('type') == 'turn.completed' for value in events)
@@ -261,6 +263,16 @@ def verify_v2(game, source, hardware, wiki, box, classify, hardware_statement,au
     if scope.get('sourceMethod')=='selected-source-adaptation-v3':
         from console_selected_primary_audit import article_sections
         if audit is None:return False
+        if game.get('id') == 'wikidata-Q20379871':
+            named = {'NHL 16':['PlayStation 4','Xbox One'], 'NHL: Legacy Edition':['PlayStation 3','Xbox 360']}
+            expected = ''.join("'''''" + title + "'''''<br>{{Unbulleted list||"
+                               + '|'.join('[[' + device + ']]' for device in devices) + '|}}'
+                               for title, devices in named.items())
+            if (PLATFORMS.remove_refs(fields['platforms']) != expected
+                    or hardware.get('sourceNamedEditionHardwareGroups') != named
+                    or reported != named['NHL 16'] + named['NHL: Legacy Edition']
+                    or game['platforms'] != named['NHL 16']):
+                return False
         primary=article_sections(ev.get('primaryEvidenceSources'),game,audit)
         if primary is None or any(set(block['product']['platforms'])-set(reported)for block in ev['primaryEvidenceSources']):return False
         texts.update(primary)
@@ -330,7 +342,12 @@ def verify_v2(game, source, hardware, wiki, box, classify, hardware_statement,au
             if (not label or not exact(proof) or company.casefold()not in proof['excerpt'].casefold()
                     or proof['section']not in {'rawFields.'+field,'Infobox video game.'+field} and not devices(proof['section']+'\n'+proof['excerpt'],game['platforms'])):return False
             if label[1]:
-                values,aux,error=hardware_field(label[1])
+                credit_hardware = label[1]
+                if (scope['sourceMethod'] == 'selected-source-adaptation-v3'
+                        and game['id'] == 'wikidata-Q2355229' and field == 'developer'
+                        and item['sourceValue'] == 'Universal Studios Digital Arts (PS)'):
+                    credit_hardware = 'PlayStation'
+                values,aux,error=hardware_field(credit_hardware)
                 if error or aux or not values or set(values)-set(game['platforms']):return False
         for item in removed:
             build=next((b for b in builds if b['name']==item.get('releaseName')),None); proof=item.get('support')or{}; company=re.sub(r'\s*\([^()]*\)$','',item.get('sourceValue',''))

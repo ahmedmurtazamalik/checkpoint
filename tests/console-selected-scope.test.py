@@ -142,7 +142,7 @@ class SelectedScopeTests(unittest.TestCase):
 
 class SelectedScopeV2Tests(unittest.TestCase):
     """Two source-only decisions are evidence artifacts, never bare booleans."""
-    def make_v2(self, *, skeptical_status='approved'):
+    def make_v2(self, *, skeptical_status='approved', strict_shell=False):
         import json
         import shutil
         import uuid
@@ -186,6 +186,8 @@ class SelectedScopeV2Tests(unittest.TestCase):
             jobid='20260101T000000Z-'+uuid.uuid4().hex[:16]; relative='.cache/console-review-5000/selected-scopes/'+protocols[protocol][0]+'/'+jobid; job=ROOT/relative;job.mkdir(parents=True)
             self.addCleanup(shutil.rmtree,job)
             batch=[own]; command=['codex','--config','service_tier="default"','--disable','multi_agent','--disable','apps','--config','web_search="disabled"','exec','--ephemeral','--sandbox','read-only','--json','--output-schema',str(job/'schema.json'),'--output-last-message',str(job/'response.json'),'-']
+            if strict_shell:
+                command[9:9] = ['--disable','shell_tool','--disable','unified_exec']
             blobs={'input.json':json.dumps(batch,ensure_ascii=False),'response.json':json.dumps({'records':{game['id']:answer}},ensure_ascii=False),
                    'prompt.txt':prefix+'\nBEGIN PUBLIC FROZEN ARTICLE FACTS\n'+json.dumps(batch,ensure_ascii=False)+'\nEND PUBLIC FROZEN ARTICLE FACTS\n',
                    'command.json':json.dumps(command),'schema.json':'{}'}
@@ -217,6 +219,20 @@ class SelectedScopeV2Tests(unittest.TestCase):
         self.assertEqual(hardware['holds'],[])
         self.assertTrue(SA.verify(game,source,hardware,data,box,A.classify_platforms,A.supplemental_hardware_statement))
         self.assertTrue(A.verified_original_product_scope(game,source,hardware,document,wiki=data))
+
+    def test_restricted_native_review_receipts_replay_with_both_shell_tools_disabled(self):
+        game,data,box,scope,hardware,source,document=self.make_v2(strict_shell=True)
+        self.assertEqual(hardware['holds'],[])
+        self.assertTrue(A.verified_original_product_scope(game,source,hardware,document,wiki=data))
+
+    def test_literal_nhl_edition_labels_stay_outside_the_hardware_groups(self):
+        from console_nhl_edition_sources import named_hardware_groups
+        raw = "'''''NHL 16'''''<br>{{Unbulleted list||[[PlayStation 4]]|[[Xbox One]]|}}"
+        raw += "'''''NHL: Legacy Edition'''''<br>{{Unbulleted list||[[PlayStation 3]]|[[Xbox 360]]|}}"
+        self.assertEqual(named_hardware_groups(raw), {
+            'NHL 16':['PlayStation 4','Xbox One'], 'NHL: Legacy Edition':['PlayStation 3','Xbox 360']})
+        for altered in (raw.replace('Legacy Edition','17'), raw.replace('Xbox 360','Windows'), raw + '[[PSP]]'):
+            self.assertIsNone(named_hardware_groups(altered))
 
     def test_skeptical_rejection_or_missing_receipt_never_passes(self):
         game,data,box,scope,hardware,source,document=self.make_v2(skeptical_status='needs_research')
