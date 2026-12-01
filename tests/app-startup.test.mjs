@@ -151,6 +151,21 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
   assert(searchResults.hidden);
 }
 
+{
+  const app=await startup('');
+  const surprise=app.elements.get('shuffle-button');
+  surprise.click();
+  assert.equal(app.state.selected.id,'steam:367520','Surprise me must prefer popular matches when available');
+  app.elements.get('close-detail').click();
+
+  const platform=app.elements.get('platform-filter');
+  platform.value='sega';
+  platform.dispatch('change');
+  surprise.click();
+  assert.equal(app.state.selected.id,'custom:space game','Surprise me must select a matching game when all matches have lower popularity');
+  assert.equal(app.elements.get('app-toast').textContent,themeText('atlas','shuffleToast',{name:'Another Game'}));
+}
+
 const linked=await startup('#custom%3Aspace%20game');
 assert.equal(linked.state.selected.id,'custom:space game');
 assert.deepEqual(linked.details,['custom:space game'],'An explicit encoded link must still load the requested game');
@@ -391,4 +406,4 @@ assert.equal(announcements.elements.get('map-announcement').textContent,themeTex
 announcements.categoryButtons[2].click();
 announcements.applyTheme('wasteland');
 assert.equal(announcements.elements.get('map-announcement').textContent,themeText('wasteland','categoryFocused',{category:MAP_CATEGORIES[2]}),'Switching themes after category navigation must preserve the current navigation announcement');
-console.log('App startup checks passed: overview and game links, category navigation, search, close controls, stale responses, approved guidance, complete theme copy, and theme switching that preserves selection, expanded content, requests, and camera.');
+console.log('App startup checks passed: overview and game links, category navigation, search, filtered shuffle, close controls, stale responses, approved guidance, complete theme copy, and theme switching that preserves selection, expanded content, requests, and camera.');

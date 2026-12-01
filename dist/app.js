@@ -383,7 +383,15 @@ async function initialize(){
   $('popularity-weight')?.addEventListener('input',e=>{state.popularityWeight=Number(e.target.value)/100;syncControls();map.setPopularityWeight(state.popularityWeight);clearTimeout(rankingTimer);rankingTimer=setTimeout(updateRecommendations,60);savePreferences();});
   for(const button of document.querySelectorAll('[data-preset]'))button.addEventListener('click',()=>{state.preset=button.dataset.preset;state.weights={...DEFAULT_WEIGHTS,...PRESETS[state.preset]};syncControls();updateRecommendations();savePreferences();requestLayout();});
   for(const id of ['platform-filter','reception-filter','year-filter'])$(id)?.addEventListener('change',filtersChanged);
-  $('shuffle-button')?.addEventListener('click',()=>{const pool=state.games.filter(g=>matchesFilters(g,state.filters)&&g.popularity>.45);if(pool.length){const g=pool[Math.floor(Math.random()*pool.length)];selectGame(g);toastCopy('shuffleToast',{name:g.name});}});
+  $('shuffle-button')?.addEventListener('click',()=>{
+    const matching=state.games.filter(game=>matchesFilters(game,state.filters));
+    const popular=matching.filter(game=>game.popularity>.45);
+    const pool=popular.length?popular:matching;
+    if(!pool.length)return;
+    const game=pool[Math.floor(Math.random()*pool.length)];
+    selectGame(game);
+    toastCopy('shuffleToast',{name:game.name});
+  });
   const searchInput=$('search-input');
   const searchList=$('search-results');
   searchInput.addEventListener('input',()=>search(searchInput.value));
