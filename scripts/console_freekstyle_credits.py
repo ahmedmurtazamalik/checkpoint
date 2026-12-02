@@ -114,4 +114,3 @@ def field_scope(game, article, box, field, maintained, root):
         return COMPANIES[field], [proof]
     except (KeyError, AttributeError, TypeError, ValueError, OSError):
         return None
-

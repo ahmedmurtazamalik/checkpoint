@@ -94,4 +94,3 @@ def supporting_proof(game, article, box, hardware, maintained, *, root, digest):
                     'definition': 'Nintendo’s original instruction booklets and press disc distinguish the named N64 and handheld games.'}
     except (KeyError, AttributeError, TypeError, ValueError, OSError):
         return None
-

@@ -56,4 +56,3 @@ def developer_scope(game, article, box, maintained, root):
         return DEVELOPERS, [proof]
     except (KeyError, ValueError, TypeError, OSError, AttributeError):
         return None
-

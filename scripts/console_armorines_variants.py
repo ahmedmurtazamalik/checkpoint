@@ -129,4 +129,3 @@ def field_scope(game, article, box, field, maintained, root):
         return VALUES[field], [proof]
     except (KeyError, TypeError, ValueError, OSError, AttributeError):
         return None
-
