@@ -14,7 +14,7 @@ import re
 import time
 import urllib.request
 
-from build_catalog import plain_text
+from build_catalog import plain_text, publisher_credit
 
 
 def read_url(url):
@@ -51,6 +51,7 @@ def extract_game(app_id, details_text, page):
         "rating": round(100 * positive / total, 1) if total else None,
         "popularity": None, "cover": details.get("header_image"),
         "developer": ", ".join(details.get("developers", [])) or None,
+        "publisher": publisher_credit(", ".join(details.get("publishers") or [])),
         "metadataSource": "Official Steam Store supplement",
     }
 

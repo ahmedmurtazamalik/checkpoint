@@ -24,6 +24,7 @@ from console_coverage import coverage_summary
 from catalog_corrections import apply_catalog_corrections
 from catalog_enrichment import apply_catalog_enrichment
 from console_metadata_reviews import apply_console_metadata_reviews
+from steam_product_reviews import apply_steam_product_reviews
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = "FronkonGames/steam-games-dataset"
@@ -31,7 +32,7 @@ SOURCE_URL = f"https://huggingface.co/datasets/{DATASET}"
 PINNED_REVISION = "6c21457b9ebf0a6a7f5b91e11281d65d456ea30e"
 PINNED_DATE = "2026-11-08T17:50:53.000Z"
 PINNED_SHA256 = "1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab6880ad"
-PARSER_VERSION = 2
+PARSER_VERSION = 3
 
 # Catalog anchors are inclusion examples, never synthetic records or score boosts.
 ANCHORS = {
@@ -122,6 +123,10 @@ def split_list(value: str | None) -> list[str]:
     return list(dict.fromkeys(s.strip() for s in (value or "").split(",") if s.strip()))
 
 
+def publisher_credit(value: str | None) -> str | None:
+    return value if value and value.strip() else None
+
+
 def plain_text(value: str | None, limit: int = 700) -> str:
     text = html.unescape(re.sub(r"<[^>]*>", " ", value or ""))
     text = re.sub(r"\s+", " ", text).strip()
@@ -155,21 +160,15 @@ def normalize(row: dict, franchises: dict[str, str]) -> dict | None:
         "popularity": None,
         "cover": row.get("Header image") or None,
         "developer": row.get("Developers") or None,
+        "publisher": publisher_credit(row.get("Publishers")),
     }
     if str(steam_id) in franchises:
         game["franchise"] = franchises[str(steam_id)]
     return game
 
 
-def import_source(connection: sqlite3.Connection, source: Path, revision: str, franchises: dict) -> int:
-    connection.execute("CREATE TABLE IF NOT EXISTS games (steam_id INTEGER PRIMARY KEY, reviews INTEGER, payload TEXT, revision TEXT)")
-    connection.execute("CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)")
-    signature = f"{revision}:{PARSER_VERSION}:{hashlib.sha256(json.dumps(franchises, sort_keys=True).encode()).hexdigest()}"
-    previous = connection.execute("SELECT value FROM metadata WHERE key='import_signature'").fetchone()
-    if previous and previous[0] == signature:
-        return connection.execute("SELECT count(*) FROM games").fetchone()[0]
+def read_source_rows(source: Path):
     csv.field_size_limit(16 * 1024 * 1024)
-    count = 0
     with source.open(encoding="utf-8-sig", newline="") as source_file:
         reader = csv.reader(source_file)
         header = next(reader)
@@ -181,18 +180,30 @@ def import_source(connection: sqlite3.Connection, source: Path, revision: str, f
         for values in reader:
             if len(values) != len(header):
                 raise ValueError(f"CSV row {reader.line_num} has {len(values)} columns; expected {len(header)}")
-            game = normalize(dict(zip(header, values)), franchises)
-            if game:
-                connection.execute(
-                    "INSERT INTO games VALUES (?, ?, ?, ?) ON CONFLICT(steam_id) DO UPDATE SET reviews=excluded.reviews,payload=excluded.payload,revision=excluded.revision",
-                    (game["steamId"], game["reviewCount"], json.dumps(game, ensure_ascii=False, separators=(",", ":")), revision),
-                )
-                count += 1
-            if count and count % 5000 == 0:
-                connection.commit()
-        connection.execute("DELETE FROM games WHERE revision != ?", (revision,))
-        connection.execute("INSERT OR REPLACE INTO metadata VALUES ('import_signature', ?)", (signature,))
-        connection.commit()
+            yield dict(zip(header, values))
+
+
+def import_source(connection: sqlite3.Connection, source: Path, revision: str, franchises: dict) -> int:
+    connection.execute("CREATE TABLE IF NOT EXISTS games (steam_id INTEGER PRIMARY KEY, reviews INTEGER, payload TEXT, revision TEXT)")
+    connection.execute("CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)")
+    signature = f"{revision}:{PARSER_VERSION}:{hashlib.sha256(json.dumps(franchises, sort_keys=True).encode()).hexdigest()}"
+    previous = connection.execute("SELECT value FROM metadata WHERE key='import_signature'").fetchone()
+    if previous and previous[0] == signature:
+        return connection.execute("SELECT count(*) FROM games").fetchone()[0]
+    count = 0
+    for row in read_source_rows(source):
+        game = normalize(row, franchises)
+        if game:
+            connection.execute(
+                "INSERT INTO games VALUES (?, ?, ?, ?) ON CONFLICT(steam_id) DO UPDATE SET reviews=excluded.reviews,payload=excluded.payload,revision=excluded.revision",
+                (game["steamId"], game["reviewCount"], json.dumps(game, ensure_ascii=False, separators=(",", ":")), revision),
+            )
+            count += 1
+        if count and count % 5000 == 0:
+            connection.commit()
+    connection.execute("DELETE FROM games WHERE revision != ?", (revision,))
+    connection.execute("INSERT OR REPLACE INTO metadata VALUES ('import_signature', ?)", (signature,))
+    connection.commit()
     return count
 
 
@@ -447,8 +458,10 @@ def main() -> None:
         multiplatform_sources.append({key: value for key, value in extra.items() if key != "entries"} | stats)
         for key in multiplatform_stats: multiplatform_stats[key] += stats.get(key, 0)
     correction_stats = apply_catalog_corrections(catalog)
-    enrichment_stats = apply_catalog_enrichment(catalog, allow_missing=args.limit > 0 or args.min_reviews > 50 or args.source is not None)
-    console_metadata_stats = apply_console_metadata_reviews(catalog, allow_missing=args.limit > 0 or args.min_reviews > 50 or args.source is not None)
+    partial_catalog = args.limit > 0 or args.min_reviews > 50 or args.source is not None
+    enrichment_stats = apply_catalog_enrichment(catalog, allow_missing=partial_catalog)
+    console_metadata_stats = apply_console_metadata_reviews(catalog, allow_missing=partial_catalog)
+    apply_steam_product_reviews(catalog, allow_missing=partial_catalog)
     args.output.mkdir(parents=True, exist_ok=True)
     catalog_bytes = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     (args.output / "games.json").write_bytes(catalog_bytes)
@@ -464,6 +477,10 @@ def main() -> None:
         "minReviews": args.min_reviews,
         "selection": "All Steam games with at least the configured review minimum." if args.limit <= 0 else "80% most-reviewed core, Steam-tag coverage, explicit benchmark anchors; remaining places by review count.",
         "steamGames": len(catalog) - multiplatform_stats["addedNonSteamGames"],
+        "steamPublisherCredits": {
+            "gamesWithCredit": sum(bool(game.get("publisher")) for game in catalog if game.get("steamId")),
+            "definition": "Publisher credits copied from the imported Steam dataset's Publishers column or from an official Steam Store supplement. These are source-reported credits.",
+        },
         "multiplatform": multiplatform_stats, "additionalSources": multiplatform_sources,
         "consoleCoverage": coverage_summary(catalog),
         "reviewedPlatformCorrections": correction_stats,

@@ -3,11 +3,12 @@ from pathlib import Path
 import copy
 import gzip
 import json
+import sqlite3
 import tempfile
 import sys
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from build_catalog import merge_multiplatform, load_catalog
+from build_catalog import import_source, merge_multiplatform, load_catalog
 from import_igdb import normalize
 from console_coverage import classify_game, classify_platforms, coverage_summary, metadata_ready
 import hashlib
@@ -42,6 +43,33 @@ class CatalogInvariants(unittest.TestCase):
             # Ignored development JSON may be stale after pulling a new snapshot.
             path.write_text('[]')
             self.assertEqual(load_catalog(path),records)
+
+    def test_steam_publisher_credits_reimport_an_existing_parser_cache(self):
+        revision = 'fixture-revision'
+        old_signature = f'{revision}:2:{hashlib.sha256(b"{}").hexdigest()}'
+        with tempfile.TemporaryDirectory() as directory, sqlite3.connect(':memory:') as cache:
+            source = Path(directory) / 'games.csv'
+            source.write_text(
+                'AppID,Name,Tags,Developers,Publishers,Positive,Negative\n'
+                '123,Fixture Game,Metroidvania,Fixture Studio,"Publisher, Inc., Second Publisher",900,100\n'
+                '124,Another Game,Exploration,Another Studio,   ,500,100\n',
+                encoding='utf-8',
+            )
+            cache.execute('CREATE TABLE games (steam_id INTEGER PRIMARY KEY, reviews INTEGER, payload TEXT, revision TEXT)')
+            cache.execute('CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT)')
+            cache.execute('INSERT INTO games VALUES (?, ?, ?, ?)', (123, 1000, json.dumps(steam()), revision))
+            cache.execute('INSERT INTO metadata VALUES (?, ?)', ('import_signature', old_signature))
+            cache.commit()
+
+            self.assertEqual(import_source(cache, source, revision, {}), 2)
+            games = [json.loads(payload) for (payload,) in cache.execute('SELECT payload FROM games ORDER BY steam_id')]
+            self.assertEqual(games[0]['publisher'], 'Publisher, Inc., Second Publisher')
+            self.assertEqual(games[0]['developer'], 'Fixture Studio')
+            self.assertEqual(games[0]['reviewCount'], 1000)
+            self.assertIsNone(games[1]['publisher'])
+
+            source.unlink()
+            self.assertEqual(import_source(cache, source, revision, {}), 2)
 
     def test_exact_store_identity_enriches_platforms_without_overwriting_evidence(self):
         original=steam(); catalog=[copy.deepcopy(original)]
