@@ -9,6 +9,21 @@ import hashlib
 import re
 from urllib.parse import urlsplit
 
+import console_black_manta_release as black_manta
+import console_asterix_release as asterix
+import console_carrot_patch_release as carrot_patch
+import console_demolition_man_release as demolition_man
+import console_iss_pro_98_chronology as iss_pro_98
+import console_f1_sensation_release as f1_sensation
+import console_jetsons_release as jetsons
+import console_lolo_3_release as lolo
+import console_ribbit_king_release as ribbit_king
+import console_sitio_release as sitio
+import console_somari_release as somari
+
+DIGITAL_FIRST = 'archived-digital-first-release-chronology'
+NAMED_EXPANSION = 'archived-separately-titled-expansion-chronology'
+
 
 def sha(value):
     return hashlib.sha256(value if isinstance(value, bytes) else value.encode()).hexdigest()
@@ -81,24 +96,164 @@ def official_claim(extracted, url, role, game):
             'releaseDate': released.isoformat(), 'quotes': [quote, relation_quote]}
 
 
-def replay(game, data, box, maintained, *, root, cutoff, extract, platforms):
+def expanded_article_claim(game, data, box, platforms):
+    import mwparserfromhell
+    title = 'Detective Pikachu'
+    raw = data['revisionWikitext']
+    if (game.get('name') != title or game.get('platforms') != ['Nintendo 3DS']
+            or data.get('title') != title + ' (video game)' or data.get('qualityProductSelection') != 'exact-product-title'
+            or box.get('title') != title or box.get('platforms') != '[[Nintendo 3DS]]'
+            or sha(raw) != data.get('revisionWikitextSha256')):
+        raise ValueError('Named expansion chronology requires the selected exact 3DS game')
+    release_field = box.get('released') or box.get('release') or ''
+    entries = re.fullmatch(
+        r"''Birth of a New Duo''\{\{Video game release\|JP\|([^{}]+)\}\}"
+        r"''Detective Pikachu''\{\{Video game release\|WW\|([^{}]+)\}\}", release_field)
+    if not entries:
+        raise ValueError('The release field must retain two separate named products')
+    earlier, expanded = [dt.datetime.strptime(value, '%B %d, %Y').date() for value in entries.groups()]
+    intro_source = platforms.remove_refs(raw.split('\n==', 1)[0])
+    intro_source = re.sub(r'\{\{nihongo foot\|([^{}|]+)\|[^{}|]+\|[^{}|]+\}\}', r'\1', intro_source)
+    intro = ' '.join(mwparserfromhell.parse(intro_source).strip_code().split())
+    relation = ('A shorter, downloadable version of the game called Great Detective Pikachu: Birth of a New Duo was '
+                f'released in Japan in {earlier:%B %Y}, while the full version was released worldwide in {expanded:%B %Y}.')
+    if expanded.year != game['year'] or earlier >= expanded or relation not in intro:
+        raise ValueError('Selected product chronology does not match its pinned release narrative')
+    return {'earlierReleaseDate': earlier.isoformat(), 'expandedReleaseDate': expanded.isoformat(),
+            'releaseFieldSha256': sha(release_field), 'narrativeQuote': relation}
+
+
+def expanded_official_claim(extracted, url, role, game):
+    parts = urlsplit(url)
+    if (game.get('name') != 'Detective Pikachu' or parts.hostname != 'www.nintendo.com'
+            or parts.scheme != 'https' or parts.query or parts.fragment):
+        raise ValueError('Exact Nintendo product required')
+    title = '名探偵ピカチュウ'
+    text = extracted['text']
+    date = r'(\d{4}\.\d{1,2}\.\d{1,2})'
+    download = r'ダウンロード版配信開始日：\n' + date
+    relation = ''
+    if role == 'earlier' and parts.path == '/jp/titles/50010000039257.html':
+        title += ' ～新コンビ誕生～'
+        release = re.search(r'(?m)^' + download + r'$', text)
+        relation = '※2018年3月23日発売予定の『名探偵ピカチュウ』は、『名探偵ピカチュウ ～新コンビ誕生～』のゲーム内容をすべて含んでいます。'
+        if relation not in text:
+            raise ValueError('Exact inclusion of the earlier named product is missing')
+    elif role == 'expanded' and parts.path == '/jp/titles/50010000045116.html':
+        release = re.search(r'(?m)^パッケージ版発売日：\n' + date + '\n' + download + r'$', text)
+        if release and release[1] != release[2]:
+            raise ValueError('Expanded product card does not establish one launch date')
+    else:
+        raise ValueError('Unrecognized named release product card')
+    if (not release or not extracted['headings'] or extracted['headings'][0] != title
+            or extracted['title'] != title + ' | ニンテンドー3DS | 任天堂'):
+        raise ValueError('Named release product card identity mismatch')
+    release_date = dt.datetime.strptime(release[1], '%Y.%m.%d').date().isoformat()
+    return {'role': role, 'title': title, 'platform': 'Nintendo 3DS',
+            'releaseDate': release_date, 'quotes': [release[0], *([relation] if relation else [])]}
+
+
+def replay(game, data, box, maintained, *, root, cutoff, extract, platforms, extract_pdf=None):
     if not maintained or maintained.get('value') != game.get('year'):
         return None
     for proof in maintained.get('evidence', []):
         try:
-            if (proof.get('kind') != 'archived-digital-first-release-chronology' or proof.get('field') != 'year'
+            kind = proof.get('kind')
+            if (kind not in {DIGITAL_FIRST, NAMED_EXPANSION, iss_pro_98.KIND, f1_sensation.KIND, jetsons.KIND, lolo.KIND,
+                             sitio.KIND, black_manta.KIND, ribbit_king.KIND, carrot_patch.KIND,
+                             demolition_man.KIND, asterix.KIND, somari.KIND}
+                    or proof.get('field') != 'year'
                     or proof.get('metadataOnly') is not True or not proof.get('basis')
                     or proof.get('sourceUrl') != data['sourceUrl'] or proof.get('sourceRevision') != data['lastRevisionId']
-                    or proof.get('sourceSha256') != data['revisionWikitextSha256']
-                    or proof.get('articleChronology') != article_claim(game, data, box, platforms)
-                    or set(proof.get('primaryArtifacts', {})) != {'product', 'launch'}):
+                    or proof.get('sourceSha256') != data['revisionWikitextSha256']):
                 continue
-            dates = []
+            if kind == asterix.KIND:
+                catalogue = asterix.catalog_claim(proof['primaryArtifacts']['manufacturerCatalog'], root, cutoff, sha)
+                if (catalogue and proof.get('releaseClaim') == catalogue
+                        and proof.get('articleChronology') == asterix.article_claim(game, data, box, sha)):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == somari.KIND:
+                chronology = somari.article_claim(game, data, box, sha)
+                catalogue = somari.catalog_claim(proof['primaryArtifacts'], root, cutoff)
+                if (chronology and catalogue and proof.get('articleChronology') == chronology
+                        and proof.get('releaseClaim') == catalogue):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == demolition_man.KIND:
+                boxes = platforms.infoboxes(platforms.remove_refs(data['revisionWikitext']))
+                chronology = demolition_man.article_claim(game, data, boxes, sha)
+                launch = demolition_man.primary_claim(proof['primaryArtifacts'], root, cutoff, extract_pdf, sha) if extract_pdf else None
+                if (chronology and launch and box == boxes[0]
+                        and proof.get('articleChronology') == chronology and proof.get('releaseClaim') == launch):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == ribbit_king.KIND:
+                boxes = platforms.infoboxes(platforms.remove_refs(data['revisionWikitext']))
+                chronology = ribbit_king.article_claim(game, data, boxes, sha)
+                launch = ribbit_king.primary_claim(proof['primaryArtifacts'], root, cutoff)
+                if (chronology and launch and box == boxes[0]
+                        and game.get('releaseDate') == launch['releaseDate']
+                        and proof.get('articleChronology') == chronology and proof.get('releaseClaim') == launch):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == sitio.KIND:
+                catalog = sitio.catalog_claim(proof['primaryArtifacts'], root, cutoff)
+                if (catalog and proof.get('releaseClaim') == catalog
+                        and proof.get('articleChronology') == sitio.article_claim(game, data, box, sha)):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == carrot_patch.KIND:
+                catalog = carrot_patch.catalog_claim(proof['primaryArtifacts'], root, cutoff)
+                if (catalog and proof.get('releaseClaim') == catalog
+                        and proof.get('articleChronology') == carrot_patch.article_claim(game, data, box, sha)):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == black_manta.KIND:
+                scope = black_manta.scope_claim(proof['primaryArtifacts'], root, cutoff, extract_pdf, sha) if extract_pdf else None
+                if (scope and scope == proof.get('releaseClaim')
+                        and proof.get('articleChronology') == black_manta.article_claim(game, data, box, sha)):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == lolo.KIND:
+                if (extract_pdf and proof.get('articleChronology') == lolo.article_claim(game, data, box, sha)
+                        and lolo.archives_valid(proof['primaryArtifacts'], proof['regionalCampaignScope'],
+                                               root, cutoff, extract_pdf, sha)):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == jetsons.KIND:
+                artifacts = proof.get('primaryArtifacts', {})
+                if (extract_pdf and proof.get('articleChronology') == jetsons.article_claim(game, data, box, sha)
+                        and set(artifacts) == {'manufacturerCatalog'}
+                        and jetsons.catalog_release_valid(artifacts['manufacturerCatalog'], root, cutoff, extract_pdf, sha)):
+                    return copy.deepcopy(proof)
+                continue
+            if kind == iss_pro_98.KIND:
+                chronology = iss_pro_98.article_claim(game, data, box, sha)
+                expected_dates = {role: card[2] for role, card in iss_pro_98.CARDS.items()}
+                claim_reader = iss_pro_98.published_claim
+            elif kind == f1_sensation.KIND:
+                chronology = f1_sensation.article_claim(game, data, box, sha)
+                expected_dates = {role: card[2] for role, card in f1_sensation.CARDS.items()}
+                claim_reader = f1_sensation.published_claim
+            elif kind == NAMED_EXPANSION:
+                chronology = expanded_article_claim(game, data, box, platforms)
+                expected_dates = {'earlier': chronology['earlierReleaseDate'], 'expanded': chronology['expandedReleaseDate']}
+                claim_reader = expanded_official_claim
+            else:
+                chronology = article_claim(game, data, box, platforms)
+                expected_dates = dict.fromkeys(('product', 'launch'), chronology['digitalReleaseDates'][1])
+                claim_reader = official_claim
+            if proof.get('articleChronology') != chronology or set(proof.get('primaryArtifacts', {})) != set(expected_dates):
+                continue
             for role, artifact in proof['primaryArtifacts'].items():
                 url = artifact['sourceUrl']; parts = urlsplit(url)
                 source_id = sha(url)[:24]
                 acquired = dt.datetime.fromisoformat(artifact['fetchedAt'].replace('Z', '+00:00')).date()
-                if (parts.username or parts.password or parts.port is not None or acquired > cutoff
+                # Newly gathered edition evidence keeps its acquisition date.
+                # The legacy cutoff still determines when a release can count.
+                acquisition_limit = dt.datetime.now(dt.timezone.utc).date() if kind != DIGITAL_FIRST else cutoff
+                if (parts.username or parts.password or parts.port is not None or acquired > acquisition_limit
                         or artifact.get('sourceId') != source_id or artifact.get('finalUrl') != url
                         or artifact.get('extractionVersion') != 'visible-html-v2'
                         or artifact.get('rawFile') != '.cache/console-expansion-3/supplemental/raw/' + source_id + '.html'):
@@ -107,15 +262,12 @@ def replay(game, data, box, maintained, *, root, cutoff, extract, platforms):
                 if not path.is_relative_to((root / '.cache/console-expansion-3/supplemental/raw').resolve()):
                     raise ValueError('Archive outside retained source directory')
                 raw = path.read_bytes(); extracted = extract(raw)
-                claim = official_claim(extracted, url, role, game)
+                claim = claim_reader(extracted, url, role, game)
                 released = dt.date.fromisoformat(claim['releaseDate'])
                 if (sha(raw) != artifact.get('rawSha256') or sha(extracted['text']) != artifact.get('textSha256')
                         or extracted['title'] != artifact.get('title') or artifact.get('releaseClaim') != claim
-                        or released > acquired or released > cutoff or released.year != game['year']):
+                        or released > acquired or released > cutoff or claim['releaseDate'] != expected_dates[role]):
                     raise ValueError('Changed, future or unrelated primary launch')
-                dates.append(released.isoformat())
-            if len(set(dates)) != 1 or dates[0] != proof['articleChronology']['digitalReleaseDates'][1]:
-                continue
             return copy.deepcopy(proof)
         except (ValueError, KeyError, TypeError, OSError, AttributeError):
             continue
