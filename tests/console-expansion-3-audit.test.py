@@ -386,11 +386,16 @@ class CohortAuditTests(unittest.TestCase):
         check = AUDIT.supplemental_hardware_statement
         self.assertTrue(check("NDS Review - 'Fixture Quest'",'Nintendo DS','Fixture Quest'))
         self.assertTrue(check('Review\n3DS\nFixture Quest','Nintendo 3DS','Fixture Quest'))
+        self.assertTrue(check('対応機種：ニンテンドー3DSTM／3DS LL','Nintendo 3DS','Fixture Quest'))
+        self.assertTrue(check('PS Vita『ゲームアルファ 赤盤/青盤』','PS Vita','ゲームアルファ'))
+        self.assertFalse(check('PS Vita『ゲームアルファ 赤盤/青盤』','PS Vita','ゲームベータ'))
         self.assertTrue(check('PlayStation Portable（以下，PSP）用音楽ゲーム「Fixture Quest」','PSP','Fixture Quest'))
         self.assertTrue(check('For PlayStation®3','PlayStation 3','Fixture Quest'))
         self.assertTrue(check('Platforms\nGC, PS2, XBOX','GameCube','Fixture Quest'))
         self.assertTrue(check('Platforms\nPS3, X360','Xbox 360','Fixture Quest'))
         for quote,platform in [("NDS Review - 'Fixture Quest 2'",'Nintendo DS'),('Review\n3DS\nFixture Quest','Nintendo DS'),
+                               ('対応機種：ニンテンドー3DSTM／3DS LL','Nintendo DS'),
+                               ('対応機種：ニンテンドー3DSTM／3DS LL 発売予定','Nintendo 3DS'),
                                ('Reader remembers a DS game.','Nintendo DS'),('For PlayStation 30','PlayStation 3'),
                                ('Platforms\nPC, GC','GameCube'),('Platforms\nImaginary Box, GC','GameCube'),
                                ('PSP用音楽ゲーム。発売予定。','PSP')]:
@@ -439,14 +444,16 @@ class CohortAuditTests(unittest.TestCase):
 
     def test_pdf_title_page_requires_exact_visible_page_and_page_hash(self):
         from console_metadata_quality import extract_supplemental_pdf
-        def stream(lines):
+        def stream(lines, adjacent_review=False):
             body = ('BT /F1 12 Tf 50 750 Td '+' '.join('('+line+') Tj 0 -20 Td' for line in lines)+' ET').encode()
+            if adjacent_review:
+                body += b' BT /F1 12 Tf 420 750 Td (Unrelated Saturn Review) Tj ET'
             return b'<< /Length '+str(len(body)).encode()+b' >>\nstream\n'+body+b'\nendstream'
         objects = [b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
             b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>',
             b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>',
             b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',stream(['Legal notices']),
-            stream(['Fixture Quest','For PlayStation']+['Players solve spatial puzzles to reach an exit.']*20)]
+            stream(['Fixture Quest','For PlayStation']+['Players solve spatial puzzles to reach an exit.']*20, adjacent_review=True)]
         raw=b'%PDF-1.4\n';offsets=[0]
         for index,value in enumerate(objects,1):
             offsets.append(len(raw));raw+=str(index).encode()+b' 0 obj\n'+value+b'\nendobj\n'
@@ -462,6 +469,18 @@ class CohortAuditTests(unittest.TestCase):
             for key,value in [('titlePageNumber',1),('titlePageTextSha256','0'*64),('titlePageNumber',True)]:
                 bad=copy.deepcopy(record);bad['identity'][key]=value
                 self.assertTrue(AUDIT.supplemental_source_errors(game,*supplement_documents(bad),root)[0],key)
+            region = {'pageNumber':2,'left':40,'top':30,'width':360,'height':460}
+            cropped = extract_supplemental_pdf(raw, review_region=region)
+            self.assertIn('Unrelated Saturn Review', extracted['pages'][1])
+            self.assertNotIn('Unrelated Saturn Review', cropped['text'])
+            column = manual_supplement(root,game,raw,cropped,kind='contemporary-review',
+                extractionVersion='pdf-print-region-v1',extractionToolVersion=cropped['toolVersion'],
+                artifactKind='original-pdf',pdfReviewRegion=region)
+            column['identity'].update(titlePageNumber=2,titlePageTextSha256=AUDIT.digest(cropped['pages'][1]))
+            self.assertEqual(AUDIT.supplemental_source_errors(game,*supplement_documents(column),root)[0],[])
+            for change in ({'pageNumber':True},{'pageNumber':1},{'width':550},{'left':-1}):
+                bad = {**column,'pdfReviewRegion':{**region,**change}}
+                self.assertTrue(AUDIT.supplemental_source_errors(game,*supplement_documents(bad),root)[0],change)
 
     def test_supplemental_gameplay_needs_approved_source_and_replayable_frozen_bytes(self):
         from console_metadata_quality import extract_supplemental_html
@@ -513,7 +532,8 @@ class CohortAuditTests(unittest.TestCase):
                 self.assertFalse(AUDIT.supplemental_proof_valid({**evidence,field:value},resolved),field)
             resolved['fixture-review']['claim']['objectiveOnly'] = True
             self.assertFalse(AUDIT.supplemental_proof_valid(evidence,resolved))
-            self.assertTrue(AUDIT.supplemental_proof_valid(evidence,resolved,objective=True))
+            self.assertFalse(AUDIT.supplemental_proof_valid(evidence,resolved,objective=True))
+            self.assertTrue(AUDIT.supplemental_proof_valid({**evidence,'objectiveOnly':True},resolved,objective=True))
             claim['objectiveOnly'] = False
             manual = copy.deepcopy(entry)
             manual['origin'] = 'manual-source-review'
@@ -557,6 +577,59 @@ class CohortAuditTests(unittest.TestCase):
             self.assertTrue(any('objective-only plot' in e for e in audit(game,bad)['errors']))
         quality['eligibleObjectiveSections'][0]['sectionSha256'] = 'e'*64
         self.assertTrue(any('objective plot proof' in e for e in audit(game,quality)['errors']))
+
+    def test_objective_only_manual_requires_exact_eligible_section_and_source(self):
+        from console_metadata_quality import extract_supplemental_html
+        game, quality = fixture()
+        excerpt = 'Guide the hero across each district to rescue every captive.'
+        raw = ('<title>Fixture Quest</title><h1>Fixture Quest</h1><p>For PlayStation</p><p>'
+               + excerpt + '</p>').encode()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = manual_supplement(root, game, raw, extract_supplemental_html(raw), scope='objective-only')
+            claims, manifest, cache = supplement_documents(source)
+            quality.update(claims)
+            claim = quality['eligibleSupplementalSources'][0]
+            section = 'Supplemental gameplay: ' + source['sourceId']
+            quality['eligibleObjectiveSections'] = [{'section':section, 'sourceKind':claim['sourceKind'],
+                'sectionSha256':claim['textSha256'], 'objectiveOnly':True}]
+            quality['objectiveEvidence'] = [{'sourceUrl':source['sourceUrl'], 'sourceKind':claim['sourceKind'],
+                'sourceSha256':source['rawSha256'], 'section':section, 'sourceField':section,
+                'sectionSha256':claim['textSha256'], 'sourceTextSha256':claim['textSha256'],
+                'basis':'exact objective excerpt', 'excerpt':excerpt, 'objectiveOnly':True,
+                'sourceLicense':'Original publication terms', 'sourceAcquisitionId':source['sourceId'],
+                'supplementalSourceId':source['sourceId'], 'manifestEntrySha256':claim['manifestEntrySha256']}]
+            verify = AUDIT.supplemental_source_errors
+            with patch.object(AUDIT, 'supplemental_source_errors',
+                              lambda game, review: verify(game, review, manifest, cache, root)):
+                self.assertTrue(audit(game, quality)['passed'])
+                bad = copy.deepcopy(quality)
+                bad['eligibleObjectiveSections'][0]['sectionSha256'] = '0' * 64
+                self.assertTrue(any('objective supplemental proof' in error for error in audit(game, bad)['errors']))
+                bad = copy.deepcopy(quality)
+                bad['objectiveEvidence'][0]['objectiveOnly'] = False
+                self.assertTrue(any('supplemental gameplay proof' in error for error in audit(game, bad)['errors']))
+
+    def test_publisher_psp_wireless_mode_preserves_exact_hardware_scope(self):
+        from console_metadata_quality import official_psp_wireless_mode
+        url = 'https://ir.take2games.com/static-files/1b18ebb4-3612-4cf5-9e01-15ab0c0aeeb9'
+        text = '-- PSP offers new gameplay including game sharing, and Wi-Fi\nmultiplayer racing for up to four players.'
+        game = {'name':'Ghost Rider', 'platforms':['PlayStation 2', 'PSP', 'Game Boy Advance']}
+        field = 'Supplemental gameplay: publisher'
+        source = {'url':url, 'kind':'supplemental-official-product', 'objectiveOnly':False, 'text':text, 'field':field,
+            'platformScope':['PlayStation 2','PSP'], 'reviewedScopeBasis':'scoped original press release',
+            'sourceSha256':'a'*64, 'sectionSha256':AUDIT.digest(text), 'supplementalSourceId':'publisher',
+            'sourceAcquisitionId':'publisher', 'manifestEntrySha256':'b'*64, 'sourceArtifactKind':'original-pdf',
+            'sourceLicense':'Original publication terms'}
+        resolved = {'publisher':{'text':text, 'entry':{'sourceUrl':url, 'kind':'official-product',
+            'scope':'gameplay-and-objective', 'identity':{'platforms':['PlayStation 2','PSP']}}}}
+        modes = [{'tag':'Singleplayer'}]
+        multiplayer = official_psp_wireless_mode(game, modes, [source])
+        self.assertEqual(multiplayer['modePlatformScope'], ['PSP'])
+        self.assertEqual(AUDIT.official_psp_wireless_mode_errors(game, [*modes, multiplayer], resolved), [])
+        self.assertTrue(AUDIT.official_psp_wireless_mode_errors(game, modes, resolved))
+        self.assertTrue(AUDIT.official_psp_wireless_mode_errors(game,
+            [*modes, {**multiplayer, 'modePlatformScope':['PlayStation 2','PSP']}], resolved))
 
     def test_multi_product_original_scope_reconstructs_own_fields_art_and_prose(self):
         from console_metadata_quality import source_passages
@@ -821,6 +894,13 @@ Players arrange spatial puzzle tiles to reach an exit.
 
     def test_own_digitalpress_and_spanish_metadata_hardware_is_bounded(self):
         self.assertTrue(AUDIT.supplemental_hardware_statement('Fixture Quest\nSuper NES\nReview by Writer','SNES','Fixture Quest'))
+        self.assertTrue(AUDIT.supplemental_hardware_statement('TEST PLAYSTATION\nTitan Wars', 'PlayStation', 'Titan Wars'))
+        self.assertFalse(AUDIT.supplemental_hardware_statement('TEST PLAYSTATION\nTitan Wars', 'PlayStation 2', 'Titan Wars'))
+        self.assertFalse(AUDIT.supplemental_hardware_statement('TEST PLAYSTATION\nAnother Game', 'PlayStation', 'Titan Wars'))
+        from console_spirou_robot_invasion import PRINT_HARDWARE, PRINT_TITLE, REVIEW
+        self.assertTrue(AUDIT.supplemental_hardware_statement(PRINT_HARDWARE, 'Game Boy Color', PRINT_TITLE, REVIEW))
+        self.assertFalse(AUDIT.supplemental_hardware_statement(PRINT_HARDWARE, 'Game Boy', PRINT_TITLE, REVIEW))
+        self.assertFalse(AUDIT.supplemental_hardware_statement(PRINT_HARDWARE, 'Game Boy Color', 'Spirou', REVIEW))
         self.assertFalse(AUDIT.supplemental_hardware_statement('Other Game\nSuper NES\nReview by Writer','SNES','Fixture Quest'))
         self.assertFalse(AUDIT.supplemental_hardware_statement('Fixture Quest\nSuper NES\nDownloads','SNES','Fixture Quest'))
         self.assertTrue(AUDIT.supplemental_hardware_statement('Consola: SNES','SNES','Fixture Quest'))
@@ -974,6 +1054,31 @@ Players arrange spatial puzzle tiles to reach an exit.
         self.assertEqual(errors, [])
         self.assertEqual(changed, [old["id"]])
         self.assertEqual(before, old)
+
+    def test_pinned_steam_publisher_replay_rejects_candidate_or_source_edits(self):
+        old = {'id': 'steam-123', 'steamId': 123, 'name': 'Fixture & Friends',
+               'description': 'Original source prose', 'reviewCount': 100}
+        expected = {**old, 'publisher': 'Fixture Publisher'}
+        baseline = {old['id']: old}
+        contents = 'AppID,Name,Publishers\n123,Fixture &amp; Friends,Fixture Publisher\n'
+        with tempfile.TemporaryDirectory() as directory, patch('build_catalog.PINNED_SHA256', AUDIT.digest(contents)):
+            source = Path(directory) / 'pinned.csv'
+            source.write_text(contents, encoding='utf-8')
+            publishers = AUDIT.pinned_steam_publishers([old], source, [{'game': expected}])
+            self.assertEqual(publishers, {123: 'Fixture Publisher'})
+            self.assertEqual(AUDIT.preservation_errors(baseline, {old['id']: expected}, [],
+                                                       steam_publishers=publishers), ([], [old['id']]))
+            forged = {**expected, 'publisher': 'Other Publisher'}
+            errors, _ = AUDIT.preservation_errors(baseline, {old['id']: forged}, [], steam_publishers=publishers)
+            self.assertTrue(any('without exact approval' in error for error in errors))
+            with self.assertRaisesRegex(ValueError, 'supplement publisher does not match'):
+                AUDIT.pinned_steam_publishers([old], source, [{'game': forged}])
+            with self.assertRaisesRegex(ValueError, 'source identity changed'):
+                AUDIT.pinned_steam_publishers([{**old, 'name': 'Different Game'}], source, [])
+            source.write_text(contents.replace('Fixture Publisher', 'Other Publisher'), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'pinned CSV checksum'):
+                AUDIT.pinned_steam_publishers([old], source, [])
+        self.assertNotIn('publisher', old)
 
     def test_prior_authored_records_and_new_duplicate_bindings_fail(self):
         game, quality = fixture()
