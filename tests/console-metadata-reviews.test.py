@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from catalog_enrichment import source_hash
+from catalog_enrichment import apply_catalog_enrichment, source_hash
 from console_metadata_reviews import apply_console_metadata_reviews
 
 
@@ -55,6 +55,25 @@ class ConsoleMetadataReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 apply_console_metadata_reviews(data, review)
             self.assertEqual(data, before)
+
+    def test_identical_platform_replacement_keeps_guarded_original_console_hardware(self):
+        data = [game()]
+        general = {'platform-reviews.json': {'version': 1, 'checkedAt': '2026-11-20', 'entries': [{
+            'id': data[0]['id'], 'name': data[0]['name'], 'year': data[0]['year'],
+            'sourceDescriptionSha256': source_hash(data[0]), 'mode': 'replace',
+            'expectedPlatforms': ['SNES'], 'platforms': ['SNES', 'Windows'],
+            'reason': 'Confirmed original and released Windows edition.',
+            'sources': [{'url': 'https://example.com/game', 'basis': 'Both devices are named.',
+                         'platforms': ['SNES', 'Windows']}],
+        }]}}
+        apply_catalog_enrichment(data, general)
+        conflicting = copy.deepcopy(data)
+        conflicting[0]['metadataEnrichment']['platformReviews'][0]['platforms'] = ['Windows']
+        with self.assertRaisesRegex(ValueError, 'Console metadata original field changed'):
+            apply_console_metadata_reviews(conflicting, reviews())
+        apply_console_metadata_reviews(data, reviews())
+        self.assertEqual(data[0]['platforms'], ['SNES', 'Windows'])
+        self.assertEqual(data[0]['consoleMetadataReview']['originalFields']['platforms'], ['SNES'])
 
     def test_no_review_measurements_source_prose_or_uncited_platforms_can_change(self):
         for field, value in [('description', 'Rewritten'), ('rating', 99), ('id', 'wikidata-Q99')]:

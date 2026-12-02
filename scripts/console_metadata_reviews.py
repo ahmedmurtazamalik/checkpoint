@@ -18,7 +18,7 @@ from console_coverage import classify_platforms
 PATH = Path(__file__).with_name('console-metadata-reviews.json')
 FIELDS = {'name', 'year', 'developer', 'publisher', 'franchise', 'genres', 'tags', 'categories',
           'platforms', 'modes', 'releaseDate', 'cover', 'artworkSource', 'metadataQuality',
-          'consoleExclusivityReview', 'externalIds'}
+          'consoleExclusivityReview', 'externalIds', 'url'}
 LIST_FIELDS = {'genres', 'tags', 'platforms', 'modes', 'categories'}
 
 
@@ -38,8 +38,16 @@ def validate_field(field, value, game):
     elif field in {'name', 'developer', 'publisher', 'franchise'}:
         if field == 'franchise' and value is None:
             return
+        if field == 'developer' and value is None:
+            from console_uncanny_x_men_publisher import GAME_ID
+            if game.get('id') == GAME_ID:
+                return
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f'Invalid console metadata text: {game["id"]} ({field})')
+    elif field == 'url':
+        from console_kingdom_hearts_coded_profile import GAME_ID, PROFILE_URL
+        if game.get('id') != GAME_ID or value != PROFILE_URL:
+            raise ValueError(f'Invalid exact original game URL: {game["id"]}')
     elif field == 'cover':
         if not public_url(value):
             raise ValueError(f'Invalid console artwork URL: {game["id"]}')
@@ -181,11 +189,23 @@ def apply_console_metadata_reviews(games, reviews=None, *, allow_missing=False,
         source_values = {}
         for field, value in fields.items():
             before = previous_values.get(field, original.get(field))
+            if field == 'platforms' and field not in previous_values and before == value:
+                enrichment = original.get('metadataEnrichment') or {}
+                original_platforms = enrichment.get('originalPlatforms')
+                if original_platforms == expected[field] and any(
+                    review.get('reviewFile') == 'platform-reviews.json' and review.get('mode') == 'replace'
+                    and review.get('platforms') == value for review in enrichment.get('platformReviews', [])
+                ):
+                    before = original_platforms
             if expected[field] != before:
                 raise ValueError(f'Console metadata original field changed: {identity} ({field})')
             if original.get(field) not in (expected[field], value):
                 raise ValueError(f'Console metadata field changed outside its review: {identity} ({field})')
             validate_field(field, value, original)
+            if field == 'developer' and value is None:
+                from console_uncanny_x_men_publisher import cleared_developer
+                if not cleared_developer(original, before, entry, Path(__file__).resolve().parents[1]):
+                    raise ValueError(f'Console developer clear lacks exact original role evidence: {identity}')
             proofs = [item for item in evidence if item['field'] == field]
             if not proofs:
                 raise ValueError(f'Unsupported console metadata field: {identity} ({field})')

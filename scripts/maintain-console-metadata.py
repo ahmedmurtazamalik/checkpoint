@@ -71,13 +71,14 @@ def merge_documents(documents):
 
 
 def compact_quality(game, quality):
-    sources = [quality['sourceIdentity']['sourceUrl']]
+    identity = quality['sourceIdentity']
+    sources = [identity['sourceUrl']]
     sources += [item['sourceUrl'] for label in ('tagEvidence', 'objectiveEvidence', 'modes') for item in quality.get(label, [])]
     objective = quality.get('objective') or quality['objectiveEvidence'][0]['excerpt']
     return {'version': 1, 'status': 'ready', 'recordId': game['id'],
             'sourceDescriptionSha256': source_hash(game), 'checkedAt': STAMP,
-            'sourceUrl': quality['sourceIdentity']['sourceUrl'],
-            'sourceRevision': quality['sourceIdentity'].get('sourceRevision'),
+            'sourceUrl': identity['sourceUrl'], 'sourceRevision': identity.get('sourceRevision'),
+            **({key: identity[key] for key in ('sourceType', 'sourceArtifactSha256')} if identity.get('sourceType') else {}),
             'objective': objective, 'sourceUrls': list(dict.fromkeys(sources)),
             'qualityFile': 'scripts/console-metadata-quality.json.gz'}
 
@@ -208,7 +209,9 @@ def rebind_final_hardware_reviews(games, qualities, reviews):
         previous = quality.get('sourceHardwareReview') or {}
         primary_artifact = any(item.get('primaryArtifact') or item.get('primaryReleaseArtifact')
             for proofs in previous.get('recordOnlyPlatformEvidence', {}).values() for item in proofs)
-        if not previous.get('originalProductScopeReview') and not primary_artifact and not previous.get('initialReleaseChronologyReview'):
+        if not (previous.get('originalProductScopeReview') or primary_artifact
+                or previous.get('initialReleaseChronologyReview') or previous.get('retainedRemasterHardwareReview')
+                or previous.get('retainedConsoleEditionReview')):
             continue
         game = current[quality['gameId']]
         data, box, errors = QUALITY.source_record(game, QUALITY.DEFAULT_CACHES)
@@ -228,11 +231,13 @@ def rebind_final_hardware_reviews(games, qualities, reviews):
 
 def rebind_final_company_reviews(games, qualities, reviews):
     """Rebind deterministic metadata-only credits; never rewrite model facts."""
+    from console_contemporary_genre import KIND as contemporary_genre_kind
+    from console_stardust_scope import CREDIT_KIND as stardust_credit_kind
     current = {game['id']: game for game in games}
     rebound = []
     for quality in qualities:
         fields = [field for field, info in quality.get('associatedFields', {}).items()
-                  if any(item.get('kind') in {'additional-platform-company-credit', 'original-product-company-scope-review', 'primary-product-company-field-review', 'original-product-genre-scope-review', 'reviewed-company-display-parse'}
+                  if any(item.get('kind') in {'additional-platform-company-credit', 'original-product-company-scope-review', 'primary-product-company-field-review', 'original-product-genre-scope-review', 'reviewed-company-display-parse', contemporary_genre_kind, stardust_credit_kind}
                          for item in info.get('evidence', []))]
         if not fields:
             continue
