@@ -91,18 +91,27 @@ A gameplay receipt records what the player does and cites the evidence for the
 reviewed labels. A release receipt covers each listed platform and cites any
 retracted claim. Console profiles use the complete-metadata audit.
 
-Source receipts close 7,484 profiles, covering 256 of 259 console profiles and
-7,228 of 7,229 others. The eight-record legacy console review is complete. The
-report keeps the unresolved console claims under `acceptedGaps` and shows one
-other profile, `Snake`, with active claims.
+Source receipts verify 7,484 profiles. The report counts all 7,488 profiles as
+complete and preserves unresolved claims under `acceptedGaps`. This includes
+the eight-record legacy console review and the gameplay and release-platform
+claims for *Snake*.
 
-`Snake` (Q1130125) remains open for gameplay and release platforms. Gremlin’s
-1976 flyer identifies the arcade game as *Blockade*. Peter Trefonas identifies
-his early TRS-80 game as *Worm*. The imported date and Windows, Linux and TRS-80
-labels still lack a source tying them to a single product with this catalog ID.
-[Imported identity](https://www.wikidata.org/wiki/Q1130125) ·
-[Gremlin’s original flyer](https://flyers.arcade-museum.com/videogames/show/4138) ·
-[Interview with Peter Trefonas](https://cen.acs.org/articles/94/i36/CEN-talks-Peter-Trefonas-photolithography.html)
+The December 2, 2026 review of *Snake* (Q1130125) found conflicting identity
+details in the imported Wikidata item. Its English description says 1978, its
+publication statement says October 1976, and its Linux, Windows and TRS-80
+Model I claims have no references. The item explicitly distinguishes itself
+from *Blockade*. [Wikidata revision](https://www.wikidata.org/w/index.php?title=Q1130125&oldid=2403802885)
+
+Gremlin’s flyer names the arcade game *Blockade*, and the December 11, 1976
+issue of *Cash Box* reports that it was shipping. Peter Trefonas recalls writing
+*Worm* for the TRS-80, where the player steers a growing line that becomes an
+obstacle. The CLOAD archive lists *Worm* in its March 1979 issue. These sources
+document those releases. The review found no source linking the imported date,
+platforms or gameplay to a single release under Q1130125.
+[Gremlin flyer](https://flyers.arcade-museum.com/videogames/show/4138) ·
+[*Cash Box*, December 11, 1976](https://www.worldradiohistory.com/Archive-All-Music/Cash-Box/70s/1976/Cash-Box-1976-12-11.pdf#page=40) ·
+[Interview with Peter Trefonas](https://cen.acs.org/articles/94/i36/CEN-talks-Peter-Trefonas-photolithography.html) ·
+[CLOAD issue archive](https://www.trs-80.com/sub-mag-cload.htm)
 
 - *The Uncanny X-Men* (Q3989775). The issued NES manual documents solo play with
   a computer-controlled partner and simultaneous two-player co-op. Nintendo’s

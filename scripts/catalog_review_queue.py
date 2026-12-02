@@ -496,6 +496,10 @@ def review_progress(backlog, games, reviews, console_entries, *, reclassificatio
         for identity in completed_legacy
     ):
         raise ValueError('Completed legacy console reviews must reference queued non-Steam records')
+    accepted_gaps = {scope: set(identities) for scope, identities in backlog.get('acceptedReviewGaps', {}).items()}
+    if any(scope not in backlog['claims'] or not identities <= backlog['claims'][scope].keys()
+           for scope, identities in accepted_gaps.items()):
+        raise ValueError('Accepted review gaps must reference existing queued claims')
     gameplay = {e['id']: e for e in reviews['gameplay-reviews.json']['entries']}
     platforms = {e['id']: e for e in reviews['platform-reviews.json']['entries']}
     console = {e['gameId']: e for e in console_entries}
@@ -541,15 +545,16 @@ def review_progress(backlog, games, reviews, console_entries, *, reclassificatio
                     profile['gameplayDisposition'] = gameplay_disposition
                 if release_disposition:
                     profile['releaseDisposition'] = release_disposition
-            elif scope == CONSOLE and identity in completed_legacy:
+            elif (scope == CONSOLE and identity in completed_legacy) or identity in accepted_gaps.get(scope, ()):
                 profile.setdefault('acceptedGaps', {})[scope] = claim
             else:
                 profile['pending'][scope] = claim
                 claim_counts[scope] += 1
     open_ids = {identity for identity, profile in profiles.items() if profile['pending']}
     open_console = len(open_ids.intersection(backlog['claims'][CONSOLE]))
-    for identity in completed_legacy - open_ids:
-        profiles[identity]['reviewStatus'] = 'complete'
+    for identity, profile in profiles.items():
+        if not profile['pending'] and (identity in completed_legacy or profile.get('acceptedGaps')):
+            profile['reviewStatus'] = 'complete'
     return {
         'profiles': len(profiles),
         'reviewedProfiles': sum(not profile['pending'] and not profile.get('acceptedGaps') for profile in profiles.values()),

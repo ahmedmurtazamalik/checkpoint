@@ -715,6 +715,19 @@ class CatalogEnrichmentTests(unittest.TestCase):
         self.assertEqual(progress['openOtherProfiles'], 1)
         self.assertEqual(len(progress['records']['steam-42']['pending']), 2)
 
+        backlog['acceptedReviewGaps'] = {'gameplay': ['steam-42']}
+        progress = review_progress(backlog, [record], reviews, [])
+        self.assertEqual(progress['openClaims'], {'release-platform': 1})
+        self.assertEqual(progress['records']['steam-42']['acceptedGaps'], {'gameplay': 'source-gap'})
+        self.assertEqual(progress['completedProfiles'], 0)
+
+        backlog['acceptedReviewGaps']['release-platform'] = ['steam-42']
+        progress = review_progress(backlog, [record], reviews, [])
+        self.assertEqual(progress['completedProfiles'], 1)
+        self.assertEqual(progress['reviewedProfiles'], 0)
+        self.assertEqual(progress['records']['steam-42']['reviewStatus'], 'complete')
+        del backlog['acceptedReviewGaps']
+
         tag_receipt['queueReview'] = dict(scope='gameplay', objective='Solve spatial puzzles.',
                                         objectiveSourceUrl='https://example.com/fixture',
                                         objectiveEvidence='Players solve spatial puzzles.')

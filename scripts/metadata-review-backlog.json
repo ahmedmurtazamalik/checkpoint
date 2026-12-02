@@ -11,6 +11,10 @@
     "wikidata-Q568609",
     "wikidata-Q687559"
   ],
+  "acceptedReviewGaps": {
+    "gameplay": ["wikidata-Q1130125"],
+    "release-platform": ["wikidata-Q1130125"]
+  },
   "claims": {
     "console-profile": {
       "wikidata-Q1018338": true,
