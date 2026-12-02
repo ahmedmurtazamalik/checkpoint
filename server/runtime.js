@@ -41,9 +41,21 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   if(hasRecords&&(typeof config.recordBase!=='string'||!config.recordBase))throw Error('Invalid catalog record base');
   const recordShardCount=hasRecords?shardCount(config.recordShardCount):detailShardCount;
   const recordBase=hasRecords?config.recordBase:`${config.base}/details`;
+  const detailEncoding=config.detailShardEncoding??'json';
+  if(!['json','gzip'].includes(detailEncoding)||detailEncoding==='gzip'&&!hasRecords)throw Error('Invalid catalog detail encoding');
+  const detailExtension=detailEncoding==='gzip'?'bin':'json';
   const queryFormat=config.queryFormat??'objects-v1';
   if(!['objects-v1','tuples-v1','tuples-v2'].includes(queryFormat)||queryFormat!=='objects-v1'&&!hasRecords)throw Error('Invalid catalog query format');
-  const readJson=async path=>{const response=await readAsset(path);if(!response.ok)throw Error(`Catalog asset unavailable: ${path}`);return response.json();};
+  const readJson=async path=>{
+    const response=await readAsset(path);
+    if(!response.ok)throw Error(`Catalog asset unavailable: ${path}`);
+    if(!path.endsWith('.bin'))return response.json();
+    try{
+      return await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    }catch(error){
+      throw new SyntaxError(`Invalid compressed catalog shard: ${path}`,{cause:error});
+    }
+  };
   const serverIndexPromise=readJson(config.serverIndexUrl);
   // Feature loading can fail before the concurrently requested JSON is awaited.
   // Keep that rejection observed; the original promise still rejects below.
@@ -125,9 +137,9 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       task.waiters.add(waiter);signal?.addEventListener('abort',waiter.abort,{once:true});pumpShards();
     });
   };
-  const entry=async(id,base,count,signal)=>{
+  const entry=async(id,base,count,signal,extension='json')=>{
     validateId(id);checkCancelled(signal);if(!byId.has(id))throw new ApiError('Game not found',404);
-    const path=`${base}/${shardFor(id,count)}.json`,shard=await loadShard(path,signal);checkCancelled(signal);
+    const path=`${base}/${shardFor(id,count)}.${extension}`,shard=await loadShard(path,signal);checkCancelled(signal);
     const value=shard&&typeof shard==='object'&&!Array.isArray(shard)&&Object.hasOwn(shard,id)?shard[id]:null;
     if(!value||typeof value!=='object'||Array.isArray(value)||!value.game||typeof value.game!=='object'
       ||value.game.id!==id||typeof value.game.name!=='string'||!value.game.name.length){shardCache.delete(path);throw Error('Invalid game record in catalog shard');}
@@ -167,7 +179,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     });
     const decoded={game:value.game,query};decodedRecords.set(value,decoded);return decoded;
   };
-  const detail=(id,signal)=>entry(id,`${config.base}/details`,detailShardCount,signal);
+  const detail=(id,signal)=>entry(id,`${config.base}/details`,detailShardCount,signal,detailExtension);
   const values=(kind,index)=>{const output=[];for(let offset=features[`${kind}Offsets`][index];offset<features[`${kind}Offsets`][index+1];offset++)output.push(dictionaries[kind][features[`${kind}Values`][offset]]);return output;};
   const light=index=>{const row=rows[index],rating=features.ratings[index];return {id:row[0],name:row[1],franchise:row[2],steamId:row[3],cover:row[4]??(row[3]?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${row[3]}/header.jpg`:null),region:row[5],ratingSource:row[6],year:features.years[index]||null,rating:rating<0?null:rating,popularity:features.popularities[index],platforms:values('platforms',index),tags:values('tags',index).slice(0,3),genres:values('genres',index).slice(0,1)};};
 

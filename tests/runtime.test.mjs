@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {readCatalog} from '../scripts/catalog-source.mjs';
 import {applyIdentityReview,readIdentityReview} from '../scripts/identity-review.mjs';
@@ -138,7 +139,7 @@ function expandedQuery(id,query){
     return {keys,values,terms:keys.map((key,index)=>({key:sourceIndex.vocabulary[key],value:values[index],label:sourceIndex.termLabels[labels[index]]}))};
   });
 }
-const portableConfig={...config,recordBase:`${config.base}/test-records`,recordShardCount:1024,detailShardCount:1024,queryFormat:'objects-v1'};
+const portableConfig={...config,recordBase:`${config.base}/test-records`,recordShardCount:1024,detailShardCount:1024,detailShardEncoding:undefined,queryFormat:'objects-v1'};
 const portablePaths=[];let portableActive=0,portableMaximum=0;
 const portableAsset=async pathname=>{
   const record=pathname.startsWith(`${portableConfig.recordBase}/`),detail=pathname.startsWith(`${config.base}/details/`);
@@ -148,7 +149,9 @@ const portableAsset=async pathname=>{
     const number=Number(pathname.match(/\/(\d+)\.json$/)[1]);
     const sourceCount=record?(config.recordShardCount??config.detailShardCount??256):(config.detailShardCount??256);
     const base=record?(config.recordBase??`${config.base}/details`):`${config.base}/details`;
-    const original=JSON.parse(await fs.readFile(path.join(client,`${base}/${number%sourceCount}.json`),'utf8'));
+    const compressed=!record&&config.detailShardEncoding==='gzip';
+    const bytes=await fs.readFile(path.join(client,`${base}/${number%sourceCount}.${compressed?'bin':'json'}`));
+    const original=JSON.parse(compressed?gunzipSync(bytes):bytes);
     const selected=Object.fromEntries(Object.entries(original).filter(([id])=>shardFor(id,1024)===number).map(([id,value])=>[id,record?{game:compactCard(value.game),query:expandedQuery(id,value.query)}:{game:value.game}]));
     return Response.json(selected);
   }finally{portableActive--;}

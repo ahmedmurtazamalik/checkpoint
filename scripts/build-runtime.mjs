@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import {readCatalogBytes} from './catalog-source.mjs';
 import {readDiscoveryDescriptions,applyDiscoveryDescriptions} from './discovery-descriptions.mjs';
@@ -168,7 +169,10 @@ for(const game of games){
   detailShards[shard][game.id]={game:detail};
   recordShards[shard][game.id]={game:card,query};
 }
-detailShards.forEach((shard,index)=>json(path.join(client,base,'details',`${index}.json`),shard));
+// Store gzip as a binary asset so static hosts serve the compressed bytes
+// directly and the worker can decode them without host-specific headers.
+detailShards.forEach((shard,index)=>fs.writeFileSync(
+  path.join(client,base,'details',`${index}.bin`),gzipSync(JSON.stringify(shard))));
 recordShards.forEach((shard,index)=>json(path.join(client,base,'records',`${index}.json`),shard));
 json(path.join(client,base,'server-index.json'),{rows:serverRows,dictionaries,vocabulary,termLabels});
 const metadata=JSON.parse(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json'),'utf8'));
@@ -180,7 +184,7 @@ json(path.join(client,base,'catalog-meta.json'),metadata);
 json(path.join(client,'data/discovery-description-coverage.json'),descriptions.coverage);
 const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:`${base}/map.bin`,runtimeConfigUrl:`${base}/config.json`,regions:compacted.transformRegions(layout.regions||[]),layoutMethod:(layout.method||'Metadata cosine UMAP')+'; disconnected island gaps compacted with local geometry preserved',platforms:[...new Set(games.flatMap(game=>game.platforms||[]))].sort(),metaUrl:`${base}/catalog-meta.json`,sourceDate:metadata.sourceDate||metadata.snapshotDate||null,modelVersion:MODEL_VERSION,discoveryDescriptions:descriptions.coverage};
 manifest.embeddingModel=embeddingAssets.metadata.projection;
-const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,queryFormat:'tuples-v2',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT,embeddingWeight:DEFAULT_EMBEDDING_WEIGHT};
+const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,detailShardEncoding:'gzip',queryFormat:'tuples-v2',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT,embeddingWeight:DEFAULT_EMBEDDING_WEIGHT};
 json(path.join(client,'runtime-manifest.json'),manifest);
 json(path.join(client,base,'config.json'),config);
 json(path.join(root,'server/runtime-config.json'),config);

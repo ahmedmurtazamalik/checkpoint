@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
@@ -215,12 +216,16 @@ test('deferred scoring failures leave details and search usable and can be retri
 });
 
 test('real worker rejects a detail record for another game and can retry the corrected asset',async()=>{
-  const detailUrl=`${config.base}/details/${shardFor(selectedId,config.detailShardCount??256)}.json`;
+  assert.equal(config.detailShardEncoding,'gzip');
+  const detailUrl=`${config.base}/details/${shardFor(selectedId,config.detailShardCount??256)}.bin`;
   let corrupt=true;
   const worker=realWorker({fetchHook:async url=>{
     if(corrupt&&url.pathname===detailUrl){
-      corrupt=false;const shard=await (await staticResponse(detailUrl)).json();
-      shard[selectedId].game.id='wrong-record-id';return Response.json(shard);
+      corrupt=false;
+      const response=await staticResponse(detailUrl);
+      const shard=JSON.parse(gunzipSync(new Uint8Array(await response.arrayBuffer())));
+      shard[selectedId].game.id='wrong-record-id';
+      return new Response(gzipSync(JSON.stringify(shard)));
     }
   }});
   result(await worker.init());remoteError(await worker.call(2,'game',{id:selectedId}),503);
