@@ -7,27 +7,25 @@ Checkpoint is the project name. Its planned public domain is `findmynextgame.app
 The source snapshot contains 35,977 games. The latest cohort adds 2,428 console
 and handheld games with source-bound identity, release hardware, gameplay,
 explicit modes, credits, genre and attributed artwork. The platform audit reports
-5,261 source-reported console-only records; 5,000 pass the complete-metadata
-checks, while 261 legacy records remain explicitly pending. Confirmed playable
+5,257 source-reported console-only records. Of these, 5,249 pass the complete
+metadata checks and 8 legacy records remain pending. Confirmed playable
 PC counterparts, including official collections, are excluded from that count.
 Every game has a source-linked discovery summary. Original source prose, stable
 IDs, review measurements and audience data remain preserved. Deliberate summary
 identity or hardware-scope corrections require explicit, hash-guarded reviews. Research evidence
 and original metadata values remain available in the maintained review files.
 
-The legacy metadata review completes 274 additional existing profiles, raising
-the ready total from 4,726 to 5,000 and passing the 5,000-record milestone.
-This pass adds no games and preserves the earlier 2,428-game cohort. The remaining
-261 console profiles stay explicitly pending. Vixen 357 remains in the catalog
-with a confirmed Windows release and is excluded from the console-only total.
-The full independent evidence and preservation audit passed with zero errors.
-Accepted sidecars feed the catalog/runtime build; deployment is a separate step.
+The legacy metadata review reached the 5,000-record milestone by completing
+274 existing profiles. A follow-up completed SpongeBob SquigglePants and Cyber
+Citizen Shockman Zero. It also added source-backed gameplay and release-platform
+reviews across Steam and other non-console records. Steam publisher credits come
+from the pinned source snapshot or an official Steam Store supplement.
 
 ## Run and rebuild
 
 ```sh
 # Reuse the downloaded source cache; include every Steam game with >=50 reviews.
-python3 scripts/build_catalog.py --limit 0
+.venv/bin/python scripts/build_catalog.py --limit 0
 
 # Fit the overview and export the exact six-factor features.
 node scripts/build-layout.mjs

@@ -97,9 +97,11 @@ release evidence can legitimately change the current console-only count.
 ## Complete-metadata cohort
 
 The November 20 cohort added 2,428 fully authored games. The subsequent legacy
-metadata review completes 274 existing profiles, raising the ready count from
-4,726 to 5,000. The catalog retains 5,261 source-reported console-only records;
-the remaining 261 legacy records are preserved and explicitly pending.
+metadata review completed 274 existing profiles, raising the ready count from
+4,726 to 5,000. Later evidence review completed SpongeBob SquigglePants and Cyber
+Citizen Shockman Zero. Further source review raised the complete metadata count
+to 5,249 of the 5,257 source-reported console-only records. The other 8
+console profiles are tracked in `metadata-review-backlog.json`.
 These counts follow the PC-collection and original-core reviews; uncertain
 records are not used to fill a round-number target.
 

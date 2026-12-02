@@ -4,8 +4,8 @@ The source snapshot contains 35,977 games: 30,209 eligible Steam games plus
 5,768 separately attributed console and non-Steam games. The latest expansion
 adds 2,428 complete-metadata console/handheld records while preserving all
 33,549 pre-expansion identities and original source prose. Current coverage is
-5,261 source-reported console-only records, including 5,000 metadata-ready
-records and 261 pending legacy records. All new additions have complete,
+5,257 source-reported console-only records, including 5,249 metadata-ready
+records and 8 pending legacy records. All new additions have complete,
 source-linked authored summaries. Exact guarded corrections cover release
 hardware, names, years, credits, modes, genres and artwork. Summary identity or
 hardware-scope corrections require explicit reviews and original-record hashes. Official playable PC collections and
@@ -15,7 +15,7 @@ This is researched coverage rather than an exhaustive historical release list.
 The follow-up review completes 274 previously pending legacy profiles, raising
 metadata-ready coverage from 4,726 to 5,000 and passing the 5,000-record milestone.
 It adds no new identities and preserves the existing 2,428-record cohort and its
-authored summaries. The remaining 261 console profiles retain explicit holds.
+authored summaries. It left 261 console profiles in the review queue.
 Vixen 357 remains in the catalog with a confirmed Windows release, reducing
 console-only coverage from 5,262 to 5,261. The full independent evidence and
 preservation audit passed with zero errors. Accepted sidecars feed the normal
@@ -63,14 +63,77 @@ public source references and evidence coverage before applying any changes.
 Each game retains `gameplayEnrichment.originalTags` and/or
 `metadataEnrichment.originalPlatforms`, together with the added facts and review
 sources. Stable IDs, source descriptions, authored discovery summaries, measured
-review counts, reception and audience data remain intact. Existing Steam desktop
-OS support stays anchored to its storefront snapshot. A later console release
+review counts, reception and audience data remain inspectable. Steam desktop OS
+support uses the imported storefront snapshot and records later native Linux or macOS additions
+when the exact Steam listing, native executable, and public depot agree. A later console release
 does not imply a native release on every backwards-compatible machine.
 Automatic reviews preserve earlier hardware claims when an article omits them;
 absence from an infobox does not retract a release. Those retained claims stay
 in a separate review queue and are not presented as newly verified facts.
 Source-confirmed aliases can be normalized, and known distribution channels,
 peripherals and processor architectures are excluded from hardware lists.
+
+`steam-product-reviews.json` records exact Steam AppIDs whose imports returned a
+parent product or shared package. Archived Valve AppInfo and publisher manuals
+identify the RailWorks Class 20 DLC and the two independently playable games in
+the Ben and Dan double pack. Imported reception figures stay in the review
+provenance. Search, ranking, and details use each game's reviewed fields and
+manual-backed gameplay summary.
+
+### Open profile review
+
+`metadata-review-backlog.json` records the starting 7,488 profiles by stable ID,
+with the reasons and platform claims that were open at the start. A profile
+counts as reviewed once every claim recorded for it has an exact source receipt.
+A gameplay receipt records what the player does and cites the evidence for the
+reviewed labels. A release receipt covers each listed platform and cites any
+retracted claim. Console profiles use the complete-metadata audit.
+
+Source receipts close 7,484 profiles, covering 256 of 259 console profiles and
+7,228 of 7,229 others. Four profiles still have open claims.
+
+`Snake` (Q1130125) remains open for gameplay and release platforms. Gremlin’s
+1976 flyer identifies the arcade game as *Blockade*. Peter Trefonas identifies
+his early TRS-80 game as *Worm*. The imported date and Windows, Linux and TRS-80
+labels still lack a source tying them to a single product with this catalog ID.
+[Imported identity](https://www.wikidata.org/wiki/Q1130125) ·
+[Gremlin’s original flyer](https://flyers.arcade-museum.com/videogames/show/4138) ·
+[Interview with Peter Trefonas](https://cen.acs.org/articles/94/i36/CEN-talks-Peter-Trefonas-photolithography.html)
+
+- *The Uncanny X-Men* (Q3989775). The issued NES manual and Nintendo’s release
+  list establish LJN’s publishing role. The original development studio still
+  needs a source. [Issued manual](https://www.digitpress.com/library/manuals/nes/Uncanny%20X-Men.pdf) ·
+  [Nintendo release list](https://web.archive.org/web/20140611225644id_/http://www.nintendo.com/consumer/downloads/nes_games.pdf)
+- *The Punisher* (Q4051248). The November 1990 and January 1991 release records
+  disagree. Sears advertised the NES cartridge in its 1990 order catalog, and
+  the February 1991 press review establishes actual play by that issue. The
+  first retail shipment still needs dated evidence. [Nintendo release list](https://web.archive.org/web/20140611225644id_/http://www.nintendo.com/consumer/downloads/nes_games.pdf) ·
+  [January 1991 listing](https://manuals.plus/m/caccae61e84b0ba9986e9762585ca3c4d63cd4735978ccbecb7e4f184a8cf20d.pdf#page=8) ·
+  [Sears catalog](https://spritecell.com/wp-content/uploads/2020/06/Sears-1990-sears-catalog-1990-pg1446-NES_full.jpg) ·
+  [February 1991 review](https://assets.reetroz.com/pages/videogames-computer-entertainment-25/read/042.webp?v=3)
+- *Ayakashi no Shiro* (Q554247). SETA’s own catalog establishes its publishing
+  role and the May 25, 1990 Game Boy release. The original development studio
+  still needs a source. [SETA’s published-game catalog](https://web.archive.org/web/19981212032653id_/http://www.seta.co.jp:80/menu/frmain.htm)
+
+`gameplay-product-role-reviews.json` records exact Steam products whose published
+purpose is a software tool, a physical board-game companion, or a linear VR
+film. A verified entry resolves the gameplay claim as `no-standalone-gameplay`.
+Any release-platform claim still needs its own source receipt.
+
+After rebuilding the catalog, run the queue report to write the verified counts
+and the current status of every profile.
+
+```sh
+.venv/bin/python scripts/catalog_review_queue.py \
+  --output .cache/metadata-review/progress.json
+```
+
+`review-non-console-gameplay.py` stages exact Steam AppIDs from the pinned CSV
+and exact article revisions for non-Steam records. The source-only gameplay
+runner accepts those inputs with `--prompt scripts/gameplay-source-review-prompt.md`.
+`review-gameplay-proof.py` checks the proposed claims independently, and
+`import-gameplay-source-review.py` replays both archived reviews before
+updating the ledger with `--apply`.
 
 Spelling aliases such as `Rogue-like`/`Roguelike` and `Rogue-lite`/`Roguelite`
 resolve to the same scoring evidence. Original source labels remain visible;
