@@ -71,7 +71,6 @@ for(const [selected,edition,key] of [
   ['steam-200260','steam-57400','batman-arkham-city'],
   ['steam-228200','steam-4560','company-of-heroes-original'],
   ['steam-65790','steam-594550','operation-flashpoint-cold-war-crisis'],
-  ['steam-33220','steam-33229','splinter-cell-conviction'],
   ['steam-1536610','wikidata-Q725120','openttd'],
   ['steam-975370','wikidata-Q248810','dwarf-fortress'],
 ]){
@@ -79,6 +78,11 @@ for(const [selected,edition,key] of [
   assert.equal(detail.game.editionKey,key);
   assert.ok(!detail.related.some(game=>game.id===edition),`Related installments should collapse reviewed ${key} editions`);
 }
+const convictionConfiguration=(await runtime.game('steam-33229')).game;
+assert.ok(!convictionConfiguration.editionKey);
+assert.equal(convictionConfiguration.steamProductReview.kind,'configuration-alias');
+assert.equal(convictionConfiguration.parentSteamId,33220);
+assert.equal((await runtime.game('steam-33220')).game.name,"Tom Clancy's Splinter Cell Conviction™");
 assert.equal((await runtime.game('steam-203650')).game.franchise,'Sonic the Hedgehog 4');
 assert.equal(runtime.search('OpenTTD',30).games.filter(game=>['steam-1536610','wikidata-Q725120'].includes(game.id)).length,1);
 assert.equal(runtime.search('Dwarf Fortress',30).games.filter(game=>['steam-975370','wikidata-Q248810'].includes(game.id)).length,1);

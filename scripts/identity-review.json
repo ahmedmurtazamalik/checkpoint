@@ -30,15 +30,6 @@
       ]
     },
     {
-      "key": "splinter-cell-conviction",
-      "basis": "Both Steam app IDs present Splinter Cell: Conviction and share its exact Wikidata game identity.",
-      "sources": ["https://store.steampowered.com/app/33220/", "https://store.steampowered.com/app/33229/", "https://www.wikidata.org/wiki/Q907508"],
-      "members": [
-        {"id": "steam-33220", "name": "Tom Clancy's Splinter Cell Conviction™", "year": 2010, "wikidata": "Q907508"},
-        {"id": "steam-33229", "name": "Tom Clancy's Splinter Cell Conviction™", "year": 2010, "wikidata": "Q907508"}
-      ]
-    },
-    {
       "key": "openttd",
       "basis": "The OpenTTD team confirms that its 2021 Steam listing distributes the game first released in 2004.",
       "franchise": "OpenTTD",

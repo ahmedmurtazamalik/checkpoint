@@ -7,7 +7,7 @@ const source=readCatalog(),review=readIdentityReview();
 const sourceById=new Map(source.map(game=>[game.id,game]));
 const result=applyIdentityReview(source,review),byId=new Map(result.games.map(game=>[game.id,game]));
 assert.equal(result.games.length,source.length);
-assert.deepEqual(result.summary,{definition:review.definition,editionGroups:6,editionRecords:12,franchiseAssignments:9});
+assert.deepEqual(result.summary,{definition:review.definition,editionGroups:5,editionRecords:10,franchiseAssignments:9});
 for(const group of review.editionGroups){
   assert.equal(group.members.length,2);
   for(const member of group.members){
@@ -25,6 +25,10 @@ for(const id of ['steam-1536610','wikidata-Q725120','steam-975370','wikidata-Q24
   assert.ok(getFranchise(byId.get(id)));
 }
 for(const id of ['steam-2124490','wikidata-Q752835','steam-1173770','wikidata-Q1415970'])assert.equal(byId.get(id)?.editionKey,undefined,'Remakes and remasters must not be merged merely by title');
+assert.equal(byId.get('steam-33220').editionKey,undefined);
+assert.equal(byId.get('steam-33229').editionKey,undefined);
+assert.equal(byId.get('steam-33229').steamProductReview.kind,'configuration-alias');
+assert.equal(byId.get('steam-33229').parentSteamId,33220);
 
 const fixture=[Object.freeze({id:'one',name:'One',year:2001,externalIds:Object.freeze({wikidata:'Q1'})}),Object.freeze({id:'two',name:'Two',year:2002})];
 const synthetic={version:1,definition:'Fixture',editionGroups:[{key:'fixture',basis:'Reviewed same game',sources:['https://example.org/one'],members:[{id:'one',name:'One',year:2001,wikidata:'Q1'},{id:'two',name:'Two',year:2002}]}],franchiseAssignments:[{id:'two',name:'Two',year:2002,franchise:'Fixture',source:'https://example.org/two'}]};
