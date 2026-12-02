@@ -72,11 +72,12 @@ def supplemental_title_key(value):
     return PLATFORMS.title_identity_key(re.sub(r"[®™]|\((?:R|TM)\)", "", value, flags=re.I))
 
 
-def extract_supplemental_html(raw_bytes):
+def extract_supplemental_html(raw_bytes, *, include_image_labels=False):
     """Deterministic visible-html-v2 extraction shared with acquisition.
 
     Substantial article/main containers take precedence over surrounding page
     navigation. The document title is identity metadata, never gameplay text.
+    A separate extraction version includes visible images' accessibility labels.
     """
     class VisibleHTML(HTMLParser):
         def __init__(self):
@@ -100,6 +101,10 @@ def extract_supplemental_html(raw_bytes):
                 self.append("\n")
             if tag in {"h1", "h2", "h3"} and not hidden:
                 self.heading_parts = []
+            if include_image_labels and tag == 'img' and not hidden and attrs.get('alt'):
+                self.append('\n' + attrs['alt'] + '\n')
+                if self.heading_parts is not None:
+                    self.heading_parts.append(attrs['alt'])
         def handle_endtag(self, tag):
             was_hidden = bool(self.stack and self.stack[-1][1])
             for index in range(len(self.stack) - 1, -1, -1):
@@ -141,18 +146,32 @@ def extract_supplemental_html(raw_bytes):
     return {"title": re.sub(r"\s+", " ", "".join(parser.title)).strip(), "text": text, "headings": [value for value in headings if value]}
 
 
-def extract_supplemental_pdf(raw_bytes):
+def extract_supplemental_pdf(raw_bytes, *, review_region=None):
     """Replay readable PDF text with a fixed Poppler command; never use OCR.
 
     Identity headings are visible text from the opening 2,000 characters. PDF
     metadata is deliberately excluded from both identity and gameplay facts.
+    A reviewed print region selects one original physical page and excludes
+    unrelated text in adjacent columns.
     """
     if not isinstance(raw_bytes, bytes) or not raw_bytes.startswith(b"%PDF-"):
         raise ValueError("source-artifact-is-not-a-pdf")
+    command = ["pdftotext", "-layout"]
+    if review_region is not None:
+        dimensions = ("pageNumber", "left", "top", "width", "height")
+        if (not isinstance(review_region, dict) or set(review_region) != set(dimensions)
+                or any(type(review_region[key]) is not int for key in dimensions)):
+            raise ValueError("printed-review-region-needs-integer-page-and-bounds")
+        page, left, top, width, height = (review_region[key] for key in dimensions)
+        if not (1 <= page <= 1000 and 0 <= left < 3000 and 0 <= top < 3000
+                and 1 <= width <= 3000 - left and 1 <= height <= 3000 - top):
+            raise ValueError("printed-review-region-outside-supported-page-bounds")
+        command += ["-f", str(page), "-l", str(page), "-r", "72", "-x", str(left),
+                    "-y", str(top), "-W", str(width), "-H", str(height)]
     try:
         version_run = subprocess.run(["pdftotext", "-v"], capture_output=True, check=True, timeout=10)
         version = (version_run.stderr or version_run.stdout).decode("utf-8", errors="replace").splitlines()[0].strip()
-        result = subprocess.run(["pdftotext", "-layout", "-", "-"], input=raw_bytes, capture_output=True, check=True, timeout=30)
+        result = subprocess.run([*command, "-", "-"], input=raw_bytes, capture_output=True, check=True, timeout=30)
     except (OSError, subprocess.SubprocessError) as error:
         raise ValueError("source-pdf-extraction-unavailable-or-failed") from error
     page_texts = ["\n".join(value for line in page.splitlines() if (value := re.sub(r"\s+", " ", line).strip()))
@@ -160,6 +179,10 @@ def extract_supplemental_pdf(raw_bytes):
     # Poppler appends a trailing form feed, not an extra visible PDF page.
     if page_texts and not page_texts[-1]:
         page_texts.pop()
+    if review_region is not None:
+        if len(page_texts) != 1:
+            raise ValueError("printed-review-region-must-have-one-own-physical-page")
+        page_texts = [""] * (page - 1) + page_texts
     text = "\n".join(page for page in page_texts if page)
     if not substantial_source_text(text) or "\ufffd" in text:
         raise ValueError("source-pdf-has-insufficient-readable-text")
@@ -212,7 +235,13 @@ def own_review_header_supports(quote, platform, title):
     lines = [line.strip() for line in quote.splitlines() if line.strip()]
     if len(lines) == 2 and supplemental_title_key(lines[0]) == expected and lines[1].upper() in labels:
         return True
+    if (len(lines) == 2 and lines[0].startswith('TEST ') and lines[0][5:] in labels
+            and supplemental_title_key(lines[1]) == expected):
+        return True
     if len(lines) == 1:
+        paired_vita = re.fullmatch(r"PS Vita『([^』]+?) 赤盤[/／]青盤』", lines[0])
+        if platform == "PS Vita" and paired_vita and supplemental_title_key(paired_vita[1]) == expected:
+            return True
         repurposed = re.fullmatch(r"[^.!?\n]{1,80} has repurposed the (.+?) code from the (.+?) to the (.+?)[.]", lines[0])
         if (repurposed and supplemental_title_key(repurposed[1]) == expected
                 and repurposed[3].upper() in labels
@@ -227,7 +256,7 @@ def own_review_header_supports(quote, platform, title):
                        or dated[2] and supplemental_title_key(dated[2]) == expected)
                 and dated[3].strip().upper() in labels and int(dated[4]) <= PLATFORMS.CUTOFF.year):
             return True
-        parenthetical = re.fullmatch(r"(.+?)\s*\(([^()]+)\)", lines[0])
+        parenthetical = re.fullmatch(r"(.+?)\s*\(([^()]+?)(?:\s+Review)?\)", lines[0], re.I)
         if parenthetical and supplemental_title_key(parenthetical[1]) == expected and parenthetical[2].upper() in labels:
             return True
     # Nintendo World Report places its short device label above a bounded
@@ -255,7 +284,7 @@ def own_review_header_supports(quote, platform, title):
         if (suffix and supplemental_title_key(suffix[1]) == expected
                 and next(value for value in suffix.groups()[1:] if value is not None).upper() in labels):
             return True
-        match = re.fullmatch(r"(" + "|".join(sorted(labels, key=len, reverse=True)) + r")\s+Review\s*[-–—:]\s*(.+)", line, re.I)
+        match = re.fullmatch(r"(" + device_pattern + r")\s+Review\s*[-–—:]\s*(.+)", line, re.I)
         if match and match[1].upper() in labels and supplemental_title_key(match[2]) == expected:
             return True
         if (line.casefold() == "review" and index + 2 < len(lines) and lines[index + 1].upper() in labels
@@ -273,7 +302,17 @@ def own_device_play_statement(quote, platform):
         return False
     if platform == "Nintendo 3DS" and re.fullmatch(r"Testé par\s*\n[^\n]{1,60}\s+sur\s*\n3DS", quote):
         return True
+    if platform == "Nintendo 3DS" and re.fullmatch(r"ニンテンドー3DS用ソフト『[^』\n]{3,100}』", quote):
+        return True
+    if platform == "Nintendo DS" and re.fullmatch(r"プレイ人数：[０-９0-9]+人\s*（DSワイヤレスプレイ時※：[０-９0-9]+人）", quote):
+        return True
+    if platform == "Wii" and re.fullmatch(r"(?:プレイヤーは右手にWiiリモコンを持って、\s*画面に映し出されるダンサーの振りつけと同じように、"
+                                            r"|Wiiリモコンを右手に持って、音楽に合わせて画面の「お手本」と同じように身体を動かすだけで、"
+                                            r"誰もが簡単にアーティストになりきってダンスが楽しめます。)", quote):
+        return True
     if platform == "Game Boy Advance" and re.search(r"\bturn off the GBA and start all over again\b", quote):
+        return True
+    if platform == "SNES" and re.search(r"\bThis Super Famicom cart(?:ridge)?\s+transports you to\b", quote):
         return True
     if platform == "Wii U" and re.fullmatch(r"The Wii U GamePad and Wii U Pro Controller have\s+the same button functionality[.]?", quote):
         return True
@@ -311,7 +350,13 @@ def spanish_metadata_hardware_supports(quote, platform, coverage):
 
 def japanese_metadata_hardware_supports(quote, platform):
     """A literal original own-card device field; no Japanese prose aliases."""
-    return bool(platform == "GameCube" and re.fullmatch(r"\s*プラットフォーム\s*\n\s*ゲームキューブ\s*", quote))
+    fields = {"GameCube": r"プラットフォーム\s*\n\s*ゲームキューブ",
+              "NES": r"(?:ファミリーコンピュータ専用ソフト|対応ハード\s*\n\s*ファミリーコンピュータ)",
+              "Sega Genesis": r"(?:このたびは)?メガドライブ用ロムカートリッジ",
+              "PlayStation 2": r"(?:対応機種\s*\n\s*プレイステーション\s*2|ゲーム機\s*\n\s*PS2|KONAMI\nPlayStation2\nJリーグウイニングイレブン2010クラブチャンピオンシップ)",
+              "PSP": r"(?:\*\s*)?対応機種:\s*\n\s*PSP",
+              "Nintendo 3DS": r"(?:対応機種：ニンテンドー3DS(?:TM)?／3DS LL|対応ハード：ニンテンドー3DS)"}
+    return platform in fields and bool(re.fullmatch(r"\s*" + fields[platform] + r"\s*", quote))
 
 
 def french_own_library_release_supports(quote, platform, title, coverage):
@@ -336,7 +381,10 @@ def hardware_quote_supports(quote, platform, coverage, title=None, *, visually_r
     if french_own_library_release_supports(clean, platform, title, coverage):
         return True
     if (visually_reviewed_manual and platform == "Sega Genesis"
-            and re.search(r"(?<!\w)Set up your Genesis System as described in its\s+instruction manual\.", clean)):
+            and (re.search(r"(?<!\w)Set up your Genesis System as described in its\s+instruction manual\.", clean)
+                 or re.fullmatch(r"Set up the Genesis [Ss]ystem and plug in Control Pad 1\.", clean))):
+        return True
+    if visually_reviewed_manual and platform == 'NES' and 'ファミリーコンピュータ' in re.sub(r'\s+', '', clean):
         return True
     if spanish_metadata_hardware_supports(clean, platform, coverage):
         return True
@@ -401,6 +449,9 @@ def german_metadata_hardware_supports(quote, platform, coverage):
 
 def own_store_header_supports(quote, platform, title, source_url):
     """Sony's own title/publisher/PS4-or-PS5 store card is product metadata."""
+    import console_fu_un_bakumatsu as bakumatsu
+    if source_url in {bakumatsu.PS3_URL, bakumatsu.PS2_EVENT}:
+        return bakumatsu.source_hardware(source_url, platform, title, quote)
     host = (urlsplit(source_url).hostname or "").casefold()
     if (host == "bandainamcoent.eu" or host.endswith(".bandainamcoent.eu")) and platform == "PlayStation 3":
         lines = [line.strip() for line in quote.splitlines() if line.strip()]
@@ -420,6 +471,14 @@ def own_store_header_supports(quote, platform, title, source_url):
     return False
 
 
+def daily_radar_test_drive_hardware(quote, platform, title, source_url):
+    return (platform == 'Game Boy Color' and title == 'Test Drive 2001'
+            and source_url == ('https://web.archive.org/web/20010304004041id_/'
+                               'http://www.dailyradar.com/reviews/game_review_1191.html')
+            and quote == ("Of the proliferation of racing games for the GBC, there are those that raise the bar a notch, "
+                          "and those that fall flat. And then there's Test Drive 2001."))
+
+
 def japanese_hardware_game_statement(quote, platform, coverage):
     """Literal '[known hardware]用…ゲーム' means a game for that hardware."""
     if re.search(r"非対応|未発売|発売予定|中止", quote):
@@ -436,11 +495,24 @@ def approved_wikipedia_title_alias(identity, game, data, box, title_quote, origi
     review = identity.get("reviewedTitleAlias")
     if not isinstance(review, dict):
         return False
+    import console_fu_un_bakumatsu as bakumatsu
+    if review.get('method') == bakumatsu.ALIAS_METHOD:
+        return bool(origin == 'manual-source-review' and review == bakumatsu.title_alias(game, data, identity.get('platforms'), digest)
+                    and supplemental_title_key(review['value']) == supplemental_title_key(title_quote))
+    from console_literal_title_alias import COOKIE_CREAM_DS_METHOD, COOKIE_CREAM_DS_TITLE, cookie_cream_ds_alias
+    if review.get("method") == COOKIE_CREAM_DS_METHOD:
+        return bool(origin == "manual-source-review" and review == cookie_cream_ds_alias(game, data, digest)
+                    and identity.get("platforms") == ["Nintendo DS"] and title_quote == COOKIE_CREAM_DS_TITLE)
     if review.get("method") == "literal-own-opening-nihongo-v1":
-        from console_literal_title_alias import opening_japanese_alias
+        from console_literal_title_alias import opening_japanese_alias, opening_title_matches
         expected = opening_japanese_alias(game, data, title_text, supplemental_title_key, digest)
         return bool(origin == "manual-source-review" and expected and review == expected
-                    and supplemental_title_key(review["value"]) == supplemental_title_key(title_quote))
+                    and opening_title_matches(game, review["value"], title_quote, supplemental_title_key))
+    if review.get("method") == "literal-own-opening-japanese-footnote-v1":
+        from console_literal_title_alias import footnote_japanese_alias
+        expected = footnote_japanese_alias(game, data, title_text, supplemental_title_key, digest)
+        return bool(origin == "manual-source-review" and expected and review == expected
+                    and supplemental_title_key(expected['value']) == supplemental_title_key(title_quote))
     if review.get("method") == "literal-own-page-title-canonical-product-v1":
         from console_literal_title_alias import literal_page_title_alias
         expected = literal_page_title_alias(game, data, title_text, supplemental_title_key, digest, source_passages(data)[0]["text"])
@@ -463,6 +535,61 @@ def approved_wikipedia_title_alias(identity, game, data, box, title_quote, origi
     return bool(relation or infobox_relation)
 
 
+def own_review_brand_title(canonical, observed, url, text):
+    """Replay an exact site's known own-game presentation."""
+    from console_literal_title_alias import (cheese_cat_astrophe_manual_title, cobra_original_title_alias, genjin_land_review_title, konami_jleague_presentation,
+                                            world_series_95_print_review_title)
+    from console_batman_gamecom_scope import acclaim_alias
+    from console_spirou_robot_invasion import review_title as spirou_title
+    from console_yakochu_sources import own_product_title as yakochu_title
+    from console_motoko_credits import original_title_alias as motoko_title
+    from console_armorines_variants import publisher_title as armorines_title
+    from console_bass_rush_sources import dreamcast_title as bass_rush_title
+    from console_transformers_prime_sources import publisher_title as transformers_title
+    from console_goemon_original_scope import publisher_title as goemon_title
+    from console_shiren_gb2_scope import system_title as shiren_gb2_title
+    from console_carrot_patch_release import review_title as carrot_patch_title
+    from console_licensed_adaptations import legends_manual_title, wwf_manual_title
+    from console_steel_cage_scope import reviewed_title as steel_cage_title
+    from console_konami_football_sources import cube_title as konami_cube_title
+    from console_thq_adaptations import nicktoons_title
+    from console_metal_max_2_scope import publisher_title as metal_max_2_title
+    from console_puyo_puyon_scope import publisher_title as puyo_puyon_title
+    from console_super_robot_wars_profiles import title_alias as robot_wars_title
+    from console_f1_hero_md_profile import title_alias as f1_hero_title
+    from console_pokemon_red_blue_profile import publisher_title as pokemon_red_blue_title
+    from console_robopon_profile import publisher_title as robopon_title
+    if (acclaim_alias(canonical, observed, url, text) or konami_jleague_presentation(canonical, observed, url, text)
+            or spirou_title(canonical, observed, url, text) or genjin_land_review_title(canonical, observed, url, text)
+            or yakochu_title(canonical, observed, url, text) or motoko_title(canonical, observed, url, text)
+            or world_series_95_print_review_title(canonical, observed, url, text)
+            or bass_rush_title(canonical, observed, url, text)
+            or transformers_title(canonical, observed, url, text)
+            or goemon_title(canonical, observed, url, text)
+            or shiren_gb2_title(canonical, observed, url, text)
+            or carrot_patch_title(canonical, observed, url, text)
+            or legends_manual_title(canonical, observed, url, text)
+            or wwf_manual_title(canonical, observed, url, text)
+            or steel_cage_title(canonical, observed, url, text)
+            or konami_cube_title(canonical, observed, url, text)
+            or nicktoons_title(canonical, observed, url, text)
+            or metal_max_2_title(canonical, observed, url, text)
+            or puyo_puyon_title(canonical, observed, url, text)
+            or robot_wars_title(canonical, observed, url, text)
+            or f1_hero_title(canonical, observed, url, text)
+            or pokemon_red_blue_title(canonical, observed, url, text)
+            or robopon_title(canonical, observed, url, text)
+            or cheese_cat_astrophe_manual_title(canonical, observed, url, text)
+            or cobra_original_title_alias(canonical, observed, url, text) or armorines_title(canonical, observed, url, text)):
+        return True
+    if (urlsplit(url).hostname not in {'nintendoworldreport.com', 'www.nintendoworldreport.com'}
+            or not canonical.startswith("Disney's ") or observed != canonical.removeprefix("Disney's ")):
+        return False
+    opening = re.escape(canonical).replace("'", "[’']").replace(r'\ and\ ', r'\ (?:and|&)\ ')
+    return bool(re.search(r'(?m)^Review\nGC\n' + re.escape(observed) + r'\nby [^\n]+\n(?:[^\n]+\n){1,3}'
+                          + opening + r'[, ]', text))
+
+
 def validated_supplemental_sources(game, data, box, supplemental_sources=None, supplemental_manifest=None, *, include_metadata_only=False):
     """Approve frozen, explicitly allowlisted own-product artifacts.
 
@@ -480,6 +607,7 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
     if not isinstance(document, dict) or document.get("version") != 1 or not isinstance(manifest, dict) or manifest.get("version") != 1:
         return [], ["supplemental-approved-manifest-unavailable"]
     valid, errors, seen = [], [], set()
+    observed_through = dt.datetime.now(dt.timezone.utc).date()
     coverage = sys.modules.get("console_coverage") or load_module("console_quality_hardware_coverage", "console_coverage.py")
     current_hardware = coverage.classify_platforms(game.get("platforms"))["consolePlatforms"]
     for record in document.get("entries", []):
@@ -500,9 +628,11 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
                 raise ValueError("source-kind-or-scope-unapproved")
             if "cc by-sa" in str(record.get("sourceLicense", "")).casefold() or "creativecommons.org/licenses/by-sa" in str(record.get("licenseUrl", "")):
                 raise ValueError("source-external-rights-cannot-inherit-wikipedia-license")
-            if record.get("extractionVersion") not in {"visible-html-v2", "pdftotext-v1", "pdf-ocr-v1", "openai-web-v1", "openai-search-v1"} or not re.match(r"\d{4}-\d{2}-\d{2}T", record.get("fetchedAt", "")):
+            from console_licensed_print_variants import DRAGON_PLAYTHROUGH_METHOD, dragon_master_playthrough
+            import console_game_boy_packages as game_boy_package
+            if record.get("extractionVersion") not in {"visible-html-v2", "visible-html-with-image-labels-v1", "pdftotext-v1", "pdf-print-region-v1", "pdf-ocr-v1", "openai-web-v1", "openai-search-v1", DRAGON_PLAYTHROUGH_METHOD, game_boy_package.METHOD} or not re.match(r"\d{4}-\d{2}-\d{2}T", record.get("fetchedAt", "")):
                 raise ValueError("source-acquisition-version-or-stamp-missing")
-            if dt.datetime.fromisoformat(record["fetchedAt"].replace("Z", "+00:00")).date() > PLATFORMS.CUTOFF:
+            if dt.datetime.fromisoformat(record["fetchedAt"].replace("Z", "+00:00")).date() > observed_through:
                 raise ValueError("source-acquisition-stamp-is-future")
             url, final = record.get("sourceUrl", ""), record.get("finalUrl", "")
             if any(urlsplit(value).scheme not in {"http", "https"} or not urlsplit(value).hostname for value in (url, final)):
@@ -526,7 +656,7 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
                 if (identity_review.get("productScope") not in expected_scopes or not identity_review.get("basis")
                         or not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T[^\s]+)?", reviewed_at)):
                     raise ValueError("source-manual-identity-review-incomplete")
-                if dt.datetime.fromisoformat(reviewed_at.replace("Z", "+00:00")).date() > PLATFORMS.CUTOFF:
+                if dt.datetime.fromisoformat(reviewed_at.replace("Z", "+00:00")).date() > observed_through:
                     raise ValueError("source-manual-identity-review-is-future")
             else:
                 raise ValueError("source-origin-unapproved")
@@ -540,10 +670,21 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
                 extracted = extract_supplemental_pdf(raw)
                 if record.get("extractionToolVersion") != extracted["toolVersion"]:
                     raise ValueError("source-pdf-extraction-tool-version-changed")
+            elif record["extractionVersion"] == "pdf-print-region-v1":
+                region = record.get("pdfReviewRegion")
+                if (record.get("kind") != "contemporary-review" or origin != "manual-source-review"
+                        or record.get("artifactKind") != "original-pdf" or not isinstance(region, dict)
+                        or record.get("identity", {}).get("titlePageNumber") != region.get("pageNumber")):
+                    raise ValueError("printed-review-region-requires-own-dated-editorial-product-page")
+                extracted = extract_supplemental_pdf(raw, review_region=region)
+                if record.get("extractionToolVersion") != extracted["toolVersion"]:
+                    raise ValueError("source-pdf-extraction-tool-version-changed")
             elif record["extractionVersion"] == "pdf-ocr-v1":
                 ocr = load_module("console_quality_manual_ocr", "console_manual_ocr.py")
-                extracted = ocr.extract_manual_ocr(raw, (record.get("ocr") or {}).get("pageNumbers"))
-                ocr.validate_visual_review(record, extracted, cutoff=PLATFORMS.CUTOFF)
+                ocr_receipt = record.get("ocr") or {}
+                extracted = ocr.extract_manual_ocr(raw, ocr_receipt.get("pageNumbers"),
+                                                   language=(ocr_receipt.get("options") or {}).get("language", "eng"))
+                ocr.validate_visual_review(record, extracted, cutoff=observed_through)
             elif record["extractionVersion"] in {"openai-web-v1", "openai-search-v1"}:
                 web = load_module("console_quality_web_supplement", "console_supplement_web.py")
                 extracted = web.extract_supplemental_web(raw)
@@ -555,38 +696,88 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
                         or record.get("extractionVersion") != extracted["toolVersion"]
                         or record.get("extractionToolVersion") != extracted["toolVersion"]):
                     raise ValueError("source-public-web-receipt-origin-url-or-version-changed")
+            elif record["extractionVersion"] == DRAGON_PLAYTHROUGH_METHOD:
+                if (origin != "manual-source-review" or record.get("kind") != "published-review" or final != url
+                        or record.get("artifactKind") != "original-html" or record.get("extractionToolVersion") != DRAGON_PLAYTHROUGH_METHOD):
+                    raise ValueError("source-playthrough-identity-or-extraction-mismatch")
+                extracted = dragon_master_playthrough(raw, game, url)
+            elif record["extractionVersion"] == game_boy_package.METHOD:
+                extracted = game_boy_package.extract(raw, game, record, ROOT)
             else:
-                extracted = extract_supplemental_html(raw)
+                extracted = extract_supplemental_html(raw, include_image_labels=record['extractionVersion'] == 'visible-html-with-image-labels-v1')
             text = record.get("text", "")
             if not text or extracted["text"] != text or digest(text) != record.get("textSha256") or extracted["title"] != record.get("title"):
                 raise ValueError("source-visible-text-or-title-does-not-reproduce")
             identity = record.get("identity", {})
+            import console_hercules_package as hercules_package
+            if url == hercules_package.CATALOG and not hercules_package.package_reproduces(record, raw, extracted, ROOT):
+                raise ValueError("source-original-hercules-retail-package-does-not-reproduce")
             title = identity.get("canonicalTitle", "")
             allowed_titles = {supplemental_title_key(game["name"]), supplemental_title_key(title_text(box.get("title") or box.get("name") or ""))}
             title_quote, platform_quote = identity.get("titleQuote", ""), identity.get("platformQuote", "")
             observed_alias = identity.get("observedTitleAlias")
-            observed_alias_valid = bool(observed_alias and diacritic_title_alias(title, observed_alias)
-                                        and observed_alias in title_quote)
+            release_heading_alias = (observed_alias == title.replace(" & ", " and ") and " & " in title
+                                     and re.search(r"\bannounced that " + re.escape(title) + r" for [^.!?\n]+? is now available\b", text))
+            from console_licensed_original_variants import jet_fusion_release_title, robocop_manual_title, wacky_sports_manual_title
+            from console_licensed_adaptations import (aguri_manual_hardware, aguri_manual_title, edition_printed_hardware,
+                                                      edition_printed_title, pugsley_manual_title)
+            from console_licensed_print_variants import (aragorn_launch_title, batman_cd_review_title, dragon_master_playthrough_hardware,
+                                                        jackass_ds_review_hardware, wrestlemania_n64_manual_title)
+            import console_ys_mask_of_sun as ys_mask
+            import console_tengai_makyo_ii as tengai_ii
+            observed_alias_valid = bool(observed_alias and observed_alias in title_quote
+                                        and (release_heading_alias or diacritic_title_alias(title, observed_alias)
+                                             or own_review_brand_title(title, observed_alias, url, text)
+                                             or robocop_manual_title(game, record, identity)
+                                             or jet_fusion_release_title(game, record, identity, text)
+                                             or wacky_sports_manual_title(game, record, identity, text)
+                                             or batman_cd_review_title(title, observed_alias, url, text)
+                                             or pugsley_manual_title(game, record, identity)
+                                             or aguri_manual_title(game, record, identity, text)
+                                             or ys_mask.manual_title(game, record, identity)
+                                             or tengai_ii.title_alias(title, observed_alias, url, text)
+                                             or edition_printed_title(game, record, identity, text)
+                                             or wrestlemania_n64_manual_title(game, record, identity)))
             if observed_alias is not None and not observed_alias_valid:
-                raise ValueError("source-observed-title-alias-is-not-literal-diacritic-only")
+                raise ValueError("source-observed-title-alias-is-not-an-exact-presentation")
             reviewed_alias_valid = approved_wikipedia_title_alias(identity, game, data, box, title_quote, origin)
             if identity.get("reviewedTitleAlias") is not None and not reviewed_alias_valid:
                 raise ValueError("source-reviewed-regional-title-alias-does-not-reproduce")
+            catalog_title_valid = False
+            if identity.get("catalogManualIdentity") is not None:
+                from console_printed_manual_catalog import exact_title
+                catalog_title_valid = exact_title(game, record, extracted, ROOT, extract_supplemental_html)
+                if not catalog_title_valid:
+                    raise ValueError("source-printed-manual-catalog-title-does-not-reproduce")
             page_title_proof = False
             if identity.get("titlePageNumber") is not None:
                 page_number = identity["titlePageNumber"]
                 pages = extracted.get("pages", [])
-                if (record["extractionVersion"] not in {"pdftotext-v1", "pdf-ocr-v1"} or origin != "manual-source-review"
+                if (record["extractionVersion"] not in {"pdftotext-v1", "pdf-print-region-v1", "pdf-ocr-v1"} or origin != "manual-source-review"
                         or not isinstance(page_number, int) or isinstance(page_number, bool) or not 1 <= page_number <= len(pages)
                         or digest(pages[page_number - 1]) != identity.get("titlePageTextSha256")
                         or not title_quote or title_quote not in pages[page_number - 1]):
                     raise ValueError("source-pdf-approved-visible-title-page-does-not-reproduce")
                 page_title_proof = True
+            import console_yakochu_sources as yakochu
+            from console_armorines_variants import publisher_title as armorines_title
+            from console_thq_adaptations import monsters_booklet_hardware, nicktoons_title
+            from console_licensed_adaptations import surma_launch_title
+            from console_ferrari_flintstones_variants import flintstones_genesis_title, original_hardware as ferrari_flintstones_hardware
+            from console_super_robot_wars_profiles import hardware_in_header as robot_wars_hardware_in_header
+            publisher_title_header = (yakochu.own_athena_header(title, observed_alias, url, text)
+                                      or armorines_title(title, observed_alias, url, text)
+                                      or nicktoons_title(title, observed_alias, url, text)
+                                      or surma_launch_title(title, observed_alias, url, text)
+                                      or flintstones_genesis_title(title, url, text)
+                                      or aragorn_launch_title(title, url, text))
             if (identity.get("status") != "exact-product" or not identity.get("basis") or not title
                     or supplemental_title_key(title) not in allowed_titles
-                    or not title_quote or (title_quote not in text and title_quote not in extracted["title"]) or not platform_quote or platform_quote not in text
-                    or not (supplemental_title_key(title) in supplemental_title_key(title_quote) or observed_alias_valid or reviewed_alias_valid)
-                    or not (page_title_proof or any(title_quote in heading for heading in extracted["headings"] + [extracted["title"]]))):
+                    or not title_quote or (title_quote not in text and title_quote not in extracted["title"]) or not platform_quote
+                    or (platform_quote not in text and not robot_wars_hardware_in_header(url, platform_quote, extracted['title']))
+                    or not (supplemental_title_key(title) in supplemental_title_key(title_quote) or observed_alias_valid or reviewed_alias_valid or catalog_title_valid)
+                    or not (page_title_proof or publisher_title_header
+                            or any(title_quote in heading for heading in extracted["headings"] + [extracted["title"]]))):
                 raise ValueError("source-own-product-title-proof-unverified")
             header_without_title = re.sub(re.escape(title), "", " ".join(extracted["headings"][:1] + [extracted["title"]]), flags=re.I)
             if re.search(r"\b(?:remakes?|remaster(?:ed)?|HD|deluxe|definitive|anniversary|collection|compilation|expansion|DLC)\b", header_without_title, re.I):
@@ -594,6 +785,33 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
             hardware = coverage.classify_platforms(identity.get("platforms"))
             hardware_title = (identity["reviewedTitleAlias"]["value"] if reviewed_alias_valid
                               else observed_alias if observed_alias_valid else title)
+            from console_formula_one_06_reviews import original_review_hardware
+            from console_f1_circus_manual import famicom_hardware
+            from console_crackout_manual import manual_hardware as crackout_disk_hardware
+            from console_buzz_junior_scope import original_review_hardware as buzz_review_hardware
+            from console_fu_un_bakumatsu import source_hardware as bakumatsu_hardware
+            from console_spirou_robot_invasion import review_hardware as spirou_hardware
+            from console_literal_title_alias import (a_rank_thunder_review_hardware, cobra_review_hardware, evander_boxing_review_hardware,
+                                                    genjin_land_review_hardware)
+            from console_motoko_credits import exact_review_hardware as motoko_hardware
+            from console_armorines_variants import typed_hardware_quote as armorines_hardware
+            from console_bass_rush_sources import hardware_quote as bass_rush_hardware
+            from console_ssx3_sources import manual_hardware_quote as ssx3_hardware
+            from console_transformers_prime_sources import developer_platform as transformers_hardware
+            from console_goemon_original_scope import playstation_hardware as goemon_hardware
+            from console_shiren_gb2_scope import system_hardware as shiren_gb2_hardware
+            from console_carrot_patch_release import review_hardware as carrot_patch_hardware
+            from console_licensed_adaptations import legends_guide_hardware, wwf_manual_hardware
+            from console_steel_cage_scope import hardware_quote as steel_cage_hardware
+            from console_konami_football_sources import hardware_quote as konami_football_hardware
+            from console_nba_original_sources import hardware_quote as nba_original_hardware
+            from console_metal_max_scope import source_hardware as metal_max_hardware
+            from console_puyo_puyon_scope import source_hardware as puyo_puyon_hardware
+            from console_azure_dreams_sources import konami_compatibility as azure_hardware
+            from console_robopon_profile import publisher_hardware as robopon_hardware
+            from console_somari_release import review_hardware as somari_hardware
+            from console_super_robot_wars_profiles import hardware_quote as robot_wars_hardware
+            from console_f1_hero_md_profile import hardware_quote as f1_hero_hardware
             if (hardware["status"] != "reported-console-only" or not set(hardware["consolePlatforms"]).issubset(current_hardware)
                     or not (record["extractionVersion"] == "pdf-ocr-v1"
                             or re.search(r"\b(?:platforms?|systems?|formats?|consol[ae]s?|versions?|releases?|exclusive|reviewed\s+on|test[ée]\s+(?:pour|sur)|for|on)\b", platform_quote, re.I)
@@ -602,15 +820,96 @@ def validated_supplemental_sources(game, data, box, supplemental_sources=None, s
                                    or own_device_play_statement(platform_quote, platform)
                                    or japanese_hardware_game_statement(platform_quote, platform, coverage)
                                    or japanese_metadata_hardware_supports(platform_quote, platform)
+                                   or metal_max_hardware(platform_quote, platform, hardware_title, url)
+                                   or puyo_puyon_hardware(platform_quote, platform, hardware_title, url)
+                                   or azure_hardware(platform_quote, platform, hardware_title, url)
+                                   or robopon_hardware(platform_quote, platform, hardware_title, url)
+                                   or somari_hardware(platform_quote, platform, hardware_title, url)
+                                   or robot_wars_hardware(platform_quote, platform, hardware_title, url)
+                                   or ys_mask.manual_hardware(platform_quote, platform, hardware_title, url)
+                                   or tengai_ii.source_hardware(platform_quote, platform, hardware_title, url)
+                                   or game_boy_package.package_hardware(platform_quote, platform, hardware_title, url)
+                                   or edition_printed_hardware(platform_quote, platform, hardware_title, url)
                                    or french_own_library_release_supports(platform_quote, platform, hardware_title, coverage)
                                    or spanish_metadata_hardware_supports(platform_quote, platform, coverage)
                                    or german_metadata_hardware_supports(platform_quote, platform, coverage)
+                                   or buzz_review_hardware(url, title_quote, platform_quote, platform)
+                                   or spirou_hardware(platform_quote, platform, hardware_title, url)
+                                   or daily_radar_test_drive_hardware(platform_quote, platform, hardware_title, url)
+                                   or genjin_land_review_hardware(platform_quote, platform, hardware_title, url)
+                                   or a_rank_thunder_review_hardware(platform_quote, platform, hardware_title, url)
+                                   or evander_boxing_review_hardware(platform_quote, platform, hardware_title, url)
+                                   or yakochu.exact_hardware(platform_quote, platform, hardware_title, url)
+                                   or motoko_hardware(platform_quote, platform, hardware_title, url)
+                                   or cobra_review_hardware(platform_quote, platform, hardware_title, url)
+                                   or armorines_hardware(hardware_title, url, platform, platform_quote,
+                                       record['extractionVersion'] == 'pdf-ocr-v1')
+                                   or bass_rush_hardware(platform_quote, platform, hardware_title, url,
+                                                        record['extractionVersion'] == 'pdf-ocr-v1')
+                                   or transformers_hardware(platform_quote, platform, hardware_title, url)
+                                   or goemon_hardware(platform_quote, platform, hardware_title, url)
+                                   or shiren_gb2_hardware(platform_quote, platform, hardware_title, url)
+                                   or carrot_patch_hardware(platform_quote, platform, hardware_title, url)
+                                   or legends_guide_hardware(platform_quote, platform, hardware_title, url)
+                                   or wwf_manual_hardware(platform_quote, platform, hardware_title, url)
+                                   or jackass_ds_review_hardware(platform_quote, platform, hardware_title, url)
+                                   or dragon_master_playthrough_hardware(platform_quote, platform, hardware_title, url)
+                                   or steel_cage_hardware(platform_quote, platform, hardware_title, url)
+                                   or konami_football_hardware(platform_quote, platform, hardware_title, url)
+                                   or nba_original_hardware(platform_quote, platform, hardware_title, url)
+                                   or ferrari_flintstones_hardware(hardware_title, url, platform, platform_quote)
+                                   or crackout_disk_hardware(record, platform)
+                                   or original_review_hardware(platform_quote, platform, hardware_title, url)
                                    for platform in hardware["consolePlatforms"]))
                     or re.search(r"\b(?:not|unreleased|cancelled|canceled|planned|upcoming)\b|非対応|未発売|発売予定|中止", platform_quote, re.I)):
                 raise ValueError("source-own-release-platform-link-unverified")
             for platform in hardware["consolePlatforms"]:
-                if not hardware_quote_supports(platform_quote, platform, coverage, hardware_title,
-                        visually_reviewed_manual=record["extractionVersion"] == "pdf-ocr-v1"):
+                if not (original_review_hardware(platform_quote, platform, hardware_title, url) or famicom_hardware(record, platform)
+                        or metal_max_hardware(platform_quote, platform, hardware_title, url)
+                        or puyo_puyon_hardware(platform_quote, platform, hardware_title, url)
+                        or azure_hardware(platform_quote, platform, hardware_title, url)
+                        or robopon_hardware(platform_quote, platform, hardware_title, url)
+                        or somari_hardware(platform_quote, platform, hardware_title, url)
+                        or robot_wars_hardware(platform_quote, platform, hardware_title, url)
+                        or f1_hero_hardware(platform_quote, platform, hardware_title, url)
+                        or ys_mask.manual_hardware(platform_quote, platform, hardware_title, url)
+                        or tengai_ii.source_hardware(platform_quote, platform, hardware_title, url)
+                        or game_boy_package.package_hardware(platform_quote, platform, hardware_title, url)
+                        or aguri_manual_hardware(platform_quote, platform, hardware_title, url)
+                        or edition_printed_hardware(platform_quote, platform, hardware_title, url)
+                        or crackout_disk_hardware(record, platform)
+                        or buzz_review_hardware(url, title_quote, platform_quote, platform)
+                        or bakumatsu_hardware(url, platform, hardware_title, platform_quote)
+                        or spirou_hardware(platform_quote, platform, hardware_title, url)
+                        or daily_radar_test_drive_hardware(platform_quote, platform, hardware_title, url)
+                        or genjin_land_review_hardware(platform_quote, platform, hardware_title, url)
+                        or a_rank_thunder_review_hardware(platform_quote, platform, hardware_title, url)
+                        or evander_boxing_review_hardware(platform_quote, platform, hardware_title, url)
+                        or yakochu.exact_hardware(platform_quote, platform, hardware_title, url)
+                        or motoko_hardware(platform_quote, platform, hardware_title, url)
+                        or cobra_review_hardware(platform_quote, platform, hardware_title, url)
+                        or armorines_hardware(hardware_title, url, platform, platform_quote,
+                            record['extractionVersion'] == 'pdf-ocr-v1')
+                        or bass_rush_hardware(platform_quote, platform, hardware_title, url,
+                                             record['extractionVersion'] == 'pdf-ocr-v1')
+                        or ssx3_hardware(platform_quote, platform, hardware_title, url,
+                                         record['extractionVersion'] == 'pdf-ocr-v1')
+                        or monsters_booklet_hardware(hardware_title, url, platform, platform_quote,
+                                                     record['extractionVersion'] == 'pdf-ocr-v1')
+                        or transformers_hardware(platform_quote, platform, hardware_title, url)
+                        or goemon_hardware(platform_quote, platform, hardware_title, url)
+                        or shiren_gb2_hardware(platform_quote, platform, hardware_title, url)
+                        or carrot_patch_hardware(platform_quote, platform, hardware_title, url)
+                        or legends_guide_hardware(platform_quote, platform, hardware_title, url)
+                        or wwf_manual_hardware(platform_quote, platform, hardware_title, url)
+                        or jackass_ds_review_hardware(platform_quote, platform, hardware_title, url)
+                        or dragon_master_playthrough_hardware(platform_quote, platform, hardware_title, url)
+                        or steel_cage_hardware(platform_quote, platform, hardware_title, url)
+                        or konami_football_hardware(platform_quote, platform, hardware_title, url)
+                        or nba_original_hardware(platform_quote, platform, hardware_title, url)
+                        or ferrari_flintstones_hardware(hardware_title, url, platform, platform_quote)
+                        or hardware_quote_supports(platform_quote, platform, coverage, hardware_title,
+                            visually_reviewed_manual=record["extractionVersion"] == "pdf-ocr-v1")):
                     raise ValueError("source-platform-quote-does-not-support-declared-hardware")
             prepared_text = text
             editorial_scope = record.get("editorialScope")
@@ -713,10 +1012,12 @@ def proof(passage, start, end, basis):
     words = list(re.finditer(r"\S+", text[start:end]))
     if len(words) > 20:
         end = start + words[19].end()
+    source_kind = ({"sourceKind": "wikipedia-gameplay"}
+                   if passage["section"].startswith("Selected original gameplay: ") else {})
     return {"sourceUrl": passage["sourceUrl"], "sourceRevision": passage["sourceRevision"],
             "sourceSha256": passage["sourceSha256"], "section": passage["section"],
             "sectionSha256": digest(text), "excerpt": text[start:end],
-            "matchStart": start, "matchEnd": end, "basis": basis, **LICENSE}
+            "matchStart": start, "matchEnd": end, "basis": basis, **source_kind, **LICENSE}
 
 
 def platform_fighter_classification(game, data, box, passages):
@@ -987,6 +1288,32 @@ def introductory_company(data, game, field, passages):
     return [company], [evidence]
 
 
+def explicit_opening_series(game, passages):
+    """Read verified explicit series relationships in exact product introductions."""
+    reviewed = {
+        'wikidata-Q2480473': (
+            'The Itchy & Scratchy Game', ' is ',
+            'Based on the American animated television series The Simpsons, it stars the cat and mouse pair Itchy & Scratchy',
+            'The Simpsons', 'explicit-licensed-television-series',
+        ),
+        'wikidata-Q1965664': (
+            'Zero the Kamikaze Squirrel', ', released years later in Japan',
+            'It is a spin-off/sequel of the Aero the Acro-Bat series.',
+            'Aero the Acro-Bat', 'explicit-own-opening-series',
+        ),
+    }
+    if game['id'] not in reviewed or not passages:
+        return [], []
+    name, continuation, excerpt, series, kind = reviewed[game['id']]
+    introduction = passages[0]
+    text = introduction['text']
+    if (game['name'] != name or introduction['section'] != 'Introduction'
+            or not text.startswith(name + continuation) or text.count(excerpt) != 1):
+        return [], []
+    offset = text.index(excerpt)
+    return [series], [proof(introduction, offset, offset + len(excerpt), kind)]
+
+
 def source_record(game, cache_directories):
     qid = GAMEPLAY.wikidata_id(game)
     errors = []
@@ -1051,6 +1378,9 @@ def select_product_infobox(data, boxes, game):
     matches = [box for box in boxes if PLATFORMS.title_identity_key(title_text(box.get("title") or box.get("name") or "")) == expected]
     if len(boxes) == 1 and (matches or not (boxes[0].get("title") or boxes[0].get("name"))):
         return boxes[0], "exact-product-title" if matches else "exact-page-qid-single-untitled-infobox"
+    from console_moonwalker_home import GAME_ID as moonwalker_id, SELECTION as moonwalker_selection, selected_box as moonwalker_box
+    if game.get('id') == moonwalker_id and (home := moonwalker_box(game, data, boxes, digest)):
+        return home, moonwalker_selection
     dated = [box for box in matches if release_year(box) == game.get("year")]
     if len(dated) == 1:
         return dated[0], "exact-product-title-and-release-year"
@@ -1122,6 +1452,18 @@ def explicit_title_presentation(data, boxes, game):
             and re.search(r"\bseparate\b[^.!?\n]{0,45}\btitle\b", opening, re.I)
             and all(title_text(box.get("title") or box.get("name") or "") for box in boxes[1:])):
         return boxes[0], "literal-title-presentation:main-untitled-with-separate-named-sibling"
+    import console_sitio_release as sitio
+    if len(boxes) == 1 and sitio.exact_game(game, data, boxes[0], digest):
+        return boxes[0], sitio.TITLE_METHOD
+    import console_black_manta_release as black_manta
+    if len(boxes) == 1 and black_manta.exact_game(game, data, boxes[0], digest):
+        return boxes[0], black_manta.TITLE_METHOD
+    import console_boxing_legends_sources as boxing_legends
+    if len(boxes) == 1 and boxing_legends.exact_game(game, data, boxes[0], digest):
+        return boxes[0], boxing_legends.TITLE_METHOD
+    import console_somari_release as somari
+    if len(boxes) == 1 and somari.exact_game(game, data, boxes[0], digest):
+        return boxes[0], somari.TITLE_METHOD
     if len(boxes) != 1 or release_year(boxes[0]) != game.get("year"):
         return None, None
     box = boxes[0]
@@ -1323,6 +1665,56 @@ def reviewed_cooperative_mode_augmentation(data, box, passages, maintained, curr
     return []
 
 
+def official_ds_wireless_mode(game, modes, supplemental):
+    """Read published two-player battles from an exact Nintendo DS card."""
+    if game.get('platforms') != ['Nintendo DS'] or [item['tag'] for item in modes] != ['Singleplayer']:
+        return None
+    for source in supplemental:
+        url = urlsplit(source['url'])
+        if (source['kind'] != 'supplemental-official-product' or source['objectiveOnly']
+                or source.get('platformScope') != ['Nintendo DS'] or url.hostname != 'www.nintendo.co.jp'
+                or not re.fullmatch(r'/ds/software/[a-z0-9]+/index\.html', url.path)):
+            continue
+        text = source['text']
+        if not re.search(r'(?m)^プレイ人数：[１1]人\n（DSワイヤレスプレイ時※：[２2]人）$', text):
+            continue
+        battle = re.search(r'(?m)^プレイヤー同士の通信プレイでは、[^\n]+?対戦も可能です。$', text)
+        if battle is None:
+            continue
+        fields = ('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                  'manifestEntrySha256', 'platformScope', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense')
+        return {**{field: source[field] for field in fields}, 'tag': 'Multiplayer',
+                'sourceUrl': source['url'], 'section': source['field'], 'sourceField': source['field'],
+                'sourceKind': source['kind'], 'sourceTextSha256': source['sectionSha256'],
+                'excerpt': battle[0], 'matchStart': battle.start(), 'matchEnd': battle.end(),
+                'basis': 'nintendo-ds-own-card-two-player-wireless-battles'}
+    return None
+
+
+def official_psp_wireless_mode(game, modes, supplemental):
+    """Read the publisher's explicitly PSP-only multiplayer in a cross-platform release."""
+    if game.get('name') != 'Ghost Rider' or 'PSP' not in game.get('platforms', []) or [item['tag'] for item in modes] != ['Singleplayer']:
+        return None
+    for source in supplemental:
+        url = urlsplit(source['url'])
+        if (source['kind'] != 'supplemental-official-product' or source['objectiveOnly']
+                or source.get('platformScope') != ['PlayStation 2', 'PSP'] or url.hostname != 'ir.take2games.com'
+                or url.path != '/static-files/1b18ebb4-3612-4cf5-9e01-15ab0c0aeeb9'):
+            continue
+        match = re.search(r'(?m)^-- PSP offers new gameplay including game sharing, and Wi-Fi\nmultiplayer racing for up to four players\.$',
+                          source['text'])
+        if match is None:
+            continue
+        fields = ('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                  'manifestEntrySha256', 'platformScope', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense')
+        return {**{field: source[field] for field in fields}, 'tag': 'Multiplayer',
+                'sourceUrl': source['url'], 'section': source['field'], 'sourceField': source['field'],
+                'sourceKind': source['kind'], 'sourceTextSha256': source['sectionSha256'],
+                'excerpt': match[0], 'matchStart': match.start(), 'matchEnd': match.end(),
+                'modePlatformScope': ['PSP'], 'basis': 'publisher-psp-wifi-racing'}
+    return None
+
+
 def reviewed_release_proofs(game, metadata_reviews=None, *, data=None, box=None):
     """Only explicit, per-hardware manual reviews can support infobox omissions.
 
@@ -1333,6 +1725,19 @@ def reviewed_release_proofs(game, metadata_reviews=None, *, data=None, box=None)
     reviews = game.get("metadataEnrichment", {}).get("platformReviews", [])
     if isinstance(reviews, dict):
         reviews = [reviews]
+    from console_stardust_scope import KIND as STARDUST_RELEASE, valid as valid_stardust_release
+    from console_balloon_kid_scope import METHOD as BALLOON_KID_METHOD, proved_release as valid_balloon_kid_release
+    import console_double_dragon_ii_release as double_dragon
+    import console_kirby_adventure_release as kirby_adventure
+    import console_zelda_original_release as zelda_original
+    import console_crackout_manual as crackout
+    import console_world_cup_scope as world_cup
+    import console_roadsters_dual_mode as roadsters
+    import console_wrestlemania_dual_mode as wrestlemania
+    import console_azure_dreams_sources as azure_dreams
+    exact_hardware_reviewers = {kirby_adventure.KIND: kirby_adventure, zelda_original.KIND: zelda_original,
+                                crackout.KIND: crackout, world_cup.HARDWARE_PROOF: world_cup,
+                                roadsters.KIND: roadsters, wrestlemania.KIND: wrestlemania, azure_dreams.KIND: azure_dreams}
     result = {}
     for review in reviews:
         review_file = Path(str(review.get("reviewFile") or "")).name
@@ -1369,6 +1774,28 @@ def reviewed_release_proofs(game, metadata_reviews=None, *, data=None, box=None)
                 for item in entry.get("evidence", []):
                     if item.get("field") != "platforms" or not re.match(r"https?://", item.get("sourceUrl", "")) or not item.get("basis"):
                         continue
+                    if item.get('kind') == STARDUST_RELEASE:
+                        if data is None:
+                            data, box, _ = source_record(game, DEFAULT_CACHES)
+                        if not data or not valid_stardust_release(game, data, box, item, root=ROOT,
+                                extract=extract_supplemental_html, digest=digest):
+                            continue
+                    if item.get('kind') == double_dragon.HARDWARE_PROOF:
+                        if data is None:
+                            data, box, _ = source_record(game, DEFAULT_CACHES)
+                        if not data or not double_dragon.retained_hardware_valid(game, data, box, item, ROOT, digest):
+                            continue
+                    if exact_case := exact_hardware_reviewers.get(item.get('kind')):
+                        if data is None:
+                            data, box, _ = source_record(game, DEFAULT_CACHES)
+                        if not data or not exact_case.retained_hardware_valid(game, data, box, item, ROOT, digest):
+                            continue
+                    if item.get('sourceMethod') == BALLOON_KID_METHOD:
+                        if data is None:
+                            data, box, _ = source_record(game, DEFAULT_CACHES)
+                        if not data or not valid_balloon_kid_release(game, data, box, item, root=ROOT,
+                                extract_html=extract_supplemental_html, extract_pdf=extract_supplemental_pdf, digest=digest):
+                            continue
                     if item.get('kind') == 'archived-primary-release-proof':
                         from console_primary_release_artifact import valid_artifact
                         if not valid_artifact(game, item, root=ROOT, cutoff=PLATFORMS.CUTOFF,
@@ -1424,7 +1851,8 @@ def applied_field_review(game, field, metadata_reviews=None):
 def reviewed_release_chronology(game, data, box, metadata_reviews=None):
     from console_release_chronology import replay
     return replay(game, data, box, applied_field_review(game, 'year', metadata_reviews),
-        root=ROOT, cutoff=PLATFORMS.CUTOFF, extract=extract_supplemental_html, platforms=PLATFORMS)
+        root=ROOT, cutoff=PLATFORMS.CUTOFF, extract=extract_supplemental_html, platforms=PLATFORMS,
+        extract_pdf=extract_supplemental_pdf)
 
 
 def hardware_field(raw):
@@ -1568,14 +1996,53 @@ def primary_company_field_override(game, data, field, raw_field, values, maintai
         label, value = field.title(), ", ".join(companies)
         excerpt = label + "\n" + value
         year_quote = primary.get("releaseYearQuote", "")
+        format = primary.get("creditFormat", "role-line")
+        dated_release = re.search(r"\b(?:release(?:d|\s+date)?|published)\b.{0,100}\b" + str(game["year"]) + r"\b", year_quote, re.I | re.S)
+        from console_attack_titan_original import ROLE_FORMAT, publisher_roster_matches
+        import console_n_plus_credits
+        import console_ragnarok_ds_credits
+        import console_rock_band_credits
+        import console_dreamworks_original_variants as dreamworks
+        if format == ROLE_FORMAT:
+            excerpt = primary.get("excerpt", "")
+            dated_release = publisher_roster_matches(game, field, values, companies, primary, record["text"],
+                                                     ROOT, extract_supplemental_pdf)
+        elif format == console_n_plus_credits.ROLE_FORMAT:
+            excerpt = primary.get("excerpt", "")
+            dated_release = console_n_plus_credits.matches(game, field, values, companies, primary, record["text"],
+                                                           ROOT, extract_supplemental_html, extract_supplemental_pdf)
+        elif format == console_rock_band_credits.ROLE_FORMAT:
+            from console_supplement_web import extract_supplemental_web
+            excerpt = primary.get("excerpt", "")
+            dated_release = console_rock_band_credits.matches(game, field, raw_field, values, companies, primary,
+                                                              record["text"], ROOT, extract_supplemental_web)
+        elif format == console_ragnarok_ds_credits.ROLE_FORMAT:
+            from console_supplement_web import extract_supplemental_web
+            excerpt = primary.get("excerpt", "")
+            dated_release = console_ragnarok_ds_credits.matches(game, field, values, companies, primary,
+                record["text"], ROOT, extract_supplemental_html, extract_supplemental_web)
+        elif format == dreamworks.FLUSHED_DEVELOPER_FORMAT:
+            excerpt = primary.get("excerpt", "")
+            dated_release = dreamworks.flushed_developer_credit(game, field, raw_field, values, companies,
+                                                                primary, record["text"])
+        elif format == "release-notice-retained-developer":
+            excerpt = primary.get("excerpt", "")
+            title = re.escape(game["name"])
+            if (field != "developer" or companies != values
+                    or not re.fullmatch(r"Developed by " + re.escape(value) + r", " + title
+                                        + r"\b[^\n]+?\bis available now\b[^\n]*", excerpt)):
+                continue
+            dated_release = re.search(r"\b" + str(game["year"]) + r"\b.{0,220}?\bannounced that "
+                                      + title + r" for [^.!?\n]+? is now available\b", year_quote)
+        elif format != "role-line":
+            continue
         platforms = coverage.classify_platforms(primary.get("platforms"))
         full_sha = source["identity"]["extractedFullTextSha256"]
         if (primary.get("sourceMetadataLabel") != label or primary.get("sourceMetadataValue") != value
                 or primary.get("excerpt") != excerpt or record["text"].count(excerpt) != 1
                 or not re.search(r"(?m)^" + re.escape(excerpt) + r"(?:\n|$)", record["text"])
                 or primary.get("sourceTextSha256") != full_sha or digest(record["text"]) != full_sha
-                or not year_quote or year_quote not in record["text"]
-                or not re.search(r"\b(?:release(?:d|\s+date)?|published)\b.{0,100}\b" + str(game["year"]) + r"\b",year_quote,re.I | re.S)
+                or not dated_release or year_quote not in record["text"]
                 or platforms["status"] != "reported-console-only" or not platforms["consolePlatforms"]
                 or set(platforms["consolePlatforms"]) - current or set(platforms["consolePlatforms"]) - set(source["platformScope"])):
             continue
@@ -1600,6 +2067,10 @@ def original_product_genre_credit(game, data, raw_field, values, maintained, har
         return console_selected_scope.genre_credit(game,data,raw_field,values,maintained,hardware,sys.modules[__name__])
     if not scope or hardware.get("holds") or not maintained:
         return None
+    if game['id'] == 'wikidata-Q555897':
+        import console_selected_scope
+        return console_selected_scope.batman_genre_credit(game, data, raw_field, values, maintained, hardware,
+                                                         sys.modules[__name__])
     document=cached_json(DEFAULT_SUPPLEMENTAL) if supplemental_sources is None else supplemental_sources
     if not isinstance(document,dict):
         return None
@@ -1655,7 +2126,95 @@ def original_product_company_credit(game, data, field, raw_field, values, mainta
     retained with an exact primary role proof or assigned explicitly to
     a separately named release already excluded by the hardware review.
     """
+    import console_tamagotchi_world_credits as tamagotchi
+    import console_licensed_adaptations as licensed
+    import console_licensed_original_variants as licensed_original
+    import console_licensed_print_variants as licensed_print
+    import console_wrestlemania_dual_mode as wrestlemania
+    import console_beckham_soccer as beckham
+    if game['id'] == beckham.GAME_ID and field in beckham.FIELDS:
+        return beckham.company_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] == wrestlemania.GAME_ID and field == 'developer':
+        return wrestlemania.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] == licensed_original.JET_FUSION and field == 'developer':
+        return licensed_original.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] == licensed_original.ROBOCOP and field == 'publisher':
+        return licensed_original.publisher_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] == licensed_print.ROCKY_BULLWINKLE and field == 'publisher':
+        return licensed_print.publisher_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] == licensed.MR_NUTZ and field == 'publisher':
+        return licensed.publisher_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] in licensed.DEVELOPMENT and field == 'developer':
+        return licensed.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    if game['id'] == tamagotchi.GAME_ID and field == 'developer':
+        return tamagotchi.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    import console_tmnt_mutant_nightmare_credits as mutant_nightmare
+    if game['id'] == mutant_nightmare.GAME_ID and field == 'developer':
+        return mutant_nightmare.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    import console_bomberman_jetters_credits as bomberman_jetters
+    if game['id'] == bomberman_jetters.GAME_ID and field == 'developer':
+        return bomberman_jetters.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    import console_ssx3_sources as ssx3
+    if game['id'] == ssx3.GAME_ID and field == 'developer':
+        return ssx3.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    import console_gameplay_variants as variant_credits
+    if (game['id'] in {variant_credits.DR_FRANKEN, variant_credits.PINK_HOLLYWOOD,
+                       variant_credits.BUBBLE_BOBBLE_PART_2, variant_credits.URBAN_STRIKE} and field == 'developer'):
+        return variant_credits.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+    import console_stardust_scope
+    if console_stardust_scope.required(game) and not hardware.get("holds"):
+        return console_stardust_scope.developer_proof(game, data, field, raw_field, values, maintained,
+            hardware.get("retainedConsoleEditionReview") or {}, digest)
     scope = hardware.get("originalProductScopeReview") or {}
+    import console_bubble_bath_babes_scope as bubble_bath_babes
+    if scope.get('sourceMethod') == bubble_bath_babes.METHOD and field == 'publisher':
+        return bubble_bath_babes.publisher_scope(game, data, raw_field, values, maintained, hardware)
+    import console_ys_mask_of_sun as ys_mask
+    if scope.get('sourceMethod') == ys_mask.METHOD:
+        return ys_mask.company_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_tengai_makyo_ii as tengai_ii
+    if scope.get('sourceMethod') == tengai_ii.METHOD and field == 'developer':
+        return tengai_ii.developer_scope(game, data, raw_field, values, maintained, hardware, ROOT, digest)
+    import console_steel_cage_scope as steel_cage
+    if scope.get('sourceMethod') == steel_cage.METHOD:
+        return steel_cage.company_scope(game, data, {field: raw_field}, field, maintained, hardware, digest)
+    import console_mystic_heroes_scope as mystic
+    if scope.get('sourceMethod') == mystic.METHOD:
+        return mystic.developer_scope(game, data, field, raw_field, maintained, hardware, digest, LICENSE)
+    import console_metal_max_scope as metal_max
+    if scope.get('sourceMethod') == metal_max.METHOD and field == 'developer':
+        return metal_max.company_scope(game, data, raw_field, maintained, hardware, root=ROOT, digest=digest)
+    import console_metal_max_2_scope as metal_max_2
+    if scope.get('sourceMethod') == metal_max_2.METHOD and field in metal_max_2.COMPANIES:
+        return metal_max_2.company_scope(game, data, field, raw_field, maintained, hardware, digest)
+    import console_daffy_marvin_scope as daffy
+    if scope.get('sourceMethod') == daffy.METHOD and field == 'developer':
+        return daffy.developer_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_buzz_junior_scope as buzz
+    if scope.get('sourceMethod') == buzz.METHOD:
+        return buzz.developer_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_omega_labyrinth_scope as omega
+    if scope.get('sourceMethod') == omega.METHOD:
+        return omega.publisher_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_shiren_gb2_scope as shiren_gb2
+    if scope.get('sourceMethod') == shiren_gb2.METHOD:
+        return shiren_gb2.publisher_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_midnight_club_la_scope as midnight_club
+    if scope.get('sourceMethod') == midnight_club.METHOD:
+        return midnight_club.company_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_kingdom_hearts_com_scope as chain_of_memories
+    if scope.get('sourceMethod') == chain_of_memories.METHOD:
+        return chain_of_memories.publisher_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_maken_x_scope as maken_x
+    if scope.get('sourceMethod') == maken_x.METHOD:
+        return maken_x.publisher_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_tales_destiny_scope as tales_destiny
+    if scope.get('sourceMethod') == tales_destiny.METHOD:
+        return tales_destiny.company_scope(game, data, field, raw_field, values, maintained, hardware, digest)
+    import console_lunar_gakuen_scope as lunar_gakuen
+    if scope.get('sourceMethod') == lunar_gakuen.METHOD:
+        return lunar_gakuen.company_scope(game, data, field, raw_field, values, maintained, hardware,
+            digest=digest, fingerprint=original_product_scope_fingerprint)
     if scope.get("sourceMethod") in ("selected-source-adaptation-v1", "selected-source-adaptation-v2", "selected-source-adaptation-v3"):
         import console_selected_scope
         return console_selected_scope.company_credit(game, data, field, raw_field, values, maintained, hardware, sys.modules[__name__])
@@ -1877,7 +2436,89 @@ def original_product_hardware_scope(data, game, box, source_review, metadata_rev
     neither a gameplay model nor a remaster word in a title can grant it.
     """
     maintained = applied_field_review(game, "platforms", metadata_reviews)
-    if not maintained or source_review.get("sourceFieldError") or source_review.get("sourceUnknownPlatforms"):
+    if not maintained:
+        return None
+    import console_bubble_bath_babes_scope as bubble_bath_babes
+    if game['id'] == bubble_bath_babes.GAME_ID:
+        return bubble_bath_babes.supporting_proof(game, data, box, source_review, maintained, ROOT)
+    from console_batman_gamecom_scope import GAME_ID as BATMAN_GAME_ID, supporting_proof as batman_product_scope
+    import console_steel_cage_scope as steel_cage
+    if game['id'] == steel_cage.GAME_ID:
+        return steel_cage.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_tecmo_super_bowl_scope as tecmo_super_bowl
+    if game['id'] == tecmo_super_bowl.GAME_ID:
+        return tecmo_super_bowl.supporting_proof(game, data, box, source_review, maintained, root=ROOT,
+            extract=extract_supplemental_html, render=display_prose, digest=digest)
+    import console_mystic_heroes_scope as mystic
+    if game['id'] == mystic.GAME_ID:
+        return mystic.supporting_proof(game, data, box, source_review, maintained, root=ROOT,
+                                      extract=extract_supplemental_html, digest=digest)
+    if game['id'] == BATMAN_GAME_ID:
+        return batman_product_scope(game, data, box, source_review, maintained, root=ROOT,
+            extract=extract_supplemental_html, digest=digest)
+    from console_balloon_kid_scope import GAME_ID as BALLOON_KID_GAME_ID, supporting_proof as balloon_kid_scope
+    if game['id'] == BALLOON_KID_GAME_ID:
+        return balloon_kid_scope(game, data, box, source_review, maintained, root=ROOT,
+            extract_html=extract_supplemental_html, extract_pdf=extract_supplemental_pdf, digest=digest)
+    import console_omega_labyrinth_scope as omega
+    if game['id'] == omega.GAME_ID:
+        return omega.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_shiren_gb2_scope as shiren_gb2
+    if game['id'] == shiren_gb2.GAME_ID:
+        return shiren_gb2.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_midnight_club_la_scope as midnight_club
+    if game['id'] == midnight_club.GAME_ID:
+        return midnight_club.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_kingdom_hearts_com_scope as chain_of_memories
+    if game['id'] == chain_of_memories.GAME_ID:
+        return chain_of_memories.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_maken_x_scope as maken_x
+    if game['id'] == maken_x.GAME_ID:
+        return maken_x.supporting_proof(game, data, box, source_review, maintained,
+            applied_field_review(game, 'year', metadata_reviews), root=ROOT, digest=digest)
+    import console_tales_destiny_scope as tales_destiny
+    if game['id'] == tales_destiny.GAME_ID:
+        return tales_destiny.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_lunar_gakuen_scope as lunar_gakuen
+    if game['id'] == lunar_gakuen.GAME_ID:
+        return lunar_gakuen.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_metal_slader_scope as metal_slader
+    if game['id'] == metal_slader.GAME_ID:
+        return metal_slader.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_metal_max_scope as metal_max
+    if game['id'] == metal_max.GAME_ID:
+        return metal_max.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_metal_max_2_scope as metal_max_2
+    if game['id'] == metal_max_2.GAME_ID:
+        return metal_max_2.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_puyo_puyon_scope as puyo_puyon
+    if game['id'] == puyo_puyon.GAME_ID:
+        return puyo_puyon.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_darkstalkers_tower_scope as darkstalkers_tower
+    if game['id'] == darkstalkers_tower.GAME_ID:
+        return darkstalkers_tower.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_stuntman_scope as stuntman
+    if game['id'] == stuntman.GAME_ID:
+        return stuntman.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_ys_mask_of_sun as ys_mask
+    if game['id'] == ys_mask.GAME_ID:
+        return ys_mask.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_tengai_makyo_ii as tengai_ii
+    if game['id'] == tengai_ii.GAME_ID:
+        return tengai_ii.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_daffy_marvin_scope as daffy
+    if game['id'] == daffy.GAME_ID:
+        return daffy.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_goemon_original_scope as goemon
+    if game['id'] == goemon.GAME_ID:
+        return goemon.supporting_proof(game, data, box, source_review, maintained, root=ROOT)
+    import console_nba_courtside_scope as courtside
+    if game['id'] == courtside.GAME_ID:
+        return courtside.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    import console_buzz_junior_scope as buzz
+    if game['id'] in buzz.PRODUCTS:
+        return buzz.supporting_proof(game, data, box, source_review, maintained, root=ROOT, digest=digest)
+    if source_review.get("sourceFieldError") or source_review.get("sourceUnknownPlatforms"):
         return None
     coverage = sys.modules.get("console_coverage") or load_module("console_quality_hardware_coverage", "console_coverage.py")
     current = coverage.classify_platforms(game.get("platforms"))
@@ -1968,6 +2609,37 @@ def source_hardware_review(data, game, box, metadata_reviews=None, *, supplement
         platforms, auxiliary, error = [], [], "negated-or-qualified-display-platform-field"
     else:
         platforms, auxiliary, error = hardware_field(displayed)
+    named_edition_groups = None
+    if game.get('id') == 'wikidata-Q20379871' and error == 'unknown-platform-token:NHL 16; NHL: Legacy Edition':
+        from console_nhl_edition_sources import named_hardware_groups
+        maintained = applied_field_review(game, 'platforms', metadata_reviews) or {}
+        if any(item.get('kind') == 'original-product-scope-review'
+               and item.get('sourceMethod') == 'selected-source-adaptation-v3' for item in maintained.get('evidence', [])):
+            named_edition_groups = named_hardware_groups(cleaned)
+            if named_edition_groups:
+                platforms, error = [device for group in named_edition_groups.values() for device in group], None
+    retained_remaster = None
+    if error == 'version-or-release-status-in-platform-field':
+        from console_retained_remaster import replay
+        retained_remaster = replay(game, data, box, applied_field_review(game, 'platforms', metadata_reviews),
+                                   root=ROOT, cutoff=PLATFORMS.CUTOFF, extract=extract_supplemental_html)
+        if retained_remaster:
+            platforms, error = retained_remaster['platforms'], None
+    from console_retained_editions import COMPANION_KIND, required as edition_review_required, supporting_proof as edition_proof
+    import console_dsi_subset_scope
+    import console_stardust_scope
+    edition_review = None
+    requires_dsi_scope = console_dsi_subset_scope.required(game)
+    requires_stardust_scope = console_stardust_scope.required(game)
+    requires_edition = requires_dsi_scope or requires_stardust_scope or edition_review_required(game)
+    if requires_edition:
+        lookup = console_stardust_scope.supporting_proof if requires_stardust_scope else edition_proof
+        if requires_dsi_scope:
+            lookup = console_dsi_subset_scope.supporting_proof
+        edition_review = lookup(game, data, box, applied_field_review(game, 'platforms', metadata_reviews),
+                                root=ROOT, extract=extract_supplemental_html, digest=digest)
+        if edition_review and edition_review['kind'] == COMPANION_KIND and error == 'unknown-platform-token:(Dreamy Theater)':
+            platforms, error = game['platforms'], None
     coverage = sys.modules.get("console_coverage") or load_module("console_quality_hardware_coverage", "console_coverage.py")
     actual = coverage.classify_platforms(platforms)
     current = coverage.classify_platforms(game.get("platforms"))
@@ -1976,6 +2648,8 @@ def source_hardware_review(data, game, box, metadata_reviews=None, *, supplement
     prior_proofs = reviewed_release_proofs(game, metadata_reviews, data=data, box=box)
     unsupported_extra = [value for value in extra if not prior_proofs.get(value)]
     holds = []
+    if requires_edition and not edition_review:
+        holds.append('maintained-console-edition-chain-not-reproduced')
     if error:
         holds.append("selected-source-platform-scope-unresolved")
     if actual["unknownPlatforms"] and "selected-source-platform-scope-unresolved" not in holds:
@@ -2013,6 +2687,10 @@ def source_hardware_review(data, game, box, metadata_reviews=None, *, supplement
                    "annotationNonConsoleReviewHashes": [digest(item) for item in annotation_nonconsole],
                    "evidence": [evidence], "holds": holds,
                    "definition": "Exact selected infobox hardware only; an omitted current console label requires explicit per-platform manual release proof. Unrelated remake boxes and note references are not unioned into displayed platforms. Unresolved release dates, initial-year discrepancies and nonconsole notes remain held for research; records are never retracted automatically."})
+    if retained_remaster:
+        result['retainedRemasterHardwareReview'] = retained_remaster
+    if edition_review:
+        result['retainedConsoleEditionReview'] = edition_review
     override = scoped_primary_hardware_override(data, game)
     if override:
         result.update({"status": "resolved-by-exact-snapshot-primary-review", "sourceHoldsBeforeScopedOverride": holds,
@@ -2020,18 +2698,54 @@ def source_hardware_review(data, game, box, metadata_reviews=None, *, supplement
                        "effectiveNonConsolePlatforms": [], "effectiveInitialReleaseYear": int(override["releaseDate"][:4]), "holds": []})
     original_scope = original_product_hardware_scope(data, game, box, result, metadata_reviews,
         supplemental_sources=supplemental_sources, supplemental_manifest=supplemental_manifest)
+    from console_bubble_bath_babes_scope import GAME_ID as BUBBLE_BATH_BABES_ID
+    if game['id'] == BUBBLE_BATH_BABES_ID and not original_scope:
+        result['status'] = 'source-contradiction-or-gap'
+        result['holds'].append('original-panesian-nes-product-scope-unresolved')
+    if named_edition_groups:
+        result['sourceNamedEditionHardwareGroups'] = named_edition_groups
+        if not original_scope:
+            result['status'] = 'source-contradiction-or-gap'
+            result['holds'].append('selected-source-platform-scope-unresolved')
     if original_scope:
-        remaining = [hold for hold in result["holds"] if hold not in {
-            "selected-source-console-hardware-missing-from-record", "selected-source-reports-nonconsole-hardware"}]
+        resolved = {"selected-source-console-hardware-missing-from-record", "selected-source-reports-nonconsole-hardware"}
+        import console_darkstalkers_tower_scope as darkstalkers_tower
+        if original_scope.get('sourceMethod') == darkstalkers_tower.METHOD:
+            resolved.add('selected-source-initial-release-year-mismatch')
+            result['effectiveInitialReleaseYear'] = darkstalkers_tower.YEAR
+        from console_batman_gamecom_scope import METHOD as BATMAN_GAMECOM_METHOD
+        from console_steel_cage_scope import METHOD as STEEL_CAGE_METHOD
+        if original_scope.get('sourceMethod') in {BATMAN_GAMECOM_METHOD, STEEL_CAGE_METHOD}:
+            resolved.add('selected-source-platform-scope-unresolved')
+        from console_tengai_makyo_ii import METHOD as TENGAI_II_METHOD
+        if original_scope.get('sourceMethod') == TENGAI_II_METHOD:
+            resolved.add('selected-source-platform-scope-unresolved')
+        if original_scope.get('sourceMethod') == 'nintendo-scheduled-edition-v1':
+            from console_retained_editions import scheduled_edition_is_separate
+            if release_status == 'future-release-date' and scheduled_edition_is_separate(
+                    game, box, original_scope, PLATFORMS.CUTOFF, root=ROOT, extract=extract_supplemental_html, digest=digest):
+                resolved.add('selected-source-release-status-unresolved')
+        remaining = [hold for hold in result["holds"] if hold not in resolved]
         result.update({"status": "resolved-by-exact-original-product-scope-review" if not remaining else "original-product-scope-resolved-with-other-holds",
                        "sourceHoldsBeforeOriginalProductScope": list(result["holds"]), "originalProductScopeReview": original_scope,
                        "effectivePlatforms": original_scope["effectivePlatforms"], "effectiveNonConsolePlatforms": [], "holds": remaining})
-    # This resolves one dated digital launch followed by a complete physical
-    # package. All raw retail claims remain in the receipt; no other hold is
-    # eligible for this narrow chronology contract.
-    if result['holds'] == ['selected-source-initial-release-year-mismatch']:
+    from console_f1_sensation_release import KIND as REGIONAL_RELEASE_KIND
+    from console_asterix_release import KIND as ASTERIX_RELEASE_KIND
+    import console_jetsons_release as jetsons
+    import console_ribbit_king_release as ribbit_king
+    import console_carrot_patch_release as carrot_patch
+    import console_demolition_man_release as demolition_man
+    import console_somari_release as somari
+    exact_chronologies = {item.GAME_ID: item.KIND for item in (jetsons, ribbit_king, carrot_patch, demolition_man)}
+    if not result['holds'] and game['id'] in exact_chronologies:
         chronology = reviewed_release_chronology(game, data, box, metadata_reviews)
-        if chronology:
+        if chronology and chronology['kind'] == exact_chronologies[game['id']]:
+            result.update({'sourceHoldsBeforeChronologyReview': [], 'initialReleaseChronologyReview': chronology,
+                           'effectiveInitialReleaseYear': game['year']})
+    if result['holds'] in (['selected-source-initial-release-year-mismatch'], ['selected-source-release-status-unresolved']):
+        chronology = reviewed_release_chronology(game, data, box, metadata_reviews)
+        regional = result['holds'] == ['selected-source-release-status-unresolved']
+        if chronology and regional == (chronology['kind'] in {REGIONAL_RELEASE_KIND, ASTERIX_RELEASE_KIND, somari.KIND}):
             result.update({'status': 'no-selected-source-contradiction',
                 'sourceHoldsBeforeChronologyReview': list(result['holds']),
                 'initialReleaseChronologyReview': chronology,
@@ -2099,6 +2813,11 @@ def sibling_infobox_title_keys(data):
 
 def source_passages(data):
     raw = data["revisionWikitext"]
+    from console_moonwalker_home import own_passages as moonwalker_passages
+    if (home := moonwalker_passages(data, display_prose, digest)):
+        return [{"sourceUrl": data["sourceUrl"], "sourceRevision": data["lastRevisionId"],
+                 "sourceSha256": data["revisionWikitextSha256"], **LICENSE,
+                 "section": section, "text": text} for section, text in home]
     # Exact sibling infobox names are scope boundaries, never additional
     # gameplay sections for the original. No fuzzy franchise matching.
     sibling_keys = sibling_infobox_title_keys(data)
@@ -2164,6 +2883,13 @@ def objective_plot_sources(data):
 
 def prepare_review_input(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None, supplemental_sources=None, supplemental_manifest=None):
     """Provide frozen factual sources to the independent structured reviewer."""
+    from console_gameplay_variants import verified_variants, description as describe_variants
+    import console_primary_product_profile as primary
+    if primary.applicable(game):
+        assessed = primary.assessed_sources(game, sys.modules[__name__], metadata_reviews,
+                                            supplemental_sources, supplemental_manifest)
+        if assessed:
+            return primary.review_input(game, assessed, sys.modules[__name__])
     data, box, errors = source_record(game, cache_directories)
     sources = []
     snapshot = {field: game.get(field) for field in ("id", "name", "year", "developer", "publisher", "franchise", "platforms", "externalIds")}
@@ -2193,6 +2919,60 @@ def prepare_review_input(game, cache_directories=DEFAULT_CACHES, *, metadata_rev
                                 "kind": "wikipedia-infobox", "text": box[field], "sourceRevision": data["lastRevisionId"],
                                 "sourceSha256": data["revisionWikitextSha256"], "sectionSha256": digest(box[field]), **LICENSE})
         sources += release_history_sources(data)
+        if chronology:
+            import console_asterix_release as asterix
+            import console_iss_pro_98_chronology as iss_pro_98
+            import console_f1_sensation_release as f1_sensation
+            import console_jetsons_release as jetsons
+            import console_lolo_3_release as lolo
+            import console_sitio_release as sitio
+            import console_black_manta_release as black_manta
+            import console_carrot_patch_release as carrot_patch
+            if chronology.get('kind') in {iss_pro_98.KIND, f1_sensation.KIND, jetsons.KIND}:
+                for artifact in chronology['primaryArtifacts'].values():
+                    sources.append({"url": artifact['sourceUrl'], "field": "Dated original release scope",
+                                    "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                    "text": "\n".join(artifact['releaseClaim']['quotes']),
+                                    "sourceSha256": artifact['rawSha256']})
+            if chronology.get('kind') == lolo.KIND:
+                for url, raw_sha, text in lolo.native_scope_sources(chronology):
+                    sources.append({"url": url, "field": "Dated original release scope",
+                                    "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                    "text": text, "sourceSha256": raw_sha})
+            if chronology.get('kind') == sitio.KIND:
+                claim = chronology['releaseClaim']
+                scope_quotes = {'yearMenu': ('Tec Toy’s Master System release menu lists August 1998 as "'
+                                             + claim['yearMenuQuote'] + '" and links ' + claim['monthMenuLink'] + '.'),
+                                'monthMenu': 'The August 1998 menu links the selected cartridge through ' + claim['productLink'] + '.',
+                                'product': 'The linked original Brazilian Master System product is ' + claim['productQuote'] + '.'}
+                for role, artifact in chronology['primaryArtifacts'].items():
+                    sources.append({"url": artifact['url'], "field": "Dated original release scope",
+                                    "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                    "text": scope_quotes[role], "sourceSha256": artifact['rawSha256']})
+            if chronology.get('kind') == black_manta.KIND:
+                archive = chronology['primaryArtifacts']['manufacturerCatalog']
+                sources.append({"url": archive['sourceUrl'], "field": "Dated original release scope",
+                                "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                "text": (black_manta.ROW + '. The earlier November 1989 Famicom launch is Kyugo’s separately '
+                                         'named Ninja Cop Saizou edition, with a different stage layout and final boss.'),
+                                "sourceSha256": archive['rawSha256']})
+            if chronology.get('kind') == carrot_patch.KIND:
+                artifacts, claim = chronology['primaryArtifacts'], chronology['releaseClaim']
+                catalog = artifacts['manufacturerCatalog']
+                sources.append({"url": catalog['url'], "field": "Dated original release scope",
+                                "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                "text": claim['northAmericanCatalogQuote'], "sourceSha256": catalog['rawSha256']})
+                french = artifacts['frenchRelease']
+                sources.append({"url": french['url'], "field": "Previously verified original release month",
+                                "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                "text": (claim['frenchReleaseQuote'] + '\n' + chronology['basis']), "factsAreParaphrases": True,
+                                "sourceSha256": french['rawSha256']})
+            if chronology.get('kind') == asterix.KIND:
+                catalogue = chronology['primaryArtifacts']['manufacturerCatalog']
+                sources.append({"url": catalogue['url'], "field": "October 1993 European release catalogue",
+                                "kind": "prior-original-product-scope-review", "metadataOnly": True,
+                                "text": chronology['basis'], "factsAreParaphrases": True,
+                                "sourceSha256": catalogue['rawSha256']})
         supplemental, supplemental_errors = validated_supplemental_sources(game, data, box, supplemental_sources, supplemental_manifest)
         import console_selected_scope
         for passage in console_selected_scope.original_gameplay_passages(data, selected_hardware_review, sys.modules[__name__]):
@@ -2205,7 +2985,38 @@ def prepare_review_input(game, cache_directories=DEFAULT_CACHES, *, metadata_rev
         for target, field in (("developer", "developer"), ("publisher", "publisher"), ("franchise", "series")):
             values, error = field_values(box.get(field, ""))
             maintained = applied_field_review(game, target, metadata_reviews) if target in {"developer", "publisher"} else None
-            augmented = reviewed_company_display_parse(game, data, target, box.get(field, ""), values, maintained)
+            import console_kurokishi_credits as kurokishi
+            augmented = (kurokishi.company_scope(game, data, target, box.get(field, ""), maintained, ROOT)
+                         if game['id'] == kurokishi.GAME_ID and target in kurokishi.RAW_FIELDS and maintained else None)
+            if not augmented:
+                import console_chakan_credits as chakan
+                import console_motoko_credits as motoko
+                developer_case = {chakan.GAME_ID: chakan, motoko.GAME_ID: motoko}.get(game['id'])
+                if developer_case and target == 'developer' and maintained:
+                    augmented = developer_case.developer_scope(game, data, box, maintained, ROOT)
+            if not augmented and target == 'developer' and maintained:
+                import console_armorines_variants as armorines
+                if game['id'] == armorines.GAME_ID:
+                    augmented = armorines.field_scope(game, data, box, target, maintained, ROOT)
+            if not augmented and maintained:
+                import console_freekstyle_credits as freekstyle
+                if game['id'] == freekstyle.GAME_ID and target in freekstyle.COMPANIES:
+                    augmented = freekstyle.field_scope(game, data, box, target, maintained, ROOT)
+                import console_bartman_radioactive_man as bartman
+                if game['id'] == bartman.GAME_ID and target in bartman.COMPANIES:
+                    augmented = bartman.field_scope(game, data, box, target, maintained, supplemental, ROOT)
+                import console_transformers_prime_sources as transformers
+                if game['id'] == transformers.GAME_ID and target == 'developer':
+                    augmented = transformers.reviewed_developers(game, data, box, maintained, supplemental)
+            if not augmented and target == 'publisher':
+                import console_black_manta_release as black_manta
+                augmented = black_manta.publisher_scope(game, data, box, chronology, maintained, digest)
+            if not augmented and target == 'publisher' and maintained:
+                import console_super_return_jedi as jedi
+                if game['id'] == jedi.GAME_ID:
+                    augmented = jedi.publisher_scope(game, data, box, maintained, ROOT)
+            if not augmented:
+                augmented = reviewed_company_display_parse(game, data, target, box.get(field, ""), values, maintained)
             if not augmented:
                 augmented = primary_company_field_override(game, data, target, box.get(field, ""), values,
                     maintained, supplemental, supplemental_sources)
@@ -2218,7 +3029,8 @@ def prepare_review_input(game, cache_directories=DEFAULT_CACHES, *, metadata_rev
             if augmented:
                 values, _ = augmented
             if not values and not box.get(field):
-                values, _ = introductory_company(data, game, target, passages)
+                values, _ = (explicit_opening_series(game, passages) if target == "franchise"
+                             else introductory_company(data, game, target, passages))
                 if not values and maintained and isinstance(maintained["value"], str):
                     values = [maintained["value"]]
             if values:
@@ -2293,6 +3105,9 @@ def prepare_review_input(game, cache_directories=DEFAULT_CACHES, *, metadata_rev
         import console_faithful_core
         sources += [console_faithful_core.source(proof) for proof in
                     console_faithful_core.reviewed(game, data, box, sys.modules[__name__], metadata_reviews)]
+    variants = verified_variants(game, sources)
+    if variants:
+        sources.append(describe_variants(game['id'], variants))
     return {"id": game["id"], "name": game["name"], "year": game.get("year"),
             "sourceDescriptionSha256": digest(game.get("description") or ""),
             "sourceText": "\n\n".join(f"[{source['kind']}; {source['field']}; {source['url']}]\n{source['text']}" for source in sources),
@@ -2300,7 +3115,8 @@ def prepare_review_input(game, cache_directories=DEFAULT_CACHES, *, metadata_rev
             "tags": game.get("tags", []), "genres": game.get("genres", []), "developer": snapshot.get("developer"),
             "publisher": snapshot.get("publisher"), "platforms": game.get("platforms", []),
             "wikidataId": GAMEPLAY.wikidata_id(game), "sourceErrors": errors,
-            "fieldSnapshot": snapshot, "originalFieldSnapshot": original_snapshot}
+            "fieldSnapshot": snapshot, "originalFieldSnapshot": original_snapshot,
+            **({"gameplayVariants": variants} if variants else {})}
 
 
 def eligibility_research_review(game, data, document=None):
@@ -2333,6 +3149,12 @@ def eligibility_research_review(game, data, document=None):
 def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None, supplemental_sources=None, supplemental_manifest=None):
     """Return independently checkable metadata evidence without mutating game."""
     global CORPUS
+    import console_primary_product_profile as primary
+    if primary.applicable(game):
+        assessed = primary.assessed_sources(game, sys.modules[__name__], metadata_reviews,
+                                            supplemental_sources, supplemental_manifest)
+        if assessed:
+            return primary.assess(game, assessed)
     result = {"gameId": game["id"], "name": game["name"], "year": game.get("year"),
               "sourceDescriptionSha256": digest(game.get("description") or ""),
               "discoveryDescriptionSha256": digest(game.get("discoveryDescription") or ""),
@@ -2348,14 +3170,25 @@ def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None
         result["quality"] = {"readyForAuthoring": False, "holds": holds + ["exact-product-source-unavailable"], "sourceErrors": errors,
                              "sourceSpecificFactCount": 0}
         return result
-    eligibility = eligibility_research_review(game, data)
-    if eligibility:
-        result["eligibilityResearchReview"] = eligibility
-        holds.append("console-core-release-eligibility-research-required" if eligibility["bindingStatus"] == "exact-current-source"
-                     else "eligibility-research-review-source-binding-stale")
     passages = source_passages(data)
     selected_scoped_hardware = source_hardware_review(data, game, box, metadata_reviews,
         supplemental_sources=supplemental_sources, supplemental_manifest=supplemental_manifest)
+    eligibility = eligibility_research_review(game, data)
+    if eligibility:
+        from console_dsi_subset_scope import KIND as DSI_SUBSET_REVIEW
+        import console_dragonbone_campaign_scope as dragonbone
+        result["eligibilityResearchReview"] = eligibility
+        scope = selected_scoped_hardware.get('retainedConsoleEditionReview') or {}
+        exact_source = eligibility['bindingStatus'] == 'exact-current-source'
+        dragonbone_proof = dragonbone.supporting_proof(game, data, box,
+            applied_field_review(game, 'platforms', metadata_reviews), root=ROOT, digest=digest) if dragonbone.required(game) else None
+        if exact_source and scope.get('kind') == DSI_SUBSET_REVIEW:
+            eligibility['resolution'] = DSI_SUBSET_REVIEW
+        elif exact_source and dragonbone_proof:
+            eligibility.update(resolution=dragonbone.KIND, resolutionEvidence=dragonbone_proof)
+        else:
+            holds.append("console-core-release-eligibility-research-required" if exact_source
+                         else "eligibility-research-review-source-binding-stale")
     import console_selected_scope
     passages += console_selected_scope.original_gameplay_passages(data, selected_scoped_hardware, sys.modules[__name__])
     main_year = re.search(r"\b(?:is|was)\s+(?:an?\s+)?(19\d{2}|20\d{2})\b", passages[0]["text"][:650])
@@ -2371,6 +3204,13 @@ def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None
     result["eligibleSourceSections"] += result["eligibleObjectiveSections"]
     supplemental, supplemental_errors = validated_supplemental_sources(game, data, box, supplemental_sources, supplemental_manifest)
     result["eligibleSupplementalSources"] = [source["identity"] for source in supplemental]
+    from console_gameplay_variants import PROFILES, verified_variants
+    if game['id'] in PROFILES:
+        variants = verified_variants(game, supplemental)
+        if variants:
+            result["gameplayVariants"] = variants
+        else:
+            holds.append("original-gameplay-variants-lack-exact-source-evidence")
     result["supplementalSourceErrors"] = supplemental_errors
     for source in supplemental:
         scope = {"section": source["field"], "sectionSha256": source["sectionSha256"], "sourceKind": source["kind"],
@@ -2384,6 +3224,14 @@ def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None
     modes = selected_modes(data, game, box)
     allowed = {GAMEPLAY.key(tag) for rule, _ in GAMEPLAY.COMPILED_RULES for tag in rule.tags} | MODES
     all_evidence = GAMEPLAY.extract_evidence({**game, "genres": []}, passages + ([modes] if modes else []), [], allowed)
+    if game['id'] == 'wikidata-Q3061334':
+        # The frozen overview's side-on sprites and ring map describe Genesis.
+        all_evidence = [item for item in all_evidence if not (
+            item.get('tag') == '2D' and item.get('section') == 'Overview')]
+    import console_bomberman_jetters_credits as bomberman_jetters
+    if game['id'] == bomberman_jetters.GAME_ID:
+        all_evidence = [item for item in all_evidence if not any(
+            bomberman_jetters.predecessor_nonlinear(game, item, passage['text']) for passage in passages)]
     result["tagEvidence"] = [item for item in all_evidence if GAMEPLAY.key(item["tag"]) not in MODES]
     core_genre = platform_fighter_classification(game, data, box, passages)
     result["tagEvidence"] = core_classification_first(core_genre + result["tagEvidence"])
@@ -2436,10 +3284,157 @@ def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None
             result["modeScopeReview"] = {"status": "individually-reviewed-positive-base-labels", "selectedFieldSha256": digest(raw_modes),
                 "definition": "Only exact own-narrative or approved-product mode proofs are global labels. Other qualified infobox claims remain scoped and are not inferred as available modes."}
     maintained_modes = applied_field_review(game, "modes", metadata_reviews)
+    import console_f1_sensation_release as f1_sensation
+    is_f1_sensation = game.get('id') == f1_sensation.GAME_ID
+    if is_f1_sensation:
+        verified_modes = f1_sensation.singleplayer_review(game, data, box, selected_scoped_hardware,
+                                                        maintained_modes, digest)
+        if verified_modes:
+            result['modes'] = [item for item in result['modes'] if item['tag'] == 'Singleplayer']
+            result['originalPlayerCountReview'] = copy.deepcopy(verified_modes)
+        else:
+            holds.append('original-nes-player-count-conflict')
+    import console_castleween_modes as castleween_modes
+    if game.get('id') == castleween_modes.GAME_ID:
+        verified_modes = castleween_modes.replay(game, data, box, maintained_modes, root=ROOT, digest=digest)
+        if verified_modes:
+            result['modes'] = [item for item in result['modes'] if item['tag'] == 'Singleplayer']
+            result['originalPlayerCountReview'] = copy.deepcopy(verified_modes)
+        else:
+            holds.append('castleween-original-player-count-not-reproduced')
+    import console_tengai_makyo_ii as tengai_ii
+    if game.get('id') == tengai_ii.GAME_ID:
+        verified_modes = tengai_ii.modes_scope(game, data, box, maintained_modes, selected_scoped_hardware, ROOT, digest)
+        if verified_modes:
+            result['modes'] = [item for item in result['modes'] if item['tag'] == 'Singleplayer']
+            result['originalPlayerCountReview'] = copy.deepcopy(verified_modes)
+        else:
+            holds.append('tengai-ii-original-player-count-not-reproduced')
     additions = reviewed_cooperative_mode_augmentation(data, box, passages, maintained_modes, result["modes"])
     if additions:
         result["modes"] += additions
         result["currentManualReviewSourceUrls"] += [item["sourceUrl"] for item in additions]
+    from console_attack_titan_original import mode_evidence as titan_mode_evidence
+    wireless_mode = (official_ds_wireless_mode(game, result['modes'], supplemental)
+                     or official_psp_wireless_mode(game, result['modes'], supplemental)
+                     or titan_mode_evidence(game, result['modes'], supplemental))
+    if wireless_mode:
+        result['modes'].append(wireless_mode)
+    import console_sitio_release as sitio
+    if game.get('id') == sitio.GAME_ID:
+        alternating = sitio.mode_evidence(game, box, result['modes'], supplemental)
+        if alternating:
+            result['modes'].append(alternating)
+        else:
+            holds.append('original-master-system-player-count-unresolved')
+    from console_gameplay_variants import (BUBBLE_BOBBLE_PART_2, SMUGGLERS_RUN, YELLOW_AVENGER,
+                                          bubble_bobble_nes_multiplayer, rodea_wii_multiplayer, smugglers_playstation_multiplayer,
+                                          tak_multiplayer, variant_multiplayer, transformers_prime_multiplayer,
+                                          yellow_avenger_multiplayer)
+    if game.get('id') == BUBBLE_BOBBLE_PART_2:
+        two_player = next((mode for source in supplemental
+                           if (mode := bubble_bobble_nes_multiplayer(game, source))), None)
+        if two_player and [item['tag'] for item in result['modes']] == ['Singleplayer']:
+            result['modes'].append(two_player)
+        else:
+            holds.append('original-bubble-bobble-nes-two-player-unresolved')
+    if game.get('id') == SMUGGLERS_RUN:
+        two_player = smugglers_playstation_multiplayer(game, supplemental)
+        if two_player and {item['tag'] for item in result['modes']} == {'Singleplayer', 'Multiplayer'}:
+            result['modes'] = [two_player if item['tag'] == 'Multiplayer' else item for item in result['modes']]
+        else:
+            holds.append('original-smugglers-run-player-count-unresolved')
+    if game.get('id') == YELLOW_AVENGER:
+        two_player = yellow_avenger_multiplayer(game, supplemental)
+        if two_player and {item['tag'] for item in result['modes']} == {'Singleplayer', 'Multiplayer'}:
+            result['modes'] = [two_player if item['tag'] == 'Multiplayer' else item for item in result['modes']]
+        else:
+            holds.append('original-yellow-avenger-psp-multiplayer-unresolved')
+    from console_licensed_print_variants import (ARAGORN, DRAGON, ORIGINAL_MODE_PROOFS, TERMINATOR, aragorn_multiplayer,
+                                                 dragon_multiplayer, original_booklet_modes, terminator_gba_multiplayer)
+    if game.get('id') == TERMINATOR:
+        multiplayer = terminator_gba_multiplayer(game, supplemental)
+        if multiplayer and [item['tag'] for item in result['modes']] == ['Singleplayer']:
+            result['modes'].append(multiplayer)
+        else:
+            holds.append('original-terminator-3-gba-link-modes-unresolved')
+    if game.get('id') == ARAGORN:
+        multiplayer = aragorn_multiplayer(game, supplemental)
+        if multiplayer and [item['tag'] for item in result['modes']] == ['Singleplayer']:
+            result['modes'].append(multiplayer)
+        else:
+            holds.append('original-aragorn-gandalf-coop-platforms-unresolved')
+    if game.get('id') == DRAGON:
+        multiplayer = dragon_multiplayer(game, supplemental)
+        if multiplayer and {item['tag'] for item in result['modes']} == {'Singleplayer', 'Multiplayer'}:
+            result['modes'] = [item for item in result['modes'] if item['tag'] != 'Multiplayer'] + multiplayer
+        else:
+            holds.append('original-dragon-multiplayer-platforms-unresolved')
+    if game.get('id') in ORIGINAL_MODE_PROOFS:
+        multiplayer = original_booklet_modes(game, supplemental)
+        if multiplayer and 'Singleplayer' in {item['tag'] for item in result['modes']}:
+            result['modes'] = [item for item in result['modes'] if item['tag'] != 'Multiplayer'] + multiplayer
+        else:
+            holds.append('original-booklet-multiplayer-platforms-unresolved')
+    import console_moonwalker_home as moonwalker
+    if game.get('id') == moonwalker.GAME_ID:
+        multiplayer = moonwalker.scoped_multiplayer(game, supplemental)
+        if multiplayer and [item['tag'] for item in result['modes']] == ['Singleplayer']:
+            result['modes'].append(multiplayer)
+        else:
+            holds.append('original-moonwalker-console-player-counts-unresolved')
+    from console_transformers_prime_sources import GAME_ID as transformers_id
+    if game.get('id') == transformers_id:
+        multiplayer = transformers_prime_multiplayer(game, supplemental)
+        if multiplayer and {item['tag'] for item in result['modes']} == {'Singleplayer', 'Multiplayer'}:
+            result['modes'] = [multiplayer if item['tag'] == 'Multiplayer' else item for item in result['modes']]
+        else:
+            holds.append('original-transformers-prime-multiplayer-platforms-unresolved')
+    from console_rodea_variants import GAME_ID as rodea_id
+    if game.get('id') == rodea_id:
+        multiplayer = rodea_wii_multiplayer(game, supplemental)
+        if multiplayer and [item['tag'] for item in result['modes']] == ['Singleplayer']:
+            result['modes'].append(multiplayer)
+        else:
+            holds.append('original-rodea-wii-multiplayer-unresolved')
+    from console_tak_variants import HOME_MODES as tak_home_modes
+    if game.get('id') in tak_home_modes:
+        multiplayer = tak_multiplayer(game, supplemental)
+        if multiplayer and {item['tag'] for item in result['modes']} == {'Singleplayer', 'Multiplayer'}:
+            result['modes'] = [multiplayer if item['tag'] == 'Multiplayer' else item for item in result['modes']]
+        else:
+            holds.append('original-tak-multiplayer-platforms-unresolved')
+    from console_thq_adaptations import MODES as thq_modes
+    from console_licensed_adaptations import MODES as licensed_modes
+    if game.get('id') in thq_modes or game.get('id') in licensed_modes:
+        multiplayer = variant_multiplayer(game, supplemental)
+        if multiplayer and {item['tag'] for item in result['modes']} == {'Singleplayer', 'Multiplayer'}:
+            result['modes'] = [item for item in result['modes'] if item['tag'] != 'Multiplayer'] + multiplayer
+        else:
+            holds.append('original-thq-multiplayer-platforms-unresolved' if game['id'] in thq_modes
+                         else 'original-licensed-edition-multiplayer-platforms-unresolved')
+    from console_ferrari_flintstones_variants import MODES as ferrari_flintstones_modes
+    if game.get('id') in ferrari_flintstones_modes:
+        multiplayer = variant_multiplayer(game, supplemental)
+        if multiplayer and 'Singleplayer' in {item['tag'] for item in result['modes']}:
+            result['modes'] = [item for item in result['modes'] if item['tag'] != 'Multiplayer'] + multiplayer
+        else:
+            holds.append('original-ferrari-flintstones-player-scope-unresolved')
+    import console_kawasaki_modes as kawasaki
+    if game.get('id') == kawasaki.GAME_ID:
+        multiplayer = kawasaki.reviewed_modes(game, box, result['modes'], supplemental)
+        if multiplayer:
+            result['modes'].extend(multiplayer)
+        else:
+            holds.append('original-kawasaki-player-count-unresolved')
+    import console_fu_un_bakumatsu as bakumatsu
+    if game.get('id') == bakumatsu.GAME_ID:
+        sony = next((source for source in supplemental if source['url'] == bakumatsu.PS3_URL), {})
+        edition_mode = bakumatsu.mode_evidence(game, data, box, maintained_modes, sony, ROOT, digest)
+        if edition_mode:
+            result['modes'].append(edition_mode)
+        else:
+            holds.append('bakumatsu-edition-player-count-unresolved')
     all_evidence += [item for item in result["modes"] if item not in all_evidence]
     result["objectiveEvidence"], result["playFacts"] = objective_facts(game, passages)
     result["sourceIdentity"] = {"wikidata": data["wikidataId"], "pageId": data.get("pageId"),
@@ -2470,14 +3465,173 @@ def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None
         maintained = applied_field_review(game, "genres" if field == "genre" else field, metadata_reviews) if field != "franchise" else None
         if maintained:
             result["currentManualReviewSourceUrls"] += [item["sourceUrl"] for item in maintained["evidence"]]
-        if not values and not raw_field:
-            values, field_proof = introductory_company(data, game, field, passages)
-            if not values and maintained:
-                values = maintained["value"] if isinstance(maintained["value"], list) else [maintained["value"]]
-                field_proof = maintained["evidence"]
+        import console_mercenary_force_credits as mercenary_force
+        import console_godzilla_game_gear_credits as godzilla_game_gear
+        import console_spirou_robot_invasion as spirou
+        import console_kurokishi_credits as kurokishi
+        import console_yakochu_sources as yakochu
+        import console_motoko_credits as motoko
+        import console_chakan_credits as chakan
+        import console_armorines_variants as armorines
+        import console_freekstyle_credits as freekstyle
+        import console_bartman_radioactive_man as bartman
+        import console_super_return_jedi as jedi
+        import console_transformers_prime_sources as transformers
+        import console_power_blade_2_credits as power_blade
+        import console_thq_adaptations as thq
+        import console_licensed_adaptations as licensed
+        import console_licensed_original_variants as licensed_original
+        import console_licensed_print_variants as licensed_print
+        import console_beckham_soccer as beckham
+        import console_wrestlemania_dual_mode as wrestlemania
+        if game['id'] == kurokishi.GAME_ID and field in kurokishi.RAW_FIELDS and maintained:
+            credits = kurokishi.company_scope(game, data, field, raw_field, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append(f'maintained-kurokishi-{field}-credit-not-reproduced')
+        elif game['id'] == spirou.GAME_ID and field == 'publisher' and maintained:
+            credits = spirou.publisher_scope(game, data, box, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('maintained-spirou-publisher-credit-not-reproduced')
+        elif game['id'] == yakochu.GAME_ID and field == 'publisher' and maintained:
+            credits = yakochu.publisher_scope(game, data, box, maintained, ROOT,
+                                              extract_supplemental_html, extract_supplemental_pdf)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('maintained-yakochu-publisher-credit-not-reproduced')
+        elif game['id'] == motoko.GAME_ID and field == 'developer' and maintained:
+            credits = motoko.developer_scope(game, data, box, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('maintained-motoko-joint-development-not-reproduced')
+        elif game['id'] == chakan.GAME_ID and field == 'developer' and maintained:
+            credits = chakan.developer_scope(game, data, box, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('maintained-chakan-developer-credits-not-reproduced')
+        elif game['id'] == armorines.GAME_ID and field in armorines.VALUES and maintained:
+            credits = armorines.field_scope(game, data, box, field, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append(f'maintained-armorines-{field}-scope-not-reproduced')
+        elif game['id'] == freekstyle.GAME_ID and field in freekstyle.COMPANIES and maintained:
+            credits = freekstyle.field_scope(game, data, box, field, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append(f'maintained-freekstyle-{field}-scope-not-reproduced')
+        elif game['id'] == jedi.GAME_ID and field == 'publisher' and maintained:
+            credits = jedi.publisher_scope(game, data, box, maintained, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('maintained-jedi-publisher-scope-not-reproduced')
+        elif game['id'] == bartman.GAME_ID and field in bartman.COMPANIES and maintained:
+            credits = bartman.field_scope(game, data, box, field, maintained, supplemental, ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append(f'maintained-bartman-{field}-roles-not-reproduced')
+        elif game['id'] == transformers.GAME_ID and field == 'developer' and maintained:
+            credits = transformers.reviewed_developers(game, data, box, maintained, supplemental)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('maintained-transformers-prime-developer-roles-not-reproduced')
+        elif game['id'] == thq.ATLANTIS and field == 'developer':
+            credits = thq.atlantis_developer_credit(game, data, box, maintained, ROOT, digest)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('original-atlantis-developer-roles-unresolved')
+        elif game['id'] == licensed_original.JET_FUSION and field == 'developer':
+            credits = licensed_original.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('original-jet-fusion-developer-roles-unresolved')
+        elif game['id'] == wrestlemania.GAME_ID and field == 'developer':
+            credits = wrestlemania.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('original-wrestlemania-2000-developer-roles-unresolved')
+        elif game['id'] in {licensed_original.ROBOCOP, licensed_print.ROCKY_BULLWINKLE} and field == 'publisher':
+            reviewer = licensed_original if game['id'] == licensed_original.ROBOCOP else licensed_print
+            credits = reviewer.publisher_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('original-robocop-game-boy-publisher-unresolved' if game['id'] == licensed_original.ROBOCOP
+                             else 'original-rocky-bullwinkle-platform-publishers-unresolved')
+        elif game['id'] == beckham.GAME_ID and field in beckham.FIELDS:
+            credits = beckham.company_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append(f'original-david-beckham-soccer-{field}-roles-unresolved')
+        elif game['id'] == licensed.MR_NUTZ and field == 'publisher':
+            credits = licensed.publisher_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('original-mr-nutz-regional-publishers-unresolved')
+        elif game['id'] in licensed.DEVELOPMENT and field == 'developer':
+            credits = licensed.developer_scope(game, data, field, raw_field, values, maintained, root=ROOT)
+            if credits:
+                values, field_proof = credits
+            else:
+                holds.append('original-licensed-edition-developer-roles-unresolved')
+        elif game['id'] == godzilla_game_gear.GAME_ID and field == 'developer' and maintained:
+            credits = [item for item in maintained['evidence'] if item.get('kind') == godzilla_game_gear.KIND]
+            if len(credits) == 1 and godzilla_game_gear.replay(game, data, raw_field, credits[0], ROOT):
+                values, field_proof, error = godzilla_game_gear.COMPANIES, credits, None
+                result['currentManualReviewSourceUrls'].append(godzilla_game_gear.RELEASE_URL)
+            else:
+                holds.append('maintained-godzilla-game-gear-development-not-reproduced')
+        elif game['id'] == mercenary_force.GAME_ID and field in mercenary_force.COMPANIES and maintained:
+            credits = [item for item in maintained['evidence'] if item.get('kind') == mercenary_force.KIND]
+            if len(credits) == 1 and mercenary_force.replay(game, data, field, raw_field, credits[0], root=ROOT):
+                values, field_proof, error = mercenary_force.COMPANIES[field], credits, None
+            else:
+                holds.append(f'maintained-{field}-credits-not-reproduced')
+        elif game['id'] == power_blade.GAME_ID and field == 'developer' and maintained:
+            credits = [item for item in maintained['evidence'] if item.get('kind') == power_blade.KIND]
+            if len(credits) == 1 and power_blade.replay(game, data, raw_field, credits[0], ROOT, extract_supplemental_pdf):
+                values, field_proof, error = power_blade.COMPANIES, credits, None
+            else:
+                holds.append('maintained-power-blade-2-programming-credit-not-reproduced')
+        elif not values and not raw_field:
+            values, field_proof = (explicit_opening_series(game, passages) if field == "franchise"
+                                   else introductory_company(data, game, field, passages))
+            if not values and maintained and maintained['value'] is not None:
+                from console_contemporary_genre import KIND, supporting_proof
+                if field == "genre" and any(item.get('kind') == KIND for item in maintained['evidence']):
+                    retained = supporting_proof(game, data, box, maintained, ROOT)
+                    if retained:
+                        values, field_proof = retained['genres'], [retained]
+                    else:
+                        holds.append('maintained-contemporary-genre-not-reproduced')
+                else:
+                    values = maintained["value"] if isinstance(maintained["value"], list) else [maintained["value"]]
+                    field_proof = maintained["evidence"]
             if values:
                 error = None
         elif values and maintained and field == "genre":
+            from console_contemporary_genre import FAMICOM_KIND, supporting_proof
+            if any(item.get('kind') == FAMICOM_KIND for item in maintained['evidence']):
+                exact_genre = supporting_proof(game, data, box, maintained, ROOT)
+                if exact_genre:
+                    values, field_proof = exact_genre['genres'], [exact_genre]
+                else:
+                    holds.append('maintained-original-genre-card-not-reproduced')
             scoped = original_product_genre_credit(game,data,raw_field,values,maintained,result["sourceHardwareReview"],supplemental_sources)
             if scoped:
                 values,field_proof=scoped
@@ -2485,6 +3639,10 @@ def assess_game(game, cache_directories=DEFAULT_CACHES, *, metadata_reviews=None
                 holds.append("maintained-genre-scope-not-reproduced")
         elif values and maintained and field in {"developer", "publisher"}:
             augmented = reviewed_company_display_parse(game, data, field, raw_field, values, maintained)
+            if not augmented and field == 'publisher':
+                import console_black_manta_release as black_manta
+                augmented = black_manta.publisher_scope(game, data, box,
+                    selected_scoped_hardware.get('initialReleaseChronologyReview'), maintained, digest)
             if not augmented:
                 augmented = primary_company_field_override(game, data, field, raw_field, values, maintained, supplemental, supplemental_sources)
             if not augmented:
@@ -2602,6 +3760,10 @@ def merge_validated_review(entry, review, review_input):
         result["quality"]["holds"] = list(dict.fromkeys(result["quality"]["holds"] + ["structured-review-needs-research"]))
         return result
     root_hash = entry.get("sourceIdentity", {}).get("revisionWikitextSha256")
+    if variants := entry.get("gameplayVariants"):
+        from console_gameplay_variants import scoped_objective
+        if variants != review_input.get("gameplayVariants") or not scoped_objective(entry["gameId"], review.get("objective") or ""):
+            raise ValueError("review-objective-does-not-distinguish-the-verified-gameplay-variants")
     proofs = [review.get("objectiveEvidence")] + review.get("tagEvidence", [])
     if not review.get("objective") or not proofs[0] or len(proofs) < 2:
         raise ValueError("ready-review-lacks-objective-or-specific-facts")
@@ -2659,6 +3821,14 @@ def merge_validated_review(entry, review, review_input):
         if index and item.get("tag") not in TAG_VOCABULARY:
             raise ValueError("review-gameplay-tag-is-not-specific")
         bound = {**item, **{key: matched_source[key] for key in ("sourceRevision", "sourceSha256", "sourceLicense", "licenseUrl", "sourceAcquisitionId", "supplementalSourceId", "manifestEntrySha256", "sourceArtifactKind", "platformScope", "reviewedScopeBasis") if key in matched_source}}
+        if matched_source["field"].startswith("Selected original gameplay: "):
+            # The independent audit replays the excerpt within the approved
+            # slice of a section that compares different releases.
+            text = matched_source["text"]
+            match = re.search(r"\s+".join(re.escape(word) for word in item["excerpt"].split()), text)
+            if not match:
+                raise ValueError("review-selected-original-gameplay-excerpt-lacks-literal-offset")
+            bound.update(excerpt=match[0], matchStart=match.start(), matchEnd=match.end())
         if supplemental_id:
             bound.pop("sourceRevision", None)
             bound["platformScope"] = copy.deepcopy(approved_supplement.get("platformScope", []))

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Meaningful product/source boundaries for new console metadata quality."""
 import copy
+import datetime as dt
 import hashlib
 import importlib.util
 import json
@@ -32,6 +33,367 @@ def cache(directory, *, modes="Single-player", prose="The goal is to rescue the 
 
 
 class ConsoleMetadataQualityTests(unittest.TestCase):
+    def test_rodea_requires_original_wii_and_paired_adaptation_proofs(self):
+        import console_gameplay_variants as variants
+        import console_rodea_variants as rodea
+
+        profile = {'id': rodea.GAME_ID, 'name': rodea.TITLE, 'year': 2015, 'platforms': list(rodea.EDITIONS)}
+        wii = {'url': rodea.WII_NOTICE, 'kind': 'supplemental-official-product', 'platformScope': ['Wii'],
+               'sourceSha256': '0' * 64, 'manifestEntrySha256': '1' * 64, 'text': '\n'.join(rodea.WII[1])}
+        updated = {**wii, 'url': rodea.INTERVIEW, 'kind': 'supplemental-published-review',
+                   'platformScope': rodea.UPDATED_DEVICES, 'text': '\n'.join(rodea.UPDATED[1])}
+        self.assertEqual(len(variants.verified_variants(profile, [wii, updated])), 3)
+        self.assertIsNone(variants.verified_variants(profile, [updated]))
+        self.assertIsNone(variants.verified_variants(profile, [wii, {**updated, 'platformScope': ['Wii U']}]))
+        self.assertTrue(variants.scoped_objective(
+            rodea.GAME_ID, 'Fly with the Wii Remote to defend Garuda on Wii. Explore and upgrade Rodea on Wii U and Nintendo 3DS.'))
+        self.assertFalse(variants.scoped_objective(
+            rodea.GAME_ID, 'Defend Garuda on Wii U and Nintendo 3DS using the remote to explore the world.'))
+
+    def test_transformers_prime_variants_require_separate_ds_evidence(self):
+        import console_gameplay_variants as variants
+        import console_transformers_prime_sources as sources
+
+        profile = {'id': sources.GAME_ID, 'name': sources.TITLE, 'year': 2012,
+                   'platforms': ['Wii', 'Nintendo DS', 'Nintendo 3DS', 'Wii U']}
+        approvals = []
+        for platform, scope in [('Wii', sources.NOW_PRODUCTION_EDITIONS), ('Nintendo DS', ['Nintendo DS'])]:
+            url, _, excerpts = sources.EDITIONS[platform]
+            approvals.append({'url': url, 'kind': 'supplemental-published-review', 'platformScope': scope,
+                              'sourceSha256': '0' * 64, 'manifestEntrySha256': '1' * 64,
+                              'text': '\n'.join(excerpts)})
+        self.assertEqual(len(variants.verified_variants(profile, approvals)), 4)
+        self.assertIsNone(variants.verified_variants(profile, approvals[:1]))
+        overstated = {**approvals[0], 'platformScope': profile['platforms']}
+        self.assertIsNone(variants.verified_variants(profile, [overstated, approvals[1]]))
+        objective = ('On Wii, Nintendo 3DS and Wii U, take on Megatron in driving and brawling missions. '
+                     'On Nintendo DS, fight enemy robots in robot and vehicle form.')
+        self.assertTrue(variants.scoped_objective(sources.GAME_ID, objective))
+        self.assertFalse(variants.scoped_objective(sources.GAME_ID, objective.replace('On Nintendo DS', 'Also')))
+
+    def test_transformers_prime_publisher_alias_is_exact_to_its_launch_release(self):
+        import console_transformers_prime_sources as sources
+
+        body = '\n'.join((
+            f"Activision Publishing's {sources.ACTIVISION_TITLE} - Available Now",
+            'October 30, 2012 at 8:30 AM EDT',
+            "for Nintendo's Wii system, Nintendo 3DS and Wii U, and by Altron Corporation for Nintendo DS",
+            'For more information and exclusive updates, fans can visit www.TransformersPrimeTheGame.com.',
+            'SOURCE Activision Publishing, Inc.',
+        ))
+        check = QUALITY.own_review_brand_title
+        self.assertTrue(check(sources.TITLE, sources.ACTIVISION_TITLE, sources.ACTIVISION_RELEASE, body))
+        self.assertFalse(check(sources.TITLE, sources.ACTIVISION_TITLE, sources.ACTIVISION_RELEASE, body.replace('Altron', 'NowPro')))
+        self.assertFalse(check(sources.TITLE, sources.ACTIVISION_TITLE, 'https://example.com/transformers-prime', body))
+
+    def test_yellow_avenger_multiplayer_is_limited_to_the_psp_issuer_release(self):
+        import console_gameplay_variants as variants
+
+        game = {'id': variants.YELLOW_AVENGER, 'name': 'SpongeBob SquarePants: The Yellow Avenger',
+                'year': 2005, 'platforms': ['Nintendo DS', 'PSP']}
+        keys = ('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                'manifestEntrySha256', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense')
+        source = {**dict.fromkeys(keys, 'fixture'), 'kind': 'supplemental-official-product', 'objectiveOnly': False,
+                  'url': variants.YELLOW_AVENGER_PSP_RELEASE, 'platformScope': ['PSP'], 'field': 'Supplemental gameplay',
+                  'text': variants.YELLOW_AVENGER_PSP_MODE_QUOTE}
+        proof = variants.yellow_avenger_multiplayer(game, [source])
+        self.assertEqual(proof['modePlatformScope'], ['PSP'])
+        self.assertIsNone(variants.yellow_avenger_multiplayer(game, [{**source, 'platformScope': game['platforms']}]))
+        self.assertIsNone(variants.yellow_avenger_multiplayer(game, [{**source, 'text': 'No player count'}]))
+
+    def test_flying_dutchman_variant_needs_all_original_products_and_scoped_objective(self):
+        import console_gameplay_variants as variants
+
+        record_id = variants.SPONGEBOB_DUTCHMAN
+        title, year, proof_map, _ = variants.PROFILES[record_id]
+        record = {'id': record_id, 'name': title, 'year': year, 'platforms': list(proof_map)}
+        sources = [{'url': url, 'kind': 'supplemental-official-product', 'platformScope': [platform],
+                    'sourceSha256': '0' * 64, 'manifestEntrySha256': '1' * 64, 'text': '\n'.join(excerpts)}
+                   for platform, (url, _, excerpts) in proof_map.items()]
+        self.assertEqual(len(variants.verified_variants(record, sources)), 3)
+        self.assertIsNone(variants.verified_variants(record, sources[:-1]))
+        wrong = {**sources[-1], 'text': sources[-1]['text'].replace('Float Bubbles', 'Jumping')}
+        self.assertIsNone(variants.verified_variants(record, [*sources[:-1], wrong]))
+        objective = ('On PlayStation 2 and GameCube, complete challenges to find lost treasure and lift the curse. '
+                     'Use bubbles to find keys to the treasure on Game Boy Advance.')
+        self.assertTrue(variants.scoped_objective(record_id, objective))
+        self.assertFalse(variants.scoped_objective(record_id, 'Find the lost treasure and lift the curse.'))
+
+    def test_original_licensed_variants_require_each_issued_edition(self):
+        import console_gameplay_variants as variants
+        import console_licensed_original_variants as originals
+
+        handhelds = {
+            originals.TRUTH_OR_SQUARE: 'Nintendo DS',
+            originals.VAN_HELSING: 'Game Boy Advance',
+            originals.BLADE: 'Game Boy Color',
+            originals.WOLVERINE: 'SNES',
+            originals.JET_FUSION: 'Game Boy Advance',
+            originals.ROBOCOP: 'Game Gear',
+        }
+        for identity, handheld in handhelds.items():
+            name, year, hardware, objective = originals.PROFILES[identity]
+            with self.subTest(name=name):
+                game = {'id': identity, 'name': name, 'year': year, 'platforms': list(hardware)}
+                sources = {}
+                for device, (url, _, excerpts) in hardware.items():
+                    kind, scope = originals.source_scope(identity, device)
+                    sources[url] = {'url': url, 'kind': kind, 'platformScope': scope,
+                                    'sourceSha256': '0' * 64, 'manifestEntrySha256': '1' * 64,
+                                    'supplementalSourceId': originals.VAN_HOME_SOURCE_ID,
+                                    'text': '\n'.join(excerpts)}
+                proof = variants.verified_variants(game, list(sources.values()))
+                self.assertEqual(list(hardware), [item['platform'] for item in proof])
+                sources[hardware[handheld][0]]['platformScope'] = game['platforms']
+                self.assertIsNone(variants.verified_variants(game, list(sources.values())))
+                self.assertTrue(variants.scoped_objective(identity, objective))
+                self.assertFalse(variants.scoped_objective(identity, objective.replace(handheld, 'handheld')))
+
+    def test_robocop_abbreviated_title_is_bound_to_the_original_manual_and_hardware(self):
+        import console_licensed_original_variants as originals
+
+        game = {'id': originals.ROBOCOP, 'name': originals.ROBOCOP_TITLE, 'year': 1993}
+        platform, digest = originals.ROBOCOP_ABBREVIATED_MANUALS[originals.ROBOCOP_GB_MANUAL]
+        entry = {'kind': 'official-manual', 'extractionVersion': 'pdf-ocr-v1',
+                 'sourceUrl': originals.ROBOCOP_GB_MANUAL, 'rawSha256': digest}
+        identity = {'platforms': [platform], 'observedTitleAlias': 'RoboCop™ vs. The Terminator™'}
+        self.assertTrue(originals.robocop_manual_title(game, entry, identity))
+        self.assertFalse(originals.robocop_manual_title(game, {**entry, 'rawSha256': '0' * 64}, identity))
+        self.assertFalse(originals.robocop_manual_title(game, entry, {**identity, 'platforms': ['Game Boy Color']}))
+
+    def test_wrestlemania_release_title_keeps_the_exact_nintendo_64_booklet(self):
+        import console_licensed_print_variants as releases
+        import console_gameplay_variants as variants
+
+        game = {'id': releases.WWF, 'name': releases.WWF_TITLE, 'year': 1999}
+        manual = {'sourceUrl': releases.WWF_N64, 'extractionVersion': 'pdf-ocr-v1',
+                  'rawSha256': 'db609d47dbb972f1a740dc892e4a3b2be623076f27cbc27a862baba5acc11ce6'}
+        identity = {'observedTitleAlias': 'WRESTLEMANIA® 2000', 'titleQuote': 'WRESTLEMANIA® 2000',
+                    'titlePageNumber': 3, 'platforms': ['Nintendo 64']}
+        self.assertTrue(releases.wrestlemania_n64_manual_title(game, manual, identity))
+        self.assertFalse(releases.wrestlemania_n64_manual_title(game, {**manual, 'sourceUrl': releases.WWF_GBC}, identity))
+        self.assertFalse(releases.wrestlemania_n64_manual_title(game, manual, {**identity, 'titlePageNumber': 23}))
+        self.assertTrue(variants.scoped_objective(releases.WWF,
+            'Win belts on Nintendo 64 and grapple through Championship mode on Game Boy and Game Boy Color.'))
+        self.assertFalse(variants.scoped_objective(releases.WWF,
+            'Win belts on Nintendo 64 and grapple through Championship mode on Game Boy Color.'))
+
+    def test_terminator_multiplayer_claim_binds_only_to_the_gba_review(self):
+        import console_licensed_print_variants as releases
+
+        game = {'id': releases.TERMINATOR, 'name': 'Terminator 3: Rise of the Machines', 'year': 2003,
+                'platforms': ['PlayStation 2', 'Xbox', 'Game Boy Advance']}
+        source = dict.fromkeys(('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                               'manifestEntrySha256', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense'), 'fixture')
+        source.update(kind='supplemental-published-review', url=releases.TERMINATOR_GBA, objectiveOnly=False,
+                      platformScope=['Game Boy Advance'], field='Game Boy Advance game review',
+                      text=releases.TERMINATOR_GBA_MODE_QUOTE + '. There is also a capture-the-flag mode for up to four players.')
+        proof = releases.terminator_gba_multiplayer(game, [source])
+        self.assertEqual(proof['modePlatformScope'], ['Game Boy Advance'])
+        self.assertIsNone(releases.terminator_gba_multiplayer(game, [{**source, 'platformScope': ['Xbox']}]))
+        self.assertIsNone(releases.terminator_gba_multiplayer(game, [{**source, 'objectiveOnly': True}]))
+
+    def test_aragorn_launch_coop_excludes_the_overhead_editions(self):
+        import console_licensed_print_variants as releases
+
+        game = {'id': releases.ARAGORN, 'name': releases.ARAGORN_TITLE, 'year': 2010,
+                'platforms': ['Wii', 'Nintendo DS', 'PlayStation 2', 'PlayStation 3', 'PSP']}
+        source = dict.fromkeys(('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                               'manifestEntrySha256', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense'), 'fixture')
+        source.update(kind='supplemental-official-product', url=releases.ARAGORN_LAUNCH, objectiveOnly=False,
+                      platformScope=releases.ARAGORN_HOME, field='September 2010 publisher launch notice',
+                      text=releases.ARAGORN_MODE_QUOTE)
+        proof = releases.aragorn_multiplayer(game, [source])
+        self.assertEqual(proof['modePlatformScope'], ['Wii', 'PlayStation 3'])
+        self.assertIsNone(releases.aragorn_multiplayer(game, [{**source, 'platformScope': game['platforms']}]))
+        self.assertIsNone(releases.aragorn_multiplayer(game, [{**source, 'url': releases.ARAGORN_REVIEW}]))
+        self.assertFalse(releases.aragorn_launch_title(game['name'], releases.ARAGORN_LAUNCH, source['text']))
+
+    def test_dragon_master_system_playthrough_requires_named_co_players_and_exact_recording(self):
+        import console_licensed_print_variants as releases
+
+        game = {'id': releases.DRAGON, 'name': releases.DRAGON_TITLE, 'year': 1994}
+        details = {'title': releases.DRAGON_PLAYTHROUGH_TITLE, 'videoId': 'gG0glCznmrg', 'author': 'arronmunroe',
+                   'shortDescription': ("I'm player 1 and Mark is player 2.\nThe Steamer Section Three\n"
+                                        'The Icehouse Section Three\nVictoria Harbour Section Three\n'
+                                        'The Graveyard Section Three\nEnding')}
+
+        def raw(fields):
+            return (f'<script>var ytInitialPlayerResponse = {json.dumps({"videoDetails": fields})};</script>').encode()
+
+        result = releases.dragon_master_playthrough(raw(details), game, releases.DRAGON_PLAYTHROUGH)
+        self.assertIn(releases.DRAGON_MODES[-1][3], result['text'])
+        with self.assertRaises(ValueError):
+            releases.dragon_master_playthrough(raw({**details, 'videoId': 'different'}), game, releases.DRAGON_PLAYTHROUGH)
+        with self.assertRaises(ValueError):
+            releases.dragon_master_playthrough(raw({**details, 'shortDescription': 'Solo play'}), game, releases.DRAGON_PLAYTHROUGH)
+        with self.assertRaises(ValueError):
+            releases.dragon_master_playthrough(raw(details), {**game, 'id': 'wikidata-Q1111'}, releases.DRAGON_PLAYTHROUGH)
+
+    def test_moonwalker_original_modes_do_not_cross_the_console_or_arcade_releases(self):
+        import console_moonwalker_home as moonwalker
+
+        game = {'id': moonwalker.GAME_ID, 'name': moonwalker.TITLE, 'year': moonwalker.YEAR,
+                'platforms': moonwalker.PLATFORMS}
+        fixture = dict.fromkeys(('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                                 'manifestEntrySha256', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense'), 'fixture')
+        fixture.update(kind='supplemental-official-manual', objectiveOnly=False, field='Console instruction booklet')
+        genesis = {**fixture, 'url': moonwalker.GENESIS_MANUAL, 'platformScope': ['Sega Genesis'],
+                   'text': moonwalker.GENESIS_MODE_QUOTE}
+        master_system = {**fixture, 'url': moonwalker.MASTER_SYSTEM_MANUAL, 'platformScope': ['Sega Master System'],
+                         'text': moonwalker.MASTER_SYSTEM_SOLO_QUOTE}
+        claim = moonwalker.scoped_multiplayer(game, [genesis, master_system])
+        self.assertEqual(claim['modePlatformScope'], ['Sega Genesis'])
+        self.assertIsNone(moonwalker.scoped_multiplayer(game, [genesis]))
+        self.assertIsNone(moonwalker.scoped_multiplayer(game, [genesis, {**master_system, 'platformScope': ['Arcade']}]))
+
+    def test_licensed_booklets_bind_each_original_playable_scope(self):
+        import console_gameplay_variants as variants
+        import console_licensed_print_variants as releases
+
+        for identity, handheld in ((releases.PINOCCHIO, 'Game Boy'),
+                                   (releases.CYBERTIGER, 'Game Boy Color'),
+                                   (releases.BEAST_WARS, 'Nintendo 64'),
+                                   (releases.FOREMAN, 'Game Gear'),
+                                   (releases.ROCKY_BULLWINKLE, 'Game Boy'),
+                                   (releases.ASTERIX, 'Game Boy'),
+                                   (releases.GOAL, 'Game Boy')):
+            with self.subTest(game_id=identity):
+                name, year, devices, objective = releases.PROFILES[identity]
+                game = {'id': identity, 'name': name, 'year': year, 'platforms': list(devices)}
+                sources = []
+                for device, (url, _, quotes) in devices.items():
+                    kind, scope = releases.source_scope(identity, device)
+                    sources.append({'url': url, 'kind': kind, 'platformScope': scope,
+                                    'sourceSha256': 'a' * 64, 'manifestEntrySha256': 'b' * 64,
+                                    'text': '\n'.join(quotes)})
+                self.assertEqual(len(variants.verified_variants(game, sources)), len(devices))
+                self.assertTrue(variants.scoped_objective(identity, objective))
+                sources[-1]['platformScope'] = list(devices)
+                self.assertIsNone(variants.verified_variants(game, sources))
+                self.assertFalse(variants.scoped_objective(identity, objective.replace(handheld, 'handheld')))
+
+    def test_mr_nutz_cartridge_hardware_keeps_the_handheld_ports_distinct(self):
+        from console_game_boy_packages import (MR_NUTZ, MR_NUTZ_ADVANCE_BOX, MR_NUTZ_ADVANCE_HARDWARE,
+                                               PRODUCTS, package_hardware)
+
+        monochrome = PRODUCTS[MR_NUTZ]
+        self.assertTrue(package_hardware(monochrome.hardware, 'Game Boy', monochrome.title, monochrome.url))
+        self.assertTrue(package_hardware(MR_NUTZ_ADVANCE_HARDWARE, 'Game Boy Advance', monochrome.title,
+                                         MR_NUTZ_ADVANCE_BOX))
+        self.assertFalse(package_hardware(MR_NUTZ_ADVANCE_HARDWARE, 'Game Boy', monochrome.title,
+                                          MR_NUTZ_ADVANCE_BOX))
+        self.assertFalse(package_hardware(monochrome.hardware, 'Game Boy Advance', monochrome.title,
+                                          MR_NUTZ_ADVANCE_BOX))
+
+    def test_beckham_company_credits_bind_the_original_fields_and_roles(self):
+        import console_beckham_soccer as beckham
+
+        original = {'id': beckham.GAME_ID, 'name': beckham.TITLE, 'year': 2001, 'platforms': beckham.HARDWARE}
+        article = {'lastRevisionId': 123, 'revisionWikitextSha256': 'a' * 64}
+        for field, (kind, raw, parsed, companies) in beckham.FIELDS.items():
+            evidence = {'kind': kind, 'field': field, 'metadataOnly': True, 'sourceUrl': beckham.PRESS,
+                        'sourceRevision': 123, 'sourceSha256': 'a' * 64, 'fieldSha256': QUALITY.digest(raw),
+                        'sourceValues': parsed, 'companies': companies, 'basis': 'Original regional retail evidence.',
+                        'productionDocuments': {}}
+            maintained = {'value': ', '.join(companies), 'evidence': [evidence]}
+            with self.subTest(field=field), patch.object(beckham, 'credit_sources', return_value=True):
+                self.assertEqual(beckham.company_scope(original, article, field, raw, parsed, maintained, root=ROOT),
+                                 (companies, [evidence]))
+                self.assertIsNone(beckham.company_scope(original, article, field, raw+' ', parsed, maintained, root=ROOT))
+                evidence['field'] = 'publisher' if field == 'developer' else 'developer'
+                self.assertIsNone(beckham.company_scope(original, article, field, raw, parsed, maintained, root=ROOT))
+
+    def test_foreman_genesis_quadruple_crown_has_its_own_objective(self):
+        import console_gameplay_variants as variants
+        import console_licensed_print_variants as releases
+
+        objective = releases.PROFILES[releases.FOREMAN][3]
+        self.assertTrue(variants.scoped_objective(releases.FOREMAN, objective))
+        self.assertFalse(variants.scoped_objective(releases.FOREMAN, objective.replace('four belts', 'three belts')))
+
+    def test_mystic_heroes_distinguishes_linked_rpg_and_sold_home_download(self):
+        import console_mystic_heroes_scope as mystic
+        import console_primary_release_artifact as artifact
+
+        records = {
+            'gameCube': {'text': '2002.3.29\nバトル封神\nコーエー\nアクション'},
+            'gameBoyAdvance': {'text': '2002.3.29\nマジカル封神\nコーエー\nふしぎＲＰＧ'},
+            'playStation2': {'text': 'PlayStation 2\n発売中\n入手出来る宝貝の数は約70種類！',
+                             'raw': b'alt="' + '超・バトル封神'.encode('euc_jp') + b'"'},
+            'linkRelationship': {'title': 'PS2「超・バトル封神」', 'text': mystic.LINK_QUOTE},
+        }
+        self.assertTrue(mystic.issued_scope(records))
+        self.assertFalse(mystic.issued_scope({**records, 'gameBoyAdvance': records['gameCube']}))
+        self.assertFalse(mystic.issued_scope({**records, 'linkRelationship': {
+            **records['linkRelationship'], 'text': 'ゲームボーイアドバンス'}}))
+        target = {'id': mystic.GAME_ID, 'name': mystic.TITLE, 'year': mystic.YEAR}
+        listing = {'text': 'September 10, 2013\nPS2 Classics\n' + mystic.PS3_HEADING,
+                   'headings': ['PS2 Classics', mystic.PS3_HEADING]}
+        proof = artifact.release_claim(listing, mystic.PS3_STORE, target, mystic.PS3_DATE, QUALITY.digest)
+        self.assertEqual(proof['releaseDates'], {'PlayStation 3': '2013-09-10'})
+        adjacent = {**listing, 'text': listing['text'].replace('PS2 Classics', 'PS3 Demo')}
+        with self.assertRaises(ValueError):
+            artifact.release_claim(adjacent, mystic.PS3_STORE, target, mystic.PS3_DATE, QUALITY.digest)
+
+    def test_power_rangers_movie_link_requires_the_exact_game_gear_manual(self):
+        import console_licensed_print_variants as releases
+
+        title, year, devices, _ = releases.PROFILES[releases.POWER_RANGERS_MOVIE]
+        game = {'id': releases.POWER_RANGERS_MOVIE, 'name': title, 'year': year, 'platforms': list(devices)}
+        fixture = dict.fromkeys(('sourceSha256', 'sectionSha256', 'supplementalSourceId', 'sourceAcquisitionId',
+                                 'manifestEntrySha256', 'reviewedScopeBasis', 'sourceArtifactKind', 'sourceLicense'), 'fixture')
+        fixture.update(kind='supplemental-official-manual', objectiveOnly=False, field='Original hardware manual')
+        _, specs = releases.ORIGINAL_MODE_PROOFS[game['id']]
+        sources = [{**fixture, 'url': url, 'platformScope': [platform], 'text': quote} for platform, url, quote in specs]
+        modes = releases.original_booklet_modes(game, sources)
+        self.assertEqual([mode['modePlatformScope'] for mode in modes], [['SNES'], ['Sega Genesis'], ['Game Gear']])
+        sources[-1] = {**sources[-1], 'platformScope': ['Game Boy']}
+        self.assertIsNone(releases.original_booklet_modes(game, sources))
+
+    def test_accessible_image_labels_are_opt_in_and_exclude_hidden_content(self):
+        raw = (b'<head><title>Game Alpha</title></head><h1><img alt="Original Wii Title"></h1>'
+               b'<p><img alt="Players follow the displayed moves."></p>'
+               b'<div hidden><img alt="Unavailable sequel"></div>')
+        original = QUALITY.extract_supplemental_html(raw)
+        labelled = QUALITY.extract_supplemental_html(raw, include_image_labels=True)
+        self.assertEqual(original['text'], '')
+        self.assertEqual(labelled['headings'], ['Original Wii Title'])
+        self.assertEqual(labelled['text'], 'Original Wii Title\nPlayers follow the displayed moves.')
+
+    def test_contemporary_genre_card_is_bound_to_exact_title_page_and_field(self):
+        import console_contemporary_genre as genre
+
+        raw = b'Frozen publication fixture'
+        text = 'FORTRESS\nOFFEA\n•ACCLAIM • ARCADE ADVENTURE\n& Warriors game on the Game Boy'
+        artifact_hash = genre.digest(raw)
+        relative = Path('.cache/console-expansion-3/supplemental/raw') / (
+            genre.digest(genre.RAZE)[:24] + '-' + artifact_hash[:12] + '.pdf')
+        game_info = {'name': genre.WIZARDS, 'year': 1990, 'platforms': ['Game Boy']}
+        pinned = {'title': genre.WIZARDS, 'lastRevisionId': 456, 'revisionWikitextSha256': 'a' * 64}
+        box = {'title': genre.WIZARDS, 'genre': ''}
+        proof = {'kind': genre.KIND, 'field': 'genres', 'genres': genre.GENRES, 'metadataOnly': True,
+                 'basis': 'The publication labels the exact original game.', 'sourceUrl': genre.RAZE,
+                 'sourceKind': genre.KIND, 'sourceRevision': 'Raze February 1991, page 73',
+                 'exactProductRevision': 456, 'exactProductSha256': 'a' * 64, 'sourceSha256': artifact_hash,
+                 'sectionSha256': genre.digest(text), 'excerpt': 'ARCADE ADVENTURE', 'primaryArtifact': {
+                     'sourceUrl': genre.RAZE, 'path': relative.as_posix(), 'page': 73, 'rawSha256': artifact_hash,
+                     'textSha256': genre.digest(text), 'extractor': 'pdftotext-printed-page-73-lower-review-v1'}}
+        maintained = {'value': genre.GENRES, 'evidence': [proof]}
+        with tempfile.TemporaryDirectory() as directory, patch.object(genre, 'raze_page', return_value=text):
+            root = Path(directory)
+            archive = root / relative
+            archive.parent.mkdir(parents=True)
+            archive.write_bytes(raw)
+            self.assertEqual(genre.supporting_proof(game_info, pinned, box, maintained, root), proof)
+            self.assertIsNone(genre.supporting_proof(game_info, pinned, {**box, 'genre': 'Action'}, maintained, root))
+            self.assertIsNone(genre.supporting_proof({**game_info, 'platforms': ['NES']}, pinned, box, maintained, root))
+            proof['primaryArtifact']['page'] = 72
+            self.assertIsNone(genre.supporting_proof(game_info, pinned, box, maintained, root))
+            proof['primaryArtifact']['page'] = 73
+            archive.write_bytes(b'Changed archived release')
+            self.assertIsNone(genre.supporting_proof(game_info, pinned, box, maintained, root))
+
     def test_primary_company_override_requires_original_official_credit_and_year(self):
         data={'sourceUrl':'https://en.wikipedia.org/wiki/Example','lastRevisionId':456,'revisionWikitextSha256':'a'*64}
         raw='[[Studio]] (SNES)<br>[[Publisher]] (Nintendo DS)';values,error=QUALITY.field_values(raw);self.assertIsNone(error)
@@ -752,6 +1114,23 @@ class ConsoleMetadataQualityTests(unittest.TestCase):
                 '{{collapsible list|title=[[SNES]]|[[SNES]]|Remastered edition}}']:
             with self.subTest(raw=raw): self.assertTrue(QUALITY.hardware_field(raw)[2])
 
+    def test_console_peripherals_do_not_establish_new_hardware(self):
+        self.assertEqual(QUALITY.hardware_field('[[Wii]] (uDraw)<br>[[Nintendo 3DS]]'),
+                         (['Wii', 'Nintendo 3DS'], ['uDraw'], None))
+        self.assertEqual(QUALITY.hardware_field('{{ubl|[[Satellaview]]|[[Super NES]]}}'),
+                         (['SNES'], ['Satellaview'], None))
+        self.assertEqual(QUALITY.hardware_field('[[Satellaview]]'), ([], ['Satellaview'], None))
+        self.assertEqual(QUALITY.hardware_field('[[Family Computer]], [[Datach|Datach Joint ROM System]]'),
+                         (['NES'], ['Datach Joint ROM System'], None))
+        self.assertTrue(QUALITY.hardware_field('[[Wii]] (uDraw expansion edition)')[2])
+
+    def test_stadia_is_recorded_as_streaming_service(self):
+        self.assertEqual(QUALITY.hardware_field('{{ubl|[[Nintendo Switch]]|[[Google Stadia|Stadia]]}}'),
+                         (['Nintendo Switch'], ['Stadia'], None))
+        self.assertEqual(QUALITY.hardware_field('[[Google Stadia]]'), ([], ['Stadia'], None))
+        self.assertEqual(QUALITY.hardware_field('[[Nintendo Switch]], [[Windows]], Google Stadia'),
+                         (['Nintendo Switch', 'Windows'], ['Stadia'], None))
+
     def test_independent_collapsed_hardware_audit_rejects_service_hardware_and_hidden_values(self):
         spec = importlib.util.spec_from_file_location('collapsed_hardware_test_audit', ROOT / 'scripts/audit-console-expansion-3.py')
         audit = importlib.util.module_from_spec(spec); spec.loader.exec_module(audit)
@@ -819,6 +1198,22 @@ class ConsoleMetadataQualityTests(unittest.TestCase):
             self.assertEqual(repeated['tagEvidence'], merged['tagEvidence'])
             self.assertEqual(merged["objectiveEvidence"][-1]["sourceRevision"], 456)
             self.assertEqual(merged["objectiveEvidence"][-1]["sourceLicense"], "CC BY-SA 4.0")
+            selected_input = copy.deepcopy(prepared)
+            selected_assessment = copy.deepcopy(assessment)
+            selected_review = copy.deepcopy(review)
+            selected = next(item for item in selected_input["sources"] if item["field"] == "Gameplay")
+            selected_text = "The goal is to rescue\n the lost animals."
+            selected_field = "Selected original gameplay: Gameplay > Original [13:48]"
+            selected.update(field=selected_field, text=selected_text, sectionSha256=QUALITY.digest(selected_text))
+            selected_assessment["eligibleSourceSections"].append({"section": selected_field, "sourceKind": selected["kind"],
+                                                                  "sectionSha256": QUALITY.digest(selected_text)})
+            selected_review["generation"]["sourceInputHash"] = QUALITY.digest(json.dumps(
+                selected_input, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+            selected_review["objectiveEvidence"] = evidence(selected, "rescue the lost animals.")
+            selected_result = QUALITY.merge_validated_review(selected_assessment, selected_review, selected_input)
+            selected_proof, = selected_result["objectiveEvidence"]
+            self.assertEqual(selected_proof["excerpt"], "rescue\n the lost animals.")
+            self.assertEqual(selected_text[selected_proof["matchStart"]:selected_proof["matchEnd"]], selected_proof["excerpt"])
             broad = copy.deepcopy(review)
             broad["tagEvidence"].append({"tag": "3D", **evidence(intro, "platform game")})
             filtered = QUALITY.merge_validated_review(assessment, broad, prepared)
@@ -921,6 +1316,16 @@ class ConsoleMetadataQualityTests(unittest.TestCase):
             document, manifest = documents(manual)
             sources, errors = QUALITY.validated_supplemental_sources(original, data, box, document, manifest)
             self.assertFalse(errors);self.assertEqual(len(sources), 1)
+            today = dt.datetime.now(dt.timezone.utc).date()
+            for offset in (0, 1):
+                acquired = copy.deepcopy(manual)
+                observed = (today + dt.timedelta(days=offset)).isoformat()
+                acquired['fetchedAt'] = observed + 'T00:00:00Z'
+                acquired['identity']['reviewedAt'] = observed
+                approved, failures = QUALITY.validated_supplemental_sources(original, data, box, *documents(acquired))
+                self.assertEqual(bool(approved), offset == 0)
+                self.assertEqual(failures, [] if offset == 0 else [
+                    'example-review:source-acquisition-stamp-is-future'])
             missing = copy.deepcopy(manual);missing["identity"].pop("reviewedAt")
             document, manifest = documents(missing)
             self.assertIn("source-manual-identity-review-incomplete", QUALITY.validated_supplemental_sources(original, data, box, document, manifest)[1][0])
@@ -1021,6 +1426,8 @@ class ConsoleMetadataQualityTests(unittest.TestCase):
             self.assertFalse(QUALITY.hardware_quote_supports(quote, "GameCube", coverage), quote)
         self.assertTrue(QUALITY.hardware_quote_supports("Review\nDS\nExample", "Nintendo DS", coverage, "Example"))
         self.assertTrue(QUALITY.hardware_quote_supports("NDS Review - 'Example'", "Nintendo DS", coverage, "Example"))
+        self.assertTrue(QUALITY.own_review_header_supports("Xbox Review - 'Rocky'", "Xbox", "Rocky"))
+        self.assertFalse(QUALITY.own_review_header_supports("Xbox Review - 'Rocky Legends'", "Xbox", "Rocky"))
         self.assertFalse(QUALITY.hardware_quote_supports("Review\nDS\nOther Game", "Nintendo DS", coverage, "Example"))
         self.assertTrue(QUALITY.hardware_quote_supports("Review\nGC\nExample", "GameCube", coverage, "Example"))
         self.assertFalse(QUALITY.hardware_quote_supports("Review\nGC\nOther Game", "GameCube", coverage, "Example"))
@@ -1030,10 +1437,16 @@ class ConsoleMetadataQualityTests(unittest.TestCase):
         self.assertTrue(QUALITY.own_review_header_supports("Example\nGenesis\nReview\nby Original Reviewer", "Sega Genesis", "Example"))
         self.assertFalse(QUALITY.own_review_header_supports("Other Game\nSuper NES\nReview by Original Reviewer", "SNES", "Example"))
         self.assertFalse(QUALITY.own_review_header_supports("Example\nSuper NES\nRelated games", "SNES", "Example"))
+        self.assertTrue(QUALITY.own_review_header_supports("TEST PLAYSTATION\nTitan Wars", "PlayStation", "Titan Wars"))
+        self.assertFalse(QUALITY.own_review_header_supports("TEST PLAYSTATION\nTitan Wars", "PlayStation 2", "Titan Wars"))
+        self.assertFalse(QUALITY.own_review_header_supports("TEST PLAYSTATION\nAnother Game", "PlayStation", "Titan Wars"))
         self.assertTrue(QUALITY.hardware_quote_supports("Consola: N64", "Nintendo 64", coverage))
         self.assertFalse(QUALITY.hardware_quote_supports("Consola: GC, PC", "GameCube", coverage))
         self.assertTrue(QUALITY.hardware_quote_supports("another must-buy for the Genesis", "Sega Genesis", coverage))
         self.assertFalse(QUALITY.hardware_quote_supports("The tale quotes Genesis.", "Sega Genesis", coverage))
+        manual_startup = "Set up the Genesis system and plug in Control Pad 1."
+        self.assertTrue(QUALITY.hardware_quote_supports(manual_startup, "Sega Genesis", coverage, visually_reviewed_manual=True))
+        self.assertFalse(QUALITY.hardware_quote_supports(manual_startup, "Sega Genesis", coverage))
         self.assertTrue(QUALITY.spanish_metadata_hardware_supports("Plataforma DS", "Nintendo DS", coverage))
         self.assertTrue(QUALITY.spanish_metadata_hardware_supports("Plataformas: Nintendo DS, PS2", "Nintendo DS", coverage))
         for quote in ("DS", "Otro juego tiene Plataforma DS", "No Plataforma DS", "Plataforma: no DS", "Plataforma: DS, PC", "Plataforma: DS, Unknown", "Plataforma: 3DS", "Plataforma: DS 8"):
@@ -1044,6 +1457,11 @@ class ConsoleMetadataQualityTests(unittest.TestCase):
         self.assertEqual(QUALITY.supplemental_title_key("Detective Pikachu™ Returns"), QUALITY.supplemental_title_key("Detective Pikachu Returns"))
         self.assertTrue(QUALITY.japanese_hardware_game_statement("PlayStation Portable（以下，PSP）用音楽ゲーム", "PSP", coverage))
         self.assertFalse(QUALITY.japanese_hardware_game_statement("PlayStation Portable（以下，PSP）用音楽ゲーム 発売予定", "PSP", coverage))
+        self.assertTrue(QUALITY.hardware_quote_supports("対応機種：ニンテンドー3DSTM／3DS LL", "Nintendo 3DS", coverage))
+        self.assertFalse(QUALITY.hardware_quote_supports("対応機種：ニンテンドー3DSTM／3DS LL", "Nintendo DS", coverage))
+        self.assertFalse(QUALITY.hardware_quote_supports("対応機種：ニンテンドー3DSTM／3DS LL 発売予定", "Nintendo 3DS", coverage))
+        self.assertTrue(QUALITY.own_review_header_supports("PS Vita『ゲームアルファ 赤盤/青盤』", "PS Vita", "ゲームアルファ"))
+        self.assertFalse(QUALITY.own_review_header_supports("PS Vita『ゲームアルファ 赤盤/青盤』", "PS Vita", "ゲームベータ"))
         self.assertTrue(QUALITY.substantial_source_text("プレイヤーは音楽に合わせてボタンを操作する。" * 60))
         self.assertFalse(QUALITY.substantial_source_text("ゲームタイトル" * 20))
         self.assertTrue(QUALITY.diacritic_title_alias("Lucha Libre AAA: Héroes del Ring", "Lucha Libre AAA: Heroes del Ring"))

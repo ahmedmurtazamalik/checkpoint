@@ -9,6 +9,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 import console_metadata_quality as Q
+import console_omega_labyrinth_scope as OMEGA
 spec=importlib.util.spec_from_file_location('genre_scope_independent_audit',ROOT/'scripts/audit-console-expansion-3.py')
 A=importlib.util.module_from_spec(spec);spec.loader.exec_module(A)
 
@@ -74,6 +75,39 @@ class OriginalGenreScopeTests(unittest.TestCase):
         for change in ['raw','partition','scope','unreviewed-release','role','quote','source']:
             with self.subTest(change=change):
                 result,audited=self.check(change);self.assertIsNone(result);self.assertFalse(audited)
+
+
+class OmegaLabyrinthScopeTests(unittest.TestCase):
+    def test_exact_regional_sequel_credit_cannot_be_applied_to_the_original(self):
+        sources = {
+            'originalDeveloper': (
+                'オメガラビリンス（ωLabyrinth）\n対応機種\nplaystation® Vita / playstation® Vita TV\n'
+                '発売日\n2015年11月19日\n発売元\n株式会社ディースリー・パブリッシャー'),
+            'releasedCatalog': (
+                'オメガラビリンス\nPS Vita\n発売日\n2015年11月19日\n'
+                'オメガラビリンス - ダウンロード版\nPS Vitaダウンロード\n発売日\n2015年11月19日\n'
+                'オメガラビリンスZ\nPS4\n発売日\n2017年07月06日'),
+            'sequelDeveloper': (
+                'オメガラビリンスZ（ωLabyrinth Z）\nplaystation® Vita / playstation® Vita TV / playstation® 4\n'
+                '【通常版】2017年7月6日\n【オメガラビリンス】のその後を描く完全新作の続編。'),
+            'regionalKorea': '오메가 라비린스 Z (한국어판)\n플랫폼:PS4출시:2017/8/30퍼블리셔:H2 Interactive Co., Ltd.',
+            'regionalTaiwan': 'Omega Labyrinth Z (中日韓文版)\n平台:PS4推出日:2017/8/30發行商:H2 Interactive Co., Ltd.',
+            'regionalDistributor': '由 H2 INTERACTIVE 發行\n《ω 迷宮 Z (ω Labyrinth Z)》繁體中文版\n發售日期：2017 年 8月31 日',
+        }
+        claim = OMEGA.release_claim(sources)
+        self.assertEqual(claim['original']['platform'], 'PS Vita')
+        self.assertEqual(claim['original']['publisher'], 'D3 Publisher')
+        self.assertEqual(claim['sequel']['regionalPublisher'], 'H2 Interactive')
+        changes = (
+            ('originalDeveloper', '2015年11月19日', '2017年6月21日'),
+            ('releasedCatalog', 'オメガラビリンスZ\nPS4', 'オメガラビリンス\nPS4'),
+            ('sequelDeveloper', '完全新作の続編', '移植'),
+            ('regionalTaiwan', 'Omega Labyrinth Z', 'Omega Labyrinth'),
+            ('regionalDistributor', 'H2 INTERACTIVE', 'D3 PUBLISHER'),
+        )
+        for role, original, replacement in changes:
+            with self.subTest(role=role):
+                self.assertIsNone(OMEGA.release_claim({**sources, role: sources[role].replace(original, replacement)}))
 
 
 if __name__=='__main__':unittest.main()
