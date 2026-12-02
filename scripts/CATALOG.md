@@ -5,7 +5,8 @@ The source snapshot contains 35,977 games: 30,209 eligible Steam games plus
 adds 2,428 complete-metadata console/handheld records while preserving all
 33,549 pre-expansion identities and original source prose. Current coverage is
 5,257 source-reported console-only records, including 5,249 metadata-ready
-records and 8 pending legacy records. All new additions have complete,
+records. Review of the other eight is complete with the available evidence.
+All new additions have complete,
 source-linked authored summaries. Exact guarded corrections cover release
 hardware, names, years, credits, modes, genres and artwork. Summary identity or
 hardware-scope corrections require explicit reviews and original-record hashes. Official playable PC collections and
@@ -80,17 +81,20 @@ the Ben and Dan double pack. Imported reception figures stay in the review
 provenance. Search, ranking, and details use each game's reviewed fields and
 manual-backed gameplay summary.
 
-### Open profile review
+### Profile review status
 
 `metadata-review-backlog.json` records the starting 7,488 profiles by stable ID,
 with the reasons and platform claims that were open at the start. A profile
 counts as reviewed once every claim recorded for it has an exact source receipt.
+The report also counts reviews completed with accepted gaps as completed work.
 A gameplay receipt records what the player does and cites the evidence for the
 reviewed labels. A release receipt covers each listed platform and cites any
 retracted claim. Console profiles use the complete-metadata audit.
 
 Source receipts close 7,484 profiles, covering 256 of 259 console profiles and
-7,228 of 7,229 others. Four profiles still have open claims.
+7,228 of 7,229 others. The eight-record legacy console review is complete. The
+report keeps the unresolved console claims under `acceptedGaps` and shows one
+other profile, `Snake`, with active claims.
 
 `Snake` (Q1130125) remains open for gameplay and release platforms. Gremlin’s
 1976 flyer identifies the arcade game as *Blockade*. Peter Trefonas identifies
@@ -100,20 +104,43 @@ labels still lack a source tying them to a single product with this catalog ID.
 [Gremlin’s original flyer](https://flyers.arcade-museum.com/videogames/show/4138) ·
 [Interview with Peter Trefonas](https://cen.acs.org/articles/94/i36/CEN-talks-Peter-Trefonas-photolithography.html)
 
-- *The Uncanny X-Men* (Q3989775). The issued NES manual and Nintendo’s release
-  list establish LJN’s publishing role. The original development studio still
-  needs a source. [Issued manual](https://www.digitpress.com/library/manuals/nes/Uncanny%20X-Men.pdf) ·
-  [Nintendo release list](https://web.archive.org/web/20140611225644id_/http://www.nintendo.com/consumer/downloads/nes_games.pdf)
+- *The Uncanny X-Men* (Q3989775). The issued NES manual documents solo play with
+  a computer-controlled partner and simultaneous two-player co-op. Nintendo’s
+  release list establishes LJN’s publishing role. The Game Developer Research
+  Institute lists the game under Pixel without a cited developer credit. A
+  preservation database attributes the sound driver to Bothtec. The game’s
+  development studio remains unverified. [Issued manual](https://www.digitpress.com/library/manuals/nes/Uncanny%20X-Men.pdf#page=5) ·
+  [Nintendo release list](https://web.archive.org/web/20140611225644id_/http://www.nintendo.com/consumer/downloads/nes_games.pdf) ·
+  [Pixel listing](https://gdri.smspower.org/wiki/index.php/Pixel) ·
+  [Sound driver research](https://www.vgmpf.com/Wiki/index.php?title=Famicom/NES_Sound_Driver_List#Bothtec_-_Unknown_Programmer)
 - *The Punisher* (Q4051248). The November 1990 and January 1991 release records
   disagree. Sears advertised the NES cartridge in its 1990 order catalog, and
-  the February 1991 press review establishes actual play by that issue. The
-  first retail shipment still needs dated evidence. [Nintendo release list](https://web.archive.org/web/20140611225644id_/http://www.nintendo.com/consumer/downloads/nes_games.pdf) ·
+  Nintendo Power listed it among upcoming games in both its November/December
+  1990 and January 1991 issues. In February 1991, Nintendo Power covered it as
+  a recent release, and VideoGames & Computer Entertainment reviewed it. The
+  NES manual supports the rail-shooter and solo-play labels. The first retail
+  shipment month remains unverified. [Nintendo release list](https://web.archive.org/web/20140611225644id_/http://www.nintendo.com/consumer/downloads/nes_games.pdf) ·
   [January 1991 listing](https://manuals.plus/m/caccae61e84b0ba9986e9762585ca3c4d63cd4735978ccbecb7e4f184a8cf20d.pdf#page=8) ·
   [Sears catalog](https://spritecell.com/wp-content/uploads/2020/06/Sears-1990-sears-catalog-1990-pg1446-NES_full.jpg) ·
+  [November/December Nintendo Power](https://fliphtml5.com/zrdmcs/fqfx/101/) ·
+  [January Nintendo Power, p. 97](https://fliphtml5.com/zrdmcs/mvfo/) ·
+  [February Nintendo Power](https://www.lolsuite.org/npower/Nintendo%20Power%20Issue%20021%20%28February%201991%29.pdf#page=100) ·
   [February 1991 review](https://assets.reetroz.com/pages/videogames-computer-entertainment-25/read/042.webp?v=3)
 - *Ayakashi no Shiro* (Q554247). SETA’s own catalog establishes its publishing
-  role and the May 25, 1990 Game Boy release. The original development studio
-  still needs a source. [SETA’s published-game catalog](https://web.archive.org/web/19981212032653id_/http://www.seta.co.jp:80/menu/frmain.htm)
+  role and the May 25, 1990 Game Boy release. Gameplay footage supports the
+  dungeon-crawler label. The Game Developer Research Institute lists the game
+  under Minamimachi Bugyousyo, and its technical discussion compares shared
+  code with other Game Boy games. The development credit remains unverified.
+  [SETA’s published-game catalog](https://web.archive.org/web/19981212032653id_/http://www.seta.co.jp:80/menu/frmain.htm) ·
+  [Gameplay footage](https://www.youtube.com/watch?v=aOj1OLDo76k) ·
+  [Minamimachi Bugyousyo listing](https://gdri.smspower.org/wiki/index.php/Minamimachi_Bugyousyo) ·
+  [Code comparison discussion](https://gdri.smspower.org/wiki/index.php/Talk:Biox)
+
+The same console review ledger records the original release and publisher for
+*Final Fantasy III*, *Persona 4*, and *Forza Motorsport 6*, regional publishers
+and edition-specific modes for *Mario & Sonic at the Olympic Winter Games*, and
+the distinct home-console and DS development credits for *The Legend of Spyro:
+Dawn of the Dragon*. The five records retain their existing platform decisions.
 
 `gameplay-product-role-reviews.json` records exact Steam products whose published
 purpose is a software tool, a physical board-game companion, or a linear VR
@@ -286,8 +313,9 @@ records retain original data in guarded correction history. Explicit released
 playable PC counterparts exclude an original from the console-only count even
 when the PC remaster has a separate identity. `metadataReadyConsoleCount` is the
 stricter current milestone: a matching compact quality reference and complete
-source-bound associated/gameplay proof are required. Pending legacy metadata
-is reported separately and does not count toward that milestone.
+source-bound associated/gameplay proof are required. The coverage report lists
+legacy records with incomplete evidence separately, including records whose
+editorial review is complete with accepted gaps.
 The current accepted cohort, full quality sidecar and guarded old-record
 corrections are `console-expansion-3.json`, `console-metadata-quality.json.gz`
 and `console-metadata-reviews.json`. The independent release audit checks every

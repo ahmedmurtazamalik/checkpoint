@@ -1,6 +1,16 @@
 {
   "version": 1,
   "sourceCatalogSha256": "cc6ae5def340a9c59f453d6c018e3503ef1cd35a179fdddfb760cf6df211eac9",
+  "completedLegacyConsoleReviews": [
+    "wikidata-Q1202544",
+    "wikidata-Q1779348",
+    "wikidata-Q18811551",
+    "wikidata-Q3989775",
+    "wikidata-Q4051248",
+    "wikidata-Q554247",
+    "wikidata-Q568609",
+    "wikidata-Q687559"
+  ],
   "claims": {
     "console-profile": {
       "wikidata-Q1018338": true,

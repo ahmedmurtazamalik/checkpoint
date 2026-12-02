@@ -8,7 +8,8 @@ The source snapshot contains 35,977 games. The latest cohort adds 2,428 console
 and handheld games with source-bound identity, release hardware, gameplay,
 explicit modes, credits, genre and attributed artwork. The platform audit reports
 5,257 source-reported console-only records. Of these, 5,249 pass the complete
-metadata checks and 8 legacy records remain pending. Confirmed playable
+metadata checks. Review of the other eight is complete with the available
+evidence. Confirmed playable
 PC counterparts, including official collections, are excluded from that count.
 Every game has a source-linked discovery summary. Original source prose, stable
 IDs, review measurements and audience data remain preserved. Deliberate summary

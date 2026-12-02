@@ -100,8 +100,9 @@ The November 20 cohort added 2,428 fully authored games. The subsequent legacy
 metadata review completed 274 existing profiles, raising the ready count from
 4,726 to 5,000. Later evidence review completed SpongeBob SquigglePants and Cyber
 Citizen Shockman Zero. Further source review raised the complete metadata count
-to 5,249 of the 5,257 source-reported console-only records. The other 8
-console profiles are tracked in `metadata-review-backlog.json`.
+to 5,249 of the 5,257 source-reported console-only records. The other eight
+reviews are marked complete with the available evidence in
+`metadata-review-backlog.json`.
 These counts follow the PC-collection and original-core reviews; uncertain
 records are not used to fill a round-number target.
 
@@ -118,8 +119,9 @@ description SHA-256. Full identity, objective, mechanics, explicit modes,
 developer, publisher, genre and franchise evidence is retained in
 `console-metadata-quality.json.gz`. Franchise may explicitly be unestablished;
 review counts and ratings remain null without measured reviews. Legacy records
-with unresolved evidence remain in the catalog and are listed as pending; they
-do not contribute to the reviewed milestone.
+with unresolved evidence remain in the catalog and outside the metadata-ready
+count. The review queue records which of those records are complete with
+accepted gaps.
 
 The importer now requires one-product article scope, recognized positive
 hardware and an elapsed release date for each displayed platform. An absent
