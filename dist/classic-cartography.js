@@ -1,11 +1,12 @@
 // Registered map illustrations and vector details for the three classic themes.
 // This layer is decorative: it never moves games or participates in matching.
-import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=10';
-import {rasterDetailOpacity} from './raster-clarity.js?v=1';
+import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=14';
+import {rasterDetailOpacity} from './raster-clarity.js?v=2';
 import {mapNavigationBounds} from './map-bounds.js?v=2';
 const TAU=Math.PI*2;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const CLASSIC_THEMES=Object.freeze(['night-city','frontier','wasteland']);
+export const CLASSIC_BACKGROUND_ASSETS=Object.freeze({'night-city':'./theme-assets/night-city-map.webp',wasteland:'./theme-assets/wasteland-map.webp'});
 const seeded=(seed=9137)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const frameFor=b=>({x:b.x,y:b.y,span:Math.max(b.width,b.height)});
 const project=(frame,u,v)=>({x:frame.x+u*frame.span,y:frame.y+v*frame.span});
@@ -93,30 +94,38 @@ function path(ctx,map,points,close=false){if(!points.length)return;const a=map.t
 function strokeFeatures(ctx,map,features,view){ctx.beginPath();for(const shape of features)if(intersects(shape,view))path(ctx,map,shape.points);ctx.stroke();}
 
 export class ClassicCartography{
-  constructor({redraw=()=>{},imageFactory=()=>typeof Image==='function'?new Image():null}={}){this.theme='atlas';this.bounds=null;this.cache=new Map();this.redraw=redraw;this.imageFactory=imageFactory;this.cityImage=null;this.destroyed=false;}
+  constructor({redraw=()=>{},imageFactory=()=>typeof Image==='function'?new Image():null}={}){this.theme='atlas';this.bounds=null;this.cache=new Map();this.redraw=redraw;this.imageFactory=imageFactory;this.images=new Map();this.destroyed=false;}
   setBaseline(nodes){this.bounds=baselineBounds(nodes);this.cache.clear();this.ensureGeometry();}
-  setTheme(theme){this.theme=theme;if(theme==='night-city')this.ensureCityImage();this.ensureGeometry();}
+  setTheme(theme){this.theme=theme;if(CLASSIC_BACKGROUND_ASSETS[theme])this.ensureImage(theme);this.ensureGeometry();}
   ensureGeometry(){if(!this.bounds||this.cache.has(this.theme))return;if(this.theme==='night-city')this.cache.set(this.theme,{kind:'bitmap',bounds:this.bounds,frame:frameFor(this.bounds)});else if(this.theme==='wasteland')this.cache.set(this.theme,buildWastelandGeometry(this.bounds));}
-  ensureCityImage(){
-    if(this.cityImage||this.destroyed)return;
+  ensureImage(theme){
+    if(this.images.has(theme)||this.destroyed)return;
     let image;try{image=this.imageFactory();}catch{image=null;}
-    const state=this.cityImage={image,ready:false,error:!image};if(!image)return;
-    const changed=()=>{if(this.theme!=='night-city')return;this.redraw();if(this.drawMap?.theme==='night-city')this.drawMap.needsDraw=true;};
+    const state={image,ready:false,error:!image};this.images.set(theme,state);if(!image)return;
+    const changed=()=>{if(this.theme===theme)this.redraw();};
     image.onload=()=>{if(this.destroyed)return;state.ready=!!(image.naturalWidth&&image.naturalHeight);state.error=!state.ready;changed();};
     image.onerror=()=>{if(this.destroyed)return;state.ready=false;state.error=true;changed();};
-    image.decoding='async';image.src='./theme-assets/night-city-map.png';
+    image.decoding='async';image.src=CLASSIC_BACKGROUND_ASSETS[theme];
   }
   drawBackground(ctx,map){
-    if(map.theme==='night-city'){this.drawMap=map;this.ensureCityImage();}
     const geometry=this.cache.get(map.theme);if(!geometry)return;
-    const view=viewport(map),zoom=map.camera.zoom,fade=map.theme==='night-city'?1:clamp(1-Math.max(0,Math.log2(Math.max(1,zoom/2)))/6,.15,1);
-    ctx.save();ctx.globalAlpha=fade;ctx.lineJoin='round';ctx.lineCap='round';
-    if(map.theme==='night-city')this.drawCity(ctx,map,geometry);else this.drawWasteland(ctx,map,geometry,view,zoom,fade);
+    const zoom=map.camera.zoom,nightCity=map.theme==='night-city';
+    const artwork=this.artworkCrop(map,geometry);
+    ctx.save();ctx.globalAlpha=1;ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.fillStyle=nightCity?'#091c29':'#07180c';ctx.fillRect(0,0,map.width,map.height);
+    if(!nightCity&&artwork?.opacity!==1){
+      const fade=clamp(1-Math.max(0,Math.log2(Math.max(1,zoom/2)))/6,.15,1);
+      this.drawWasteland(ctx,map,geometry,viewport(map),zoom,fade);
+    }
+    if(artwork){
+      const {rect,image,opacity}=artwork;
+      ctx.globalAlpha=opacity;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(image,rect.sx,rect.sy,rect.sw,rect.sh,rect.x,rect.y,rect.width,rect.height);
+    }
     ctx.restore();
   }
-  drawCity(ctx,map,g){
-    ctx.fillStyle='#091c29';ctx.fillRect(0,0,map.width,map.height);
-    const state=this.cityImage;if(!state?.ready)return;
+  artworkCrop(map,g){
+    const state=this.images.get(map.theme);if(!state?.ready)return null;
     const image=state.image,aspect=image.naturalWidth/image.naturalHeight;
     let world=nightCityWorldBounds(g.bounds,aspect),referenceZoom;
     if(map.navigationBounds&&map.minimumZoom&&map.availableRect){
@@ -134,13 +143,12 @@ export class ClassicCartography{
         world=g.world;referenceZoom=map.zoomOutBounds&&map.overviewCamera?map.overviewCamera(map.zoomOutBounds).zoom:minimum;
       }
     }
-    const opacity=referenceZoom?nightCityDetailOpacity(map.camera.zoom,referenceZoom):rasterDetailOpacity(world,image,map.camera);if(opacity===0)return;
-    const rect=clippedImageRect(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight);if(!rect)return;
-    ctx.globalAlpha=opacity;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.drawImage(image,rect.sx,rect.sy,rect.sw,rect.sh,rect.x,rect.y,rect.width,rect.height);
+    const opacity=referenceZoom?nightCityDetailOpacity(map.camera.zoom,referenceZoom):rasterDetailOpacity(world,image,map.camera);if(opacity===0)return null;
+    const rect=clippedImageRect(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight);
+    return rect?{rect,image,opacity}:null;
   }
   drawWasteland(ctx,map,g,view,zoom,fade){
-    ctx.fillStyle='#07180c';ctx.fillRect(0,0,map.width,map.height);ctx.fillStyle='#102b16';ctx.beginPath();path(ctx,map,g.land,true);ctx.fill();
+    ctx.fillStyle='#102b16';ctx.beginPath();path(ctx,map,g.land,true);ctx.fill();
     ctx.globalAlpha=fade*.5;ctx.fillStyle='#1b3a20';for(const area of g.uplands)if(intersects(area,view)){ctx.beginPath();path(ctx,map,area.points,true);ctx.fill();}
     for(const major of [false,true]){ctx.globalAlpha=fade*(major?.45:.25);ctx.strokeStyle=major?'#41784a':'#30643a';ctx.lineWidth=major?.8:.6;strokeFeatures(ctx,map,g.contours.filter(c=>c.major===major),view);}
     ctx.globalAlpha=fade*.45;ctx.strokeStyle='#4a7b4e';ctx.lineWidth=.75;strokeFeatures(ctx,map,g.craters,view);
@@ -165,7 +173,7 @@ export class ClassicCartography{
     for(let i=0;i<4;i++){const a=i*TAU/4;ctx.beginPath();ctx.moveTo(Math.sin(a)*32,-Math.cos(a)*32);ctx.lineTo(Math.sin(a+.35)*7,-Math.cos(a+.35)*7);ctx.lineTo(0,0);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(Math.sin(a)*32,-Math.cos(a)*32);ctx.lineTo(Math.sin(a-.35)*7,-Math.cos(a-.35)*7);ctx.lineTo(0,0);ctx.closePath();ctx.stroke();}
     ctx.font=`12px ${map.fontDisplay||'serif'}`;ctx.textAlign='center';ctx.fillText('N',0,-39);ctx.fillText('S',0,48);ctx.fillText('W',-42,4);ctx.fillText('E',42,4);ctx.restore();
   }
-  destroy(){this.destroyed=true;if(this.cityImage?.image){this.cityImage.image.onload=null;this.cityImage.image.onerror=null;}this.cityImage=null;this.drawMap=null;this.cache.clear();this.bounds=null;}
+  destroy(){this.destroyed=true;for(const {image} of this.images.values())if(image){image.onload=null;image.onerror=null;}this.images.clear();this.cache.clear();this.bounds=null;}
 }
 
 function pictogram(ctx,variant,size){

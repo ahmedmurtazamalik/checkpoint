@@ -1,40 +1,22 @@
 // Decorative cartography only. Game positions, recommendation scores, picking,
 // and the GPU point layer never depend on this module.
-import {rasterDetailOpacity} from './raster-clarity.js?v=1';
+import {rasterDetailOpacity} from './raster-clarity.js?v=2';
 import {centralMapBounds} from './map-bounds.js?v=1';
+import {sampleHallownestRooms,buildHallownestPassages,drawHallownestPassages} from './hallownest-passages.js?v=1';
 const TAU=Math.PI*2;
 export const CARTOGRAPHIC_THEMES=Object.freeze(['elden-ring','sheikah','skyrim','hallownest']);
-export const RASTER_THEMES=Object.freeze([...CARTOGRAPHIC_THEMES,'frontier']);
-export const RASTER_ASSETS=Object.freeze(Object.fromEntries(RASTER_THEMES.map(theme=>[theme,`./theme-assets/${theme}-${theme==='hallownest'?'map':'terrain'}.png`])));
-export const AMBIENCE_ASSETS=Object.freeze({hallownest:'./theme-assets/hallownest-greenpath.png'});
-export const HALLOWNEST_SCENE_MATTE=Object.freeze({color:'3,9,18',centerOpacity:.55,edgeOpacity:.20,plateau:.5});
+export const RASTER_THEMES=Object.freeze(['elden-ring','sheikah','skyrim','frontier']);
+export const RASTER_ASSETS=Object.freeze(Object.fromEntries(RASTER_THEMES.map(theme=>[theme,`./theme-assets/${theme}-terrain.webp`])));
+export const HALLOWNEST_ASSETS=Object.freeze({
+  scene:'./theme-assets/hallownest-greenpath.png',
+  regions:'./theme-assets/hallownest-map.png',
+});
 const isTheme=theme=>CARTOGRAPHIC_THEMES.includes(theme);
 
-// The generated map's negative space is dark navy, rather than transparent.
-// Key only that hue: neutral black outlines and dark colored room fills retain
-// their original alpha, and every RGB byte stays unchanged. The soft upper
-// range retains the antialiased edge without applying a filter to the artwork.
-export function maskHallownestVoid(data){
-  for(let i=0;i<data.length;i+=4){
-    const r=data[i],g=data[i+1],b=data[i+2];
-    if(b-r<6||b-g<5||b>=36)continue;
-    const t=Math.max(0,(b-20)/16);
-    data[i+3]=Math.round(data[i+3]*t*t*(3-2*t));
-  }
-  return data;
-}
-
-// Keep the native game scene's architecture proportional in every viewport.
-export function ambienceImageRect(imageWidth,imageHeight,width,height){
+export function coverImageRect(imageWidth,imageHeight,width,height){
   if(![imageWidth,imageHeight,width,height].every(n=>Number.isFinite(n)&&n>0))return null;
   const scale=Math.max(width/imageWidth,height/imageHeight),sw=width/scale,sh=height/scale;
   return {sx:(imageWidth-sw)/2,sy:(imageHeight-sh)/2,sw,sh,x:0,y:0,width,height};
-}
-
-function rasterCanvas(width,height){
-  const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(width,height):globalThis.document?.createElement('canvas');
-  if(canvas){canvas.width=width;canvas.height=height;}
-  return canvas;
 }
 
 export function baselineBounds(nodes){
@@ -47,7 +29,7 @@ export function baselineBounds(nodes){
 
 // Generic terrain describes the central game area used by the overview. Capture
 // it once from all baseline nodes; filters and later camera/layout motion must
-// not move the artwork. Hallownest keeps its authored full-world registration.
+// not move the artwork.
 export function decorativeBaselineBounds(nodes){
   const bounds=centralMapBounds(nodes);if(!bounds)return null;
   return {x:(bounds.minX+bounds.maxX)/2,y:(bounds.minY+bounds.maxY)/2,width:Math.max(160,bounds.maxX-bounds.minX),height:Math.max(160,bounds.maxY-bounds.minY)};
@@ -55,11 +37,15 @@ export function decorativeBaselineBounds(nodes){
 
 // Keep the background registered to the baseline world, rather than the
 // viewport or the current filters/preferences. Changing themes preserves it.
-export function imageWorldBounds(bounds,aspect=1.5){
+export function imageWorldBounds(bounds,aspect=1.5,padding=2.1){
   if(!bounds)return null;
-  let width=bounds.width*1.48,height=bounds.height*1.48;
+  let width=bounds.width*padding,height=bounds.height*padding;
   if(width/height<aspect)width=height*aspect;else height=width/aspect;
   return {x:bounds.x-width/2,y:bounds.y-height/2,width,height};
+}
+
+export function hallownestImageWorldBounds(bounds,aspect=1.5){
+  return imageWorldBounds(bounds,aspect,1.2);
 }
 
 export function clippedImageRect(world,camera,width,height,imageWidth,imageHeight){
@@ -106,60 +92,75 @@ export function reflectedImageTiles(world,camera,width,height,imageWidth,imageHe
 }
 
 export class ThemeCartography{
-  constructor({redraw=()=>{},imageFactory=()=>new Image(),canvasFactory=rasterCanvas}={}){this.redraw=redraw;this.imageFactory=imageFactory;this.canvasFactory=canvasFactory;this.images=new Map();this.ambienceImages=new Map();this.theme=null;this.bounds=null;this.decorativeBounds=null;this.destroyed=false;}
-  setBaseline(nodes){this.bounds=baselineBounds(nodes);this.decorativeBounds=decorativeBaselineBounds(nodes);}
-  setTheme(theme){this.theme=theme;if(RASTER_THEMES.includes(theme))this.load(theme);if(AMBIENCE_ASSETS[theme])this.loadImage(this.ambienceImages,theme,AMBIENCE_ASSETS[theme]);}
-  load(theme){this.loadImage(this.images,theme,RASTER_ASSETS[theme]);}
-  loadImage(cache,theme,url){
-    if(this.destroyed||!url||cache.has(theme))return;
-    const image=this.imageFactory(),entry={image,status:'loading'};cache.set(theme,entry);
+  constructor({redraw=()=>{},imageFactory=()=>new Image()}={}){this.redraw=redraw;this.imageFactory=imageFactory;this.images=new Map();this.theme=null;this.bounds=null;this.decorativeBounds=null;this.destroyed=false;}
+  setBaseline(nodes){this.bounds=baselineBounds(nodes);this.decorativeBounds=decorativeBaselineBounds(nodes);this.hallownestPassages=null;}
+  setTheme(theme){
+    this.theme=theme;
+    if(theme==='hallownest'){
+      this.load('hallownest-scene',HALLOWNEST_ASSETS.scene,theme);
+      this.load('hallownest-regions',HALLOWNEST_ASSETS.regions,theme);
+    }else if(RASTER_THEMES.includes(theme))this.load(theme,RASTER_ASSETS[theme]);
+  }
+  load(key,url,theme=key){
+    if(this.destroyed||this.images.has(key))return;
+    const image=this.imageFactory(),entry={image,status:'loading'};this.images.set(key,entry);
     image.decoding='async';
     image.onload=()=>{
       if(this.destroyed)return;
-      entry.status='ready';
-      if(cache===this.images&&theme==='hallownest'){
-        // Read back once at the image's native resolution, never while drawing
-        // or panning. Keep the original image as the sole coordinate reference.
-        try{
-          const canvas=this.canvasFactory(image.naturalWidth,image.naturalHeight),ctx=canvas?.getContext('2d',{willReadFrequently:true});
-          if(!ctx)throw new Error('A transparent map surface is unavailable');
-          ctx.drawImage(image,0,0);
-          const pixels=ctx.getImageData(0,0,image.naturalWidth,image.naturalHeight);
-          maskHallownestVoid(pixels.data);ctx.putImageData(pixels,0,0);entry.source=canvas;
-        }catch{entry.status='failed';}
-      }
+      entry.status=image.naturalWidth>0&&image.naturalHeight>0?'ready':'failed';
       if(this.theme===theme)this.redraw();
     };
     image.onerror=()=>{if(this.destroyed)return;entry.status='failed';if(this.theme===theme)this.redraw();};
     image.src=url;
   }
-  drawAmbience(ctx,map){
-    if(![map.width,map.height].every(n=>Number.isFinite(n)&&n>0))return false;
-    const entry=this.ambienceImages.get(map.theme);if(entry?.status!=='ready')return false;
-    const image=entry.image;if(!(image.naturalWidth>0&&image.naturalHeight>0))return false;
-    const rect=ambienceImageRect(image.naturalWidth,image.naturalHeight,map.width,map.height);if(!rect)return false;
-    ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.drawImage(image,rect.sx,rect.sy,rect.sw,rect.sh,rect.x,rect.y,rect.width,rect.height);
-    ctx.restore();return true;
+  passagesFor(map,image,world){
+    if(map.layoutAnimating||!map.nodes?.length)return [];
+    const layout=map.terrainRegions??map.nodes;
+    if(this.hallownestPassages?.layout!==layout){
+      this.hallownestRoomSamples??=sampleHallownestRooms(image);
+      const landmarks=[...(map.semanticRegions??[]),...(map.fullCategoryAnchors??[])];
+      this.hallownestPassages={layout,geometry:buildHallownestPassages(map.nodes,world,this.hallownestRoomSamples,landmarks)};
+    }
+    return this.hallownestPassages.geometry;
   }
-  drawSceneContrast(ctx,map){
-    // This matte belongs to the scene, never the rooms, pins or text above it.
-    const {color,centerOpacity,edgeOpacity,plateau}=HALLOWNEST_SCENE_MATTE,cx=map.width/2,cy=map.height/2;
-    const gradient=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(cx,cy));
-    gradient.addColorStop(0,`rgba(${color},${centerOpacity})`);gradient.addColorStop(plateau,`rgba(${color},${centerOpacity})`);gradient.addColorStop(1,`rgba(${color},${edgeOpacity})`);
-    ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.fillStyle=gradient;ctx.fillRect(0,0,map.width,map.height);ctx.restore();
+  drawHallownest(ctx,map){
+    const scene=this.images.get('hallownest-scene'),regions=this.images.get('hallownest-regions');
+    const {width,height,camera}=map;
+    const cover=scene?.status==='ready'?coverImageRect(scene.image.naturalWidth,scene.image.naturalHeight,width,height):null;
+    const regionImage=regions?.status==='ready'?regions.image:null;
+    const world=regionImage?hallownestImageWorldBounds(this.decorativeBounds,regionImage.naturalWidth/regionImage.naturalHeight):null;
+    const alpha=regionImage?rasterDetailOpacity(world,regionImage,camera,map.overviewZoom):0;
+    const crop=alpha?clippedImageRect(world,camera,width,height,regionImage.naturalWidth,regionImage.naturalHeight):null;
+    if(!cover&&!crop)return false;
+    ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    if(cover){
+      const {sx,sy,sw,sh}=cover;
+      ctx.drawImage(scene.image,sx,sy,sw,sh,0,0,width,height);
+      const cx=width/2,cy=height/2;
+      const matte=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(cx,cy));
+      matte.addColorStop(0,'rgba(3,9,18,.54)');
+      matte.addColorStop(.5,'rgba(3,9,18,.50)');
+      matte.addColorStop(1,'rgba(3,9,18,.24)');
+      ctx.fillStyle=matte;ctx.fillRect(0,0,width,height);
+    }
+    if(alpha)drawHallownestPassages(ctx,map,this.passagesFor(map,regionImage,world),alpha);
+    if(crop){
+      const {sx,sy,sw,sh,x,y,width,height}=crop;
+      ctx.globalAlpha=alpha*.8;
+      ctx.drawImage(regionImage,sx,sy,sw,sh,x,y,width,height);
+    }
+    ctx.restore();
+    return true;
   }
   drawBackground(ctx,map){
-    const ambienceDrawn=this.drawAmbience(ctx,map);
-    if(ambienceDrawn&&map.theme==='hallownest')this.drawSceneContrast(ctx,map);
-    const entry=this.images.get(map.theme);if(entry?.status!=='ready'||!this.bounds)return ambienceDrawn;
-    const image=entry.image,bounds=map.theme==='hallownest'?this.bounds:this.decorativeBounds,world=imageWorldBounds(bounds,image.naturalWidth/image.naturalHeight);
-    const alpha=rasterDetailOpacity(world,image,map.camera);if(alpha===0)return true;
-    const single=map.theme==='hallownest',rect=single?clippedImageRect(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight):null;
-    const rects=single?(rect?[rect]:[]):reflectedImageTiles(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight);
+    if(map.theme==='hallownest')return this.drawHallownest(ctx,map);
+    const entry=this.images.get(map.theme);if(entry?.status!=='ready'||!this.bounds)return false;
+    const image=entry.image,world=imageWorldBounds(this.decorativeBounds,image.naturalWidth/image.naturalHeight);
+    const alpha=rasterDetailOpacity(world,image,map.camera,map.overviewZoom);if(alpha===0)return true;
+    const rects=reflectedImageTiles(world,map.camera,map.width,map.height,image.naturalWidth,image.naturalHeight);
     if(!rects.length)return true;
     ctx.save();ctx.globalAlpha=alpha*(map.theme==='elden-ring'?.86:1);ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    for(const rect of rects){if(single){ctx.drawImage(entry.source,rect.sx,rect.sy,rect.sw,rect.sh,rect.x,rect.y,rect.width,rect.height);}else{ctx.save();ctx.translate(rect.x+(rect.flipX?rect.width:0),rect.y+(rect.flipY?rect.height:0));ctx.scale(rect.flipX?-1:1,rect.flipY?-1:1);ctx.drawImage(image,rect.sx,rect.sy,rect.sw,rect.sh,0,0,rect.width,rect.height);ctx.restore();}}
+    for(const rect of rects){ctx.save();ctx.translate(rect.x+(rect.flipX?rect.width:0),rect.y+(rect.flipY?rect.height:0));ctx.scale(rect.flipX?-1:1,rect.flipY?-1:1);ctx.drawImage(image,rect.sx,rect.sy,rect.sw,rect.sh,0,0,rect.width,rect.height);ctx.restore();}
     ctx.restore();
     return true;
   }
@@ -169,7 +170,7 @@ export class ThemeCartography{
     for(const r of map.regions){if((r.purity??1)<.6)continue;const p=map.toScreen(r.x,r.y);if(p.x<0||p.x>map.width||p.y<80||p.y>map.height-40)continue;drawMapPin(ctx,map.theme,p.x,p.y-25,7,map.palette,false,r.i);}
     ctx.restore();
   }
-  destroy(){this.destroyed=true;for(const cache of [this.images,this.ambienceImages]){for(const entry of cache.values()){entry.image.onload=null;entry.image.onerror=null;if(entry.source){entry.source.width=0;entry.source.height=0;entry.source=null;}}cache.clear();}this.bounds=null;this.decorativeBounds=null;}
+  destroy(){this.destroyed=true;for(const {image} of this.images.values()){image.onload=null;image.onerror=null;}this.images.clear();this.bounds=null;this.decorativeBounds=null;this.hallownestPassages=null;this.hallownestRoomSamples=null;}
 }
 
 export function drawMapPin(ctx,theme,x,y,size,palette,selected=false,variant=0){

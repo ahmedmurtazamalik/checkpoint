@@ -409,5 +409,101 @@
       "map": "The connected hallownest-map.png remains a separate world-registered layer with its existing source hash and game coordinates."
     }
   },
-  "asset_provenance_note": "The prompts object documents generated map/background assets only. The native Hollow Knight Greenpath environment is sourced separately in hallownest_native_background and hallownest-greenpath-provenance.json; it was not generated."
+  "asset_provenance_note": "The prompts object documents generated map/background assets only. The native Hollow Knight Greenpath environment is sourced separately in hallownest_native_background and hallownest-greenpath-provenance.json; it was not generated.",
+  "approved_expansion": {
+    "status": "Current runtime backgrounds for seven themes. The Hallownest preview is superseded by the separate Greenpath scene and generated chamber map.",
+    "tool": "Built-in ImageGen",
+    "purpose": "User-approved expansions of Checkpoint’s illustrated themes. Geography and scenery are original; the application draws the data and labels.",
+    "format": "WebP encodes the approved previews at their original size.",
+    "assets": {
+      "atlas": {
+        "file": "atlas-background.webp",
+        "previewSha256": "77a8a2c837b8d6125db893ef55ac5b07261d1a2b0443ec6e2362b55aa4ae22fb",
+        "sha256": "2349fe4a2337c3738a4bf0c5dadf96f889ef368ce026b7a8c7883f0ff23132be",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "A navy and indigo survey chart with faint engraved coasts, subdued teal and violet washes, and quiet water at center."
+      },
+      "night-city": {
+        "file": "night-city-map.webp",
+        "previewSha256": "2ea62b0f1e10afd7891de8c18a72cfa88c9b172936b824189b2bfa16943da0c6",
+        "sha256": "d07dc583defabf9ee9665a35595b1145659a483ec15d9648e9dc415fd624b0fd",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Extend the original coastal city with a ring road, connected outer districts, freight docks, and a bridge to an industrial island."
+      },
+      "frontier": {
+        "file": "frontier-terrain.webp",
+        "previewSha256": "7871d1f259a0e822d7fabca396102c88e1210e9e07424be335935ddbc83dac7d",
+        "sha256": "04415d46a213ba9bf5c47125b4679ec6deac1416a1977bc683aeb2bbc925430e",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Extend the original engraved survey with river tributaries, a marsh delta, an outlying rail settlement, and faint mountain passes."
+      },
+      "wasteland": {
+        "file": "wasteland-map.webp",
+        "previewSha256": "9ff923e909844592aac61aad6802a2fff6ff8cb57a39132dff9260edf546ec6b",
+        "sha256": "9eb29a97d1462742165ec6a000c683cd9be27b6470082e1be18472eb4e1a08c1",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Draw an original dark green survey of crater rims, dry lakes, lost street grids, broken highways, and a rail siding around quiet flats."
+      },
+      "elden-ring": {
+        "file": "elden-ring-terrain.webp",
+        "previewSha256": "e0a45478ee44487e96f9ae5164266c1c616624bd5a6e719e0d8a1290b0be1914",
+        "sha256": "f467f2ca3d5c2a710b049363b8e1ab348d87539ab1d5d1f309fd25d75af05369",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Extend the original inked archipelago with tidal flats, rocky channels, coastal heaths, and rusty uplands."
+      },
+      "sheikah": {
+        "file": "sheikah-terrain.webp",
+        "previewSha256": "460a08c2967aa12fb37e919b774a180a483448816690638e90538a05e64ef05c",
+        "sha256": "b35ff80a2543ab25dfabbca677c377eef83c4b90bd7fbf24c013bf559cff4af5",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Extend the original ochre terrain across new lowland basins and headlands, continuing the navy survey grid and cyan coastline detail."
+      },
+      "skyrim": {
+        "file": "skyrim-terrain.webp",
+        "previewSha256": "2e7225431d8c8986d5caf38751c2283ceaf5e2c978515324d8758c41bb70a4e5",
+        "sha256": "a73f0560ef82149f51d17c8eeb364622c3ac42973e8d793e2f82775312cb11f6",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Extend the original snowy valley beyond its passes into wooded basins and a distant glacial lake, preserving atmospheric alpine relief."
+      },
+      "hallownest": {
+        "file": "hallownest-map.webp",
+        "previewSha256": "a457b5babd3a84c4544be57ee181780c76d9abfe5cd358ffbd239602584490d9",
+        "sha256": "03c6773616f25a047dbc2086eb5711099cbc56f9bb0eee2278ed0998b0131b4a",
+        "dimensions": [
+          1536,
+          1024
+        ],
+        "brief": "Extend the original room drawing with chambers, shafts, and a flooded lower route over an original dark teal cavern illustration."
+      }
+    }
+  },
+  "hallownest_generated_map": {
+    "file": "hallownest-map.png",
+    "tool": "Built-in ImageGen",
+    "sha256": "4e0d1412c9f8313366c51b903ce3af7405133a8577d6b40d745834beaf6092e1",
+    "dimensions": [1536, 1024],
+    "brief": "Draw an original transparent Hallownest-style room map with hand-inked stepped chambers, thin ivory outlines, muted moss and slate colors, and connected corridors across a central hub, a western fork, an eastern fork, and a descending shaft.",
+    "scene_provenance": "hallownest-greenpath-provenance.json"
+  }
 }

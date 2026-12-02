@@ -6,6 +6,8 @@ const opacity=zoom=>rasterDetailOpacity(world,image,{zoom});
 assert.equal(RASTER_DETAIL_FULL,1.25);assert.equal(RASTER_DETAIL_GONE,4);
 for(const zoom of [.005,.25,1,1.25])assert.equal(opacity(zoom),1,'Native-sized and modestly magnified pixels must retain the original artwork');
 assert.equal(opacity((RASTER_DETAIL_FULL+RASTER_DETAIL_GONE)/2),.5,'The shared smooth fade must have a predictable midpoint');
+assert.equal(rasterDetailOpacity(world,image,{zoom:3},3),1,'A large sheet must retain its full art at the opening zoom');
+assert.equal(rasterDetailOpacity(world,image,{zoom:256},3),0,'Opening coverage still allows a complete fade at deep zoom');
 for(const zoom of [4,8,256,1e10])assert.equal(opacity(zoom),0,'Raster detail must disappear completely before source pixels become giant blocks');
 let previous=1;
 for(let n=0;n<=1000;n++){

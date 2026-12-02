@@ -7,10 +7,10 @@ import {rasterDetailOpacity} from '../dist/raster-clarity.js';
 
 assert.deepEqual(CLASSIC_THEMES,['night-city','frontier','wasteland']);
 assert.deepEqual(CARTOGRAPHIC_THEMES,['elden-ring','sheikah','skyrim','hallownest'],'The new four theme semantics must stay unchanged');
-assert.deepEqual(RASTER_THEMES,[...CARTOGRAPHIC_THEMES,'frontier'],'The terrain loader must retain its five original assets');
+assert.deepEqual(RASTER_THEMES,[...CARTOGRAPHIC_THEMES.filter(theme=>theme!=='hallownest'),'frontier'],'Hallownest loads its scene and vector separately from the terrain sheets');
 const requested=[],raster=new ThemeCartography({imageFactory:()=>({set src(url){requested.push(url);}})});
 for(const theme of CLASSIC_THEMES)raster.setTheme(theme);
-assert.deepEqual(requested,['./theme-assets/frontier-terrain.png'],'The terrain loader must leave Night City imagery to its dedicated renderer');
+assert.deepEqual(requested,['./theme-assets/frontier-terrain.webp'],'The terrain loader must leave Night City imagery to its dedicated renderer');
 raster.destroy();
 
 const bounds={x:1437,y:923,width:1327,height:1132};
@@ -40,26 +40,32 @@ renderer.setBaseline(nodes);assert.equal(renderer.cache.size,0,'Overview startup
 assert.equal(cityRequests.length,0,'Loading the overview must not download Night City imagery');
 renderer.setTheme('frontier');assert.equal(cityRequests.length,0,'Frontier must not request the Night City image');
 renderer.setTheme('night-city');const cached=renderer.cache.get('night-city');
-assert.deepEqual(cityRequests,['./theme-assets/night-city-map.png']);
+assert.deepEqual(cityRequests,['./theme-assets/night-city-map.webp']);
 assert.equal(cached.kind,'bitmap');assert(!('lots' in cached)&&!('streets' in cached),'Bitmap activation must not recreate the procedural building carpet');
-assert.equal(renderer.cityImage.ready,false);
+assert.equal(renderer.images.get('night-city').ready,false);
 const map={theme:'night-city',width:1440,height:1000,camera:{x:bounds.x,y:bounds.y,zoom:.5}};
 map.toScreen=(x,y)=>worldToScreen(x,y,map.camera,map.width,map.height);map.toWorld=(x,y)=>screenToWorld(x,y,map.camera,map.width,map.height);
 const loading=context();renderer.drawBackground(loading.ctx,map);
 assert(!loading.calls.some(call=>['drawImage','lineTo','rect'].includes(call.method)),'Loading must use a calm fallback without procedural streets or buildings');
 renderer.setTheme('atlas');images[0].onload();
 assert.equal(redraws.length,0,'A late image for an inactive theme must not redraw the map');
-assert.equal(renderer.cityImage.ready,true);
+assert.equal(renderer.images.get('night-city').ready,true);
 renderer.setTheme('night-city');assert.equal(renderer.cache.get('night-city'),cached,'Theme changes must reuse the baseline image registration');
 assert.equal(cityRequests.length,1,'Theme revisits must reuse the downloaded bitmap');
 renderer.setTheme('wasteland');assert.equal(renderer.cache.size,2,'Pip-Boy geometry and bitmap registration must remain independently cached');
+assert.deepEqual(cityRequests,['./theme-assets/night-city-map.webp','./theme-assets/wasteland-map.webp'],'Wasteland must fetch its own approved image on demand');
 const cachedWasteland=renderer.cache.get('wasteland');
+images[1].onload();
 for(const theme of ['night-city','wasteland'])for(const zoom of [.005,.5,256]){
   map.theme=theme;map.camera.zoom=zoom;const {ctx,calls}=context();renderer.drawBackground(ctx,map);
   assert(calls.length>0&&calls.length<50000,'All camera scales must keep Canvas work bounded');
   assert.equal(renderer.cache.get('night-city'),cached,'Camera motion must not regenerate bitmap registration');
   assert.equal(renderer.cache.get('wasteland'),cachedWasteland,'Panning and zooming must reuse the generated terrain');
-  if(theme==='wasteland')assert(!calls.some(call=>call.method==='drawImage'),'Wasteland terrain must stay vector-sharp at every zoom');
+  if(theme==='wasteland'){
+    const rasters=calls.filter(call=>call.method==='drawImage');
+    assert.equal(rasters.length,zoom<1?1:0,'Wasteland must show its approved artwork in the overview and keep vector terrain at deep zoom');
+    if(rasters.length)assert.equal(rasters[0].args[0],images[1]);
+  }
   if(theme==='night-city'){
     assert(calls.filter(call=>call.method==='drawImage').length<=1,'The city map must be one finite bitmap, never repeated sheets');
     assert(!calls.some(call=>['lineTo','rect','arc','scale'].includes(call.method)),'Procedural buildings, roads, or mirrored tiles must not cover the bitmap');
@@ -102,7 +108,7 @@ const failedImages=[],failedRequests=[],failed=new ClassicCartography({imageFact
   const image={naturalWidth:1536,naturalHeight:1024,set src(url){failedRequests.push(url);}};failedImages.push(image);return image;
 }});
 failed.setBaseline(nodes);failed.setTheme('night-city');failedImages[0].onerror();
-assert.equal(failed.cityImage.error,true);failed.setTheme('atlas');failed.setTheme('night-city');
+assert.equal(failed.images.get('night-city').error,true);failed.setTheme('atlas');failed.setTheme('night-city');
 assert.equal(failedRequests.length,1,'An image failure must settle without a repeated request loop');
 map.camera={x:bounds.x,y:bounds.y,zoom:.5};const failure=context();failed.drawBackground(failure.ctx,map);
 assert(!failure.calls.some(call=>['drawImage','lineTo','rect'].includes(call.method)),'An image failure must keep the calm fallback');
@@ -111,7 +117,7 @@ let activeRedraws=0;
 const activeImage={naturalWidth:1448,naturalHeight:1086},active=new ClassicCartography({imageFactory:()=>activeImage,redraw:()=>activeRedraws++});
 active.setBaseline(nodes);active.setTheme('night-city');activeImage.onload();
 assert.equal(activeRedraws,1,'The active map must redraw when its image becomes ready');
-assert.equal(active.cityImage.ready,true);active.destroy();
+assert.equal(active.images.get('night-city').ready,true);active.destroy();
 
 for(const theme of CLASSIC_THEMES)for(let variant=0;variant<8;variant++){
   const {ctx,calls}=context();drawClassicPin(ctx,theme,400,300,8,{selection:'#cff'},false,variant);

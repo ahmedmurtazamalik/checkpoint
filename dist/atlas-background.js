@@ -1,11 +1,31 @@
+import {coverImageRect} from './theme-cartography.js?v=14';
+
 const TAU = Math.PI * 2;
 const MARGIN = 32;
+export const ATLAS_BACKGROUND_ASSET = './theme-assets/atlas-background.webp';
 
 // Atmosphere lives below the game layers. Cache it at a bounded resolution;
 // camera movement only shifts the finished sheet, without an animation loop.
 export class AtlasBackground {
+  constructor({imageFactory=()=>typeof Image==='function'?new Image():null}={}) {
+    this.imageFactory = imageFactory;
+  }
+
+  loadImage(map) {
+    if (this.image !== undefined) return;
+    const image = this.image = this.imageFactory();
+    if (!image) return;
+    image.onload = () => {
+      this.key = null;
+      if (map.theme === 'atlas') map.needsDraw = true;
+    };
+    image.decoding = 'async';
+    image.src = ATLAS_BACKGROUND_ASSET;
+  }
+
   draw(ctx, map) {
     if (map.theme !== 'atlas' || map.width <= 0 || map.height <= 0) return;
+    this.loadImage(map);
     const {width, height} = map;
     const scale = Math.min(map.dpr || 1, 1.5, Math.sqrt(2500000 / ((width + MARGIN * 2) * (height + MARGIN * 2))));
     const key = `${width}:${height}:${scale}`;
@@ -28,6 +48,14 @@ export class AtlasBackground {
     canvas.height = Math.ceil(height * scale);
     const ctx = canvas.getContext('2d');
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const image = this.image;
+    const rect = image && coverImageRect(image.naturalWidth, image.naturalHeight, width, height);
+    if (rect) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, width, height);
+      return;
+    }
     ctx.fillStyle = '#0a1420';
     ctx.fillRect(0, 0, width, height);
 
@@ -238,5 +266,10 @@ export class AtlasBackground {
     ctx.restore();
   }
 
-  destroy() { this.canvas = null; this.key = null; }
+  destroy() {
+    if (this.image) this.image.onload = null;
+    this.image = null;
+    this.canvas = null;
+    this.key = null;
+  }
 }

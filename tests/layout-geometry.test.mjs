@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {compactIslands} from '../dist/layout-geometry.js';
+import {buildOverviewGeometry,compactIslands} from '../dist/layout-geometry.js';
 
 const source=new Float32Array([0,0, 4,0, 0,4, 4,4, 1000,200, 1004,200, 1000,204, 1004,204, 1800,200, 1804,204]);
 const compacted=compactIslands(source,{cellSize:16,maxGap:100});
@@ -29,4 +29,14 @@ for(let a=0;a<blocked.length/2;a++)for(let b=a+1;b<blocked.length/2;b++){
 assert.deepEqual(compactIslands(new Float32Array()).coordinates,new Float32Array());
 assert.throws(()=>compactIslands([0]),/paired/);
 assert.throws(()=>compactIslands([NaN,0]),/Invalid/);
-console.log('Layout geometry checks passed: bounded island compaction, rigid local geometry, stable deterministic placement, obstacle clearance, and matching region labels.');
+
+const crowded = new Float32Array([16,16, 16,16, 16.12,16.08, 25,24]);
+const spaced = buildOverviewGeometry(crowded).coordinates;
+assert.deepEqual(buildOverviewGeometry(crowded).coordinates,spaced,'Point spacing must be deterministic');
+assert.deepEqual(crowded,new Float32Array([16,16, 16,16, 16.12,16.08, 25,24]),'Point spacing must preserve the input');
+assert.deepEqual(spaced.slice(6),crowded.slice(6),'Already separated points must stay in place');
+for(let i=0;i<6;i+=2){
+  assert(Math.hypot(spaced[i]-crowded[i],spaced[i+1]-crowded[i+1])<2.501,'Crowded points must stay near their original position');
+  for(let j=i+2;j<6;j+=2)assert(Math.hypot(spaced[i]-spaced[j],spaced[i+1]-spaced[j+1])>1.5,'Overlapping points must gain separation');
+}
+console.log('Layout geometry checks passed: bounded island compaction, rigid island geometry, obstacle clearance, matching region labels, and deterministic local point spacing.');

@@ -98,3 +98,97 @@ export function compactIslands(input,{cellSize,maxGap=110,clearance}={}){
   const transformRegions=regions=>(regions||[]).map(region=>{const [x,y]=transformPoint(region.x,region.y);return {...region,x,y};});
   return {coordinates,transformPoint,transformRegions,cellSize,componentCount:length,movedComponents};
 }
+
+const POINT_SPACING = 1.8;
+const MAX_POINT_OFFSET = 2.5;
+const SPACING_PASSES = 10;
+const FORWARD_CELLS = [[1,0],[-1,1],[0,1],[1,1]];
+
+/** Give tightly packed points room inside the existing islands. */
+function separateCrowdedPoints(baseline){
+  const points = baseline.slice();
+  const push = new Float64Array(points.length);
+  const neighbors = new Uint32Array(points.length / 2);
+  const maxDistanceSquared = POINT_SPACING ** 2;
+  const repel = (a,b) => {
+    const dx = points[b] - points[a], dy = points[b+1] - points[a+1];
+    const squaredDistance = dx * dx + dy * dy;
+    if(squaredDistance >= maxDistanceSquared)return;
+    const distance = Math.sqrt(squaredDistance);
+    let x,y;
+    if(distance){
+      const scale = (POINT_SPACING - distance) / (2 * distance);
+      x = dx * scale;
+      y = dy * scale;
+    }else{
+      // Coincident records need a repeatable direction for separation.
+      const hash = Math.imul(a+1,2654435761) ^ Math.imul(b+1,2246822519);
+      const angle = (hash >>> 0) * (Math.PI * 2 / 4294967296);
+      x = Math.cos(angle) * POINT_SPACING / 2;
+      y = Math.sin(angle) * POINT_SPACING / 2;
+    }
+    push[a] -= x;
+    push[a+1] -= y;
+    push[b] += x;
+    push[b+1] += y;
+    neighbors[a/2]++;
+    neighbors[b/2]++;
+  };
+  for(let pass=0;pass<SPACING_PASSES;pass++){
+    const grid = new Map();
+    for(let i=0;i<points.length;i+=2){
+      const x = Math.floor(points[i] / POINT_SPACING), y = Math.floor(points[i+1] / POINT_SPACING);
+      const key = `${x},${y}`;
+      let cell = grid.get(key);
+      if(!cell){
+        cell = {x,y,members:[]};
+        grid.set(key,cell);
+      }
+      cell.members.push(i);
+    }
+    push.fill(0);
+    neighbors.fill(0);
+    for(const {x,y,members} of grid.values()){
+      for(let j=0;j<members.length;j++){
+        for(let k=j+1;k<members.length;k++)repel(members[j],members[k]);
+      }
+      for(const [dx,dy] of FORWARD_CELLS){
+        const adjacent = grid.get(`${x+dx},${y+dy}`);
+        if(!adjacent)continue;
+        for(const a of members)for(const b of adjacent.members)repel(a,b);
+      }
+    }
+    for(let i=0;i<points.length;i+=2){
+      const degree = neighbors[i/2];
+      if(!degree)continue;
+      const step = 1 / Math.sqrt(degree);
+      const dx = points[i] - baseline[i] + push[i] * step;
+      const dy = points[i+1] - baseline[i+1] + push[i+1] * step;
+      const distance = Math.hypot(dx,dy);
+      const scale = distance > MAX_POINT_OFFSET ? MAX_POINT_OFFSET / distance : 1;
+      points[i] = baseline[i] + dx * scale;
+      points[i+1] = baseline[i+1] + dy * scale;
+    }
+  }
+  return points;
+}
+
+export function buildOverviewGeometry(input){
+  const compacted = compactIslands(input);
+  const baseline = compacted.coordinates;
+  const coordinates = separateCrowdedPoints(baseline);
+  const transformRegions = regions => compacted.transformRegions(regions).map(region => {
+    const extentSquared = (POINT_SPACING * 6) ** 2;
+    let shiftX=0,shiftY=0,totalWeight=0;
+    for(let i=0;i<baseline.length;i+=2){
+      const distanceSquared = (baseline[i] - region.x) ** 2 + (baseline[i+1] - region.y) ** 2;
+      if(distanceSquared >= extentSquared)continue;
+      const weight = 1 - distanceSquared / extentSquared;
+      shiftX += (coordinates[i] - baseline[i]) * weight;
+      shiftY += (coordinates[i+1] - baseline[i+1]) * weight;
+      totalWeight += weight;
+    }
+    return totalWeight ? {...region,x:region.x+shiftX/totalWeight,y:region.y+shiftY/totalWeight} : region;
+  });
+  return {coordinates,transformRegions};
+}

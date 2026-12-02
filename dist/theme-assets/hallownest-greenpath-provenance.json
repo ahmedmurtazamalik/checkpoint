@@ -21,6 +21,6 @@
   "runtime": {
     "crop": "One centered aspect-preserving cover crop fits the same native image to landscape, square, and portrait viewports. No separate generated portrait image, mirroring, tiling, or nine-slice stretching.",
     "matte": "A separate Canvas contrast matte is composited at runtime for room-map and point legibility; it does not modify the stored original PNG.",
-    "map": "The connected hallownest-map.png remains a separate world-registered layer with its existing source hash and game coordinates."
+    "map": "hallownest-map.png is a separate, generated transparent room map registered to the atlas baseline."
   }
 }

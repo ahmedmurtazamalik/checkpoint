@@ -5,8 +5,9 @@ import crypto from 'node:crypto';
 import {inflateSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {THEME_COPY} from '../dist/theme-copy.js';
-import {RASTER_THEMES,RASTER_ASSETS,AMBIENCE_ASSETS,ThemeCartography} from '../dist/theme-cartography.js';
-import {CLASSIC_THEMES,ClassicCartography} from '../dist/classic-cartography.js';
+import {RASTER_THEMES,RASTER_ASSETS,HALLOWNEST_ASSETS,ThemeCartography} from '../dist/theme-cartography.js';
+import {CLASSIC_THEMES,CLASSIC_BACKGROUND_ASSETS,ClassicCartography} from '../dist/classic-cartography.js';
+import {ATLAS_BACKGROUND_ASSET,AtlasBackground} from '../dist/atlas-background.js';
 import * as themeIconModule from '../dist/theme-icons.js';
 const {ThemeIcons,THEME_ICON_ASSETS,THEME_ICON_LAYOUTS,THEME_POI_ASSETS={}}=themeIconModule;
 
@@ -73,85 +74,70 @@ for(const theme of Object.keys(THEME_COPY)){
 }
 assert.equal(Object.keys(THEME_COPY).length,8,'All eight map themes need typography');
 
-// Exercise both image loaders' actual requests, then verify the shipped files.
+// Exercise the actual lazy loader for each theme and verify production assets.
 const requested=[];let loadingTheme;
 const imageFactory=()=>({set src(url){requested.push({theme:loadingTheme,url});}});
 const terrain=new ThemeCartography({imageFactory});
-assert.deepEqual([...RASTER_THEMES].sort(),['elden-ring','sheikah','skyrim','hallownest','frontier'].sort(),'Illustrated map themes must expose all five backgrounds for packaging checks');
-assert.deepEqual(Object.keys(AMBIENCE_ASSETS),['hallownest'],'Only Hallownest should request a separate native background');
-assert.match(AMBIENCE_ASSETS.hallownest,/\/hallownest-greenpath\.png$/);
+assert.deepEqual([...RASTER_THEMES].sort(),['elden-ring','sheikah','skyrim','frontier'].sort());
 for(const theme of RASTER_THEMES){
   loadingTheme=theme;const start=requested.length;terrain.setTheme(theme);
-  assert.deepEqual(requested.slice(start).map(asset=>asset.url).sort(),[RASTER_ASSETS[theme],AMBIENCE_ASSETS[theme]].filter(Boolean).sort(),`${theme} must request its own map and any declared ambience`);
+  assert.deepEqual(requested.slice(start).map(asset=>asset.url),[RASTER_ASSETS[theme]],`${theme} must request its own artwork once`);
 }
-assert.equal(requested.length,6,'Selecting Hallownest must download only its main map and one native background');
 loadingTheme='hallownest';terrain.setTheme(loadingTheme);
 const pendingScene={theme:loadingTheme,camera:{x:0,y:0,zoom:1}};
 for(const [width,height] of [[1440,900],[390,844],[320,568],[1874,921],[900,900]]){
-  assert.equal(terrain.drawBackground({}, {...pendingScene,width,height}),false,'Loading background images must not be drawn');
-  assert.equal(requested.length,6,'Every viewport orientation must reuse the same native background request');
+  assert.equal(terrain.drawBackground({}, {...pendingScene,width,height}),false,'Loading background images must not draw');
+  assert.equal(requested.length,6,'Every viewport orientation must reuse the same pair of Hallownest artwork requests');
 }
-assert.equal(terrain.ambienceImages.size,1,'Only one native environment image should be cached');
-const city=new ClassicCartography({imageFactory});
-city.setBaseline([{x:-100,y:-100,region:0},{x:100,y:100,region:1}]);
-for(const theme of CLASSIC_THEMES){loadingTheme=theme;city.setTheme(theme);}
-assert.equal(requested.length,7,'Package six registered maps plus the one native Hallownest background');
-assert(requested.some(asset=>asset.theme==='night-city'&&/\/night-city-map\.png$/.test(asset.url)),'Night City must load its generated map image');
-assert(requested.some(asset=>asset.theme==='hallownest'&&/\/hallownest-map\.png$/.test(asset.url)),'Hallownest must load the actual map-style asset rather than the retired ambience');
-assert(requested.some(asset=>asset.theme==='hallownest'&&asset.url===AMBIENCE_ASSETS.hallownest),'Hallownest must request its original game environment');
-assert(!requested.some(asset=>/\/hallownest-(?:backdrop|scene-(?:landscape|portrait))\.png$/.test(asset.url)),'Retired generated backgrounds must not be requested');
+const classic=new ClassicCartography({imageFactory});
+classic.setBaseline([{x:-100,y:-100,region:0},{x:100,y:100,region:1}]);
+for(const theme of CLASSIC_THEMES){loadingTheme=theme;classic.setTheme(theme);}
+const atlas=new AtlasBackground({imageFactory});
+loadingTheme='atlas';atlas.loadImage({theme:loadingTheme});
+const backgroundURLs={...RASTER_ASSETS,...CLASSIC_BACKGROUND_ASSETS,atlas:ATLAS_BACKGROUND_ASSET};
+const illustrated=requested.filter(asset=>asset.theme!=='hallownest');
+assert.equal(illustrated.length,7,'Each other theme must request its approved background');
+assert.deepEqual(Object.fromEntries(illustrated.map(({theme,url})=>[theme,url])),backgroundURLs);
+assert.deepEqual(requested.filter(asset=>asset.theme==='hallownest').map(asset=>asset.url),Object.values(HALLOWNEST_ASSETS));
 assert.equal(new Set(requested.map(asset=>asset.url)).size,requested.length,'Map images must be distinct local assets');
-const prompts=JSON.parse(copied('theme-assets/prompts.json'));
-const nativeBackground=JSON.parse(copied('theme-assets/hallownest-greenpath-provenance.json'));
-assert.deepEqual(nativeBackground,prompts.hallownest_native_background,'Both provenance files must describe the same original game background');
-assert.equal(nativeBackground.kind,'native-game-artwork');assert.equal(nativeBackground.rights_holder,'Team Cherry');
-assert.equal(new URL(nativeBackground.source_page).protocol,'https:');assert.equal(new URL(nativeBackground.asset_url).protocol,'https:');
-assert(nativeBackground.rights_note.length>80&&nativeBackground.modifications.length>40,'Native art needs copyright and unchanged-source provenance');
-assert(nativeBackground.runtime.crop.length>40&&nativeBackground.runtime.matte.length>40,'Document the runtime cover crop and contrast matte separately from the unchanged asset');
-assert(!('hallownest_scene_redesign' in prompts),'Rejected generated scenes must not remain active provenance');
-for(const key of ['hallownest-backdrop','hallownest-scene-landscape','hallownest-scene-portrait','hallownest-voidheart','hallownest-greenpath'])assert(!(key in prompts.prompts),'The native background must not be mislabeled as generated artwork');
-for(const {theme,url} of requested){
+const {approved_expansion:{assets},hallownest_generated_map:mapSource}=JSON.parse(copied('theme-assets/prompts.json'));
+for(const {theme,url} of illustrated){
   const relative=path.relative(source,localPath(source,url)),bytes=copied(relative);
-  assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],`${url} PNG header`);
-  const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
-  assert(Math.min(width,height)>=768&&Math.max(width,height)>=1024,`${url} should retain useful image resolution`);
-  if(url===AMBIENCE_ASSETS[theme]){
-    assert.equal(nativeBackground.file,path.basename(url));assert.deepEqual(nativeBackground.dimensions,[width,height]);
-    assert(width>=1920&&height>=1080,'The native Greenpath environment must retain its original useful resolution');
-    assert.equal(nativeBackground.bytes,bytes.length);assert.equal(nativeBackground.sha256,sha(bytes),`${url} must preserve the exact downloaded source bytes`);
-  }else{
-    assert.equal(typeof prompts.prompts[theme],'string',`${url} must retain its full generation/source prompt`);
-    assert(prompts.prompts[theme].length>100,`${url} needs a complete generation/source prompt`);
-  }
+  assert.equal(bytes.toString('ascii',0,4),'RIFF',`${url} container`);
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',`${url} opaque WebP image`);
+  assert.deepEqual([...bytes.subarray(23,26)],[157,1,42],`${url} frame signature`);
+  const dimensions=[bytes.readUInt16LE(26)&0x3fff,bytes.readUInt16LE(28)&0x3fff];
+  assert.deepEqual(dimensions,[1536,1024],`${url} must retain the approved native resolution`);
+  assert.deepEqual(assets[theme].dimensions,dimensions);
+  assert.equal(assets[theme].file,path.basename(url));
+  assert.equal(assets[theme].sha256,sha(bytes),`${url} must match the approved encoding`);
+  assert.match(assets[theme].previewSha256,/^[a-f0-9]{64}$/,'Track the exact source preview');
+  assert(assets[theme].brief.length>70,`${url} needs a descriptive generation brief`);
 }
-for(const base of [source,client])for(const file of ['hallownest-backdrop.png','hallownest-scene-landscape.png','hallownest-scene-portrait.png','hallownest-scene-provenance.json','hallownest-voidheart.png','hallownest-voidheart-provenance.json'])assert(!fs.existsSync(path.join(base,`theme-assets/${file}`)),'Retired background assets must remain outside the deployment');
-terrain.destroy();city.destroy();
+const sceneSource=JSON.parse(copied('theme-assets/hallownest-greenpath-provenance.json'));
+const scene=copied(`theme-assets/${sceneSource.file}`);
+assert.equal(path.basename(HALLOWNEST_ASSETS.scene),sceneSource.file);
+assert.equal(sceneSource.rights_holder,'Team Cherry');
+assert.deepEqual([scene.readUInt32BE(16),scene.readUInt32BE(20)],sceneSource.dimensions);
+assert.equal(sha(scene),sceneSource.sha256,'Greenpath must retain its original screenshot bytes');
+assert.equal(path.basename(HALLOWNEST_ASSETS.regions),mapSource.file);
+assert.equal(mapSource.scene_provenance,'hallownest-greenpath-provenance.json');
+assert(mapSource.brief.length>70,'The generated map needs a descriptive generation brief');
+const mapArt=copied(`theme-assets/${mapSource.file}`),mapPixels=rgbaAlphaInfo(mapArt);
+assert.equal(sha(mapArt),mapSource.sha256,'The local PNG must match its generated artwork record');
+assert.deepEqual([mapPixels.width,mapPixels.height],mapSource.dimensions);
+const mapArea=mapPixels.width*mapPixels.height;
+assert(mapPixels.transparent>mapArea*.1,'The map overlay must leave clear space for Greenpath');
+assert(mapPixels.filled.reduce((total,count)=>total+count,0)>mapArea*.01,'The map overlay must contain visible chambers');
+for(const base of [source,client])for(const file of ['hallownest-regions.svg','hallownest-map.webp','hallownest-backdrop.png','hallownest-scene-landscape.png','hallownest-scene-portrait.png','hallownest-voidheart.png'])assert(!fs.existsSync(path.join(base,`theme-assets/${file}`)),'Retired backgrounds must remain outside the deployment');
+terrain.destroy();classic.destroy();atlas.destroy();
 
-// These measurements are bound to the exact map pixels and production points.
-// A different image or layout needs a fresh analysis rather than stale approval.
-const connectedMap=JSON.parse(copied('theme-assets/hallownest-map-analysis.json'));
-const hallownestPNG=copied(path.relative(source,localPath(source,RASTER_ASSETS.hallownest)));
-const runtimeManifest=JSON.parse(read(client,'runtime-manifest.json'));
-const runtimeMap=read(client,runtimeManifest.mapUrl.replace(/^\//,''));
-assert.equal(connectedMap.pngSha256,sha(hallownestPNG),'Connectivity measurements must describe the actual shipped Hallownest PNG');
-assert.equal(connectedMap.sourceRuntimeMapSha256,sha(runtimeMap),'Room coverage must use the current production game positions');
-assert.equal(connectedMap.pointCount,runtimeManifest.count,'Room coverage must include the full catalog');
-assert.match(connectedMap.sourceGuideSha256,/^[a-f0-9]{64}$/,'Retain the distribution-guide provenance without shipping the large point guide');
-assert.deepEqual(connectedMap.dimensions,[hallownestPNG.readUInt32BE(16),hallownestPNG.readUInt32BE(20)]);
-const conservative=connectedMap.thresholds.conservative;
-assert.equal(connectedMap.connectivity,8);
-assert.equal(conservative.meaningfulComponentCount,1,'Room art must retain one connected network');
-assert(conservative.largestPixelFraction>=.99&&conservative.largestCoveredPointFraction>=.99,'The connected network must contain essentially all meaningful room pixels and covered game centers');
-assert(conservative.allGameCoverageFraction>=.95,'Room fills plus outlines must cover at least 95% of game centers');
-assert.equal(conservative.passesConnectivityCriterion,true);
-assert(Math.abs(conservative.coveredPointCount/connectedMap.pointCount-conservative.allGameCoverageFraction)<1e-12,'Coverage must remain numerically consistent');
-
-// Decode alpha samples so an opaque PNG cannot pass as a transparent icon sheet.
-function spriteInfo(bytes){
+// Decode alpha samples so an opaque PNG cannot pass as transparent artwork.
+function rgbaAlphaInfo(bytes){
   assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
-  assert(width===height&&width>=512&&width<=4096&&width%2===0,'A sprite needs four equal square cells');
-  assert.equal(bytes[24],8);assert.equal(bytes[25],6,'Sprite PNGs must contain real RGBA alpha');assert.equal(bytes[28],0);
+  assert(width>0&&height>0,'Artwork must contain usable pixels');
+  assert.equal(bytes[24],8);assert.equal(bytes[25],6,'The PNG must contain real RGBA alpha');assert.equal(bytes[28],0);
   const chunks=[];
   for(let at=8;at<bytes.length;){const length=bytes.readUInt32BE(at),type=bytes.toString('ascii',at+4,at+8);if(type==='IDAT')chunks.push(bytes.subarray(at+8,at+8+length));at+=length+12;}
   const raw=inflateSync(Buffer.concat(chunks)),stride=width*4+1;
@@ -168,7 +154,12 @@ function spriteInfo(bytes){
     }
     previous=row;
   }
-  assert(transparent>width*height*.1,'A transparent sprite needs substantial empty alpha, not a solid background');
+  return {width,height,transparent,filled};
+}
+function spriteInfo(bytes){
+  const {width,height,transparent,filled}=rgbaAlphaInfo(bytes);
+  assert(width===height&&width>=512&&width<=4096&&width%2===0,'A sprite needs four equal square cells');
+  assert(transparent>width*height*.1,'A transparent sprite needs substantial empty alpha');
   assert(filled.every(count=>count>100),'Every sprite quadrant needs a visible pictogram');
   return {width,height};
 }

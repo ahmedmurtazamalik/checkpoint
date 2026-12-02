@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {AtlasBackground} from '../dist/atlas-background.js';
+import {ATLAS_BACKGROUND_ASSET,AtlasBackground} from '../dist/atlas-background.js';
 
 const canvases = [];
 const makeCanvas = () => {
@@ -68,5 +68,25 @@ assert.equal(viewport.draws.length, draws, 'A hidden viewport must not draw or a
 atlas.destroy();
 assert.equal(atlas.canvas, null);
 assert.equal(atlas.key, null);
+
+const requests=[];
+const image={naturalWidth:0,naturalHeight:0,set src(url){requests.push(url);}};
+const illustrated=new AtlasBackground({imageFactory:()=>image});
+Object.assign(map,{width:390,height:844,theme:'frontier'});
+illustrated.draw(viewport,map);assert.equal(requests.length,0);
+map.theme='atlas';illustrated.draw(viewport,map);
+assert.deepEqual(requests,[ATLAS_BACKGROUND_ASSET]);
+image.naturalWidth=1536;image.naturalHeight=1024;image.onload();
+assert.equal(map.needsDraw,true,'Decoding must schedule a redraw of the active background');
+illustrated.draw(viewport,map);
+const imageDraws=illustrated.canvas.commands.filter(([method])=>method==='drawImage');
+assert.equal(imageDraws.length,1,'The approved image replaces the procedural loading sheet');
+const [,source,sourceX,sourceY,sourceWidth,sourceHeight,, ,width,height]=imageDraws[0];
+assert.equal(source,image);
+assert(sourceX>0&&Math.abs(sourceY)<1e-8,'Portrait layouts must center their cover crop');
+assert(Math.abs(width/sourceWidth-height/sourceHeight)<1e-10,'The approved background must keep its aspect ratio');
+assert.equal(requests.length,1);
+illustrated.destroy();
+assert.equal(image.onload,null,'Destroy must detach the image callback');
 delete globalThis.document;
 console.log('Atlas background checks passed: bounded detail and backing pixels, one cached image per frame, allocation-free camera movement, finite geometry across aspect ratios, and theme/hidden-viewport lifecycle.');
