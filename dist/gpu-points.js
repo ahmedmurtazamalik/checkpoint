@@ -1,5 +1,8 @@
 import {pointRadiusBounds} from './spatial-index.js?v=4';
 import {getPointStyle} from './point-style.js?v=1';
+export const ENTRANCE_FLIGHT_SPAN=.66;
+const POINT_FLOATS=10, FLOAT_BYTES=Float32Array.BYTES_PER_ELEMENT;
+const POINT_ATTRIBUTES=[['from',2,0],['to',2,2],['popularity',1,4],['region',1,5],['visible',1,6],['flight',3,7]];
 const VERTEX=`
 precision highp float;
 attribute vec2 a_from;
@@ -8,12 +11,14 @@ attribute float a_popularity;
 attribute float a_region;
 attribute float a_visible;
 attribute float a_state;
+attribute vec3 a_flight;
 uniform vec2 u_camera;
 uniform vec2 u_viewport;
 uniform float u_zoom;
 uniform vec2 u_radiusBounds;
 uniform mediump float u_dpr;
 uniform float u_progress;
+uniform float u_entrance;
 uniform float u_weight;
 uniform float u_selected;
 uniform mediump float u_outlineWidth;
@@ -25,7 +30,14 @@ varying mediump vec4 v_color;
 varying mediump float v_visible;
 varying mediump float v_radius;
 void main(){
- vec2 screen=(mix(a_from,a_to,u_progress)-u_camera)*u_zoom+u_viewport*.5;
+ float progress=u_progress;
+ vec2 bend=vec2(0.);
+ if(u_entrance>.5){
+   float t=clamp((progress-a_flight.z)/${ENTRANCE_FLIGHT_SPAN},0.,1.);
+   progress=t*t*(3.-2.*t);
+   bend=a_flight.xy*(4.*progress*(1.-progress));
+ }
+ vec2 screen=(mix(a_from,a_to,progress)+bend-u_camera)*u_zoom+u_viewport*.5;
  gl_Position=vec4(screen/u_viewport*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
  float radius=clamp((.65+pow(max(0.,a_popularity),.8)*1.7*(.35+u_weight*1.1))*sqrt(u_zoom+.12),u_radiusBounds.x,u_radiusBounds.y);
  radius+=a_state>1.5&&a_state<2.5?1.8:a_state>2.5?.9:a_state>.5?.7:0.;
@@ -83,18 +95,24 @@ export class GPUPoints {
       const program=this.program=gl.createProgram();const vertex=compile(gl.VERTEX_SHADER,VERTEX),fragment=compile(gl.FRAGMENT_SHADER,FRAGMENT);
       gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-      this.attributes=Object.fromEntries(['from','to','popularity','region','visible','state'].map(k=>[k,gl.getAttribLocation(program,`a_${k}`)]));
-      this.uniforms=Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','weight','selected','colors','selection','square','outline','outlineWidth','opacity'].map(k=>[k,gl.getUniformLocation(program,`u_${k}${k==='colors'?'[0]':''}`)]));
+      this.attributes=Object.fromEntries([...POINT_ATTRIBUTES.map(([key])=>key),'state'].map(k=>[k,gl.getAttribLocation(program,`a_${k}`)]));
+      this.uniforms=Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','entrance','weight','selected','colors','selection','square','outline','outlineWidth','opacity'].map(k=>[k,gl.getUniformLocation(program,`u_${k}${k==='colors'?'[0]':''}`)]));
       this.buffer=gl.createBuffer();this.stateBuffer=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.available=true;
     }catch(error){console.warn('GPU map unavailable; using Canvas rendering.',error);this.available=false;}
   }
   setNodes(nodes){
-    this.count=nodes.length;this.data=new Float32Array(nodes.length*7);this.states=new Float32Array(nodes.length);this.stateIndices=[];
+    this.count=nodes.length;this.data=new Float32Array(nodes.length*POINT_FLOATS);this.states=new Float32Array(nodes.length);this.stateIndices=[];
     this.updateNodes(nodes);
   }
   updateNodes(nodes){
     if(!this.data)return;
-    for(let i=0;i<nodes.length;i++){const n=nodes[i],j=i*7;this.data[j]=n.fromX;this.data[j+1]=n.fromY;this.data[j+2]=n.targetX;this.data[j+3]=n.targetY;this.data[j+4]=n.popularity;this.data[j+5]=n.region;this.data[j+6]=n.visible?1:0;}
+    for(let i=0;i<nodes.length;i++){
+      const n=nodes[i],j=i*POINT_FLOATS;
+      this.data[j]=n.fromX;this.data[j+1]=n.fromY;
+      this.data[j+2]=n.targetX;this.data[j+3]=n.targetY;
+      this.data[j+4]=n.popularity;this.data[j+5]=n.region;this.data[j+6]=n.visible?1:0;
+      this.data[j+7]=n.flight?.bendX??0;this.data[j+8]=n.flight?.bendY??0;this.data[j+9]=n.flight?.delay??0;
+    }
     this.upload(this.data);
   }
   upload(data){
@@ -107,13 +125,14 @@ export class GPUPoints {
     for(const i of old)this.states[i]=0;for(const [i,state] of entries)this.states[i]=state;this.stateIndices=entries.map(e=>e[0]);
     if(this.available){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.stateBuffer);for(const i of changed)gl.bufferSubData(gl.ARRAY_BUFFER,i*4,this.states.subarray(i,i+1));}
   }
-  draw({camera,width,height,dpr,palette,theme,progress=1,weight=.58,selected=false}){
+  draw({camera,width,height,dpr,palette,theme,progress=1,entrance=false,weight=.58,selected=false}){
     if(!this.available||!this.data)return false;
     const gl=this.gl,u=this.uniforms;gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(this.program);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
-    for(const [key,size,offset] of [['from',2,0],['to',2,8],['popularity',1,16],['region',1,20],['visible',1,24]]){const a=this.attributes[key];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,28,offset);}
+    for(const [key,size,offset] of POINT_ATTRIBUTES){const a=this.attributes[key];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,POINT_FLOATS*FLOAT_BYTES,offset*FLOAT_BYTES);}
     gl.bindBuffer(gl.ARRAY_BUFFER,this.stateBuffer);gl.enableVertexAttribArray(this.attributes.state);gl.vertexAttribPointer(this.attributes.state,1,gl.FLOAT,false,0,0);
     gl.uniform2f(u.camera,camera.x,camera.y);gl.uniform2f(u.viewport,width,height);gl.uniform1f(u.zoom,camera.zoom);gl.uniform1f(u.dpr,dpr);gl.uniform1f(u.progress,progress);gl.uniform1f(u.weight,weight);gl.uniform1f(u.selected,selected?1:0);
+    gl.uniform1f(u.entrance,entrance?1:0);
     gl.uniform2f(u.radiusBounds,...pointRadiusBounds(camera.zoom));
     const style=getPointStyle(theme);
     gl.uniform3fv(u.outline,colorRGB(style.outline));gl.uniform1f(u.outlineWidth,style.outlineWidth);gl.uniform2f(u.opacity,style.opacity,style.dimmedOpacity);

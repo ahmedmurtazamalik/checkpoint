@@ -49,14 +49,23 @@ for(const theme of ['atlas','night-city','wasteland','sheikah','skyrim']){
 
 // Theme changes must replace the GPU uniforms instead of leaving an edge or
 // extra opacity behind when returning to an unchanged theme.
-const uniforms=new Map(),gl={viewport(){},clearColor(){},clear(){},useProgram(){},bindBuffer(){},enableVertexAttribArray(){},vertexAttribPointer(){},uniform1f(key,value){uniforms.set(key,value);},uniform2f(key,...value){uniforms.set(key,value);},uniform3fv(key,value){uniforms.set(key,value);},drawArrays(){}};
+const uniforms=new Map(),attributes=new Map(),gl={viewport(){},clearColor(){},clear(){},useProgram(){},bindBuffer(){},enableVertexAttribArray(){},vertexAttribPointer(key,...args){attributes.set(key,args);},uniform1f(key,value){uniforms.set(key,value);},uniform2f(key,...value){uniforms.set(key,value);},uniform3fv(key,value){uniforms.set(key,value);},drawArrays(){}};
 const gpu=Object.create(GPUPoints.prototype);
-Object.assign(gpu,{available:true,data:new Float32Array(7),count:1,canvas:{width:600,height:400},gl,attributes:{from:0,to:1,popularity:2,region:3,visible:4,state:5},uniforms:Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','weight','selected','colors','selection','square','outline','outlineWidth','opacity'].map(name=>[name,name]))});
+Object.assign(gpu,{available:true,canvas:{width:600,height:400},gl,attributes:{from:0,to:1,popularity:2,region:3,visible:4,state:5,flight:6},uniforms:Object.fromEntries(['camera','viewport','zoom','radiusBounds','dpr','progress','entrance','weight','selected','colors','selection','square','outline','outlineWidth','opacity'].map(name=>[name,name])),upload(){}});
+const node={fromX:10,fromY:20,targetX:30,targetY:40,popularity:.5,region:2,visible:true};
+gpu.setNodes([{...node,flight:{bendX:-12,bendY:6,delay:.25}},node]);
+assert.deepEqual([...gpu.data],[10,20,30,40,.5,2,1,-12,6,.25,10,20,30,40,.5,2,1,0,0,0]);
+const drawOptions={camera:{x:0,y:0,zoom:.5},width:600,height:400,dpr:2,palette:{clusters:palette('hallownest'),selection:'#fff0a6'},selected:true};
+assert.equal(gpu.draw({...drawOptions,theme:'hallownest',entrance:true,progress:.4}),true);
+assert.equal(uniforms.get('entrance'),1);
+assert.equal(uniforms.get('progress'),.4);
+assert.deepEqual(attributes.get(gpu.attributes.flight),[3,gl.FLOAT,false,40,28]);
 for(const theme of ['frontier','elden-ring','hallownest','atlas','wasteland']){
-  assert.equal(gpu.draw({camera:{x:0,y:0,zoom:.5},width:600,height:400,dpr:2,palette:{clusters:palette('hallownest'),selection:'#fff0a6'},theme,selected:true}),true);
+  assert.equal(gpu.draw({...drawOptions,theme}),true);
   const style=getPointStyle(theme);
+  assert.equal(uniforms.get('entrance'),0,'Normal drawing must switch off the entrance path');
   assert.equal(uniforms.get('outlineWidth'),style.outlineWidth);
   assert.deepEqual(uniforms.get('outline'),rgb(style.outline));
   assert.deepEqual(uniforms.get('opacity'),[style.opacity,style.dimmedOpacity]);
 }
-console.log('Point contrast checks passed: eight category hues remain visible over light and dark artwork, Canvas rings preserve color, and GPU theme switches reset their styling.');
+console.log('Point contrast checks passed: eight category hues remain visible over light and dark artwork, Canvas rings preserve color, and GPU flight paths and theme changes receive their drawing data.');

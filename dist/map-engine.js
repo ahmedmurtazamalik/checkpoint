@@ -1,4 +1,4 @@
-import {GPUPoints} from './gpu-points.js?v=5';
+import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=6';
 import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds} from './spatial-index.js?v=4';
 import {findCategoryAnchors} from './category-anchors.js?v=1';
 import {centralMapBounds,mapNavigationBounds} from './map-bounds.js?v=2';
@@ -10,9 +10,16 @@ import {getPointStyle,drawPointGlyph} from './point-style.js?v=1';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const NEIGHBOR_LIMIT = 4, NEIGHBOR_RADIUS = 8;
+const ENTRANCE_DURATION = 3200, ENTRANCE_TRAILS = 36, ENTRANCE_WAVE_GAP = .031;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
+function flightPosition(node,clock){
+  const {bendX,bendY,delay}=node.flight;
+  const t=clamp((clock-delay)/ENTRANCE_FLIGHT_SPAN,0,1);
+  const travel=t*t*(3-2*t),bend=4*travel*(1-travel);
+  return {x:lerp(node.fromX,node.targetX,travel)+bendX*bend,y:lerp(node.fromY,node.targetY,travel)+bendY*bend};
+}
 const escapeHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const MAP_CATEGORIES = Object.freeze(['Action & Combat', 'Role-Playing', 'Strategy', 'Worlds to Explore', 'Simulation', 'Racing & Sports', 'Puzzles & Play', 'Shadows & Survival']);
 const CATEGORY_LABEL_OFFSETS = [
@@ -93,9 +100,11 @@ export class GameMap {
     this.fontUI=get('--font-ui','system-ui,sans-serif');this.fontDisplay=get('--font-display',this.fontUI);
     this.theme = document.body.dataset.theme || 'atlas';this.cartography?.setTheme(this.theme);this.classicCartography?.setTheme(this.theme);this.themeIcons?.setTheme(this.theme); this.needsDraw = true;
   }
-  setData(games, layout) {
+  setData(games, layout, {opening=false}={}) {
     const wasAnimating=this.layoutAnimating;
-    this.games = games;this.layoutAnimating=false;this.layoutProgress=1;this.hovered=null;
+    this.games = games;this.entrancePending=opening;this.layoutAnimating=false;this.entranceAnimating=false;this.layoutProgress=1;this.hovered=null;
+    this.entranceTrails=[];
+    this.entranceZooming=false;
     if(wasAnimating)this.onLayoutAnimation?.(false);
     this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;this.panBounds=null;
     const positions = layout?.positions || layout || {};
@@ -115,18 +124,78 @@ export class GameMap {
     this.refreshNeighbors(!!this.selectedId);
     this.rebuildRegions(); this.resetView(false); this.needsDraw = true;
   }
-  setPositions(layout) {
+  setPositions(layout,{immediate=false}={}) {
     const positions = layout?.positions || layout,coordinates=layout?.coordinates;
     if(coordinates&&coordinates.length!==this.nodes.length*2)return;
     if(layout?.regions&&!this.semanticRegions?.length){this.semanticRegions=layout.regions.map(r=>({...r}));this.captureSemanticMembers();}
-    for (const n of this.nodes) { const p = coordinates?coordinates.subarray(n.index*2,n.index*2+2):positions[n.id],current=this.nodePosition(n);n.x=current.x;n.y=current.y;n.fromX=current.x;n.fromY=current.y;n.targetX=p&&Number.isFinite(p[0])?p[0]:current.x;n.targetY=p&&Number.isFinite(p[1])?p[1]:current.y; }
+    for (const n of this.nodes) { const p = coordinates?coordinates.subarray(n.index*2,n.index*2+2):positions[n.id],current=this.nodePosition(n);n.x=current.x;n.y=current.y;n.fromX=current.x;n.fromY=current.y;n.targetX=p&&Number.isFinite(p[0])?p[0]:current.x;n.targetY=p&&Number.isFinite(p[1])?p[1]:current.y;n.flight=null; }
     this.panBounds=null;
     this.updateSemanticCenters();
-    this.animationStart = performance.now(); this.animationDuration = this.reducedMotion ? 1 : 1100;
+    this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;
+    if(immediate){
+      this.finishLayoutAnimation();
+      this.gpu.updateNodes(this.nodes);
+      if(this.viewMode==='overview')this.resetView(false);
+      this.needsDraw=true;
+      return;
+    }
+    this.beginLayoutAnimation();
+    if(this.viewMode==='overview')this.resetView();else this.constrainZoom();
+  }
+  startEntrance(layout){
+    this.entrancePending=false;
+    this.needsDraw=true;
+    if(layout)this.setPositions(layout,{immediate:true});
+    if(this.reducedMotion||!this.nodes.some(node=>node.visible))return;
+    if(!layout&&this.viewMode==='overview')this.resetView(false);
+    const {left,top,right,bottom}=this.availableRect();
+    const centerX=(left+right)/2,centerY=(top+bottom)/2;
+    const bendScale=Math.min(right-left,bottom-top)/this.camera.zoom;
+    const categoryCount=MAP_CATEGORIES.length;
+    const rotation=Math.random()*TAU;
+    const direction=Math.random()<.5?-1:1;
+    const firstWave=Math.floor(Math.random()*categoryCount);
+    this.entranceWaveOrder=MAP_CATEGORIES.map((_,region)=>(direction*(region-firstWave)+categoryCount)%categoryCount);
+    this.entranceZooming=this.viewMode==='overview';
+    for(const node of this.nodes){
+      // Keep the category streams adjacent as the starting edge and curl vary.
+      const angle=rotation+TAU*(node.region+.5)/categoryCount+(hash(`${node.id}:bearing`)-.5)*.72;
+      const dx=Math.cos(angle),dy=Math.sin(angle);
+      const margin=32+hash(`${node.id}:edge`)*48;
+      const edgeX=(dx>0?this.width+margin-centerX:-margin-centerX)/dx;
+      const edgeY=(dy>0?this.height+margin-centerY:-margin-centerY)/dy;
+      const distance=Math.min(edgeX,edgeY);
+      const origin=this.toWorld(centerX+distance*dx,centerY+distance*dy);
+      const bend=direction*bendScale*(.21+.14*hash(`${node.id}:bend`));
+      node.fromX=origin.x;
+      node.fromY=origin.y;
+      node.flight={bendX:-dy*bend,bendY:dx*bend,delay:this.entranceWaveOrder[node.region]*ENTRANCE_WAVE_GAP+hash(`${node.id}:delay`)*.1};
+    }
+    const bounds=viewportBounds(this.camera,this.width,this.height);
+    this.entranceTrails=this.spatialIndex.queryLandmarks(bounds,{perCell:1,limit:ENTRANCE_TRAILS});
+    this.beginLayoutAnimation(true);
+  }
+  beginLayoutAnimation(entrance=false){
+    this.animationStart = entrance?null:performance.now(); this.animationDuration = entrance?ENTRANCE_DURATION:this.reducedMotion?1:1100;
+    this.entranceAnimating=entrance;
+    if(!entrance){this.entranceTrails=[];this.entranceZooming=false;}
     this.layoutAnimating = true;this.layoutProgress=0;this.gpu.updateNodes(this.nodes); this.tooltip.hidden=true; this.needsDraw = true;
     this.onLayoutAnimation?.(true);
-    this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;
-    if(this.viewMode==='overview')this.resetView();else this.constrainZoom();
+  }
+  finishLayoutAnimation(){
+    const wasAnimating=this.layoutAnimating;
+    this.layoutAnimating=false;
+    this.entranceAnimating=false;
+    this.entranceTrails=[];
+    this.entranceZooming=false;
+    this.layoutProgress=1;
+    this.panBounds=null;
+    for(const node of this.nodes){node.x=node.targetX;node.y=node.targetY;node.flight=null;}
+    this.spatialIndex.rebuild(this.nodes);
+    this.refreshNeighbors();
+    this.rebuildRegions();
+    this.constrainZoom();
+    if(wasAnimating)this.onLayoutAnimation?.(false);
   }
   nearestRegionNodes(r) {
     const count=Math.min(180,r.count || 120);let candidates=[];
@@ -270,12 +339,12 @@ export class GameMap {
     // Refit on demand when the viewport or visible panels change.
     return this.zoomOutCamera()?.zoom??.2;
   }
-  isWideOverview() {
-    return this.zoomOutLabelBounds&&this.camera.zoom<=this.minimumZoom()*1.15;
+  isWideOverview(zoom=this.camera.zoom) {
+    return this.zoomOutLabelBounds&&zoom<=this.minimumZoom()*1.15;
   }
   navigationBounds() {
     if(this.panBounds)return this.panBounds;
-    return this.panBounds=mapNavigationBounds(this.nodes||[],this.layoutAnimating);
+    return this.panBounds=mapNavigationBounds(this.nodes||[],this.layoutAnimating&&!this.entranceAnimating);
   }
   constrainPan(camera,rect=this.availableRect()) {
     const bounds=this.navigationBounds();if(!bounds)return camera;
@@ -293,6 +362,18 @@ export class GameMap {
     const world=screenToWorld(anchor.x,anchor.y,camera,this.width,this.height);
     return {x:world.x-(anchor.x-this.width/2)/zoom,y:world.y-(anchor.y-this.height/2)/zoom,zoom};
   }
+  openingCamera(wide,rect,clock){
+    // Keep the overview centered and finish zooming before the last labels appear.
+    if(clock<=0||clock>=.86)return {...wide};
+    const phase=clock/.86,arc=Math.sin(Math.PI*phase)**2;
+    const anchor={x:(rect.left+rect.right)/2,y:(rect.top+rect.bottom)/2};
+    return {...this.cameraAtZoom(wide,Math.min(MAX_ZOOM,wide.zoom*(1+.08*arc)),anchor)};
+  }
+  takeCameraControl(){
+    if(!this.entranceZooming)return;
+    this.entranceZooming=false;
+    this.targetCamera={...this.camera};
+  }
   constrainZoom() {
     const minimum=this.minimumZoom();
     const rect=this.availableRect();
@@ -303,10 +384,14 @@ export class GameMap {
     this.needsDraw=true;
   }
   resetView(animate=true) {
+    this.entranceZooming=false;
     if(!this.nodes.length) return;
     const bounds=this.overviewBounds??=overviewBounds(this.nodes);if(!bounds)return;
-    const camera=this.overviewCamera(bounds);
-    this.targetCamera=this.cameraAtZoom(camera,Math.max(camera.zoom,this.minimumZoom()));
+    const minimum=this.minimumZoom();
+    // Keep remote category labels in view when the whole catalog is shown.
+    const labelBounds=bounds.count===this.nodes.length&&this.zoomOutLabelBounds;
+    const camera=labelBounds?this.overviewCamera(labelBounds,true,.88):this.overviewCamera(bounds,true);
+    this.targetCamera=this.cameraAtZoom(camera,Math.max(camera.zoom,minimum));
     if(camera.zoom<this.targetCamera.zoom){
       // Sparse filters can span distant islands. At the zoom-out limit, keep
       // a real match in view instead of centering empty space between them.
@@ -326,6 +411,7 @@ export class GameMap {
   }
   focusGame(id, zoom) {
     const node=this.nodeById.get(id); if(!node) return;
+    this.entranceZooming=false;
     this.viewMode='focused';
     const rect=this.availableRect(); const z=clamp(zoom ?? Math.max(this.camera.zoom, .8),this.minimumZoom(),MAX_ZOOM);
     this.targetCamera=this.constrainPan({x:node.targetX-((rect.left+rect.right)/2-this.width/2)/z,y:node.targetY-((rect.top+rect.bottom)/2-this.height/2)/z,zoom:z},rect); this.needsDraw=true;
@@ -373,6 +459,7 @@ export class GameMap {
   }
   zoom(factor,anchor) {
     if(!Number.isFinite(factor)||factor<=0)return;
+    this.takeCameraControl();
     const overview=this.zoomOutCamera(),minimum=overview?.zoom??.2;
     const z=clamp(this.targetCamera.zoom*factor,minimum,MAX_ZOOM);
     // Keep the zoom anchor for filtered maps and selected games; their visible
@@ -387,7 +474,11 @@ export class GameMap {
   }
   toScreen(x,y) {return worldToScreen(x,y,this.camera,this.width,this.height);}
   toWorld(x,y) {return screenToWorld(x,y,this.camera,this.width,this.height);}
-  nodePosition(n){return this.layoutAnimating?{x:lerp(n.fromX,n.targetX,this.layoutProgress),y:lerp(n.fromY,n.targetY,this.layoutProgress)}:n;}
+  nodePosition(n){
+    if(!this.layoutAnimating)return n;
+    if(this.entranceAnimating)return flightPosition(n,this.layoutProgress);
+    return {x:lerp(n.fromX,n.targetX,this.layoutProgress),y:lerp(n.fromY,n.targetY,this.layoutProgress)};
+  }
   screenNode(n){const p=this.nodePosition(n);return this.toScreen(p.x,p.y);}
   syncPointStates(){
     const entries=new Map();for(const id of this.recommendationIds.slice(0,8)){const n=this.nodeById.get(id);if(n)entries.set(n.index,1);}
@@ -399,17 +490,27 @@ export class GameMap {
     c.addEventListener('pointerdown',e=>{this.dragging=true;this.moved=false;this.pointer={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId);c.style.cursor='grabbing';this.tooltip.hidden=true;});
     c.addEventListener('pointermove',e=>{
       const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-      if(this.dragging && this.pointer){const dx=e.clientX-this.pointer.x,dy=e.clientY-this.pointer.y;if(Math.abs(dx)+Math.abs(dy)>2)this.moved=true;if(dx||dy)this.viewMode='manual';this.targetCamera.x-=dx/this.camera.zoom;this.targetCamera.y-=dy/this.camera.zoom;this.targetCamera=this.constrainPan(this.targetCamera);this.camera.x=this.targetCamera.x;this.camera.y=this.targetCamera.y;this.pointer={x:e.clientX,y:e.clientY};this.needsDraw=true;return;}
+      if(this.dragging&&this.pointer){
+        const dx=e.clientX-this.pointer.x,dy=e.clientY-this.pointer.y;
+        if(!dx&&!dy)return;
+        if(Math.abs(dx)+Math.abs(dy)>2)this.moved=true;
+        this.takeCameraControl();this.viewMode='manual';
+        this.targetCamera.x-=dx/this.camera.zoom;this.targetCamera.y-=dy/this.camera.zoom;
+        this.targetCamera=this.constrainPan(this.targetCamera);
+        this.camera.x=this.targetCamera.x;this.camera.y=this.targetCamera.y;
+        this.pointer={x:e.clientX,y:e.clientY};this.needsDraw=true;
+        return;
+      }
       this.updateHover(x,y);
     });
     c.addEventListener('pointerup',e=>{const wasMoved=this.moved;this.dragging=false;this.pointer=null;c.style.cursor='grab';if(!wasMoved){const r=c.getBoundingClientRect();const n=this.hitTest(e.clientX-r.left,e.clientY-r.top);if(n)this.onSelect?.(n.game);}});
     c.addEventListener('pointercancel',()=>{this.dragging=false;this.pointer=null;c.style.cursor='grab';});
     c.addEventListener('pointerleave',()=>{this.hovered=null;this.syncPointStates();this.tooltip.hidden=true;this.needsDraw=true;});
     c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.zoom(Math.exp(clamp(-e.deltaY*.0013,-20,20)),{x:e.clientX-r.left,y:e.clientY-r.top});},{passive:false});
-    c.addEventListener('keydown',e=>{const step=90/this.camera.zoom;if(e.key==='ArrowLeft')this.targetCamera.x-=step;else if(e.key==='ArrowRight')this.targetCamera.x+=step;else if(e.key==='ArrowUp')this.targetCamera.y-=step;else if(e.key==='ArrowDown')this.targetCamera.y+=step;else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else if(e.key==='Home')this.resetView();else return;if(e.key.startsWith('Arrow')){this.viewMode='manual';this.targetCamera=this.constrainPan(this.targetCamera);}e.preventDefault();this.needsDraw=true;});
+    c.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))this.takeCameraControl();const step=90/this.camera.zoom;if(e.key==='ArrowLeft')this.targetCamera.x-=step;else if(e.key==='ArrowRight')this.targetCamera.x+=step;else if(e.key==='ArrowUp')this.targetCamera.y-=step;else if(e.key==='ArrowDown')this.targetCamera.y+=step;else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else if(e.key==='Home')this.resetView();else return;if(e.key.startsWith('Arrow')){this.viewMode='manual';this.targetCamera=this.constrainPan(this.targetCamera);}e.preventDefault();this.needsDraw=true;});
   }
   hitTest(x,y) {
-    if(this.layoutAnimating)return null;
+    if(this.layoutAnimating||this.entrancePending)return null;
     const world=this.toWorld(x,y),maxRadius=Math.max(20,pointRadiusBounds(this.camera.zoom)[1]+6)/this.camera.zoom;
     const activeIds=new Set(this.recommendationIds.slice(0,8));
     const index=this.spatialIndex.nearest(world.x,world.y,maxRadius,(n,index)=>{
@@ -431,22 +532,17 @@ export class GameMap {
   tick(t) {
     const rect=this.availableRect(),target=this.constrainPan(this.targetCamera,rect);
     let moving=target!==this.targetCamera;this.targetCamera=target;
-    for(const k of ['x','y','zoom']){const diff=this.targetCamera[k]-this.camera[k];if(Math.abs(diff)>(k==='zoom' ? .0001 : .05)){this.camera[k]=lerp(this.camera[k],this.targetCamera[k],this.reducedMotion ? 1 : .13);moving=true;}else this.camera[k]=this.targetCamera[k];}
-    const camera=this.constrainPan(this.camera,rect);if(camera!==this.camera){this.camera=camera;moving=true;}
     if(this.layoutAnimating){
+      this.animationStart??=t;
       const raw=clamp((t-this.animationStart)/this.animationDuration,0,1);
-      this.layoutProgress=1-Math.pow(1-raw,3);
+      this.layoutProgress=this.entranceAnimating?raw:1-Math.pow(1-raw,3);
       moving=true;
-      if(raw===1){
-        this.layoutAnimating=false;
-        this.panBounds=null;
-        for(const n of this.nodes){n.x=n.targetX;n.y=n.targetY;}
-        this.spatialIndex.rebuild(this.nodes);
-        this.refreshNeighbors();
-        this.rebuildRegions();
-        this.constrainZoom();
-        this.onLayoutAnimation?.(false);
-      }
+      if(this.entranceZooming&&this.viewMode==='overview')this.camera=this.openingCamera(target,rect,raw);
+      if(raw===1)this.finishLayoutAnimation();
+    }
+    if(!this.entranceZooming||this.viewMode!=='overview'){
+      for(const k of ['x','y','zoom']){const diff=this.targetCamera[k]-this.camera[k];if(Math.abs(diff)>(k==='zoom' ? .0001 : .05)){this.camera[k]=lerp(this.camera[k],this.targetCamera[k],this.reducedMotion ? 1 : .13);moving=true;}else this.camera[k]=this.targetCamera[k];}
+      const camera=this.constrainPan(this.camera,rect);if(camera!==this.camera){this.camera=camera;moving=true;}
     }
     const pulse=!this.reducedMotion && this.selectedId && t-(this.lastDraw||0)>55;
     if(this.needsDraw||moving||pulse){this.draw(t);this.lastDraw=t;this.needsDraw=false;}
@@ -501,7 +597,7 @@ export class GameMap {
     return rects;
   }
   drawCategoryLabels(ctx,occupied) {
-    if(this.layoutAnimating)return;
+    if(this.layoutAnimating&&!this.entranceAnimating)return;
     const wideView=this.isWideOverview();
     const compactOverview=wideView&&this.width<360;
     const detail=wideView?0:clamp((this.camera.zoom-.5)/.8,0,1);
@@ -510,7 +606,8 @@ export class GameMap {
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='0px';
     const overlaps=rect=>occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+5&&rect.y+rect.h>o.y-5);
     // Broad categories remain visible alongside the more specific island names.
-    const categories=(this.regions||[]).filter(region=>(region.purity??1)>=.6),islands=this.semanticRegions||[];
+    const categories=(this.regions||[]).filter(region=>(region.purity??1)>=.6&&(!this.entranceAnimating||this.layoutProgress>=.75+this.entranceWaveOrder[region.i]*ENTRANCE_WAVE_GAP));
+    const islands=this.entranceAnimating?[]:this.semanticRegions||[];
     // On narrow screens, place labels with less room near the edges first.
     if(compactOverview)categories.sort((a,b)=>Math.abs(b.x-this.camera.x)-Math.abs(a.x-this.camera.x));
     for(const r of (detail<.5?[...categories,...islands]:[...islands,...categories])){
@@ -596,9 +693,29 @@ export class GameMap {
     if(preview)ring(preview.x,preview.y,preview.radius+2,true);
     ctx.restore();
   }
+  drawEntranceTrails(ctx){
+    const clock=this.layoutProgress;
+    ctx.save();ctx.lineCap='round';
+    for(const index of this.entranceTrails){
+      const node=this.nodes[index],age=clock-node.flight.delay;
+      if(!node.visible||age<=0||age>=ENTRANCE_FLIGHT_SPAN)continue;
+      const head=this.screenNode(node);
+      if(head.x<0||head.y<0||head.x>this.width||head.y>this.height)continue;
+      const mid=flightPosition(node,clock-.018),tail=flightPosition(node,clock-.046);
+      const b=this.toScreen(mid.x,mid.y),a=this.toScreen(tail.x,tail.y);
+      if(Math.hypot(head.x-a.x,head.y-a.y)<4)continue;
+      ctx.strokeStyle=this.palette.clusters[node.region];
+      ctx.globalAlpha=.32;ctx.lineWidth=.7;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.globalAlpha=.8;ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(head.x,head.y);ctx.stroke();
+    }
+    ctx.restore();
+  }
   draw(t) {
     let ctx=this.terrainCtx;const p=this.palette;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.fillStyle=p.bg;ctx.fillRect(0,0,this.width,this.height);
-    const showIntro=this.camera.zoom<=.58&&!this.isWideOverview();
+    const introZoom=this.entranceZooming?this.targetCamera.zoom:this.camera.zoom;
+    const showIntro=introZoom<=.58&&!this.isWideOverview(introZoom);
     document.body.classList.toggle('is-exploring',!showIntro);
     this.atlasBackground?.draw(ctx,this);this.cartography?.drawBackground(ctx,this);this.classicCartography?.drawBackground(ctx,this);this.drawGrid(ctx);this.drawTerrain(ctx);
     // Original cartographic ornaments distinguish each theme without game UI assets.
@@ -617,8 +734,10 @@ export class GameMap {
     ctx.fillStyle=p.muted;ctx.globalAlpha=.16;ctx.font=`11px ${this.fontUI||'system-ui,sans-serif'}`;ctx.textAlign='left';
     const w=this.toWorld(35,this.height-30);ctx.fillText(`${Math.abs(Math.round(w.x/10))}° E  /  ${Math.abs(Math.round(w.y/10))}° N`,35,this.height-30);ctx.globalAlpha=1;
     ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
+    if(this.entrancePending)return;
     const selected=this.nodeById.get(this.selectedId),activeIds=new Set(this.recommendationIds.slice(0,8));
-    const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,progress:this.layoutProgress,weight:this.popularityWeight??.58,selected:!!selected});
+    const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,progress:this.layoutProgress,entrance:this.entranceAnimating,weight:this.popularityWeight??.58,selected:!!selected});
+    if(this.entranceAnimating)this.drawEntranceTrails(ctx);
     if(selected&&selected.visible){const a=this.screenNode(selected),width=2.4+clamp(Math.log2(Math.max(1,this.camera.zoom))*.18,0,1.4);
       ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([]);
       for(let i=0;i<Math.min(this.recommendationIds.length,6);i++){
@@ -636,7 +755,7 @@ export class GameMap {
     const landmarks=this.layoutAnimating?[]:this.spatialIndex.queryLandmarks(bounds,{perCell:this.camera.zoom>1.3?8:this.camera.zoom>.6?4:2,limit:320});
     const indices=new Set(landmarks);for(const id of specials){const n=this.nodeById.get(id);if(n)indices.add(n.index);}
     // Browsers without WebGL retain navigation with a bounded point layer.
-    const points=gpuDrawn?indices:new Set([...(this.layoutAnimating?this.nodes.filter(n=>n.visible).slice(0,16000).map(n=>n.index):this.spatialIndex.queryLandmarks(bounds,{perCell:48,limit:16000})),...indices]);
+    const points=gpuDrawn?indices:new Set([...(this.layoutAnimating&&!this.entranceAnimating?this.nodes.filter(n=>n.visible).slice(0,16000).map(n=>n.index):this.spatialIndex.queryLandmarks(bounds,{perCell:48,limit:16000})),...indices]);
     this.cpuVisibleIndices=gpuDrawn?null:points;
     const pointStyle=getPointStyle(this.theme);
     for(const index of points){const n=this.nodes[index];if(!n.visible)continue;const pt=this.screenNode(n);if(pt.x<-100||pt.x>this.width+100||pt.y<-20||pt.y>this.height+20)continue;
@@ -647,7 +766,7 @@ export class GameMap {
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}}
       if(sel){ctx.globalAlpha=1;this.themeIcons?.draw(ctx,this.theme,pt.x,pt.y-Math.max(24,size+22),36,0,true);}
-      if(sel||hover||preview||active||(this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:preview?8:active?5:0)+n.popularity});
+      if(sel||hover||preview||active||(!this.entranceAnimating&&this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:preview?8:active?5:0)+n.popularity});
     }
     ctx.globalAlpha=1;
     this.drawNeighborRings(ctx,selected,activeIds);

@@ -1,4 +1,4 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=28';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=37';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=3';
@@ -29,6 +29,7 @@ let map, worker, catalogClient, layoutTimer, rankingTimer, toastTimer, searchTim
 let selectionRequest=0,recommendationRequest=0,searchRequest=0,detailsController,recommendationController,searchController;
 const gameById=new Map(),detailCache=new Map(),relatedCache=new Map(),layoutCache=new Map();
 let baseLayout,baseCoordinates,layoutReady;
+let openingPending=false,openingTimer;
 async function readJson(url,options={}) {
   const response=await fetch(url,options);
   if(!response.ok)throw Error(response.status===404?'This game is not in the current catalog.':copy('connectionError'));
@@ -293,39 +294,59 @@ function chooseSearch(index){
   input.blur();
   if(innerWidth<1000)setPanel('refine',false);
 }
-function requestLayout(){clearTimeout(layoutTimer);layoutTimer=setTimeout(()=>runLayout(),300);}
+function finishOpening(layout){
+  if(!openingPending)return;
+  openingPending=false;
+  clearTimeout(openingTimer);
+  map.startEntrance(layout);
+  document.body.classList.add('is-loaded');
+  $('map-loading')?.remove();
+}
+function applyLayout(layout){
+  if(openingPending)finishOpening(layout);
+  else map.setPositions(layout??baseLayout);
+}
+function requestLayout(){state.layoutRequest++;clearTimeout(layoutTimer);layoutTimer=setTimeout(()=>runLayout(),300);}
 async function runLayout(){
-  if(!state.games.length)return;
+  if(!state.games.length){finishOpening();return;}
   const requestId=++state.layoutRequest;
-  worker?.postMessage({type:'cancel'});
-  if(!Object.values(state.weights).some(v=>v>0)){setStatus('mapNoFactors');return;}
-  const key=weightKey(state.weights);
-  if(key===weightKey(DEFAULT_WEIGHTS)){map.setPositions(baseLayout);setStatus('mapReady');return;}
-  if(layoutCache.has(key)){map.setPositions({coordinates:layoutCache.get(key)});setStatus('mapReady');return;}
-  setStatus('mapReshaping',true);
+  const weights={...state.weights},key=weightKey(weights);
   try{
+    worker?.postMessage({type:'cancel'});
+    if(!Object.values(weights).some(v=>v>0)){finishOpening();setStatus('mapNoFactors');return;}
+    if(key===weightKey(DEFAULT_WEIGHTS)){applyLayout();setStatus('mapReady');return;}
+    if(layoutCache.has(key)){applyLayout({coordinates:layoutCache.get(key)});setStatus('mapReady');return;}
+    setStatus('mapReshaping',true);
     if(!worker){
       worker=new Worker('./dynamic-layout-worker.js?v=4',{type:'module'});
+      const initializingWorker=worker;
       layoutReady=new Promise((resolve,reject)=>{
         worker.onmessage=({data})=>{
+          if(worker!==initializingWorker)return;
           if(data.type==='ready'){resolve();return;}
-          if(data.type==='error'){if(!data.requestId){reject(Error(data.message));worker?.terminate();worker=null;layoutReady=null;}if(data.requestId===state.layoutRequest){setStatus('mapUnavailable');toastCopy('mapRetryReload');}return;}
+          if(data.type==='error'&&!data.requestId){reject(Error(data.message));worker.terminate();worker=null;layoutReady=null;return;}
           if(data.requestId!==state.layoutRequest)return;
+          if(data.type==='error'){finishOpening();setStatus('mapUnavailable');toastCopy('mapRetryReload');return;}
           if(data.type==='progress'){setStatus('mapReshaping',true,Math.round(data.progress*100));return;}
           if(data.type==='layout'){
-            const coordinates=data.coordinates instanceof Float32Array?data.coordinates:new Float32Array(data.coordinates);
-            if(coordinates.length!==state.games.length*2||!coordinates.every(Number.isFinite)){setStatus('mapUnavailable');return;}
+            const coordinates=Array.isArray(data.coordinates)?new Float32Array(data.coordinates):data.coordinates;
+            if(!(coordinates instanceof Float32Array)||coordinates.length!==state.games.length*2||!coordinates.every(Number.isFinite)){finishOpening();setStatus('mapUnavailable');return;}
             layoutCache.set(weightKey(data.weights||state.weights),coordinates);while(layoutCache.size>5)layoutCache.delete(layoutCache.keys().next().value);
-            map.setPositions({coordinates});setStatus('mapReady');
+            applyLayout({coordinates});setStatus('mapReady');
           }
         };
-        const initializingWorker=worker;worker.onerror=()=>{reject(Error('Map worker unavailable'));if(worker===initializingWorker){worker.terminate();worker=null;layoutReady=null;setStatus('mapUnavailable');}};
+        worker.onerror=()=>{
+          if(worker!==initializingWorker)return;
+          reject(Error('Map worker unavailable'));
+          worker.terminate();worker=null;layoutReady=null;
+          finishOpening();setStatus('mapUnavailable');
+        };
       });
       worker.postMessage({type:'init',url:`./data/dynamic-layout.json?v=${encodeURIComponent(state.catalog.version)}`,ids:state.games.map(g=>g.id)});
     }
     await layoutReady;if(requestId!==state.layoutRequest)return;
-    worker.postMessage({type:'layout',weights:{...state.weights},requestId});
-  }catch(error){if(requestId!==state.layoutRequest)return;console.error(error);setStatus('mapUnavailable');toastCopy('mapRetryAdjust');}
+    worker.postMessage({type:'layout',weights,requestId});
+  }catch(error){if(requestId!==state.layoutRequest)return;console.error(error);finishOpening();setStatus('mapUnavailable');toastCopy('mapRetryAdjust');}
 }
 function resetAll(){state.weights={...DEFAULT_WEIGHTS};state.preset='balanced';state.popularityWeight=DEFAULT_POPULARITY_WEIGHT;state.filters={platform:'all',minRating:0,minYear:0};for(const id of ['platform-filter','reception-filter','year-filter'])if($(id))$(id).value=id==='platform-filter'?'all':'0';syncControls();filtersChanged();savePreferences();map.setPopularityWeight(DEFAULT_POPULARITY_WEIGHT);requestLayout();toastCopy('resetToast');}
 
@@ -445,13 +466,14 @@ async function initialize(){
     if(state.games.length!==state.catalog.count||baseCoordinates.length!==state.games.length*2||!baseCoordinates.every(Number.isFinite))throw Error('The map and catalog versions do not match. Please reload.');
     state.meta=results[2].status==='fulfilled'?results[2].value:null;
     baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[]};
-    map.setData(state.games,baseLayout);map.setFilter(g=>matchesFilters(g,state.filters));map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
+    map.setData(state.games,baseLayout,{opening:true});map.setFilter(g=>matchesFilters(g,state.filters));map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
     let requestedId='';try{requestedId=decodeURIComponent(location.hash.slice(1));}catch{}
     const initial=gameById.get(requestedId);
     if(initial)selectGame(initial,{focus:false,announce:false});
-    setStatus('mapReady');document.body.classList.add('is-loaded');
-    if(weightKey(state.weights)!==weightKey(DEFAULT_WEIGHTS))requestLayout();
-    const loading=$('map-loading');if(loading){loading.classList.add('is-finished');setTimeout(()=>loading.remove(),600);}
+    clearTimeout(layoutTimer);
+    openingPending=true;
+    if(weightKey(state.weights)===weightKey(DEFAULT_WEIGHTS)){finishOpening();setStatus('mapReady');}
+    else{openingTimer=setTimeout(finishOpening,2500);void runLayout();}
   }catch(error){console.error(error);setStatus('catalogUnavailable');const loading=$('map-loading');if(loading){loading.style.pointerEvents='auto';loading.innerHTML=themed('loadingFailureTitle',{},'strong')+'<p>Please reload to try again.</p><button type="button" onclick="location.reload()">Reload map</button>';}toastCopy('catalogFailure');}
 }
 initialize();

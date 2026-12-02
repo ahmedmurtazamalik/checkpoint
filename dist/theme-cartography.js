@@ -114,7 +114,7 @@ export class ThemeCartography{
     image.src=url;
   }
   passagesFor(map,image,world){
-    if(map.layoutAnimating||!map.nodes?.length)return [];
+    if((map.layoutAnimating&&!map.entranceAnimating)||!map.nodes?.length)return [];
     const layout=map.terrainRegions??map.nodes;
     if(this.hallownestPassages?.layout!==layout){
       this.hallownestRoomSamples??=sampleHallownestRooms(image);

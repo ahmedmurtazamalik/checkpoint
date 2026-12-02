@@ -42,6 +42,7 @@ function openingCounts(points,width,height){
 }
 for(const [width,height] of [[390,844],[802,866],[1440,900],[1920,800]]){
   const before=openingCounts(originalNodes,width,height),after=openingCounts(nodes,width,height);
+  assert(after.inViewport/nodes.length>=.97&&after.unobscured/nodes.length>=.95,`The opening map must show the full central atlas at ${width} × ${height}`);
   assert(Math.abs(before.inViewport-after.inViewport)/nodes.length<.0015,`Opening viewport coverage must stay within 0.15 percentage points at ${width} × ${height}`);
   assert(Math.abs(before.unobscured-after.unobscured)/nodes.length<.003,`Unobscured opening coverage must stay within 0.3 percentage points at ${width} × ${height}`);
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {GameMap,MAP_CATEGORIES,overviewBounds} from '../dist/map-engine.js';
+import {ENTRANCE_FLIGHT_SPAN} from '../dist/gpu-points.js';
 import {SpatialIndex,worldToScreen,screenToWorld,viewportBounds,pointRadius} from '../dist/spatial-index.js';
 
 let seed=42;
@@ -105,9 +106,16 @@ const outerCategory=labelOverview.regions.find(region=>region.i===1);
 assert(outerCategory?.x>centralBounds.maxX&&outerCategory.purity>=.6,'The fixture must put a readable category anchor outside the central bounds');
 const oldFloor=labelOverview.overviewCamera(centralBounds,true).zoom;
 assert(labelOverview.minimumZoom()<oldFloor,'A representative category island beyond the central map must increase zoom-out range');
-labelOverview.zoom(1e-12);
-const floorCamera={...labelOverview.targetCamera},labelRect=labelOverview.availableRect();
+const labelRect=labelOverview.availableRect();
 const pointFits=(x,y)=>x>=labelRect.left&&x<=labelRect.right&&y>=labelRect.top&&y<=labelRect.bottom;
+for(const anchor of labelOverview.regions){
+  const point=labelOverview.toScreen(anchor.x,anchor.y);
+  assert(pointFits(point.x,point.y),'The opening view must include representative categories on remote islands');
+}
+assert(labelOverview.isWideOverview(),'The opening view must allow collision-aware category label placement');
+assert(labelOverview.camera.zoom>labelOverview.minimumZoom(),'The wide opening must leave room to zoom out farther');
+labelOverview.zoom(1e-12);
+const floorCamera={...labelOverview.targetCamera};
 for(const anchor of labelOverview.regions){
   const point=worldToScreen(anchor.x,anchor.y,floorCamera,labelOverview.width,labelOverview.height);
   assert(pointFits(point.x,point.y),'The widest view must frame representative anchors beyond the central occupied area');
@@ -236,7 +244,8 @@ try{
     responsive.width=width;responsive.height=height;responsive.resetView(false);
     const rect=responsive.availableRect(),aw=rect.right-rect.left,ah=rect.bottom-rect.top;
     assert(rect.left>=0&&rect.right<=width&&rect.top>=0&&rect.bottom<=height&&aw>0&&ah>0,'Fitting must use real screen dimensions, including short landscape screens');
-    assert((core.maxX-core.minX)*responsive.camera.zoom>=aw*.9&&(core.maxY-core.minY)*responsive.camera.zoom>=ah*.9,`${width} × ${height}: the central occupied map must fill both usable screen axes`);
+    const usedWidth=(core.maxX-core.minX)*responsive.camera.zoom/aw,usedHeight=(core.maxY-core.minY)*responsive.camera.zoom/ah;
+    assert(usedWidth<=.93&&usedHeight<=.93&&Math.max(usedWidth,usedHeight)>=.9,`${width} × ${height}: the central map must fit within both axes and fill the limiting one`);
     const center=responsive.toScreen((core.minX+core.maxX)/2,(core.minY+core.maxY)/2);
     assert(Math.abs(center.x-(rect.left+rect.right)/2)<1e-8&&Math.abs(center.y-(rect.top+rect.bottom)/2)<1e-8,'The central map must be centered in the usable screen, not behind page chrome');
     const overviewZoom=responsive.camera.zoom;
@@ -422,4 +431,130 @@ for(const nodes of [undefined,[],[{targetX:NaN,targetY:0},{targetX:0,targetY:Inf
   assert.equal(emptyNavigation.navigationBounds(),null,'Missing or invalid map coordinates must have no pan bounds');
   assert.equal(emptyNavigation.constrainPan(camera),camera,'Missing or invalid map data must leave a finite camera unchanged');
 }
-console.log('Rendering checks passed: spatial queries, growing deep-zoom dots and matching picking, annotations, anchored navigation, bounded zoom and pan controls, responsive occupied-map framing, measured chrome, and preserved valid manual cameras.');
+
+function openingMap(reducedMotion=false){
+  const camera={x:40,y:70,zoom:2},layoutEvents=[],uploads=[];
+  const map=Object.assign(Object.create(GameMap.prototype),{
+    width:1200,height:800,camera:{...camera},targetCamera:{...camera},viewMode:'overview',reducedMotion,
+    availableRect:()=>({left:300,top:120,right:1160,bottom:720}),
+    nodes:[{x:250,y:50},{x:-500,y:330},{x:120,y:-540}].map(({x,y},index)=>({
+      id:`opening-${index}`,index,x,y,targetX:x,targetY:y,fromX:x,fromY:y,region:[0,5,7][index],visible:index!==2,
+    })),
+    gpu:{updateNodes(nodes){uploads.push(nodes.map(({fromX,fromY,targetX,targetY})=>[fromX,fromY,targetX,targetY]));}},
+    tooltip:{hidden:false},layoutProgress:1,
+    spatialIndex:{rebuild(){},queryLandmarks:()=>[0,1]},refreshNeighbors(){},rebuildRegions(){},updateSemanticCenters(){},
+    resetView(animate){assert.equal(animate,false,'The opening camera must be framed before the dots move');},
+    constrainPan:camera=>camera,constrainZoom(){},zoomOutCamera:()=>({zoom:.1}),draw(){},
+    onLayoutAnimation:active=>layoutEvents.push(active),
+  });
+  return {map,camera,layoutEvents,uploads};
+}
+const storedFrame=globalThis.requestAnimationFrame;
+globalThis.requestAnimationFrame=()=>0;
+try{
+  for(const wanted of [undefined,{coordinates:new Float32Array([210,100,-270,490,510,-220])}]){
+    const {map,camera,layoutEvents,uploads}=openingMap();
+    const destinations=wanted?[[210,100],[-270,490],[510,-220]]:map.nodes.map(({x,y})=>[x,y]);
+    map.startEntrance(wanted);
+    assert(map.entranceAnimating&&map.layoutAnimating);
+    assert.equal(map.layoutProgress,0);
+    assert.deepEqual(map.camera,camera,'Launching dots must preserve the opening camera');
+    assert.deepEqual(map.nodes.map(({targetX,targetY})=>[targetX,targetY]),destinations);
+    const origins=map.nodes.map(node=>map.nodePosition(node));
+    assert(origins.every(origin=>{
+      const {x,y}=map.toScreen(origin.x,origin.y);
+      return x<0||y<0||x>map.width||y>map.height;
+    }),'Every stream must begin just outside the screen');
+    assert.notEqual(map.nodes[1].flight.delay,map.nodes[0].flight.delay,'Category streams must launch in waves');
+    assert.deepEqual(uploads.at(-1).map(row=>row.slice(0,2)),origins.map(({x,y})=>[x,y]),'WebGL must use the same origins as Canvas');
+    assert.equal(map.hitTest(0,0),null,'Points must settle before picking resumes');
+    map.tick(1000);
+    assert.equal(map.layoutProgress,0,'The opening animation clock must start with its first rendered frame');
+    assert.deepEqual(map.camera,camera,'The first flight frame must use the wide view');
+    const {bendX,bendY,delay}=map.nodes[0].flight;
+    map.tick(map.animationStart+map.animationDuration*(delay+ENTRANCE_FLIGHT_SPAN/2));
+    const [x,y]=destinations[0];
+    const middle=map.nodePosition(map.nodes[0]);
+    assert(Math.abs(middle.x-(origins[0].x+x)/2-bendX)<1e-8&&Math.abs(middle.y-(origins[0].y+y)/2-bendY)<1e-8,'The flight midpoint must bow away from the direct line');
+    const [earlier,later]=map.nodes.slice(0,2).sort((a,b)=>a.flight.delay-b.flight.delay);
+    const betweenArrivals=ENTRANCE_FLIGHT_SPAN+(earlier.flight.delay+later.flight.delay)/2;
+    map.tick(map.animationStart+map.animationDuration*betweenArrivals);
+    const distanceToTarget=node=>{
+      const point=map.nodePosition(node);
+      return Math.hypot(point.x-node.targetX,point.y-node.targetY);
+    };
+    assert(distanceToTarget(earlier)<1e-8,'Earlier streams can land while later streams are still moving');
+    assert(distanceToTarget(later)>1e-8);
+    map.tick(map.animationStart+map.animationDuration+1);
+    assert.equal(map.layoutAnimating,false);
+    assert.equal(map.entranceAnimating,false);
+    assert.deepEqual(map.nodes.map(({x,y})=>[x,y]),destinations);
+    assert.deepEqual(map.camera,camera,'The final frame must land exactly at the wide view');
+    assert.deepEqual(layoutEvents,[true,false],'Each opening must start and settle once');
+  }
+
+  const savedRandom=Math.random;
+  try{
+    const launches=[[.1,.2,.9],[.6,.8,.05]].map(rolls=>{
+      Math.random=()=>rolls.shift();
+      const {map,camera}=openingMap();
+      const destinations=map.nodes.map(({x,y})=>[x,y]);
+      map.startEntrance();
+      const center=map.toWorld(730,420);
+      const origins=map.nodes.map(({fromX,fromY})=>[fromX,fromY]);
+      const arrivals=[...map.nodes].sort((a,b)=>a.flight.delay-b.flight.delay).map(node=>node.index);
+      const {fromX,fromY,flight:{bendX,bendY}}=map.nodes[0];
+      const curl=Math.sign((fromX-center.x)*bendY-(fromY-center.y)*bendX);
+      map.tick(1000);
+      map.tick(1000+map.animationDuration*.43);
+      const midCamera={...map.camera};
+      assert(midCamera.zoom>camera.zoom&&midCamera.zoom<=camera.zoom*1.08,'The push-in must stay modest');
+      const anchor=map.toScreen(center.x,center.y);
+      assert(Math.hypot(anchor.x-730,anchor.y-420)<1e-8,'The opening zoom must keep the map centered');
+      assert.deepEqual(map.targetCamera,camera,'Camera movement must preserve the wide destination');
+      map.tick(1000+map.animationDuration+1);
+      assert.deepEqual(map.camera,camera,'Every camera move must return to the wide overview');
+      assert.deepEqual(map.nodes.map(({x,y})=>[x,y]),destinations,'Every launch must settle on the same coordinates');
+      return {origins,arrivals,curl,midCamera};
+    });
+    assert.notDeepEqual(launches[0].origins,launches[1].origins,'Reloads can launch waves from different edges');
+    assert.notDeepEqual(launches[0].arrivals,launches[1].arrivals,'Reloads can vary the arrival order');
+    assert.deepEqual(launches.map(({curl})=>curl),[-1,1],'Reloads can change the direction of the sweep');
+    assert.deepEqual(launches[0].midCamera,launches[1].midCamera,'The centered zoom must be consistent across randomized launches');
+  }finally{Math.random=savedRandom;}
+
+  const {map}=openingMap();
+  map.startEntrance();
+  const bounds=map.navigationBounds();
+  map.tick(1000);
+  map.tick(1000+map.animationDuration*.42);
+  const inFlight=map.nodes.map(node=>map.nodePosition(node));
+  assert.deepEqual(map.navigationBounds(),bounds,'The launch paths must never expand the camera bounds');
+  map.viewMode='manual';
+  map.setPositions({coordinates:new Float32Array([0,10,20,30,40,50])});
+  assert.equal(map.entranceAnimating,false);
+  assert.deepEqual(map.nodes.map(node=>map.nodePosition(node)),inFlight,'A layout change must take over from the current point positions');
+
+  const manual=openingMap().map;
+  manual.startEntrance();
+  manual.tick(1000);
+  manual.tick(1000+manual.animationDuration*.43);
+  const liveZoom=manual.camera.zoom;
+  manual.zoom(1.3);
+  assert.equal(manual.targetCamera.zoom,liveZoom*1.3,'Zoom controls must take over from the current camera');
+  manual.tick(1000+manual.animationDuration+1);
+  assert.equal(manual.targetCamera.zoom,liveZoom*1.3,'The cinematic camera must not override user navigation');
+
+  const linked=openingMap();
+  linked.map.viewMode='focused';
+  linked.map.startEntrance();
+  linked.map.tick(1000);
+  linked.map.tick(1000+linked.map.animationDuration*.43);
+  assert.deepEqual(linked.map.camera,linked.camera,'An opening game link must keep its camera');
+}finally{if(storedFrame===undefined)delete globalThis.requestAnimationFrame;else globalThis.requestAnimationFrame=storedFrame;}
+const reducedOpening=openingMap(true);
+reducedOpening.map.startEntrance({coordinates:new Float32Array([0,10,20,30,40,50])});
+assert(!reducedOpening.map.layoutAnimating,'Reduced motion must settle directly without a flight');
+assert.deepEqual(reducedOpening.map.nodes.map(({x,y})=>[x,y]),[[0,10],[20,30],[40,50]]);
+assert.deepEqual(reducedOpening.layoutEvents,[]);
+console.log('Rendering checks passed: spatial queries, growing deep-zoom dots and matching picking, annotations, anchored navigation, bounded zoom and pan controls, responsive occupied-map framing, measured chrome, and opening motion.');

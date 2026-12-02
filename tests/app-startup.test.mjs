@@ -13,8 +13,8 @@ assert(!html.match(/<aside\b[^>]*id="detail-panel"[^>]*>[\s\S]*?Hollow Knight[\s
 assert.match(html,/<button\b[^>]*id="close-detail"[^>]*aria-label="Close selected game"/,'A selected game must have an accessible close button');
 assert(html.indexOf('id="close-detail"')<html.indexOf('id="detail-content"'),'The close button must remain available while game details load');
 
-async function startup(hash,{pathname='/',search='',savedPreferences=null,viewportWidth=1400}={}){
-  const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[];
+async function startup(hash,{pathname='/',search='',savedPreferences=null,viewportWidth=1400,expectPendingOpening=false}={}){
+  const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[],workers=[];
   const timeouts=new Map();
   let nextTimeout=0;
   async function flushTimeouts(){
@@ -76,8 +76,10 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   const games=[['steam:367520','Hollow Knight',['Windows'],.92],['custom:space game','Another Game',['Dreamcast'],.24]];
   const manifest={version:'test',count:games.length,indexUrl:'index',mapUrl:'map',metaUrl:'meta'};
   class MockMap{
-    constructor(_canvas,{onLayoutAnimation}){this.onLayoutAnimation=onLayoutAnimation;this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};}
-    setData(games){this.games=games;this.overview=true;}
+    constructor(_canvas,{onLayoutAnimation}){this.onLayoutAnimation=onLayoutAnimation;this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};this.openings=[];this.layouts=[];}
+    setData(games,_layout,{opening}={}){this.games=games;this.overview=true;this.openingOnData=opening;}
+    startEntrance(layout){this.openings.push({layout,selectedId:this.selectedId});}
+    setPositions(layout){this.layouts.push(layout);}
     setFilter(){}setPopularityWeight(){}updateTheme(){}
     setSelection(game,recommendations=[]){this.selectedId=game?.id??null;this.recommendations=recommendations;}
     constrainZoom(){this.zoomConstraints++;}
@@ -89,7 +91,13 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
     recommendations(options,{signal}){return new Promise((resolve,reject)=>recommendationRequests.push({options,signal,resolve,reject}));}
     async search(query){return {games:games.filter(([,name])=>name.toLowerCase().includes(query.toLowerCase())).map(([id,name])=>({id,name}))};}
   }
-  const context={document,GameMap:MockMap,CatalogClient:MockCatalog,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
+  class MockWorker{
+    constructor(){this.messages=[];workers.push(this);}
+    postMessage(message){this.messages.push(message);}
+    emit(data){this.onmessage({data});}
+    terminate(){}
+  }
+  const context={document,GameMap:MockMap,CatalogClient:MockCatalog,Worker:MockWorker,Float32Array,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
     localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:viewportWidth,requestAnimationFrame:()=>0,addEventListener(){},
     setTimeout:callback=>{const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout:id=>timeouts.delete(id),AbortController,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
@@ -98,8 +106,8 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   vm.runInNewContext(`${source}\nglobalThis.app={initialize,selectGame,updateRecommendations,applyTheme,copy,setCopy,themed,refreshThemeCopy,renderRecommendations,search,state,get map(){return map;}};`,context,{filename:'app.js'});
   await context.app.initialize();
   assert.equal(errors.length,0,'Startup must not fail on empty, unknown, or malformed link fragments');
-  assert(document.body.classList.contains('is-loaded'),'The overview must finish loading');
-  return {...context.app,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons,flushTimeouts};
+  assert.equal(document.body.classList.contains('is-loaded'),!expectPendingOpening,'The overview must finish loading when an opening layout is available');
+  return {...context.app,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons,flushTimeouts,workers};
 }
 
 {
@@ -113,6 +121,8 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
 
 for(const hash of ['','#unknown-game','#%E0%A4%A']){
   const app=await startup(hash);
+  assert.equal(app.map.openingOnData,true,'Startup must wait to show the games until their opening layout is available');
+  assert.deepEqual(app.map.openings,[{layout:undefined,selectedId:null}],'Balanced startup must animate once to the published layout');
   assert.equal(app.state.selected,null,'Opening the atlas without a valid game link must leave every game unselected');
   assert.equal(app.map.selectedId,null);assert(app.map.overview);
   assert(app.elements.get('detail-panel').hidden&&app.elements.get('mobile-detail-toggle').hidden,'Unselected startup must leave both desktop and mobile details hidden');
@@ -168,8 +178,51 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
 
 const linked=await startup('#custom%3Aspace%20game');
 assert.equal(linked.state.selected.id,'custom:space game');
+assert.deepEqual(linked.map.openings,[{layout:undefined,selectedId:'custom:space game'}],'An explicit selection must be present when the opening begins');
 assert.deepEqual(linked.details,['custom:space game'],'An explicit encoded link must still load the requested game');
 assert(!linked.elements.get('detail-panel').hidden&&!linked.elements.get('mobile-detail-toggle').hidden,'Explicit selection must reveal its details');
+
+const customPreferences={weights:{...DEFAULT_WEIGHTS,combat:1}};
+const customCoordinates=new Float32Array([25,50,300,500]);
+async function customStartup(){
+  const app=await startup('',{savedPreferences:customPreferences,expectPendingOpening:true});
+  assert.equal(app.map.openings.length,0,'Saved custom weights must resolve before the one opening animation');
+  const [worker]=app.workers;
+  worker.emit({type:'ready'});
+  await Promise.resolve();
+  return {app,worker,request:worker.messages.find(message=>message.type==='layout')};
+}
+{
+  const {app,worker,request}=await customStartup();
+  worker.emit({...request,coordinates:customCoordinates});
+  assert.equal(app.map.openings[0].layout.coordinates,customCoordinates,'Saved custom coordinates must be the opening destinations');
+  assert.equal(app.map.layouts.length,0,'Opening to custom coordinates must not trigger a second movement');
+  assert(app.document.body.classList.contains('is-loaded'));
+  await app.flushTimeouts();
+  assert.equal(app.map.openings.length,1,'A successful custom opening must clear the fallback timer');
+}
+{
+  const {app,worker,request}=await customStartup();
+  await app.flushTimeouts();
+  assert.deepEqual(app.map.openings,[{layout:undefined,selectedId:null}],'A slow worker must give way to the published layout');
+  assert(app.document.body.classList.contains('is-loaded'));
+  worker.emit({...request,coordinates:customCoordinates});
+  assert.equal(app.map.layouts[0].coordinates,customCoordinates,'A late result must refine the existing map');
+  assert.equal(app.map.openings.length,1);
+}
+for(const result of [{type:'error'},{type:'layout',coordinates:new Float32Array([0,0,1,NaN])}]){
+  const {app,worker,request}=await customStartup();
+  worker.emit({...request,...result});
+  assert.deepEqual(app.map.openings,[{layout:undefined,selectedId:null}],'An errored or malformed worker result must open the published layout');
+  assert(app.document.body.classList.contains('is-loaded'));
+}
+{
+  const weights=Object.fromEntries(Object.keys(DEFAULT_WEIGHTS).map(key=>[key,0]));
+  const app=await startup('',{savedPreferences:{weights}});
+  assert.deepEqual(app.map.openings,[{layout:undefined,selectedId:null}],'Turning off every factor must still open the published layout');
+  assert.equal(app.workers.length,0);
+}
+
 for(const viewportWidth of [1400,390]){
   const panels=await startup('',{viewportWidth});
   const refine=panels.elements.get('refine-panel'),themes=panels.elements.get('theme-panel'),detail=panels.elements.get('detail-panel');
