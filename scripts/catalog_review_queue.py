@@ -489,6 +489,13 @@ def review_progress(backlog, games, reviews, console_entries, *, reclassificatio
     by_id = {g['id']: g for g in games}
     if len(by_id) != len(games):
         raise ValueError('Metadata progress requires unique stable game IDs')
+    completed_legacy = set(backlog.get('completedLegacyConsoleReviews', []))
+    queued_ids = {identity for claims in backlog['claims'].values() for identity in claims}
+    if not completed_legacy <= queued_ids or any(
+        identity not in by_id or by_id[identity].get('steamId')
+        for identity in completed_legacy
+    ):
+        raise ValueError('Completed legacy console reviews must reference queued non-Steam records')
     gameplay = {e['id']: e for e in reviews['gameplay-reviews.json']['entries']}
     platforms = {e['id']: e for e in reviews['platform-reviews.json']['entries']}
     console = {e['gameId']: e for e in console_entries}
@@ -534,13 +541,20 @@ def review_progress(backlog, games, reviews, console_entries, *, reclassificatio
                     profile['gameplayDisposition'] = gameplay_disposition
                 if release_disposition:
                     profile['releaseDisposition'] = release_disposition
+            elif scope == CONSOLE and identity in completed_legacy:
+                profile.setdefault('acceptedGaps', {})[scope] = claim
             else:
                 profile['pending'][scope] = claim
                 claim_counts[scope] += 1
     open_ids = {identity for identity, profile in profiles.items() if profile['pending']}
     open_console = len(open_ids.intersection(backlog['claims'][CONSOLE]))
+    for identity in completed_legacy - open_ids:
+        profiles[identity]['reviewStatus'] = 'complete'
     return {
-        'profiles': len(profiles), 'reviewedProfiles': len(profiles) - len(open_ids),
+        'profiles': len(profiles),
+        'reviewedProfiles': sum(not profile['pending'] and not profile.get('acceptedGaps') for profile in profiles.values()),
+        'completedProfiles': len(profiles) - len(open_ids),
+        'completedLegacyConsoleReviews': len(completed_legacy - open_ids),
         'openConsoleProfiles': open_console, 'openOtherProfiles': len(open_ids) - open_console,
         'openClaims': dict(sorted(claim_counts.items())),
         'records': dict(sorted(profiles.items())),

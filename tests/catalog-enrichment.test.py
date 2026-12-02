@@ -726,6 +726,25 @@ class CatalogEnrichmentTests(unittest.TestCase):
         self.assertEqual(progress['reviewedProfiles'], 1)
         self.assertEqual(progress['openOtherProfiles'], 0)
 
+    def test_legacy_review_can_close_without_verifying_missing_evidence(self):
+        identity = 'wikidata-Q42'
+        other = 'wikidata-Q43'
+        backlog = {'version': 1, 'completedLegacyConsoleReviews': [identity], 'claims': {
+            'console-profile': {identity: True, other: True},
+        }}
+        games = [{'id': value, 'name': value, 'platforms': ['NES']} for value in (identity, other)]
+        reviews = {'gameplay-reviews.json': {'entries': []}, 'platform-reviews.json': {'entries': []}}
+        progress = review_progress(backlog, games, reviews, [])
+        self.assertEqual(progress['completedLegacyConsoleReviews'], 1)
+        self.assertEqual(progress['reviewedProfiles'], 0)
+        self.assertEqual(progress['openConsoleProfiles'], 1)
+        self.assertEqual(progress['openClaims'], {'console-profile': 1})
+        completed = progress['records'][identity]
+        self.assertEqual(completed['reviewStatus'], 'complete')
+        self.assertEqual(completed['acceptedGaps'], {'console-profile': True})
+        self.assertEqual(completed['reviewed'], [])
+        self.assertNotIn('metadataQuality', games[0])
+
     def test_product_role_evidence_closes_only_the_gameplay_claim(self):
         record = game()
         record['description'] = 'A tool for designing rooms.'
