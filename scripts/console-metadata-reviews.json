@@ -704103,14 +704103,31 @@
       "name": "The Punisher",
       "year": 1990,
       "sourceDescriptionSha256": "b27db2d0c2382887bde26ac11efa8ad05287831b0e9e54b9ed8dcda8e7339355",
-      "checkedAt": "2026-12-01",
+      "checkedAt": "2026-12-02",
       "fields": {
         "developer": "Beam Software",
-        "publisher": "LJN"
+        "publisher": "LJN",
+        "tags": [
+          "Third-Person Shooter",
+          "Action",
+          "Shoot Em Up",
+          "Singleplayer",
+          "Rail Shooter"
+        ],
+        "modes": [
+          "Singleplayer"
+        ]
       },
       "expectedFields": {
         "developer": "Krome Studios Melbourne",
-        "publisher": null
+        "publisher": null,
+        "tags": [
+          "Third-Person Shooter",
+          "Action",
+          "Shoot Em Up",
+          "Singleplayer"
+        ],
+        "modes": null
       },
       "evidence": [
         {
@@ -704134,9 +704151,25 @@
           "sourceSha256": "0a089dbe03878946460f5abafbb6ffada0c60fa09f48794b2183972b426c64d2",
           "excerpt": "THE PUNISHER\"' BY LJN\nFOR THE NINTENDO ENTERTAINMENT SYSTEM®,",
           "basis": "The original issued NES manual identifies the exact product as the LJN game for the Nintendo Entertainment System. The contemporaneous Beam interview identifies the same publisher and product."
+        },
+        {
+          "field": "tags",
+          "sourceUrl": "https://www.gamingalexandria.com/highquality/NES/Punisher%2C%20The/Punisher%2C%20The%20-%20Manual.pdf#page=7",
+          "basis": "The player advances along city streets, moves crosshairs to aim as enemies appear, and fights through bosses on the way to Kingpin.",
+          "tags": [
+            "Rail Shooter"
+          ]
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://www.gamingalexandria.com/highquality/NES/Punisher%2C%20The/Punisher%2C%20The%20-%20Manual.pdf#page=5",
+          "basis": "The manual describes Frank Castle pursuing the crime bosses alone and selecting targets with a single controller.",
+          "modes": [
+            "Singleplayer"
+          ]
         }
       ],
-      "reason": "Restore the original issued NES product credits. Conflicting Nintendo release records leave the exact retail chronology pending."
+      "reason": "Restore the original issued NES product credits. Conflicting Nintendo release records leave the exact retail chronology pending. Record gameplay from the original NES manual while the first retail shipment date remains unresolved."
     },
     {
       "id": "wikidata-Q3411120",
@@ -711093,11 +711126,20 @@
       "sourceDescriptionSha256": "753450bed4b37cff3c2137ce4bbad3995e234b86f61f391e9a068e29f3f7bc41",
       "expectedFields": {
         "publisher": null,
-        "releaseDate": null
+        "releaseDate": null,
+        "tags": [
+          "RPG",
+          "Singleplayer"
+        ]
       },
       "fields": {
         "publisher": "SETA Corporation",
-        "releaseDate": "1990-05-25"
+        "releaseDate": "1990-05-25",
+        "tags": [
+          "RPG",
+          "Singleplayer",
+          "Dungeon Crawler"
+        ]
       },
       "evidence": [
         {
@@ -711147,9 +711189,17 @@
             "acquiredAt": "2026-12-02T01:17:55.126867+00:00"
           },
           "field": "releaseDate"
+        },
+        {
+          "field": "tags",
+          "sourceUrl": "https://www.youtube.com/watch?v=aOj1OLDo76k",
+          "basis": "The recorded Game Boy gameplay shows navigation through first-person dungeon corridors and experience-based character progression.",
+          "tags": [
+            "Dungeon Crawler"
+          ]
         }
       ],
-      "reason": "Apply the original publisher and launch date. The exact development role remains open."
+      "reason": "Apply the original publisher and launch date. The exact development role remains open. Record the dungeon-crawling mechanics shown in footage of the original Japanese Game Boy game."
     },
     {
       "id": "wikidata-Q3989775",
@@ -711160,12 +711210,17 @@
       "expectedFields": {
         "developer": "LJN",
         "publisher": null,
-        "releaseDate": null
+        "releaseDate": null,
+        "modes": null
       },
       "fields": {
         "developer": null,
         "publisher": "LJN",
-        "releaseDate": "1989-12"
+        "releaseDate": "1989-12",
+        "modes": [
+          "Singleplayer",
+          "Co-op"
+        ]
       },
       "evidence": [
         {
@@ -711260,9 +711315,311 @@
           },
           "basis": "Nintendo’s original NES catalog names LJN as the publisher of the December 1989 Marvel’s X-Men release. The original printed LJN manual identifies LJN as the trademark and copyright holder. Neither document supplies a development credit. The preserved copyright notice is dated 1988 and the released product is dated December 1989.",
           "field": "releaseDate"
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://www.digitpress.com/library/manuals/nes/Uncanny%20X-Men.pdf#page=5",
+          "basis": "One player directs one X-Man while a computer-controlled partner follows. In two-player play each player controls one X-Man as they clear the missions and breach Magneto’s control center.",
+          "modes": [
+            "Singleplayer",
+            "Co-op"
+          ]
         }
       ],
-      "reason": "Attribute the original NES release and copyright to the evidenced company roles. Preserve the imported developer as provenance and keep development unresolved."
+      "reason": "Attribute the original NES release and copyright to the evidenced company roles. Preserve the imported developer as provenance and keep development unresolved. The NES manual also documents the original one-player and simultaneous two-player modes."
+    },
+    {
+      "id": "wikidata-Q687559",
+      "name": "Final Fantasy III",
+      "year": 1990,
+      "checkedAt": "2026-12-02",
+      "sourceDescriptionSha256": "a97139aeb54d6ef10a8a759cbaa4c8d151834304d01fc4fcb8fa33c56191ebfb",
+      "expectedFields": {
+        "publisher": null,
+        "releaseDate": null
+      },
+      "fields": {
+        "publisher": "Square",
+        "releaseDate": "1990-04-27"
+      },
+      "evidence": [
+        {
+          "field": "publisher",
+          "sourceUrl": "https://www.nintendo.co.jp/corporate/release/2016/160930.html",
+          "basis": "Nintendo lists Square as publisher of the original Final Fantasy III included in the Japanese Classic Mini."
+        },
+        {
+          "field": "releaseDate",
+          "sourceUrl": "https://jp.finalfantasy.com/titles/finalfantasy3/",
+          "basis": "Square Enix dates the original Famicom release to April 27, 1990 and lists the later Nintendo downloads separately."
+        }
+      ],
+      "reason": "Document the original Famicom release and Square’s publishing credit."
+    },
+    {
+      "id": "wikidata-Q568609",
+      "name": "Persona 4",
+      "year": 2008,
+      "checkedAt": "2026-12-02",
+      "sourceDescriptionSha256": "ecebf75ba292b4cb420966e995d32793fc406cac39a07a0a901350f4749c2863",
+      "expectedFields": {
+        "publisher": null,
+        "releaseDate": null,
+        "modes": null
+      },
+      "fields": {
+        "publisher": "Atlus",
+        "releaseDate": "2008-07-10",
+        "modes": [
+          "Singleplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "publisher",
+          "sourceUrl": "https://atlus.com/atlus-titles/persona4/?ItemID=110",
+          "basis": "Atlus’s North American catalog lists its original PlayStation 2 release under the Shin Megami Tensei: Persona 4 title."
+        },
+        {
+          "field": "releaseDate",
+          "sourceUrl": "https://www.sega.jp/game/detail/atlus_p4/",
+          "basis": "Sega’s product archive gives July 10, 2008 for the original Japanese PlayStation 2 release."
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://atlus.com/atlus-titles/persona4/?ItemID=110",
+          "basis": "Atlus lists one player. The original follows the protagonist and his classmates as they enter the TV world to investigate deaths in Inaba.",
+          "modes": [
+            "Singleplayer"
+          ]
+        }
+      ],
+      "reason": "Record release and play facts for the original PlayStation 2 game."
+    },
+    {
+      "id": "wikidata-Q18811551",
+      "name": "Forza Motorsport 6",
+      "year": 2015,
+      "checkedAt": "2026-12-02",
+      "sourceDescriptionSha256": "f98c682ff1b31899a51ff8d05f07556449ed25ed46e04fbb216a098680e59f44",
+      "expectedFields": {
+        "publisher": null,
+        "releaseDate": null,
+        "modes": null
+      },
+      "fields": {
+        "publisher": "Microsoft Studios",
+        "releaseDate": "2015-09-15",
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "publisher",
+          "sourceUrl": "https://news.xbox.com/en-us/2015/09/14/forza-motorsport-6-is-now-available-for-xbox-one/",
+          "basis": "Xbox’s retail listing credits Microsoft Studios as publisher and Turn 10 Studios as developer."
+        },
+        {
+          "field": "releaseDate",
+          "sourceUrl": "https://news.xbox.com/en-us/2015/09/15/games-join-seven-million-forza-players/",
+          "basis": "Xbox confirmed general North American and Australian availability on September 15, 2015."
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://news.xbox.com/en-us/2015/06/16/xbox-forza-motorsport-6-races-onto-xbox-one/",
+          "basis": "Xbox describes a solo career and races against Drivatar opponents, alongside multiplayer races on Xbox Live.",
+          "modes": [
+            "Singleplayer",
+            "Multiplayer"
+          ]
+        }
+      ],
+      "reason": "Record the full Xbox One game’s standard release, publisher and racing modes."
+    },
+    {
+      "id": "wikidata-Q1202544",
+      "name": "Mario & Sonic at the Olympic Winter Games",
+      "year": 2009,
+      "checkedAt": "2026-12-02",
+      "sourceDescriptionSha256": "f8c8fafdf2f95f0988b7e814c3641ca2ed8aec6fa09180ff87086e24772343ce",
+      "expectedFields": {
+        "publisher": null,
+        "modes": null,
+        "tags": [
+          "Sports"
+        ]
+      },
+      "fields": {
+        "publisher": "Sega (North America and Europe), Nintendo (Japan)",
+        "modes": [
+          "Singleplayer",
+          "Multiplayer"
+        ],
+        "tags": [
+          "Sports",
+          "Singleplayer",
+          "Multiplayer"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "publisher",
+          "sourceUrl": "https://www.nintendo.co.jp/corporate/release/2009/090213.html",
+          "basis": "Nintendo’s joint announcement allocates North American and European publishing to Sega and Japanese publishing to Nintendo for this Wii and DS title."
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://www.nintendo.co.jp/mario_and_sonic2010/wii/index.html",
+          "basis": "Nintendo lists one to four players for the Wii game and describes competing in winter sports such as skiing and skating.",
+          "modes": [
+            "Singleplayer",
+            "Multiplayer"
+          ],
+          "platforms": [
+            "Wii"
+          ]
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://www.nintendo.co.jp/mario_and_sonic2010/ds/index.html",
+          "basis": "Nintendo lists one to four players for the Nintendo DS game and identifies its Adventure Tours mode.",
+          "modes": [
+            "Singleplayer",
+            "Multiplayer"
+          ],
+          "platforms": [
+            "Nintendo DS"
+          ]
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://www.nintendo.co.jp/ds/colj/adventure/index.html",
+          "basis": "In the DS Adventure Tours campaign, players complete winter event missions to rescue the snow spirits captured by Bowser and Eggman.",
+          "modes": [
+            "Singleplayer"
+          ],
+          "platforms": [
+            "Nintendo DS"
+          ]
+        },
+        {
+          "field": "tags",
+          "sourceUrl": "https://www.nintendo.co.jp/mario_and_sonic2010/wii/index.html",
+          "basis": "Nintendo lists one to four players for the Wii game and describes competing in winter sports such as skiing and skating.",
+          "tags": [
+            "Singleplayer",
+            "Multiplayer"
+          ],
+          "platforms": [
+            "Wii"
+          ]
+        },
+        {
+          "field": "tags",
+          "sourceUrl": "https://www.nintendo.co.jp/mario_and_sonic2010/ds/index.html",
+          "basis": "Nintendo lists one to four players for the Nintendo DS game and identifies its Adventure Tours mode.",
+          "tags": [
+            "Singleplayer",
+            "Multiplayer"
+          ],
+          "platforms": [
+            "Nintendo DS"
+          ]
+        },
+        {
+          "field": "tags",
+          "sourceUrl": "https://www.nintendo.co.jp/ds/colj/adventure/index.html",
+          "basis": "In the DS Adventure Tours campaign, players complete winter event missions to rescue the snow spirits captured by Bowser and Eggman.",
+          "tags": [
+            "Singleplayer"
+          ],
+          "platforms": [
+            "Nintendo DS"
+          ]
+        }
+      ],
+      "reason": "Document the regional publishing roles and the play available in the Wii and DS releases."
+    },
+    {
+      "id": "wikidata-Q1779348",
+      "name": "The Legend of Spyro: Dawn of the Dragon",
+      "year": 2008,
+      "checkedAt": "2026-12-02",
+      "sourceDescriptionSha256": "32c562a5da972014de4546b392054be54dc9e1183932a62869705ea362114d5a",
+      "expectedFields": {
+        "developer": "Étranges Libellules, The Mighty Troglodytes",
+        "publisher": null,
+        "modes": null,
+        "tags": [
+          "Action-Adventure",
+          "Adventure",
+          "Action",
+          "Singleplayer",
+          "Multiplayer",
+          "Exploration"
+        ]
+      },
+      "fields": {
+        "developer": "Étranges Libellules (home consoles), Tantalus (Nintendo DS)",
+        "publisher": "Activision Publishing",
+        "modes": [
+          "Singleplayer",
+          "Co-op"
+        ],
+        "tags": [
+          "Action-Adventure",
+          "Adventure",
+          "Action",
+          "Singleplayer",
+          "Multiplayer",
+          "Exploration",
+          "Co-op"
+        ]
+      },
+      "evidence": [
+        {
+          "field": "developer",
+          "sourceUrl": "https://investor.activision.com/static-files/fc32e240-5c78-4033-acca-3b7751e2eb6c#page=1",
+          "basis": "The publisher explicitly assigns Xbox 360, PlayStation 3, Wii and PlayStation 2 to Étranges Libellules and Nintendo DS to Tantalus."
+        },
+        {
+          "field": "publisher",
+          "sourceUrl": "https://investor.activision.com/static-files/fc32e240-5c78-4033-acca-3b7751e2eb6c#page=1",
+          "basis": "Activision Publishing announces the retail release of the home-console and Nintendo DS game."
+        },
+        {
+          "field": "modes",
+          "sourceUrl": "https://investor.activision.com/static-files/fc32e240-5c78-4033-acca-3b7751e2eb6c#page=1",
+          "basis": "The announcement describes the option to complete the home-console campaign as Spyro or Cynder and a cooperative feature in which they can play together. This evidence does not assign that feature to DS.",
+          "modes": [
+            "Singleplayer",
+            "Co-op"
+          ],
+          "platforms": [
+            "Wii",
+            "Xbox 360",
+            "PlayStation 2",
+            "PlayStation 3"
+          ]
+        },
+        {
+          "field": "tags",
+          "sourceUrl": "https://investor.activision.com/static-files/fc32e240-5c78-4033-acca-3b7751e2eb6c#page=1",
+          "basis": "The announcement describes the option to complete the home-console campaign as Spyro or Cynder and a cooperative feature in which they can play together. This evidence does not assign that feature to DS.",
+          "tags": [
+            "Co-op"
+          ],
+          "platforms": [
+            "Wii",
+            "Xbox 360",
+            "PlayStation 2",
+            "PlayStation 3"
+          ]
+        }
+      ],
+      "reason": "Replace the imported mobile developer credit with the documented Nintendo DS and home-console development credits."
     }
   ]
 }
