@@ -1,0 +1,764 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "wikidata-Q597005",
+      "name": "Yume Penguin Monogatari",
+      "year": 1991,
+      "sourceDescriptionSha256": "151f1e6b592c55847be8bb970031d1d1eda17a2fde58cf12deafd18288f8f3af",
+      "kind": "exact-released-windows-reissue",
+      "releaseYear": 2006,
+      "availableBy": "2006-11-28",
+      "releaseSources": {
+        "compatibility": {
+          "url": "https://www.elecom.co.jp/support/list/gamepad/irevo/konami/konami.pdf#page=1",
+          "format": "openai-web-pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/ada9d85c7649e4b58855ea90-792f10dd4330.web.json",
+          "acquiredAt": "2026-12-01T04:13:56.405163+00:00",
+          "rawSha256": "792f10dd433054f5d4f242171a43e70aa516f1f02c87a9c67c8b7ab71bda8be0",
+          "textSha256": "c24989374e414e61ea3374b2268266395798ff20fbb0c49483fa06b73d6a4ae8"
+        },
+        "controller": {
+          "url": "https://www.elecom.co.jp/products/JC-U1412TBK.html",
+          "format": "openai-web",
+          "path": ".cache/console-expansion-3/supplemental/raw/e777e7e19a7a5fd24d97718b-8cfa4a1dde52.web.json",
+          "acquiredAt": "2026-12-01T04:13:56.405163+00:00",
+          "rawSha256": "8cfa4a1dde52f5cb11781d32c78380f965d937ab9145efe3fb60bc84feddf3d6",
+          "textSha256": "c6cd0ee34c3872fe83056457296cf0e6ac820bc88859345a5dbf149316b30823"
+        },
+        "retrospective": {
+          "url": "https://game.watch.impress.co.jp/docs/kikaku/1546206-3.html",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/b08394cfd8ea08def4b73299-8e68d9cf8ef1.html",
+          "acquiredAt": "2026-12-01T04:13:56.405163+00:00",
+          "rawSha256": "8e68d9cf8ef194feaebfbd19cdf3a088206b9875284602607a84da7083440ee1",
+          "textSha256": "6d92ba67b9689e2cb8b13d8af9d795a3cac5c6bf51e02d62628edb74896c0db3"
+        },
+        "distribution": {
+          "url": "https://game.watch.impress.co.jp/docs/20060314/irevo.htm",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/9456e56008a6b192ed6aae1b-6d9fe846e2c3.html",
+          "acquiredAt": "2026-12-01T04:13:56.405163+00:00",
+          "rawSha256": "6d9fe846e2c32087b3bb515e9c4885046093c6343887ad3d6ca6636fd41a979d",
+          "textSha256": "d2669b217ccbe263814883cbda0436c8fba94bb0c06a35a89010c3a9e86d8d02"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T035513273580-9fce6213f04f63d4",
+        "sourceInputHash": "306a8891bcf0b3e791a4d120097b47e486af6f271ad9bced048531261fee9d5a",
+        "promptSha256": "d42f7a448ef2c88905d3134b81af7132a6e333ef30d7df08de9558191cde89da",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "a78878fb050dec679084fbcbb0080f27ad6af1872e8685544b9f73a50505a8fd",
+        "eventsSha256": "9ae77de61e2976151fd457657f645a3f16bc24db3bd18a205a956e36281a6f8d",
+        "schemaSha256": "f624ca3db927b432b309ad6353400ff509ced3dfbf655bdce7a939baecea0662",
+        "batchInputSha256": "9fce6213f04f63d45375b18ee86f0687d95dfdacd6a3e9a5b51d4e494692227a"
+      },
+      "platformFieldSha256": "271675b5f416412a454ad12ff63e3177f05cc7244f667a6668c809258db45356",
+      "releaseFieldSha256": "4875333a4f7874a9693fb322c36ac05c9b54ebc929ec62749c543f02c350da6f",
+      "exclusivityReviewSha256": "2ea75115d2ddb130dd63625cd26a699def803863ccbfa14b03a486e7cd8c99e1"
+    },
+    {
+      "id": "wikidata-Q7897632",
+      "name": "Until Dawn",
+      "year": 2015,
+      "sourceDescriptionSha256": "806edd5623a26f8cc9b372a807efc89b8be71e552885b7ede564cebc0014bd0d",
+      "kind": "exact-released-windows-remaster",
+      "releaseDate": "2024-10-04",
+      "releaseSources": {
+        "original": {
+          "url": "https://store.playstation.com/en-us/product/UP9000-CUSA00359_00-UNTILDAWN0000001",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/ad7b5d3eb1088b8e799c4aea-311b2648a479.html",
+          "acquiredAt": "2026-12-01T04:38:56.868468+00:00",
+          "rawSha256": "311b2648a479417e26b1ad7f3d1094a6a5b040cd57877804c87480c34a08de47",
+          "textSha256": "5c0b5108d7a73ce2c8d6bfa5df690e90364977f2bcc5c64030c81e995b5130bc"
+        },
+        "relation": {
+          "url": "https://blog.playstation.com/2024/08/14/until-dawn-rebuilt-and-enhanced-for-ps5-and-pc-launches-october-4/",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/6d071f3a63e4831364eed1af-7a1875eb6fbf.html",
+          "acquiredAt": "2026-12-01T04:38:56.868468+00:00",
+          "rawSha256": "7a1875eb6fbf5def7616a67522b1ac32c7c61f267f15194b14b7f20dd517302d",
+          "textSha256": "d6ba7358881a8b978d762ad62853b86e08d5cd64c5c39227c18e37e9a690e966"
+        },
+        "ps5": {
+          "url": "https://store.playstation.com/en-us/concept/10007897/",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/d1ab6c9d06a3f6fb83f92b87-089fe18b6583.html",
+          "acquiredAt": "2026-12-01T04:38:56.868468+00:00",
+          "rawSha256": "089fe18b6583e2dbc9c03946b25542a84a019c19ca16eda1ca1b55efe0e25790",
+          "textSha256": "2e4bbdb53f08c02f7aba92a1583bb1de53fa9eabddb572a5625f7182c3d7e8d7"
+        },
+        "windows": {
+          "url": "https://store.steampowered.com/api/appdetails?appids=2172010&cc=us&l=en",
+          "format": "steam-appdetails",
+          "path": ".cache/console-expansion-3/supplemental/raw/591283275c2d9ca5c2c2339b-7b83099abfc1.json",
+          "acquiredAt": "2026-12-01T04:38:56.868468+00:00",
+          "rawSha256": "7b83099abfc171e54d7090f9bf3afd00a593ba54449e0f1f41229b3220e9ae60",
+          "textSha256": "a5a2eb5ef3a77cd609de53bb3588fad7c5b4f05b3a5895e12c866d09780ec556"
+        },
+        "released-review": {
+          "url": "https://www.pcgamer.com/games/horror/until-dawn-review/",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/8ca3a3ae829ad4c53e0f3f93-d2a5622bc147.html",
+          "acquiredAt": "2026-12-01T04:38:56.868468+00:00",
+          "rawSha256": "d2a5622bc147a864e47ca567027f308ed9ae2917d3754cf5b288c6b88e202d6f",
+          "textSha256": "f63deda24cfecb686d72b4e9878e1388e77f8836278fc94380bb4b708ef80dcc"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T035552588262-db8a0b4f456655b5",
+        "sourceInputHash": "857b825460be311397e08aacd4b98ad103c6b833e409fed2efc7857bb0502934",
+        "promptSha256": "267c60a9baf0736d5eb8e8d0bdc93bddd2e4cc34236568aa09bb12ce9e539b21",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "849a15e0cb02aab6215554c6d84a175b79837c53dc1e22c79a6d3e690aa936c0",
+        "eventsSha256": "3e2a942b0b22ed493482bb508db2e77043e58facbfbd797656bac6bbdc92378b",
+        "schemaSha256": "5eacecf91a7bc7c483415d03d7ecb0541afa88327a0546349e7b94dec89c9210",
+        "batchInputSha256": "db8a0b4f456655b5524f840f2e4b9d94a126caab701dd5ac7405b90045a247a7"
+      },
+      "platformFieldSha256": "b3817416af10b7c3d51fe07eac48e73bebf11337a4c5acb8dc6cb1fca6080ae3",
+      "releaseFieldSha256": "55f4b004b45b6cf9b4220843f7e8e532019d3e9a4d92bbe58b366b8c86eb70e4",
+      "exclusivityReviewSha256": "72b28e376831bc8825942c4fe0eebed06fab54087f0d898c0586597a6928b162"
+    },
+    {
+      "id": "wikidata-Q55232",
+      "name": "Star Wars: The Clone Wars",
+      "year": 2002,
+      "sourceDescriptionSha256": "457b29dee59b6c56ba023ee55bd57c614b79b2bd2149d064eaf7939b1af2e616",
+      "kind": "exact-released-windows-xbox-original",
+      "releaseDate": "2026-11-12",
+      "releaseSources": {
+        "launch": {
+          "url": "https://news.xbox.com/en-us/2026/11/12/25-original-xbox-games-now-available-on-pc/",
+          "path": ".cache/console-expansion-3/supplemental/raw/4da1c39c5ef5e07b063411f0-d2f95e7fff6a.html",
+          "format": "dated-html",
+          "acquiredAt": "2026-12-01T04:44:32.108114+00:00",
+          "rawSha256": "d2f95e7fff6a0f07c86e6b371cf6b419b91e1965216c5fb0c2469e9a1217834c",
+          "textSha256": "1220d96f7d37878326e67e1ad4ddb6ad963c1f9c36612f7d5142263008206697"
+        },
+        "xbox": {
+          "url": "https://www.xbox.com/en-us/games/store/star-wars-the-clone-wars/9n0rphxhhm4t",
+          "path": ".cache/console-expansion-3/supplemental/raw/7afd72fcb95c1997f2f02a44-4a2d48842a62.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T04:44:32.108114+00:00",
+          "rawSha256": "4a2d48842a62c299cd3b2893d895bdad063acfbbad19f825bec8d7bb6918c963",
+          "textSha256": "c238622457aec39ee6a511986baa23a4d95e44cfe80e55145d803030d5a7758e"
+        },
+        "playstation": {
+          "url": "https://store.playstation.com/en-us/concept/10010584",
+          "path": ".cache/console-expansion-3/supplemental/raw/f67706c0154cd104c5e3dfa8-b21a1e0e3db4.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T04:44:32.108114+00:00",
+          "rawSha256": "b21a1e0e3db4ca9b734fb0c096827b73b5bfeb40d35c8cfe7e56e145be1fce39",
+          "textSha256": "aaba94180bccc07af5d2ee99b49be98a077416d35e02a73dac48ce475bf5e291"
+        }
+      },
+      "platformFieldSha256": "f774f806458ce01d7fdf81f3707c333cf88a85d9f2120262287b41d364b1ba5a",
+      "releaseFieldSha256": "787a3ccdc78cd544be7a36087887fb2361d77f0178ffbbd28203b7e4c2e5ddbb",
+      "exclusivityReviewSha256": "f4c9064ff0edc700fbb4fae3ad59f8baef1a92f9aceb47c2d8ef3ccbdfb71fee",
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T044328570245-9a3ae5686076f4e6",
+        "sourceInputHash": "26b35fa0b2f0eb07cb1233a0420d238c0d4a0fbaa871de6231afb1bf748dc248",
+        "promptSha256": "29abd69a69fa2ef8687843168f0b57660801be81a38173fbadaf6f3da4d1f395",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "6b1730697ead4056ce0d25a37f56bfd981116bbcb7bff5760a6e75717c6471c8",
+        "eventsSha256": "eb3e9898c8acac2bcde7de860f126219515ea5b983bdb1fb2a56833da7b6a564",
+        "schemaSha256": "7ad40c92a0929bcc1eba38c7a0339f6361dd9e83f021f509c9c5ca85b37f75c8",
+        "batchInputSha256": "9a3ae5686076f4e6e567e1272f6c34c7784c0f7ff0cf730d2ebffc182ddf19ce"
+      }
+    },
+    {
+      "id": "wikidata-Q20874773",
+      "name": "Double Dragon II: The Revenge",
+      "year": 1989,
+      "sourceDescriptionSha256": "6f28375eab383357c15799505bc74024a419437d10460b1bb14679263b303bd2",
+      "kind": "exact-released-windows-project-egg-reissue",
+      "releaseDate": "2010-04-13",
+      "releaseSources": {
+        "launch": {
+          "url": "https://d4e.co.jp/20100413/170",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/cec5cff0d52e4999e3c5fe8d-23c12a6ca87c.html",
+          "acquiredAt": "2026-12-01T11:45:41.115013+00:00",
+          "rawSha256": "23c12a6ca87cf88fe024edb43ba4cbe1192508c515f220e8aa4e658a3a380a54",
+          "textSha256": "4b7f88b058cd5d27e4f7d49d0ac29b3b1bc6a2058458f31e56c728f856a5df60"
+        },
+        "launchBulletin": {
+          "url": "https://www.d4e.co.jp/info/media/20100413_d4e_newsrelease.pdf",
+          "format": "pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/e0e1fc9409a0e7b3482fe815-cb17599f5a50.pdf",
+          "acquiredAt": "2026-12-01T11:45:41.115013+00:00",
+          "rawSha256": "cb17599f5a50c6778b0bc47fb83ec106cf14b1fe84f376ee080b0e8602a9cead",
+          "textSha256": "bf6dd64307541faa83c54e710a3fb3e21c21959a47463d86c04f381d045c556c"
+        },
+        "desktopClient": {
+          "url": "https://www.amusement-center.com/project/egg/introduction/launcher/spec.php",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/bf9aff158d428ca5e2719569-e03f9464e39b.html",
+          "acquiredAt": "2026-12-01T11:45:41.115013+00:00",
+          "rawSha256": "e03f9464e39bb301232d44f2423c4f355de748d0b3a239f56d33179d79b51ebb",
+          "textSha256": "4c27638cd7e21994c58b7fd39289c54a53dad2529deb9ca8f14ea762369dbf98"
+        },
+        "catalog": {
+          "url": "https://www.amusement-center.com/project/egg/landing/year.php?y=1989",
+          "format": "html",
+          "path": ".cache/console-expansion-3/supplemental/raw/85d32551e7c4de8c4ed233e9-ef764c0431cd.html",
+          "acquiredAt": "2026-12-01T11:45:41.115013+00:00",
+          "rawSha256": "ef764c0431cd46e48d14ae66f4567a3b79ca7fefc22c8fe76549e786887df088",
+          "textSha256": "8172f29af2536676257e463dc6070476c616bd0e1f6e54945b0791a8decb2a4d"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T114551357385-d9d1eb11cb514331",
+        "sourceInputHash": "d2090acb52955666e93efe6573bb8b1158f702180eef0234d4027329210d3932",
+        "promptSha256": "609b7e09f59ede18dc841f7f12f309a0b50739220ecc862248dac29705859c83",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "8a4397f425d5a9d5cbaae8f5a36234bb91a2af7b3fd18fdf2850bc6227f00a95",
+        "eventsSha256": "17375e6a28bb2f80d4cc1e57d3f5ad1ca5fccb85ceef54a98cc2a72126bcda00",
+        "schemaSha256": "e55642a9b9f3cf72ceba0c26bb22ed69a4423d99b8e9dc16f7321294156b2b92",
+        "batchInputSha256": "d9d1eb11cb51433192ae62feb84590f72894fc6eec3d5c6a174cc0bd8a7f9fc9"
+      },
+      "platformFieldSha256": "bcf24094732b42171cc8b72c6b385e5db577b9d32db8e44ce1c669b78fc39257",
+      "releaseFieldSha256": "f9c0bccdb7599515528640391a187f02c463d1398287512c08436a9426d33c38",
+      "exclusivityReviewSha256": "6a42f498ed9fd36fbba2b9ee2362086eda8c3948427ad3d7f70da2b3dd6aaca7"
+    },
+    {
+      "id": "wikidata-Q2736071",
+      "name": "Stuntman",
+      "year": 2002,
+      "kind": "exact-released-stuntman-mobile-conversion-v1",
+      "sourceDescriptionSha256": "78dd84acdda2932b95ff5c45897e81d54780d0a8699a2641c4f1ad85db6d7015",
+      "releaseDate": "2003-07-17",
+      "releaseSources": {
+        "ps2Release": {
+          "url": "https://worthplaying.com/article/2002/6/25/news/4442-infogrames-ships-stuntman-for-playstation2-screens/",
+          "path": ".cache/console-expansion-3/supplemental/raw/e6d6bc9fb80d6448eaa8f4ca-df35054bef7d.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "df35054bef7dfbdcf7964338fedd0069ee7c8fb77efc80982ad8da37be71a02c",
+          "textSha256": "ef812e9c46b707f5a77f70d2d69f0216621fc0e8110fbfe574e5e67ef8cc29ba"
+        },
+        "ps2Review": {
+          "url": "https://www.gamespot.com/reviews/stuntman-review/1900-2872044/",
+          "path": ".cache/console-expansion-3/supplemental/raw/5a57794e42907abf5fc380cf-e36f3298ce32.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "e36f3298ce32003688a0822d03b2b33116af203c74d9e4be81c4c5f1d5d50383",
+          "textSha256": "0599460f2a03d0e37eb36c89ea19da0b99ec93ea79899644501921df43f8d8db"
+        },
+        "gbaReview": {
+          "url": "https://www.gamespot.com/reviews/stuntman-review/1900-6073314/",
+          "path": ".cache/console-expansion-3/supplemental/raw/bca810e563a62d33d8d18f40-ecb989077cab.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "ecb989077cab79e0fc39683b0a250bb4d07dd891b2551b226cfb0fb30bf65416",
+          "textSha256": "5b6b3890068e0cbc00379feb33be4cdb83a174e5e15e59064d809f66ea96733f"
+        },
+        "gbaCredits": {
+          "url": "https://www.mobygames.com/game/10214/stuntman/credits/gameboy-advance/",
+          "path": ".cache/console-expansion-3/supplemental/raw/0a87cb5881da248c8dac07d1-5f0c4c990472.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "5f0c4c9904729e515c25d1aca4b3c74cfb0c5b6ec3581b23295188d5477bbc10",
+          "textSha256": "79147714ae3d31a40de27089661b7177cb734c4176e146b79282cb3ddb70f4c2"
+        },
+        "mobileDeveloper": {
+          "url": "https://www.youtube.com/watch?v=VtLKs2gsVRQ",
+          "path": ".cache/console-expansion-3/supplemental/raw/2d0e43501e5000a95235c710-7087902c31a4.html",
+          "format": "youtube-video-details",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "7087902c31a45a163602b7066a5206c9901ee831c1cc109190b19576eefe553f",
+          "textSha256": "188493f32556b080654fc46a85b60d9bea2ad067ce293a62517a21949d0a74b1"
+        },
+        "mobilePortfolio": {
+          "url": "https://glennbroadway.github.io/blog/all-the-games-i-ever-worked-on",
+          "path": ".cache/console-expansion-3/supplemental/raw/c02f5acc84d1ce456e3c5d7d-be32396df707.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "be32396df707445fed27b458155ef9633617c6cdc8a859f4333b6e2513e87995",
+          "textSha256": "effaafec4950c4d54552142ac42b756a8b2ab390fffb41fb593f1a43ac8142fa"
+        },
+        "mobileReview": {
+          "url": "https://www.gamespot.com/reviews/stuntman-review/1900-6094054/",
+          "path": ".cache/console-expansion-3/supplemental/raw/1f6467fdc0e76d881af41b8b-c0679895d38e.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "c0679895d38e8fc6de8d318461cb94d52d206a81fa4cf7386dc3a2b1d3e89e7c",
+          "textSha256": "82eb7591f35139458c9a11dcc29c652cec85c5cc1918ef9ac0945cc49b2a56fb"
+        },
+        "mobileRelease": {
+          "url": "https://gamefaqs.gamespot.com/mobile/920370-stuntman/data",
+          "path": ".cache/console-expansion-3/supplemental/raw/997b10a72e127f27eef45a2b-31d420c8b4d3.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T13:19:25.452381+00:00",
+          "rawSha256": "31d420c8b4d32cb736cb197f1873dfa36f95a1c3b5536edc528f323eea40b2ee",
+          "textSha256": "331e3cbcd9b39ed3b91e694bda4ce8e9e4d0911196c792e71995bb3732aff74b"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T132455248437-f1867c457b7e9a11",
+        "sourceInputHash": "bc8e61b44d79cbe90bd9dc862e18fd963716422aeadf50d504fc446ff2913a89",
+        "promptSha256": "395a2fe0303531c381ea9be76762bae6b8aef7672e8dbdaabf613035aed46a2e",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "adc10ec851199eba01356dd1bbc191fafa974a807ba572eb35855c260cec34ce",
+        "eventsSha256": "3f0e911535028a743559e13b7e1dbe7e91568aa4d90523b356c1eb5814f6fdaf",
+        "schemaSha256": "86b3b0f44b10198b0a5943979c44d890aced3cb6b5a7929418df7b00a2f57459",
+        "batchInputSha256": "f1867c457b7e9a1136d61c6c6ed50d0efdee1811a500faac8af826227f231389"
+      },
+      "platformFieldSha256": "8165106687f47927c87540d15bd8503dd3327b32ed89e12643e6af969956a57a",
+      "releaseFieldSha256": "8f16555378e26edeb814b94222c23d2eb26a2380a25cfaa6113683eacb5780ea",
+      "exclusivityReviewSha256": "61c1b745f155acf4a0eb3a05c1650afeb828edcc23d3637d62884c727abce006"
+    },
+    {
+      "id": "wikidata-Q3522798",
+      "name": "The Space Adventure",
+      "year": 1991,
+      "kind": "exact-released-cobra-ii-mobile-port-v1",
+      "sourceDescriptionSha256": "fbefb8003bf25558e5eb6d190f0a8f0ba55e0d3cb8265fc94b71b3b050991e3d",
+      "releaseDate": "2008-05-12",
+      "availableBy": "2008-11-05",
+      "releaseSources": {
+        "original": {
+          "url": "https://web.archive.org/web/20040610231613id_/http://www.hudson.co.jp/gamenavi/gamedb/index.cgi?f=Cobra2&mode=info",
+          "path": ".cache/console-expansion-3/supplemental/raw/118a79d9eae1369c44d73b02-c5e0ca01b7c8.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T16:30:34.933239+00:00",
+          "rawSha256": "c5e0ca01b7c8678ba7260cbd4a01f161bbb2e0e8962f04ef206159a799baa3ad",
+          "textSha256": "c7842c47c39f1fc870f52a3c7e066d363700e70063e53d8f5835cbd0b999d83a"
+        },
+        "launch": {
+          "url": "https://web.archive.org/web/20080512224505id_/http://www.hudson.co.jp:80/mobile/imode/iapp/",
+          "path": ".cache/console-expansion-3/supplemental/raw/c1c7661782af6fcc8015737d-0b32e3ba4ad3.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T16:30:34.933239+00:00",
+          "rawSha256": "0b32e3ba4ad314b397de07a004b1a4610d38b9799f8d9f2024d14a6867b58608",
+          "textSha256": "1c16fc44d65ef36c1a4f1cfeee68ea1940e1d3d7e1df30bf3da173fc9e5c174b"
+        },
+        "product": {
+          "url": "https://web.archive.org/web/20081105102944id_/http://www.hudson.co.jp:80/mobile/imode/iapp/pce/cobura.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/403cba73f04a518b9970778f-8c74bbe561ac.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T16:30:34.933239+00:00",
+          "rawSha256": "8c74bbe561acc066a8a3b9e8633210214eff952ba1bf1595036a1b4b4c21e6da",
+          "textSha256": "29d02e038a634318292d5e2c3854f719789366246bc96ef056625eea2f85a1c4"
+        },
+        "dispatch": {
+          "url": "https://web.archive.org/web/20080517000648id_/https://www.famitsu.com/k_tai/news/1215090_1350.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/871855f4a1d972cdb677362f-87d57d115c88.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T16:30:34.933239+00:00",
+          "rawSha256": "87d57d115c887b4aeb0e9aa41ed449cf012c0a2aca3316f55fd7b02a5a93d63e",
+          "textSha256": "f5797cd568223fcde06defdb50594a40901de525d9c242ad4b5a4626967d291a"
+        },
+        "rights": {
+          "url": "https://ag-rights.com/buichi_work.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/597c52e31b9f6f963b1c1faa-32f31df0ff6a.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T16:30:34.933239+00:00",
+          "rawSha256": "32f31df0ff6a7ab136c2d9219b0c042bb1f8f725d66b58b4f2fa7ade100e1821",
+          "textSha256": "712feed855100088140a26fd99fadbf6d05e14917f54d093c89fa11ea50758f6"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T162426710473-dc7afbb936bb8763",
+        "sourceInputHash": "d60c6ed1d4971095ef45dd4e654951cbaac3c3499b38dd4a829269fe7ac79d9e",
+        "promptSha256": "6c9998f5e5b1dcb4d8165375afd749245c3d8943c28e6d3d11cbf9718de23bb8",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "220f4fbc73e348eab1078edeb623500057762e65795df5a3e027c341ea61bfb6",
+        "eventsSha256": "0b1982fd563f184851052c28b030565d425706693398df4ffebca21fa18f7812",
+        "schemaSha256": "6abcb173b17c4597aa36ebc777c8e8c7f9e7c9993e3cbd699839ee8dd057463a",
+        "batchInputSha256": "dc7afbb936bb8763d3ba90dab16842b63665364a4061b6fc7da7e17cca422496"
+      },
+      "platformFieldSha256": "3fabddabfe346603a4e49d15734466bce90e084869d0fc4073aac1030b1f0d98",
+      "releaseFieldSha256": "6fc013495a9be145b2a334f0381d5ec006f3f4e12b695e3617c3f73f4f7e12db",
+      "exclusivityReviewSha256": "eb2338897d51e3c72a3d654d32c82aa5c63334f716fea955124e8adcf128ded3"
+    },
+    {
+      "id": "wikidata-Q1145485",
+      "name": "Nintendo World Cup",
+      "year": 1990,
+      "kind": "exact-nintendo-world-cup-released-computer-and-playchoice-editions",
+      "sourceDescriptionSha256": "70bb658ac9bbd98c2e89f7ae087f384907935748068b3893713c2b11aedcc5d1",
+      "releaseDate": "2019-07-05",
+      "releaseSources": {
+        "pcLaunch": {
+          "url": "https://www.arcsystemworks.jp/portal/post-13460/",
+          "path": ".cache/console-expansion-3/supplemental/raw/adac315457c7a1a0f23e800e-ed9330994b9b.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "ed9330994b9b105746841f9c8da660b439a05546cb351ccaf36ad47c6eb3aa9f",
+          "textSha256": "5d50cff9ac754dae9d81756e65cf7c75bf1a80aab87918f4df7c957a6a83c84c"
+        },
+        "originalAndNec": {
+          "url": "https://www.arcsystemworks.jp/technos/archive/",
+          "path": ".cache/console-expansion-3/supplemental/raw/16c02d223acaddab3c02b252-10d3f2502728.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "10d3f2502728a5473ff29f48caae6634f5846a8008aa9ef917c68c39e5e7ed6e",
+          "textSha256": "934e819e1de30fee3fdae9b9c9bcd343418b5e4f9def6d04709be97596b3f60c"
+        },
+        "japanWii": {
+          "url": "https://www.nintendo.co.jp/wii/vc/software/08.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/1c3ec19a8dd9dd1a89b20add-7d15de1fe5dc.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "7d15de1fe5dce464b899228e873aa3c19a398e77d478eff0930c6af2ee10af06",
+          "textSha256": "85e1641359da3716c3cf95348340f87a48940dfe122e2a9bc2f03962bd4d5062"
+        },
+        "japanWiiU": {
+          "url": "https://www.nintendo.co.jp/data/software/manual/manual_FCLJ_00.pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/ad3539bffe04683b6a2ef20b-5e9f07a21aee.pdf",
+          "format": "pdf",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "5e9f07a21aee759a500293e0cfc06ef8dd80c44a56479979729d69144e1ca5b0",
+          "textSha256": "af0924104e104266ef77331d41cadc4f08b5d8b98a7538d19bdc6d39f18c63a0"
+        },
+        "japan3ds": {
+          "url": "https://www.nintendo.co.jp/data/software/manual/TCVJ.pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/3153065d55d340128e95dc69-1977321bbfb6.pdf",
+          "format": "pdf",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "1977321bbfb61be06bd62fdf76ba41b8554b4c4d64b38e02f933b1b3fa8930e2",
+          "textSha256": "102ed28d24513f915cc75acc08b20f300386df26b9dd4a07fc82bd98349b2756"
+        },
+        "originalWiiDescription": {
+          "url": "https://www.nintendo.co.jp/wii/vc/vc_nkds/vc_nkds_01.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/552fe2bb5bb02c04f3152307-b71feffdb4f8.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "b71feffdb4f8b828369f48587a2c929734e876785035df5e84f4c90460169af7",
+          "textSha256": "4f23c9299cd511205a0cc071a26d2f7868ff3bf763bd8452eb6f0c9631745816"
+        },
+        "localizedRelationship": {
+          "url": "https://collection.rcgs.jp/page/PACKAGE0000352",
+          "path": ".cache/console-expansion-3/supplemental/raw/4af8d5e535cfcd479bbf12c1-1a4a74934569.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "1a4a74934569d7fbade25f74754a78d227ea0ed3d46373d7a58dcbbc9a4f41fc",
+          "textSha256": "dba223eed16b4c591bb970524f3746fcdf3ea79267f68b5bd6319dc13aa115bf"
+        },
+        "westernNes": {
+          "url": "https://www.nesfiles.com/NES/World_Cup/World_Cup.pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/069956589d531aca2ca2a771-e8e6cebf1f9a.pdf",
+          "format": "pdf",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "e8e6cebf1f9a172ef681cd6f40c76c6b9d5798bb5b62d7a363c7f78340221eb6",
+          "textSha256": "28696694e259d5498cc23851dc62c388afc87279347d7841a335b3497811303e"
+        },
+        "westernGameBoy": {
+          "url": "https://www.gamesdatabase.org/Media/SYSTEM/Nintendo_Game_Boy/manual/Formated/Nintendo_World_Cup_-_1991_-_Nintendo.pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/e3a2cf10d076499ce985fe1b-88c18be29d82.pdf",
+          "format": "pdf",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "88c18be29d8221aa43a7dcbea44dc8ddb2e405d20e1f110f54235ec662d2da4c",
+          "textSha256": "a43b56e2c88b3d7d6c59d01801d97a0debd87465058e1b4aeeaa84fe822e65e4"
+        },
+        "atlusGbaPreview": {
+          "url": "https://www.inside-games.jp/article/2005/08/04/16788.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/69033092f1e6eb73bbc02f4f-11c37489873f.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "11c37489873faa858618f89b74e46573465085d74dfe93e63404e3434fd9fbc7",
+          "textSha256": "e5d5da0049968109fa4fdb9101347e44df3c3ccc99f273e11bcb71ad60767e66"
+        },
+        "atlusGbaPlayed": {
+          "url": "https://www.inside-games.jp/article/2005/11/03/17338.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/528ed0ae3f88c6945e4a40b5-57cc51fddcee.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "57cc51fddceeb30a164e80ec5cccdd7ce4eb1feec1f1ae29eb5411abab39dc16",
+          "textSha256": "ebac83e0079765d8546c54388d6651ad0dc4b2f91bad0d1b56c92cc208b2d73d"
+        },
+        "segaLicensed": {
+          "url": "https://www.sega.jp/history/hard/megadrive/software_l.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/00c8ffd28ff131425f678045-a5e70be48b35.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "a5e70be48b35da22ce00ea75436b5ac77c5142e0b4fe29a0e1b7c2b6ffbaab4d",
+          "textSha256": "30fde34277ef595ea1c460e62baf656bed641d07566877ee53bec897a9732999"
+        },
+        "arcStandalone": {
+          "url": "https://www.arcsystemworks.jp/portal/post-16779/",
+          "path": ".cache/console-expansion-3/supplemental/raw/6786fd727ee768e94ab506d9-4d353e31323f.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "4d353e31323f7c9a2cc60ff8b7fff72078a51e3b12aa4d300abfb13bbc4fdec3",
+          "textSha256": "be6393ec726a6e84a3ccab3106d0b43b861d90d839b935979467b58cc0548a6d"
+        },
+        "sonyStore": {
+          "url": "https://store.playstation.com/ja-jp/product/JP0036-CUSA16086_00-0000000000000000",
+          "path": ".cache/console-expansion-3/supplemental/raw/7141a42f23b7b23c32727817-236de0e5f852.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "236de0e5f8521a7eb6bbea993e3a9e361849cc3afc3871d03710af12075780d6",
+          "textSha256": "ff29a03c429d6ab69941d01f78cde92b7df3f8d4e12a28fd3af16d5b8dc1b0fd"
+        },
+        "xboxStore": {
+          "url": "https://www.xbox.com/ja-jp/games/store/%E3%81%8F%E3%81%AB%E3%81%8A%E3%81%8F%E3%82%93-%E3%82%B6-%E3%83%AF%E3%83%BC%E3%83%AB%E3%83%89-%E7%86%B1%E8%A1%80%E9%AB%98%E6%A0%A1%E3%83%89%E3%83%83%E3%82%B8%E3%83%9C%E3%83%BC%E3%83%AB%E9%83%A8-%E3%82%B5%E3%83%83%E3%82%AB%E3%83%BC%E7%B7%A8/9ph55q943460",
+          "path": ".cache/console-expansion-3/supplemental/raw/ed42f16d5f0771a3dceaf981-d31912883fea.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "d31912883fea146b88b481d8837013ed53ae14ea8273f1ecc99fb387cb316351",
+          "textSha256": "ed35b949ef5a17baa30eebcb980a3262cbe4917e707bd28b401a1f1b50449f3a"
+        },
+        "nintendoSwitchStore": {
+          "url": "https://ec.nintendo.com/AU/en/titles/70010000022214",
+          "path": ".cache/console-expansion-3/supplemental/raw/601a118c7276d964ec63f090-946b4c937346.web.json",
+          "format": "openai-web",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "946b4c93734679d5d612487623733b57bdfd2cea379a0d07d4512b160f4c8ee0",
+          "textSha256": "dc8779d74e924329dc84c3b6673c7a6b0e4495838df71672f74a62a6d7cb4081"
+        },
+        "sharpCoverPage": {
+          "url": "https://kan7hobby.com/item/33043/",
+          "path": ".cache/console-expansion-3/supplemental/raw/19ff0586bc9cc38c618250ab-527a05350cc1.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "527a05350cc1e705f738980f0145afab9e146f78762f8b5b3d578082c003425c",
+          "textSha256": "55abe3810b7089c2e59ca62e7445cc33b0aada7b446720fc89920219fd940590"
+        },
+        "arcadeFlyerArchive": {
+          "url": "https://www.museumofplay.org/app/uploads/2021/09/Guide-to-the-Arcade-flier-collection_Library-and-Archives_031119.pdf",
+          "path": ".cache/console-expansion-3/supplemental/raw/c4d8d1da19cf14795e011497-ac0b1dd39ba4.pdf",
+          "format": "pdf",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "ac0b1dd39ba478bf14ac1711a0c64a7c76bf02274e3cf9cbba162371febbc51e",
+          "textSha256": "0e802005512dc2fcc3c3013edeb1934e7c92dcf958b21477e11eefe19e8fdcc2"
+        },
+        "originalVariantComparison": {
+          "url": "https://www.ne.jp/asahi/krk/kct/misc/kunio_sports.htm",
+          "path": ".cache/console-expansion-3/supplemental/raw/ecc6a76c3b5f1ccea4cc0561-9d36bb26346d.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "9d36bb26346d872b6b58345d277150894421fcfcba8d2d7b6ce7a73f93b244c0",
+          "textSha256": "966fe749363a4cce3bea06a5ad11a5ae576d73a3180e4d4aa82a20de9bcac833"
+        },
+        "playchoicePhysicalIndex": {
+          "url": "https://playchoice.riemen.net/pc10_list.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/3f20f024ac9df69cfd3c2bde-5e5674464f8d.html",
+          "format": "html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "5e5674464f8d338d9f9206852d46fcd5f8f6bcbb3f920b359eee9895003ed654",
+          "textSha256": "e3256b398b68771a921c0fcf730ac6036db05e80fe298d99cb691c84a470a581"
+        },
+        "sharpPrintedPackage": {
+          "url": "https://kan7hobby.com/wp-content/uploads/2025/11/IMG_2734.jpeg",
+          "path": ".cache/console-expansion-3/supplemental/raw/d1e19c6aeb7d3b30310ae9bd-2c1a97fc4e6b.jpeg",
+          "format": ".jpeg",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "2c1a97fc4e6b9a571d4dae8da4570cf0fe1349aa85409384536848e931659a3f"
+        },
+        "sharpCatalog": {
+          "url": "https://arch.jpn.org/museum/x68k/product.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/efca369e365bf2f1e8bd2b12-7bb3707fd060.html",
+          "format": ".html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "7bb3707fd060162bc69bbbd3f7092b82d48ef6347e8528057f39e668bf18b2b2"
+        },
+        "playchoicePreservation": {
+          "url": "https://raw.githubusercontent.com/mamedev/mame/master/src/mame/nintendo/playch10.cpp",
+          "path": ".cache/console-expansion-3/supplemental/raw/f29295e6d867b88aae757303-d5904a91f522.cpp",
+          "format": ".cpp",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "d5904a91f522204e783ac4fd03e73ac560bd43c1d734c97a8518e3a2b3b71872"
+        },
+        "xboxPlatformCard": {
+          "url": "https://www.xbox.com/ja-jp/games/store/%E3%81%8F%E3%81%AB%E3%81%8A%E3%81%8F%E3%82%93-%E3%82%B6-%E3%83%AF%E3%83%BC%E3%83%AB%E3%83%89-%E7%86%B1%E8%A1%80%E9%AB%98%E6%A0%A1%E3%83%89%E3%83%83%E3%82%B8%E3%83%9C%E3%83%BC%E3%83%AB%E9%83%A8-%E3%82%B5%E3%83%83%E3%82%AB%E3%83%BC%E7%B7%A8/9ph55q943460",
+          "path": ".cache/console-expansion-3/supplemental/raw/ed42f16d5f0771a3dceaf981-d31912883fea.html",
+          "format": ".html",
+          "acquiredAt": "2026-12-01T17:09:41.264860+00:00",
+          "rawSha256": "d31912883fea146b88b481d8837013ed53ae14ea8273f1ecc99fb387cb316351"
+        }
+      },
+      "releaseClaim": {
+        "platforms": [
+          "NES",
+          "Game Boy",
+          "Game Boy Advance",
+          "Sega Genesis",
+          "TurboGrafx-16",
+          "TurboGrafx-CD",
+          "Wii",
+          "Wii U",
+          "Nintendo 3DS",
+          "PlayStation 4",
+          "Xbox One",
+          "Nintendo Switch"
+        ],
+        "title": "Nintendo World Cup",
+        "originalTitle": "Nekketsu High School Dodgeball Club: Soccer Story",
+        "originalReleaseDate": "1990-05-18",
+        "nonConsoleLaunches": {
+          "PC": "2019-07-05",
+          "Sharp X68000": "1990",
+          "PlayChoice-10": "1990"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261201T172749768310-a82c08fb827ddf87",
+        "sourceInputHash": "322364c5782c1693c977000d1d081d1b6ff01c883ff76735bb38ce1590bf0450",
+        "promptSha256": "56f035446532fc7fe68c4dba6302e1e4c754b81820f6baa403a2f75d166ef754",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "224a21193ffa750af2da3cc26100f481a5a53cc7793001313ef554b0e6efab97",
+        "eventsSha256": "ea5f267f35c78a45a8a2018c4d1b7085f61281d09a8220004623872a312d7800",
+        "schemaSha256": "0d64063722bab228c69ad11f04af2e3597546698e3c46e7c8df7eecbb375c314",
+        "batchInputSha256": "a82c08fb827ddf878438b2361894d8eddf2baa558dbe76e123a615e664ac5d51"
+      },
+      "platformFieldSha256": "f2fa8486d397709c077a1aeaca34534cfa7a5c953814422465746eec9bbe4c1a",
+      "releaseFieldSha256": "1cdae5fd55ad7c4298258a46f571cef8a3875f4ad06df0618d77e2074bdd56f6",
+      "exclusivityReviewSha256": "c1681923d50b0f5521b4ad18dce15c209edb78d96e09dfc6460b22a5d3d8245d"
+    },
+    {
+      "id": "wikidata-Q5229996",
+      "name": "Ys IV: Mask of the Sun",
+      "year": 1993,
+      "kind": "exact-ys-mask-of-sun-released-windows-compilation-v1",
+      "sourceDescriptionSha256": "65d29dfe59fd52f1b3658c46e82cb2e7d84ac07f0f66b6437bd1fe61dbc9a638",
+      "releaseDate": "2003-09-27",
+      "releaseSources": {
+        "original": {
+          "url": "https://collection.rcgs.jp/page/PACKAGE0001612",
+          "path": ".cache/console-expansion-3/supplemental/raw/0e1782e16291d2658317d979-dd5873f4ed52.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "dd5873f4ed52508069fb07cb5ec57651370788a973d2e25c4ce415040fea1703",
+          "textSha256": "fcc237cc4b061dab8c0063cf7c001b4e512f256d033fe35ab4aa00e6c255bcfa"
+        },
+        "licence": {
+          "url": "https://www.falcom.co.jp/licence/list_e/software.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/6f49db48be3dbd452aca1437-f51c97fa922e.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "f51c97fa922ef1f123b9c5c245ee4e05ab96bb5ac6b6c4350a5be779250aa8e2",
+          "textSha256": "a027c4b28be9fe57b294de71e2c5c720284134fbdb74a480e57b4c2c4e34f4e9"
+        },
+        "remake": {
+          "url": "https://game.watch.impress.co.jp/docs/20050428/ys4.htm",
+          "path": ".cache/console-expansion-3/supplemental/raw/d5632ffac55d18f209005788-4436cc42479c.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "4436cc42479c8b5774c32cb534c4930bb67fe9de9254dd3cb565d5b30c3f4691",
+          "textSha256": "3977005e0326e02f1fbe218cfd330dc16b107c0a20b7ef9cda357922d1cc112f"
+        },
+        "contents": {
+          "url": "https://www.falcom.co.jp/ys6/complete/ys_cw.html",
+          "path": ".cache/console-expansion-3/supplemental/raw/75066cba76f09f8a2d035f6a-a4348b05cb05.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "a4348b05cb0508c19005ae9eac97c2e005a3c569df26b9a3eb366ede02691e65",
+          "textSha256": "5caca7f50cc4dcd310859e8e7e7ffa7427ac493b6fbc0b8010d13748d53c48d0"
+        },
+        "windows": {
+          "url": "https://www.falcom.co.jp/company/history-2000",
+          "path": ".cache/console-expansion-3/supplemental/raw/10c9765cd5a25d655f90666b-e46e8f90801a.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "e46e8f90801ae757631b696daa7ac7322eaef5fe3f8e9e7ea36d586d7ee0037e",
+          "textSha256": "789b04f7bc79ce463e99a730c6eaeba63e49e61f52d71055e3a6e79757f64cf4"
+        },
+        "package": {
+          "url": "https://collection.rcgs.jp/page/PACKAGE0009732",
+          "path": ".cache/console-expansion-3/supplemental/raw/0611ae48683b212a3e452b5b-02af7d8651fb.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "02af7d8651fbaa5036489dea6fe0f4e4cc6db3ec43cd5d62be55f0b26b4b2bcd",
+          "textSha256": "e5cb318be021ea02032e569bbf8673852ac87194a057562005b0664307222116"
+        },
+        "download": {
+          "url": "https://www.falcom.co.jp/games-data/egg_yscompleteworks",
+          "path": ".cache/console-expansion-3/supplemental/raw/f0846982c393e51e62c52a60-c8c9138cbc8a.html",
+          "format": "html",
+          "acquiredAt": "2026-12-02T00:27:37.394735+00:00",
+          "rawSha256": "c8c9138cbc8a9fb1c0e99e89066219c9149cbc6921f6ffe86fae5bd840a542be",
+          "textSha256": "c50f9737ea1b4f1c9f6bb49a826e7cbb211caa687b7bf37b2c8813f99c8907ee"
+        }
+      },
+      "gameplayGeneration": {
+        "provider": "codex-cli",
+        "method": "console-gameplay-review-v1",
+        "jobId": "20261202T003546255348-74067b79733c16a0",
+        "sourceInputHash": "694936f9fb6a12d084b81100d245c7c4f57b8f7a01ba1c460ca0931774098640",
+        "promptSha256": "c408725a6e87e37c57b1b517a9a6e61dc78b868904de8b05d999cc90be452767",
+        "searchEnabled": false,
+        "observedToolCalls": 0,
+        "internalSubagentsEnabled": false,
+        "appToolsEnabled": false,
+        "model": "configured Codex model",
+        "serviceTier": "default",
+        "speedMode": "standard",
+        "serviceTierScope": "request",
+        "responseSha256": "2fe892efd298bccaedfe4730ac8331733b50dc56300b5a8b83834be07a091b9f",
+        "eventsSha256": "780c6a1165dd4846b2d7ed045fe3c2b089d357447035d1cb609c5695e2e94541",
+        "schemaSha256": "27c04c4d16a6db7f9e48d99adad7c2d58f99afcefae6c5aa6ccc7445100a3a44",
+        "batchInputSha256": "74067b79733c16a00f04ca95b8ea99e637070e4f5d334bdbebe078ea0e54ffc5"
+      },
+      "platformFieldSha256": "27ac06c7b450e4563b9eb6fc1ee4189b8e262cab561be20ebeefbbb6a985420f",
+      "releaseFieldSha256": "7306ea273fdcb1f1336fd64de5cd504c414c6583b0b46b7b6fb67e5fc129026f",
+      "exclusivityReviewSha256": "9a04cae014342a6255313d2adcc382d88a8b63c51cb30e1b9b55070241b097db"
+    }
+  ],
+  "checkedAt": "2026-12-01"
+}
