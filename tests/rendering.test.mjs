@@ -434,6 +434,7 @@ for(const nodes of [undefined,[],[{targetX:NaN,targetY:0},{targetX:0,targetY:Inf
 
 function openingMap(reducedMotion=false){
   const camera={x:40,y:70,zoom:2},layoutEvents=[],uploads=[];
+  const rebuilds={spatial:0,regions:0};
   const map=Object.assign(Object.create(GameMap.prototype),{
     width:1200,height:800,camera:{...camera},targetCamera:{...camera},viewMode:'overview',reducedMotion,
     availableRect:()=>({left:300,top:120,right:1160,bottom:720}),
@@ -442,20 +443,21 @@ function openingMap(reducedMotion=false){
     })),
     gpu:{updateNodes(nodes){uploads.push(nodes.map(({fromX,fromY,targetX,targetY})=>[fromX,fromY,targetX,targetY]));}},
     tooltip:{hidden:false},layoutProgress:1,
-    spatialIndex:{rebuild(){},queryLandmarks:()=>[0,1]},refreshNeighbors(){},rebuildRegions(){},updateSemanticCenters(){},
+    spatialIndex:{rebuild(){rebuilds.spatial++;},queryLandmarks:()=>[0,1]},refreshNeighbors(){},rebuildRegions(){rebuilds.regions++;},updateSemanticCenters(){},
     resetView(animate){assert.equal(animate,false,'The opening camera must be framed before the dots move');},
     constrainPan:camera=>camera,constrainZoom(){},zoomOutCamera:()=>({zoom:.1}),draw(){},
     onLayoutAnimation:active=>layoutEvents.push(active),
   });
-  return {map,camera,layoutEvents,uploads};
+  return {map,camera,layoutEvents,uploads,rebuilds};
 }
 const storedFrame=globalThis.requestAnimationFrame;
 globalThis.requestAnimationFrame=()=>0;
 try{
   for(const wanted of [undefined,{coordinates:new Float32Array([210,100,-270,490,510,-220])}]){
-    const {map,camera,layoutEvents,uploads}=openingMap();
+    const {map,camera,layoutEvents,uploads,rebuilds}=openingMap();
     const destinations=wanted?[[210,100],[-270,490],[510,-220]]:map.nodes.map(({x,y})=>[x,y]);
     map.startEntrance(wanted);
+    const initialRebuilds={...rebuilds};
     assert(map.entranceAnimating&&map.layoutAnimating);
     assert.equal(map.layoutProgress,0);
     assert.deepEqual(map.camera,camera,'Launching dots must preserve the opening camera');
@@ -475,7 +477,8 @@ try{
     map.tick(map.animationStart+map.animationDuration*(delay+ENTRANCE_FLIGHT_SPAN/2));
     const [x,y]=destinations[0];
     const middle=map.nodePosition(map.nodes[0]);
-    assert(Math.abs(middle.x-(origins[0].x+x)/2-bendX)<1e-8&&Math.abs(middle.y-(origins[0].y+y)/2-bendY)<1e-8,'The flight midpoint must bow away from the direct line');
+    const [curl]=map.entranceFlight.pattern;
+    assert(Math.abs(middle.x-(origins[0].x+x)/2-bendX*curl)<1e-8&&Math.abs(middle.y-(origins[0].y+y)/2-bendY*curl)<1e-8,'The midpoint must follow the selected curve');
     const [earlier,later]=map.nodes.slice(0,2).sort((a,b)=>a.flight.delay-b.flight.delay);
     const betweenArrivals=ENTRANCE_FLIGHT_SPAN+(earlier.flight.delay+later.flight.delay)/2;
     map.tick(map.animationStart+map.animationDuration*betweenArrivals);
@@ -490,24 +493,28 @@ try{
     assert.equal(map.entranceAnimating,false);
     assert.deepEqual(map.nodes.map(({x,y})=>[x,y]),destinations);
     assert.deepEqual(map.camera,camera,'The final frame must land exactly at the wide view');
+    assert.deepEqual(rebuilds,initialRebuilds,'The opening must reuse its settled spatial data');
     assert.deepEqual(layoutEvents,[true,false],'Each opening must start and settle once');
   }
 
-  const savedRandom=Math.random;
+  const entropy=globalThis.crypto;
+  const originalRandom=Object.getOwnPropertyDescriptor(entropy,'getRandomValues');
   try{
-    const launches=[[.1,.2,.9],[.6,.8,.05]].map(rolls=>{
-      Math.random=()=>rolls.shift();
+    const samples=[[.08,.2],[.081,.2],[.25,.8],[.49,.5],[.72,.4],[.9,.7]];
+    const launches=samples.map(([phase,gain])=>{
+      Object.defineProperty(entropy,'getRandomValues',{configurable:true,value:values=>{
+        values.set([Math.floor(phase*2**32),Math.floor(gain*2**32)]);
+        return values;
+      }});
       const {map,camera}=openingMap();
       const destinations=map.nodes.map(({x,y})=>[x,y]);
       map.startEntrance();
       const center=map.toWorld(730,420);
-      const origins=map.nodes.map(({fromX,fromY})=>[fromX,fromY]);
-      const arrivals=[...map.nodes].sort((a,b)=>a.flight.delay-b.flight.delay).map(node=>node.index);
-      const {fromX,fromY,flight:{bendX,bendY}}=map.nodes[0];
-      const curl=Math.sign((fromX-center.x)*bendY-(fromY-center.y)*bendX);
+      const slots=map.nodes.map(({fromX,fromY,flight})=>({fromX,fromY,flight:{...flight}}));
       map.tick(1000);
       map.tick(1000+map.animationDuration*.43);
       const midCamera={...map.camera};
+      const inFlight=map.nodes.map(node=>map.nodePosition(node));
       assert(midCamera.zoom>camera.zoom&&midCamera.zoom<=camera.zoom*1.08,'The push-in must stay modest');
       const anchor=map.toScreen(center.x,center.y);
       assert(Math.hypot(anchor.x-730,anchor.y-420)<1e-8,'The opening zoom must keep the map centered');
@@ -515,13 +522,39 @@ try{
       map.tick(1000+map.animationDuration+1);
       assert.deepEqual(map.camera,camera,'Every camera move must return to the wide overview');
       assert.deepEqual(map.nodes.map(({x,y})=>[x,y]),destinations,'Every launch must settle on the same coordinates');
-      return {origins,arrivals,curl,midCamera};
+      return {slots,inFlight,midCamera};
     });
-    assert.notDeepEqual(launches[0].origins,launches[1].origins,'Reloads can launch waves from different edges');
-    assert.notDeepEqual(launches[0].arrivals,launches[1].arrivals,'Reloads can vary the arrival order');
-    assert.deepEqual(launches.map(({curl})=>curl),[-1,1],'Reloads can change the direction of the sweep');
-    assert.deepEqual(launches[0].midCamera,launches[1].midCamera,'The centered zoom must be consistent across randomized launches');
-  }finally{Math.random=savedRandom;}
+    assert.equal(new Set(launches.map(({inFlight})=>JSON.stringify(inFlight))).size,samples.length,'Nearby random inputs must produce distinct flight curves');
+    for(const launch of launches.slice(1)){
+      assert.deepEqual(launch.slots,launches[0].slots,'Flight shapes must share the same launch slots and timing');
+      assert.deepEqual(launch.midCamera,launches[0].midCamera,'The centered zoom must be consistent across randomized launches');
+    }
+  }finally{if(originalRandom)Object.defineProperty(entropy,'getRandomValues',originalRandom);else delete entropy.getRandomValues;}
+
+  const pinned=openingMap().map;
+  pinned.theme='atlas';
+  pinned.regions=[{x:40,y:70,i:0,category:true,label:'Action & Combat'},{x:175,y:115,i:1,category:true,label:'Role-Playing'}];
+  pinned.terrainRegions=[{x:-80,y:165,i:4,cartographyAnchor:{i:2}}];
+  const pinDraws=[],pinCtx={save(){},restore(){},measureText(text){return {width:text.length*7};}};
+  pinned.themeIcons={draw(_ctx,theme,x,y,size,variant){pinDraws.push({theme,x,y,size,variant});return true;}};
+  pinned.startEntrance();
+  pinned.drawThemePins(pinCtx,[],[],null);
+  assert.equal(pinDraws.length,0,'Theme pins must start offscreen');
+  const planned=pinned.entranceFlight.pins.routes;
+  assert.equal(planned.length,3,'The first frame must plan the same theme pins as a settled overview');
+  pinned.layoutProgress=planned[0].route.flight.delay+ENTRANCE_FLIGHT_SPAN*.73;
+  pinned.drawThemePins(pinCtx,[],[],null);
+  assert(pinDraws.some(pin=>pin.variant===0&&Math.hypot(pin.x-planned[0].pin.x,pin.y-planned[0].pin.y)>5),'Region symbols must move on screen before they land');
+  pinned.layoutProgress=1;
+  pinDraws.length=0;
+  pinned.drawThemePins(pinCtx,[],[],null);
+  const landing=pinDraws.slice();
+  pinned.finishLayoutAnimation();
+  pinDraws.length=0;
+  const settledObstacles=[];
+  pinned.drawCategoryLabels(pinCtx,settledObstacles,{measureOnly:true});
+  pinned.drawThemePins(pinCtx,settledObstacles,[],null);
+  assert.deepEqual(landing,pinDraws,'Traveling pins must land exactly where settled pins are drawn');
 
   const {map}=openingMap();
   map.startEntrance();

@@ -1,4 +1,4 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=37';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=40';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=3';
@@ -466,7 +466,9 @@ async function initialize(){
     if(state.games.length!==state.catalog.count||baseCoordinates.length!==state.games.length*2||!baseCoordinates.every(Number.isFinite))throw Error('The map and catalog versions do not match. Please reload.');
     state.meta=results[2].status==='fulfilled'?results[2].value:null;
     baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[]};
-    map.setData(state.games,baseLayout,{opening:true});map.setFilter(g=>matchesFilters(g,state.filters));map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
+    map.setData(state.games,baseLayout,{opening:true});
+    if(state.filters.platform!=='all'||state.filters.minRating>0||state.filters.minYear>0)map.setFilter(g=>matchesFilters(g,state.filters));
+    map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
     let requestedId='';try{requestedId=decodeURIComponent(location.hash.slice(1));}catch{}
     const initial=gameById.get(requestedId);
     if(initial)selectGame(initial,{focus:false,announce:false});

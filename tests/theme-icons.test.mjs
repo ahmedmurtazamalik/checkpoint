@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {ThemeIcons,THEME_ICON_ASSETS,THEME_ICON_LAYOUTS,THEME_POI_ASSETS,placeThemeIcons,intersectsIcon} from '../dist/theme-icons.js';
+import {ThemeIcons,THEME_ICON_ASSETS,THEME_ICON_LAYOUTS,THEME_POI_ASSETS,THEME_PIN_OFFSET,placeThemeIcons,intersectsIcon} from '../dist/theme-icons.js';
 
 const themes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','hallownest'];
 assert.deepEqual(Object.keys(THEME_ICON_ASSETS).sort(),[...themes].sort());
@@ -65,6 +65,56 @@ for(const theme of themes.filter(theme=>theme!=='atlas')){
 assert.equal(nativeRequests.length,8,'Seven native emblems and the Skyrim POI load once');
 native.destroy();
 
+const rasters=[];
+const cached=new ThemeIcons({
+  imageFactory:()=>({naturalWidth:1254,naturalHeight:1254,set src(_url){}}),
+  canvasFactory:()=>{
+    const canvas={draws:[],getContext(){return backing;}};
+    const backing={save(){},restore(){},setTransform(...values){canvas.transform=values;},drawImage(...args){
+      canvas.draws.push({args,quality:this.imageSmoothingQuality,filter:this.filter,shadow:this.shadowColor,blur:this.shadowBlur,offsetY:this.shadowOffsetY});
+    }};
+    rasters.push(canvas);
+    return canvas;
+  },
+});
+cached.setTheme('atlas');cached.images.get('atlas').image.onload();
+const atlas=cached.images.get('atlas').image;
+calls.length=0;
+for(let frame=0;frame<10;frame++)assert(cached.draw(ctx,'atlas',200+frame,250,30,1,false,2));
+const sprite=rasters[0];
+assert.equal(rasters.length,1,'Moving a pin must reuse the prepared pixels');
+assert.deepEqual([sprite.width,sprite.height,sprite.transform],[92,92,[2,0,0,2,46,46]],'The sprite and its shadow must be rasterized at the active DPR');
+assert.deepEqual(sprite.draws,[{
+  args:[atlas,627,0,627,627,-15,-15,30,30],quality:'high',filter:'none',shadow:'#000a',blur:2,offsetY:1,
+}]);
+assert.deepEqual(calls,[...Array(10)].map((_,frame)=>[sprite,177+frame,227,46,46]),'Each frame should blit the centered, padded sprite');
+assert.equal(ctx.shadowColor,'transparent','A cached shadow must be painted once');
+assert(cached.draw(ctx,'atlas',200,250,30,4,false,2));
+assert.equal(rasters.length,1,'Equivalent sheet cells must share their raster');
+assert(cached.draw(ctx,'atlas',200,250,26,1,false,2));
+assert(cached.draw(ctx,'atlas',200,250,30,2,false,2));
+assert(cached.draw(ctx,'atlas',200,250,30,1,true,2));
+assert.equal(rasters.length,4,'Size, cell and selected style must keep distinct rasters');
+assert.equal(rasters[3].draws[0].blur,3);
+assert(cached.draw(ctx,'atlas',200,250,30,1,false,1.5));
+assert.equal(rasters[4].width,69,'A display scale change must rebuild at the new resolution');
+assert.equal(cached.images.get('atlas').rasters.size,1,'Obsolete scale variants must be released');
+cached.setTheme('elden-ring');cached.images.get('elden-ring').image.onload();
+assert(cached.draw(ctx,'elden-ring',200,250,30,0,false,2));
+assert.equal(rasters[5].draws[0].filter,'brightness(3)','The themed effect must be applied during rasterization');
+assert.equal(ctx.filter,'none','A cached sprite must avoid per-frame filters');
+cached.destroy();
+
+let platformRequests=0;
+const unavailable=new ThemeIcons({imageFactory:()=>({naturalWidth:600,naturalHeight:600,set src(_url){}}),
+  canvasFactory:()=>{platformRequests++;return {getContext:()=>null};}});
+unavailable.setTheme('frontier');unavailable.images.get('frontier').image.onload();
+calls.length=0;
+for(let frame=0;frame<2;frame++)assert(unavailable.draw(ctx,'frontier',150,250,30,0,false,1));
+assert.equal(platformRequests,1,'Unsupported Canvas contexts must avoid allocating every frame');
+assert.deepEqual(calls[1],[unavailable.images.get('frontier').image,0,0,600,600,135,235,30,30],'Unsupported Canvas contexts must retain the original drawing path');
+unavailable.destroy();
+
 const project=(x,y)=>({x:50+x*2,y:130+y*2});
 const markers=Array.from({length:1000},(_,i)=>({x:(i%20)*30,y:Math.floor(i/20)*30,i,category:i%3===0,purity:i%11===0?.59:1}));
 const obstacles=[{x:260,y:180,w:230,h:260},{x:750,y:150,w:210,h:390}];
@@ -73,7 +123,8 @@ const placed=placeThemeIcons(markers,project,{width:1280,height:900,obstacles,li
 assert(placed.length>0&&placed.length<=17,'A dense map must keep the visible marker count bounded');
 for(let i=0;i<placed.length;i++){
   const pin=placed[i],marker=markers[pin.variant],anchor=project(marker.x,marker.y);
-  assert.equal(pin.x,anchor.x);assert.equal(pin.y,anchor.y-42,'Collision avoidance must omit pins rather than shift their real anchors');
+  assert.equal(pin.marker,marker,'The flight should retain the exact world anchor chosen during placement');
+  assert.equal(pin.x,anchor.x);assert.equal(pin.y,anchor.y-THEME_PIN_OFFSET,'Collision avoidance must preserve the chosen world anchors');
   assert(marker.purity>=.6,'Mixed category centers must not receive misleading pins');
   assert.equal(pin.size,marker.category?30:26);
   assert(pin.rect.x>=12&&pin.rect.x+pin.rect.w<=1268&&pin.rect.y>=83&&pin.rect.y+pin.rect.h<=858,'Pins must remain inside the usable viewport');
@@ -87,4 +138,4 @@ assert.deepEqual(placeThemeIcons([{x:NaN,y:0,purity:1}],project,{width:1280,heig
 assert.deepEqual(placeThemeIcons([{x:10,y:10,purity:1}],()=>({x:Infinity,y:100}),{width:1280,height:900}),[],'Invalid projections must not produce drawable rectangles');
 assert.deepEqual(placeThemeIcons(markers,project,{width:1280,height:900,obstacles:[{x:0,y:0,w:1280,h:900}]}),[],'A fully obscured map must omit every pin');
 assert.equal(placeThemeIcons([{x:500,y:500,category:true}],(x,y)=>({x,y}),{width:1280,height:900,obstacles:[{x:450,y:483,w:100,h:34}]}).length,1,'A normal category label must leave room for its generated pin above it');
-console.log('Theme icon checks passed: lazy native asset lifecycle, original aspect ratios, game POIs and selected emblems, Atlas cells, fixed screen size, safe bounded placement, panel/purity rules, determinism, and unchanged real coordinates.');
+console.log('Theme icon checks passed: lazy asset lifecycle, native aspect ratios, Atlas cells, DPR-aware raster caching and fallback, fixed screen size, and collision-safe world anchors.');

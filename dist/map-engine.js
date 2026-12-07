@@ -1,10 +1,10 @@
-import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=6';
+import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=7';
 import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds} from './spatial-index.js?v=4';
 import {findCategoryAnchors} from './category-anchors.js?v=1';
 import {centralMapBounds,mapNavigationBounds} from './map-bounds.js?v=2';
 import {ThemeCartography,CARTOGRAPHIC_THEMES,drawThemeLabelPlate} from './theme-cartography.js?v=15';
 import {ClassicCartography,CLASSIC_THEMES,drawClassicLabelPlate} from './classic-cartography.js?v=7';
-import {ThemeIcons,placeThemeIcons} from './theme-icons.js?v=3';
+import {ThemeIcons,placeThemeIcons,THEME_PIN_OFFSET} from './theme-icons.js?v=5';
 import {AtlasBackground} from './atlas-background.js?v=3';
 import {getPointStyle,drawPointGlyph} from './point-style.js?v=1';
 const TAU = Math.PI * 2;
@@ -14,11 +14,32 @@ const ENTRANCE_DURATION = 3200, ENTRANCE_TRAILS = 36, ENTRANCE_WAVE_GAP = .031;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
-function flightPosition(node,clock){
+function generateEntrancePattern(){
+  const [phase,gain]=crypto.getRandomValues(new Uint32Array(2));
+  const angle=phase/2**32*TAU,strength=.78+gain/2**32*.32;
+  // Blend an arc with an S-curve while keeping both endpoints fixed.
+  return [strength*Math.cos(angle),2.6*strength*Math.sin(angle)];
+}
+function setFlightPath(node,{centerX,centerY,width,height,bendScale,camera}){
+  const {id,region}=node;
+  const angle=TAU*(region+.5)/MAP_CATEGORIES.length-Math.PI*.85+(hash(`${id}:bearing`)-.5)*.72;
+  const dx=Math.cos(angle),dy=Math.sin(angle);
+  const margin=32+hash(`${id}:edge`)*48;
+  const edgeX=(dx>0?width+margin-centerX:-margin-centerX)/dx;
+  const edgeY=(dy>0?height+margin-centerY:-margin-centerY)/dy;
+  const distance=Math.min(edgeX,edgeY);
+  const origin=screenToWorld(centerX+distance*dx,centerY+distance*dy,camera,width,height);
+  const bend=bendScale*(.21+.14*hash(`${id}:bend`));
+  node.fromX=origin.x;
+  node.fromY=origin.y;
+  node.flight={bendX:-dy*bend,bendY:dx*bend,delay:region*ENTRANCE_WAVE_GAP+hash(`${id}:delay`)*.1};
+  return node;
+}
+function flightPosition(node,clock,[curl,turn]){
   const {bendX,bendY,delay}=node.flight;
   const t=clamp((clock-delay)/ENTRANCE_FLIGHT_SPAN,0,1);
-  const travel=t*t*(3-2*t),bend=4*travel*(1-travel);
-  return {x:lerp(node.fromX,node.targetX,travel)+bendX*bend,y:lerp(node.fromY,node.targetY,travel)+bendY*bend};
+  const travel=t*t*(3-2*t),remaining=1-travel,bend=4*travel*remaining*(curl+turn*(1-2*travel));
+  return {x:node.fromX*remaining+node.targetX*travel+bendX*bend,y:node.fromY*remaining+node.targetY*travel+bendY*bend};
 }
 const escapeHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const MAP_CATEGORIES = Object.freeze(['Action & Combat', 'Role-Playing', 'Strategy', 'Worlds to Explore', 'Simulation', 'Racing & Sports', 'Puzzles & Play', 'Shadows & Survival']);
@@ -78,17 +99,21 @@ export class GameMap {
     this.onFontsChanged=()=>this.updateTheme();
     document.fonts?.addEventListener?.('loadingdone',this.onFontsChanged);
     document.addEventListener('checkpoint:fonts-loaded',this.onFontsChanged);
-    this.installEvents(); this.updateTheme(); this.resize(); this.frame = requestAnimationFrame((t) => this.tick(t));
+    // Catalog setup can delay the first callback past its frame timestamp.
+    this.onFrame=t=>this.tick(this.entranceAnimating?performance.now():t);
+    this.installEvents(); this.updateTheme(); this.resize(); this.frame = requestAnimationFrame(this.onFrame);
   }
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     this.width = rect.width; this.height = rect.height; this.dpr = Math.min(devicePixelRatio || 1, 3,Math.sqrt(16000000/Math.max(1,this.width*this.height)));
     for(const layer of [this.canvas,this.terrainCanvas,this.gpuCanvas]){layer.width=Math.round(this.width*this.dpr);layer.height=Math.round(this.height*this.dpr);}
     this.canvas.style.width = `${this.width}px`; this.canvas.style.height = `${this.height}px`;
+    if(this.entranceFlight)this.entranceFlight.pins=null;
     if(this.viewMode==='overview')this.resetView(false);else this.constrainZoom();
     this.needsDraw = true;
   }
   updateTheme() {
+    if(this.entranceFlight)this.entranceFlight.pins=null;
     const s = getComputedStyle(document.body);
     const get = (key, fallback) => s.getPropertyValue(key).trim() || fallback;
     this.palette = {
@@ -103,7 +128,7 @@ export class GameMap {
   setData(games, layout, {opening=false}={}) {
     const wasAnimating=this.layoutAnimating;
     this.games = games;this.entrancePending=opening;this.layoutAnimating=false;this.entranceAnimating=false;this.layoutProgress=1;this.hovered=null;
-    this.entranceTrails=[];
+    this.entranceFlight=null;
     this.entranceZooming=false;
     if(wasAnimating)this.onLayoutAnimation?.(false);
     this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;this.panBounds=null;
@@ -149,51 +174,41 @@ export class GameMap {
     if(this.reducedMotion||!this.nodes.some(node=>node.visible))return;
     if(!layout&&this.viewMode==='overview')this.resetView(false);
     const {left,top,right,bottom}=this.availableRect();
-    const centerX=(left+right)/2,centerY=(top+bottom)/2;
-    const bendScale=Math.min(right-left,bottom-top)/this.camera.zoom;
-    const categoryCount=MAP_CATEGORIES.length;
-    const rotation=Math.random()*TAU;
-    const direction=Math.random()<.5?-1:1;
-    const firstWave=Math.floor(Math.random()*categoryCount);
-    this.entranceWaveOrder=MAP_CATEGORIES.map((_,region)=>(direction*(region-firstWave)+categoryCount)%categoryCount);
     this.entranceZooming=this.viewMode==='overview';
-    for(const node of this.nodes){
-      // Keep the category streams adjacent as the starting edge and curl vary.
-      const angle=rotation+TAU*(node.region+.5)/categoryCount+(hash(`${node.id}:bearing`)-.5)*.72;
-      const dx=Math.cos(angle),dy=Math.sin(angle);
-      const margin=32+hash(`${node.id}:edge`)*48;
-      const edgeX=(dx>0?this.width+margin-centerX:-margin-centerX)/dx;
-      const edgeY=(dy>0?this.height+margin-centerY:-margin-centerY)/dy;
-      const distance=Math.min(edgeX,edgeY);
-      const origin=this.toWorld(centerX+distance*dx,centerY+distance*dy);
-      const bend=direction*bendScale*(.21+.14*hash(`${node.id}:bend`));
-      node.fromX=origin.x;
-      node.fromY=origin.y;
-      node.flight={bendX:-dy*bend,bendY:dx*bend,delay:this.entranceWaveOrder[node.region]*ENTRANCE_WAVE_GAP+hash(`${node.id}:delay`)*.1};
-    }
+    const launch={centerX:(left+right)/2,centerY:(top+bottom)/2,width:this.width,height:this.height,
+      bendScale:Math.min(right-left,bottom-top)/this.camera.zoom,camera:{...this.camera}};
+    for(const node of this.nodes)setFlightPath(node,launch);
     const bounds=viewportBounds(this.camera,this.width,this.height);
-    this.entranceTrails=this.spatialIndex.queryLandmarks(bounds,{perCell:1,limit:ENTRANCE_TRAILS});
+    // The generated curve is shared by all lanes and preserves launch timing.
+    this.entranceFlight={launch,pattern:generateEntrancePattern(),
+      trails:this.spatialIndex.queryLandmarks(bounds,{perCell:1,limit:ENTRANCE_TRAILS}),pins:null};
     this.beginLayoutAnimation(true);
   }
   beginLayoutAnimation(entrance=false){
     this.animationStart = entrance?null:performance.now(); this.animationDuration = entrance?ENTRANCE_DURATION:this.reducedMotion?1:1100;
     this.entranceAnimating=entrance;
-    if(!entrance){this.entranceTrails=[];this.entranceZooming=false;}
+    if(!entrance){this.entranceFlight=null;this.entranceZooming=false;}
     this.layoutAnimating = true;this.layoutProgress=0;this.gpu.updateNodes(this.nodes); this.tooltip.hidden=true; this.needsDraw = true;
     this.onLayoutAnimation?.(true);
   }
   finishLayoutAnimation(){
     const wasAnimating=this.layoutAnimating;
+    const wasEntrance=this.entranceAnimating;
     this.layoutAnimating=false;
     this.entranceAnimating=false;
-    this.entranceTrails=[];
+    this.entranceFlight=null;
     this.entranceZooming=false;
     this.layoutProgress=1;
     this.panBounds=null;
-    for(const node of this.nodes){node.x=node.targetX;node.y=node.targetY;node.flight=null;}
-    this.spatialIndex.rebuild(this.nodes);
+    if(wasEntrance){
+      // The entrance only animates the projection. The spatial data is already settled.
+      for(const node of this.nodes)node.flight=null;
+    }else{
+      for(const node of this.nodes){node.x=node.targetX;node.y=node.targetY;}
+      this.spatialIndex.rebuild(this.nodes);
+    }
     this.refreshNeighbors();
-    this.rebuildRegions();
+    if(!wasEntrance)this.rebuildRegions();
     this.constrainZoom();
     if(wasAnimating)this.onLayoutAnimation?.(false);
   }
@@ -218,6 +233,7 @@ export class GameMap {
     }
   }
   rebuildRegions() {
+    if(this.entranceFlight)this.entranceFlight.pins=null;
     const unfiltered=!this.layoutAnimating&&this.nodes.every(node=>node.visible!==false);
     const categoryAnchors=unfiltered?(this.fullCategoryAnchors??=findCategoryAnchors(this.nodes)):findCategoryAnchors(this.nodes);
     const anchors=new Map(categoryAnchors.map(anchor=>[anchor.i,anchor]));
@@ -472,11 +488,11 @@ export class GameMap {
     this.targetCamera=camera;
     this.needsDraw=true;
   }
-  toScreen(x,y) {return worldToScreen(x,y,this.camera,this.width,this.height);}
+  toScreen(x,y,camera=this.camera) {return worldToScreen(x,y,camera,this.width,this.height);}
   toWorld(x,y) {return screenToWorld(x,y,this.camera,this.width,this.height);}
   nodePosition(n){
     if(!this.layoutAnimating)return n;
-    if(this.entranceAnimating)return flightPosition(n,this.layoutProgress);
+    if(this.entranceAnimating)return flightPosition(n,this.layoutProgress,this.entranceFlight.pattern);
     return {x:lerp(n.fromX,n.targetX,this.layoutProgress),y:lerp(n.fromY,n.targetY,this.layoutProgress)};
   }
   screenNode(n){const p=this.nodePosition(n);return this.toScreen(p.x,p.y);}
@@ -546,7 +562,7 @@ export class GameMap {
     }
     const pulse=!this.reducedMotion && this.selectedId && t-(this.lastDraw||0)>55;
     if(this.needsDraw||moving||pulse){this.draw(t);this.lastDraw=t;this.needsDraw=false;}
-    this.frame=requestAnimationFrame(v=>this.tick(v));
+    this.frame=requestAnimationFrame(this.onFrame);
   }
   drawGrid(ctx) {
     if(CLASSIC_THEMES.includes(this.theme))return;
@@ -596,25 +612,26 @@ export class GameMap {
     for(const element of elements){const r=element.getBoundingClientRect();if(r.width&&r.height)rects.push({x:r.left-origin.left-8,y:r.top-origin.top-8,w:r.width+16,h:r.height+16});}
     return rects;
   }
-  drawCategoryLabels(ctx,occupied) {
+  drawCategoryLabels(ctx,occupied,{camera=this.camera,measureOnly=false}={}) {
     if(this.layoutAnimating&&!this.entranceAnimating)return;
-    const wideView=this.isWideOverview();
+    const entering=this.entranceAnimating&&!measureOnly;
+    const wideView=this.isWideOverview(camera.zoom);
     const compactOverview=wideView&&this.width<360;
-    const detail=wideView?0:clamp((this.camera.zoom-.5)/.8,0,1);
+    const detail=wideView?0:clamp((camera.zoom-.5)/.8,0,1);
     const overviewSize=compactOverview?13:this.width<1000?14:16;
     const size=lerp(overviewSize,11,detail);
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='0px';
     const overlaps=rect=>occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+5&&rect.y+rect.h>o.y-5);
     // Broad categories remain visible alongside the more specific island names.
-    const categories=(this.regions||[]).filter(region=>(region.purity??1)>=.6&&(!this.entranceAnimating||this.layoutProgress>=.75+this.entranceWaveOrder[region.i]*ENTRANCE_WAVE_GAP));
-    const islands=this.entranceAnimating?[]:this.semanticRegions||[];
+    const categories=(this.regions||[]).filter(region=>(region.purity??1)>=.6&&(!entering||this.layoutProgress>=.75+region.i*ENTRANCE_WAVE_GAP));
+    const islands=entering?[]:this.semanticRegions||[];
     // On narrow screens, place labels with less room near the edges first.
-    if(compactOverview)categories.sort((a,b)=>Math.abs(b.x-this.camera.x)-Math.abs(a.x-this.camera.x));
+    if(compactOverview)categories.sort((a,b)=>Math.abs(b.x-camera.x)-Math.abs(a.x-camera.x));
     for(const r of (detail<.5?[...categories,...islands]:[...islands,...categories])){
       const fontSize=size+(r.category?1.5:0);
       const fontWeight=r.category&&(this.theme==='elden-ring'||this.theme==='hallownest'||this.theme==='frontier')?600:r.category||detail<.5?700:600;
       ctx.font=`${fontWeight} ${fontSize}px ${r.category&&this.theme!=='frontier'?(this.fontDisplay||'serif'):(this.fontUI||'system-ui,sans-serif')}`;
-      const anchor=this.toScreen(r.x,r.y),pt=r.category?anchor:this.toScreen(r.x,r.y-(r.ry || 35)*.8);
+      const anchor=this.toScreen(r.x,r.y,camera),pt=r.category?anchor:this.toScreen(r.x,r.y-(r.ry || 35)*.8,camera);
       if(anchor.x<-20||anchor.x>this.width+20||anchor.y<70||anchor.y>this.height-30)continue;
       const label=r.category?r.label:r.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bRpg\b/g,'RPG').replace(/\bPvp\b/g,'PvP').replace(/-Like\b/g,'-like');
       const lines=[];let line='';
@@ -635,6 +652,7 @@ export class GameMap {
       }
       if(!placement)continue;
       const {x,y,rect}=placement;occupied.push(rect);
+      if(measureOnly)continue;
       if(r.category?(x!==anchor.x||y!==anchor.y):Math.hypot(x-anchor.x,y-anchor.y)>40){
         ctx.globalAlpha=r.category?.65:.22;ctx.strokeStyle=this.palette.muted;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);
         ctx.lineTo(r.category?clamp(anchor.x,rect.x,rect.x+width):x,r.category?clamp(anchor.y,rect.y,rect.y+height):y);ctx.stroke();
@@ -644,6 +662,48 @@ export class GameMap {
       for(let i=0;i<lines.length;i++){const baseline=y+(i-(lines.length-1)/2)*lineHeight;ctx.strokeText(lines[i],x,baseline);ctx.fillText(lines[i],x,baseline);}
     }
     ctx.restore();
+  }
+  selectedIconRect(node,pt,zoom){
+    const size=pointRadius(node.popularity,zoom,this.popularityWeight??.58,2);
+    return {x:pt.x-18,y:pt.y-Math.max(24,size+22)-18,w:36,h:36};
+  }
+  themePins(camera,obstacles){
+    const project=(x,y)=>this.toScreen(x,y,camera);
+    return placeThemeIcons([...(this.regions||[]),...(this.terrainRegions||[]).slice(0,16)],project,{width:this.width,height:this.height,obstacles});
+  }
+  drawThemePins(ctx,occupied,chrome,selected){
+    const entry=this.entranceFlight;
+    if(this.theme==='hallownest'||(this.layoutAnimating&&!entry)||this.camera.zoom>3.1)return;
+    if(!entry){
+      for(const pin of this.themePins(this.camera,occupied)){
+        if(this.themeIcons?.draw(ctx,this.theme,pin.x,pin.y,pin.size,pin.variant,false,this.dpr))occupied.push(pin.rect);
+      }
+      return;
+    }
+    const wide=this.targetCamera;
+    const key=[wide.x,wide.y,wide.zoom,selected?.id,selected?.visible,...chrome.flatMap(({x,y,w,h})=>[x,y,w,h])].join(',');
+    if(entry.pins?.key!==key){
+      // Lay out the whole label layer so the traveling pins land in the same gaps.
+      const obstacles=[...chrome];
+      if(selected?.visible){
+        const pt=this.toScreen(selected.targetX,selected.targetY,wide);
+        obstacles.push(this.selectedIconRect(selected,pt,wide.zoom));
+      }
+      this.drawCategoryLabels(ctx,obstacles,{camera:wide,measureOnly:true});
+      const routes=this.themePins(wide,obstacles).map(pin=>{
+        const {marker,variant}=pin;
+        const region=marker.category?marker.i:(marker.cartographyAnchor?.i??variant%MAP_CATEGORIES.length);
+        return {pin,route:setFlightPath({id:`pin:${marker.category?'category':'region'}:${marker.i??variant}`,region,targetX:marker.x,targetY:marker.y},entry.launch)};
+      });
+      entry.pins={key,routes};
+    }
+    for(const {pin,route} of entry.pins.routes){
+      if(this.layoutProgress<=route.flight.delay)continue;
+      const position=flightPosition(route,this.layoutProgress,entry.pattern);
+      const point=this.toScreen(position.x,position.y),x=point.x,y=point.y-THEME_PIN_OFFSET,half=pin.size/2;
+      if(x<-half||x>this.width+half||y<-half||y>this.height+half)continue;
+      if(this.themeIcons?.draw(ctx,this.theme,x,y,pin.size,pin.variant,false,this.dpr))occupied.push({x:x-half,y:y-half,w:pin.size,h:pin.size});
+    }
   }
   drawNeighborRings(ctx,selected,activeIds) {
     if(!selected?.visible||!this.neighborIds.length)return;
@@ -695,13 +755,14 @@ export class GameMap {
   }
   drawEntranceTrails(ctx){
     const clock=this.layoutProgress;
+    const {pattern,trails}=this.entranceFlight;
     ctx.save();ctx.lineCap='round';
-    for(const index of this.entranceTrails){
+    for(const index of trails){
       const node=this.nodes[index],age=clock-node.flight.delay;
       if(!node.visible||age<=0||age>=ENTRANCE_FLIGHT_SPAN)continue;
       const head=this.screenNode(node);
       if(head.x<0||head.y<0||head.x>this.width||head.y>this.height)continue;
-      const mid=flightPosition(node,clock-.018),tail=flightPosition(node,clock-.046);
+      const mid=flightPosition(node,clock-.018,pattern),tail=flightPosition(node,clock-.046,pattern);
       const b=this.toScreen(mid.x,mid.y),a=this.toScreen(tail.x,tail.y);
       if(Math.hypot(head.x-a.x,head.y-a.y)<4)continue;
       ctx.strokeStyle=this.palette.clusters[node.region];
@@ -736,7 +797,7 @@ export class GameMap {
     ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     if(this.entrancePending)return;
     const selected=this.nodeById.get(this.selectedId),activeIds=new Set(this.recommendationIds.slice(0,8));
-    const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,progress:this.layoutProgress,entrance:this.entranceAnimating,weight:this.popularityWeight??.58,selected:!!selected});
+    const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,progress:this.layoutProgress,entrance:this.entranceAnimating,entrancePattern:this.entranceFlight?.pattern,weight:this.popularityWeight??.58,selected:!!selected});
     if(this.entranceAnimating)this.drawEntranceTrails(ctx);
     if(selected&&selected.visible){const a=this.screenNode(selected),width=2.4+clamp(Math.log2(Math.max(1,this.camera.zoom))*.18,0,1.4);
       ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([]);
@@ -765,19 +826,16 @@ export class GameMap {
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         if(!this.reducedMotion){const wave=(t%2600)/2600;ctx.globalAlpha=(1-wave)*.25;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+8+wave*23,0,TAU);ctx.stroke();}}
-      if(sel){ctx.globalAlpha=1;this.themeIcons?.draw(ctx,this.theme,pt.x,pt.y-Math.max(24,size+22),36,0,true);}
+      if(sel){ctx.globalAlpha=1;this.themeIcons?.draw(ctx,this.theme,pt.x,pt.y-Math.max(24,size+22),36,0,true,this.dpr);}
       if(sel||hover||preview||active||(!this.entranceAnimating&&this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:preview?8:active?5:0)+n.popularity});
     }
     ctx.globalAlpha=1;
     this.drawNeighborRings(ctx,selected,activeIds);
     // Categories lead the overview; individual titles become the landmarks as we zoom in.
-    const occupied=this.labelObstacles(showIntro);
-    if(selected?.visible){const pt=this.screenNode(selected),size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);occupied.push({x:pt.x-18,y:pt.y-Math.max(24,size+22)-18,w:36,h:36});}
+    const chrome=this.labelObstacles(showIntro),occupied=this.entranceAnimating?[...chrome]:chrome;
+    if(selected?.visible)occupied.push(this.selectedIconRect(selected,this.screenNode(selected),this.camera.zoom));
     this.drawCategoryLabels(ctx,occupied);
-    if(this.theme!=='hallownest'&&!this.layoutAnimating&&this.camera.zoom<=3.1){
-      const pins=placeThemeIcons([...(this.regions||[]),...(this.terrainRegions||[]).slice(0,16)],(x,y)=>this.toScreen(x,y),{width:this.width,height:this.height,obstacles:occupied});
-      for(const pin of pins)if(this.themeIcons?.draw(ctx,this.theme,pin.x,pin.y,pin.size,pin.variant))occupied.push(pin.rect);
-    }
+    this.drawThemePins(ctx,occupied,chrome,selected);
     ctx.textAlign='center';ctx.textBaseline='middle';
     if(selected?.visible){const pt=this.screenNode(selected),label=selected.game.name.length>32?selected.game.name.slice(0,30)+'…':selected.game.name,size=pointRadius(selected.popularity,this.camera.zoom,this.popularityWeight??.58,2);ctx.font=`600 13px ${this.fontUI||'system-ui,sans-serif'}`;const width=ctx.measureText(label).width+14;occupied.push({x:pt.x-width/2,y:pt.y+Math.max(9,size+5),w:width,h:25});}
     ctx.globalAlpha=1;
