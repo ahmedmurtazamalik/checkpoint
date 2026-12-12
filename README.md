@@ -2,7 +2,7 @@
 
 A customizable atlas of real video games, with popularity-aware discovery, separate franchise installments, console platform filters, smooth map transitions, and eight map themes.
 
-Checkpoint is the project name. Its planned public domain is `findmynextgame.app`; the domain has not been purchased or registered yet. The source repository is [ahmedmurtazamalik/checkpoint](https://github.com/ahmedmurtazamalik/checkpoint).
+Checkpoint is the project name. The public app is deployed at [findmynextgame.app](https://findmynextgame.app/) on Cloudflare Workers Static Assets. The source repository is [ahmedmurtazamalik/checkpoint](https://github.com/ahmedmurtazamalik/checkpoint).
 
 The source snapshot contains 35,977 games. The latest cohort adds 2,428 console
 and handheld games with source-bound identity, release hardware, gameplay,
@@ -76,6 +76,30 @@ Select a game and open **Map neighbors** to see up to four nearby games on the c
 The deployment target is static files under `dist/client`. A browser Web Worker runs recommendations from the versioned packed feature index; compact result cards and gzip-compressed full game details load from separate shards as needed. The runtime manifest points to a versioned configuration, so the engine and its data share a build version. Versioned assets use immutable caching; entry files and the manifest revalidate. `npm start` previews this static target; `node scripts/dev-server.mjs --reference-api` enables the optional reference API for comparison.
 
 Source UI files remain directly under `dist/`; large source catalogs under `dist/data` are build inputs. `.openai/hosting.json` preserves the existing Site identity and access policy and selects `dist/client` for static hosting. The generated Wrangler configuration also serves only static assets. The reference API bundle at `dist/server/index.js` is retained for checks and is excluded from the deployment package.
+
+### Public deployment
+
+`wrangler.production.json` is the production configuration for
+`https://findmynextgame.app/`. It serves only `dist/client`, binds the custom
+domain to the `checkpoint` Worker, and disables `workers.dev` and preview URLs.
+The generated `dist/server/wrangler.json` remains a route-free reference target;
+do not use it to update the public deployment.
+
+```sh
+npm run build:production
+npm run check
+PATH="$PWD/.venv/bin:$PATH" npm test
+npx --yes wrangler@4.173.1 deploy --config wrangler.production.json \
+  --message "Checkpoint release $(git rev-parse HEAD)"
+```
+
+The Cloudflare CLI must be authenticated to the configured account. Custom
+Domains manages the domain's DNS binding and TLS certificate. After deployment,
+verify the active version with `wrangler deployments list` using the same
+configuration and test search, game details, recommendations, and map interaction
+at the public HTTPS address. Git pushes alone do not deploy the app.
+
+### Existing Sites packaging
 
 Before uploading a Sites archive, run `node scripts/prepare-deployment.mjs` and
 pass its returned `projectRoot` to the Sites `package-site.mjs` helper. The clean
