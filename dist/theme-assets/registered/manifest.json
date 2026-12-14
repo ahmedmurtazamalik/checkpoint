@@ -1,0 +1,20 @@
+{
+  "format": "checkpoint-theme-backgrounds-v1",
+  "mapSha256": "efeda5a7499d2e23bec4ff0fa350c4528f5aab82f6afd483e3ae819d2ab76384",
+  "world": {
+    "x": 723,
+    "y": -17,
+    "width": 1842,
+    "height": 1813
+  },
+  "themes": {
+    "atlas": "./theme-assets/registered/atlas.webp",
+    "night-city": "./theme-assets/registered/night-city.webp",
+    "frontier": "./theme-assets/registered/frontier.webp",
+    "wasteland": "./theme-assets/registered/wasteland.webp",
+    "elden-ring": "./theme-assets/registered/elden-ring.webp",
+    "sheikah": "./theme-assets/registered/sheikah.webp",
+    "skyrim": "./theme-assets/registered/skyrim.webp",
+    "hallownest": "./theme-assets/registered/hallownest.webp"
+  }
+}

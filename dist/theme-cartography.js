@@ -123,11 +123,11 @@ export class ThemeCartography{
     }
     return this.hallownestPassages.geometry;
   }
-  drawHallownest(ctx,map){
+  drawHallownest(ctx,map,registeredRooms){
     const scene=this.images.get('hallownest-scene'),regions=this.images.get('hallownest-regions');
     const {width,height,camera}=map;
     const cover=scene?.status==='ready'?coverImageRect(scene.image.naturalWidth,scene.image.naturalHeight,width,height):null;
-    const regionImage=regions?.status==='ready'?regions.image:null;
+    const regionImage=!registeredRooms&&regions?.status==='ready'?regions.image:null;
     const world=regionImage?hallownestImageWorldBounds(this.decorativeBounds,regionImage.naturalWidth/regionImage.naturalHeight):null;
     const alpha=regionImage?rasterDetailOpacity(world,regionImage,camera,map.overviewZoom):0;
     const crop=alpha?clippedImageRect(world,camera,width,height,regionImage.naturalWidth,regionImage.naturalHeight):null;
@@ -152,8 +152,8 @@ export class ThemeCartography{
     ctx.restore();
     return true;
   }
-  drawBackground(ctx,map){
-    if(map.theme==='hallownest')return this.drawHallownest(ctx,map);
+  drawBackground(ctx,map,{registeredRooms=false}={}){
+    if(map.theme==='hallownest')return this.drawHallownest(ctx,map,registeredRooms);
     const entry=this.images.get(map.theme);if(entry?.status!=='ready'||!this.bounds)return false;
     const image=entry.image,world=imageWorldBounds(this.decorativeBounds,image.naturalWidth/image.naturalHeight);
     const alpha=rasterDetailOpacity(world,image,map.camera,map.overviewZoom);if(alpha===0)return true;

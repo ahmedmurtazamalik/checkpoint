@@ -1,6 +1,6 @@
 // Registered map illustrations and vector details for the three classic themes.
 // This layer is decorative: it never moves games or participates in matching.
-import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=14';
+import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=16';
 import {rasterDetailOpacity} from './raster-clarity.js?v=2';
 import {mapNavigationBounds} from './map-bounds.js?v=2';
 const TAU=Math.PI*2;

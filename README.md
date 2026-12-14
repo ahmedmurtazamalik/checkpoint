@@ -67,9 +67,9 @@ A separate browser worker downloads the sparse multi-factor neighbor graph, abou
 
 The app opens on a wide view of the main game area and representative category islands. Game dots sweep into place over 3.2 seconds, with a brief centered zoom that returns to the wide view. A game link also opens that game's details. Dragging and arrow keys stop at the padded edges of the full map, and distant islands remain reachable by panning. The limits adapt to the viewport and custom layouts. Filters keep the full map navigation range, and maximum zoom-in is 256.
 
-Theme artwork sits below the live game dots and category labels. Atlas caches its atmospheric illustration, and Night City’s single city map covers the full pan range. Wasteland retains vector terrain for deep zoom. Hollow Knight pairs a native Greenpath scene with a generated, transparent chamber map drawn in the style of Hallownest. Decorative passages connect the generated chambers to significant outlying clusters in the settled layout.
+Theme artwork sits below the live game dots and category labels. The original illustrations show through transparent sheets of layout-registered linework, including Night City streets and linked Hallownest chambers. The renderer loads the active theme’s sheet and keeps it registered to the Balanced layout while panning and zooming. [Regenerate the theme sheets](scripts/LAYOUT.md#theme-backgrounds)
 
-The map recognizes eight broad game categories: Action & Combat, Role-Playing, Strategy, Worlds to Explore, Simulation, Racing & Sports, Puzzles & Play, and Shadows & Survival. Labels anchor to real games in representative neighborhoods, with short leader lines when space is tight at the widest zoom. The Categories key lists all eight on desktop and smaller screens. Click a category or activate it with the keyboard to zoom to its neighborhood among the games matching the current filters.
+The map recognizes eight broad game categories. They are Action & Combat, Role-Playing, Strategy & Tactics, Adventure & Exploration, Simulation & Management, Racing & Sports, Puzzles & Casual, and Horror & Survival. Labels anchor to real games in representative neighborhoods, with short leader lines when space is tight at the widest zoom. The Categories key lists all eight on desktop and smaller screens. Click a category or activate it with the keyboard to zoom to its neighborhood among the games matching the current filters.
 
 Select a game and open **Map neighbors** to see up to four nearby games on the current map. **Also similar** marks games that appear in the current Similar Games list. **Zoom to neighbors** frames the selected game and its neighbors.
 
@@ -77,18 +77,27 @@ The deployment target is static files under `dist/client`. A browser Web Worker 
 
 Source UI files remain directly under `dist/`; large source catalogs under `dist/data` are build inputs. `.openai/hosting.json` preserves the existing Site identity and access policy and selects `dist/client` for static hosting. The generated Wrangler configuration also serves only static assets. The reference API bundle at `dist/server/index.js` is retained for checks and is excluded from the deployment package.
 
-### Public deployment
+### Cloudflare preview
 
-`wrangler.production.json` is the production configuration for
-`https://findmynextgame.app/`. It serves only `dist/client`, binds the custom
-domain to the `checkpoint` Worker, and disables `workers.dev` and preview URLs.
-The generated `dist/server/wrangler.json` remains a route-free reference target;
-do not use it to update the public deployment.
+Build and test each release, then deploy it to the separate `checkpoint-preview`
+Worker. Wrangler prints its stable `workers.dev` URL. Check search, game details,
+recommendations, and map controls on that URL before promoting the build.
 
 ```sh
 npm run build:production
 npm run check
 PATH="$PWD/.venv/bin:$PATH" npm test
+npx --yes wrangler@4.173.1 deploy --config wrangler.preview.json
+```
+
+### Public deployment
+
+After preview review, deploy the same `dist/client` build with
+`wrangler.production.json`. It binds `https://findmynextgame.app/` to the
+`checkpoint` Worker and disables its `workers.dev` and preview URLs. The generated
+`dist/server/wrangler.json` serves the reference API for comparison.
+
+```sh
 npx --yes wrangler@4.173.1 deploy --config wrangler.production.json \
   --message "Checkpoint release $(git rev-parse HEAD)"
 ```

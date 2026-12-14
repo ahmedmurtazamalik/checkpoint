@@ -1,0 +1,105 @@
+.walkthrough-replay {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.walkthrough-dialog {
+  --walkthrough-shade: rgb(6 9 15 / .72);
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui, 'DM Sans', Arial, sans-serif);
+}
+
+.walkthrough-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.walkthrough-dialog[data-placement='top'] { align-items: start; }
+.walkthrough-dialog[data-placement='bottom'] { align-items: end; }
+.walkthrough-dialog::backdrop { background: transparent; }
+.walkthrough-dialog[data-placement='center']::backdrop { background: var(--walkthrough-shade); }
+
+.walkthrough-spotlight {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 150vmax var(--walkthrough-shade);
+}
+
+.walkthrough-card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 380px);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 25px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--panel-radius);
+  background: var(--surface-solid);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .28);
+}
+
+.walkthrough-step {
+  margin: 0 0 9px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.walkthrough-card h2 {
+  margin: 0;
+  color: var(--ink-strong);
+  font-family: var(--font-display, 'Manrope', Arial, sans-serif);
+  font-size: clamp(21px, 5vw, 26px);
+  line-height: 1.2;
+}
+
+.walkthrough-card h2:focus { outline: none; }
+
+.walkthrough-description {
+  margin: 10px 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.walkthrough-actions,
+.walkthrough-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.walkthrough-actions { justify-content: space-between; }
+
+.walkthrough-actions button {
+  min-height: 44px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.walkthrough-actions button:hover { background: var(--surface-hover); }
+
+.walkthrough-actions .walkthrough-next,
+.walkthrough-actions .walkthrough-next:hover {
+  padding-inline: 14px;
+  background: var(--accent);
+  color: var(--surface-solid);
+}

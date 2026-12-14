@@ -119,17 +119,17 @@ input[type=range]{background:linear-gradient(to right,var(--accent) 0,var(--acce
 .detail-close:focus-visible{outline-offset:2px}
 .detail-panel .game-eyebrow{padding-right:30px}
 #mobile-detail-toggle{display:none}
-@keyframes status-pulse{50%{opacity:.2;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent)}}
+@keyframes status-pulse{50%{opacity:.35;transform:scale(1.5)}}
 @media(min-width:1600px){.game-title{font-size:27px}.game-cover-title{font-size:23px}.recommendation-art{width:63px;height:45px}.recommendation-card{min-height:64px}.game-description{font-size:12px}.game-meta{font-size:11px}.game-tag{font-size:10px}.game-rating{font-size:11px}.game-eyebrow{font-size:11px}.map-legend{gap:17px}.refine-panel{width:284px}.panel-heading .eyebrow{font-size:9px}}
 @media(min-width:1001px) and (max-height:800px){.weight-control{margin-bottom:13px}.weight-label{font-size:11px;margin-bottom:6px}.control-hint{font-size:10px;margin-top:12px;margin-bottom:13px}.panel-heading .eyebrow{font-size:9px}.range-labels{font-size:9px}.game-description{font-size:11px}.game-title{font-size:23px}.panel-heading h2{font-size:15px}.game-hero{height:138px}}
 @media(min-width:1001px) and (max-width:1190px){.refine-panel{width:253px}.game-title{font-size:23px}.game-description{font-size:11px}.game-tag{font-size:9px}.recommendation-name{font-size:11px}.recommendation-reason{font-size:10px}.section-heading>span:not(.section-label){font-size:8px}.map-legend{gap:10px}.map-legend>span{font-size:9px}.map-legend .legend-more{display:none}}
 @media(min-width:1001px) and (max-width:960px){.refine-panel{width:236px}.weight-label{font-size:11px}.panel-heading .eyebrow{font-size:8px}.preset-tabs button{font-size:10px}.control-hint{font-size:10px}.game-detail-body{padding-left:14px;padding-right:14px}.recommendation-art{width:47px;height:36px}.recommendation-name{font-size:11px}.recommendation-reason{font-size:9px}.recommendation-rank{font-size:9px}.game-tag{font-size:9px}.section-heading{flex-wrap:wrap;row-gap:1px}.section-heading>span:not(.section-label){font-size:9px}.game-title{font-size:22px}.game-meta{font-size:10px}.game-rating{font-size:9px}.game-eyebrow{font-size:10px}#layout-status{top:87px;font-size:9px}.detail-footer>a,.detail-footer>button{font-size:9px}}
 @media(max-width:1000px){
   .map-intro .eyebrow{font-size:9px}.map-intro p{font-size:11px}.panel-heading .eyebrow{font-size:9px}.preset-tabs button{font-size:11px}.control-hint{font-size:11px}.weight-label{font-size:12px}.weight-label output{font-size:10px}.filter-details summary{font-size:11px}.filter-fields label{font-size:10px}.filter-fields select{font-size:11px}.refine-footer,.refine-footer .text-button{font-size:10px}.range-labels{font-size:10px}
-  .detail-panel{transition:height .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s;max-height:calc(100dvh - 145px)}
+  .detail-panel{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s;max-height:calc(100dvh - 145px)}
   .detail-panel.is-expanded{height:min(620px,calc(100dvh - 145px))}
   .detail-panel.is-collapsed{transform:translateY(calc(100% + 12px));opacity:0;pointer-events:none}
-  .detail-panel.is-expanded #detail-content{display:block}
+  .detail-panel.is-expanded #detail-content{display:block;animation:panel-enter .18s ease-out}
   .detail-panel.is-expanded .game-hero{position:relative;height:150px;min-height:150px}
   .game-hero-kicker{font-size:8px;top:13px;left:13px;letter-spacing:1px}
   .game-cover-title{font-size:16px;left:13px;right:13px;bottom:16px;letter-spacing:-.4px}
@@ -402,22 +402,128 @@ body[data-theme] #detail-content .section-heading :is(h2,h3){
   line-height:1.45;
 }
 
-/* Keep the original lower edge while the refinement form grows upward. */
-body[data-theme] #refine-panel{
-  top:auto;
-  bottom:101px;
-  height:auto;
-  max-height:none;
-  overflow:visible;
+/* Floating controls share the space between the header and map navigation. */
+body{
+  --atlas-header-height:77px;
+  --atlas-navigation-bottom:35px;
+  --atlas-panel-top:calc(var(--atlas-header-height) + 12px);
+  --atlas-navigation-clearance:calc(var(--atlas-navigation-bottom) + 46px);
+  --atlas-panel-room:max(0px,calc(100dvh - var(--atlas-panel-top) - var(--atlas-navigation-clearance)));
 }
+.map-navigation{bottom:var(--atlas-navigation-bottom)}
+#refine-panel{
+  --refine-bottom:101px;
+  top:auto;
+  bottom:var(--refine-bottom);
+  height:auto;
+  max-width:calc(100% - 32px);
+  max-height:var(--refine-max-height,max(0px,calc(100dvh - var(--atlas-panel-top) - var(--refine-bottom))));
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block-start:64px;
+}
+#refine-panel > .panel-heading{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:var(--surface-solid);
+  padding-bottom:9px;
+  margin-bottom:-9px;
+}
+#refine-panel .preset-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px;
+  container:preset-options / inline-size;
+}
+#refine-panel .preset-tabs > button{
+  display:flex;
+  flex:1 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:30px;
+  padding-inline:4px;
+  border-inline:0;
+  line-height:1.25;
+  text-align:center;
+  white-space:nowrap;
+}
+@container preset-options (max-width:190px){
+  #refine-panel .preset-tabs > button{flex-basis:calc(50% - 1px)}
+}
+.panel-heading > div{min-width:0;overflow-wrap:anywhere}
+.panel-heading > .panel-close{flex:none}
+.category-list{
+  max-height:var(--atlas-panel-room);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.map-navigation > .category-legend[open]{z-index:27}
+.search-results{
+  max-height:min(370px,max(0px,calc(100dvh - var(--atlas-header-height) - 16px)));
+  overscroll-behavior:contain;
+}
+.sources-dialog{overscroll-behavior:contain}
 @media(min-width:1600px){
-  body[data-theme] #refine-panel{bottom:107px}
+  body{--atlas-header-height:84px;--atlas-navigation-bottom:42px}
+  #refine-panel{--refine-bottom:107px}
 }
 @media(max-height:800px) and (min-width:1001px){
-  body[data-theme] #refine-panel{bottom:82px}
+  #refine-panel{--refine-bottom:var(--atlas-navigation-clearance)}
 }
 @media(max-width:1000px){
-  body[data-theme] #refine-panel{bottom:24px}
+  body{
+    --atlas-header-height:64px;
+    --atlas-navigation-bottom:25px;
+    --atlas-navigation-clearance:calc(var(--atlas-navigation-bottom) + var(--mobile-map-control-size,35px) + 55px);
+  }
+  #map-stage{--atlas-panel-gap:12px}
+  #map-stage:has(#map-neighbors:not([hidden])){
+    --atlas-panel-gap:56px;
+    --atlas-detail-room:max(0px,calc(var(--atlas-panel-room) - var(--atlas-panel-gap)));
+    --atlas-theme-room:var(--atlas-detail-room);
+  }
+  #refine-panel{--refine-bottom:var(--atlas-navigation-clearance)}
+  #detail-panel{
+    bottom:var(--atlas-navigation-clearance);
+    max-height:var(--atlas-detail-room,var(--atlas-panel-room));
+  }
+  #detail-panel.is-expanded{height:min(620px,var(--atlas-detail-room,var(--atlas-panel-room)))}
+  #refine-panel:not([hidden]) ~ #detail-panel{pointer-events:auto}
+  .map-navigation .category-list{max-height:var(--atlas-panel-room)}
+  .header-actions .toolbar-button span:not(.new-dot){display:none}
+  .search-results{inset:var(--atlas-panel-top) 16px auto;max-height:var(--atlas-panel-room)}
+}
+@media(min-width:550px) and (max-width:1000px){
+  #refine-panel:not([hidden]) ~ #detail-panel{left:283px}
+  #refine-panel:not([hidden]) ~ #theme-panel{max-width:min(360px,calc(100% - 299px))}
+  #refine-panel:not([hidden]) ~ #detail-panel #detail-content{grid-template-columns:minmax(70px,30%) minmax(0,1fr)}
+}
+@media(max-width:549px){
+  #map-stage{
+    --atlas-split-room:max(0px,calc((var(--atlas-panel-room) - var(--atlas-panel-gap)) / 2));
+  }
+  #map-stage:has(#refine-panel:not([hidden])):has(#theme-panel:not([hidden])){
+    --refine-max-height:var(--atlas-split-room);
+    --atlas-theme-room:var(--atlas-split-room);
+  }
+  #map-stage:has(#refine-panel:not([hidden])):has(#detail-panel:not([hidden])){
+    --atlas-detail-room:var(--atlas-split-room);
+    --atlas-detail-height:min(210px,var(--atlas-detail-room));
+  }
+  #map-stage:has(#refine-panel:not([hidden])):has(#detail-panel.is-expanded:not([hidden])){
+    --atlas-detail-height:min(620px,var(--atlas-detail-room));
+  }
+  #map-stage:has(#detail-panel:not([hidden])) #refine-panel:not([hidden]){
+    --refine-bottom:calc(var(--atlas-navigation-clearance) + var(--atlas-detail-height) + var(--atlas-panel-gap));
+  }
+  .search-wrap{min-width:0}
+}
+@media(max-width:549px) and (max-height:520px){
+  #map-stage:has(:is(#theme-panel,#detail-panel):not([hidden])) #refine-panel{scroll-padding-block-start:0}
+  #map-stage:has(:is(#theme-panel,#detail-panel):not([hidden])) #refine-panel > .panel-heading{position:relative}
 }
 
 .map-neighbors{
@@ -520,14 +626,45 @@ body[data-theme] #refine-panel{
   .map-neighbors{left:var(--map-neighbors-left,43px);bottom:var(--map-neighbors-bottom,92px)}
 }
 @media(max-width:1000px){
-  .map-neighbors{z-index:24;left:var(--map-neighbors-left,16px);bottom:var(--map-neighbors-bottom,112px)}
+  .map-neighbors{z-index:26;left:var(--map-neighbors-left,16px);bottom:var(--map-neighbors-bottom,var(--atlas-navigation-clearance))}
   .map-neighbors>summary{min-height:42px}
-  body[data-theme] #refine-panel.is-neighbor-constrained{
-    max-height:var(--map-neighbors-refine-max-height);
-    overflow:auto;
-    overscroll-behavior:contain;
-  }
 }
 @media(pointer:coarse){
   .map-neighbors>summary,.map-neighbor-list button,.map-neighbor-zoom{min-height:44px}
+}
+
+.map-selection-pulse{
+  position:absolute;
+  inset:0 auto auto 0;
+  pointer-events:none;
+}
+.map-selection-pulse::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  translate:-50% -50%;
+  border:1px solid var(--map-selection);
+  border-radius:50%;
+  animation:map-selection-pulse 2.6s linear infinite;
+}
+@keyframes map-selection-pulse{
+  from{opacity:.25;transform:scale(1)}
+  to{opacity:0;transform:scale(var(--pulse-scale))}
+}
+.map-navigation button{touch-action:manipulation}
+body{--mobile-map-control-size:35px}
+@media(pointer:coarse){
+  body{--mobile-map-control-size:44px}
+  .map-navigation>.zoom-control{min-height:calc(var(--mobile-map-control-size) + 2px)}
+  .map-navigation .zoom-control .icon-button{
+    width:var(--mobile-map-control-size);
+    height:var(--mobile-map-control-size);
+  }
+  body[data-theme=atlas] :is(.app-header,.floating-panel,.zoom-control,.map-nav-button,.map-legend,#layout-status,.map-neighbors){
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .map-selection-pulse{display:none}
 }

@@ -1,7 +1,7 @@
 /* Four illustrated worlds. Frames and ornaments are original CSS/SVG artwork. */
 
 /* Eight destinations, with a compact, scrollable list on every screen size. */
-.theme-panel{width:360px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 116px);display:flex;flex-direction:column;overflow:hidden}
+.theme-panel{top:var(--atlas-panel-top);width:360px;max-width:calc(100vw - 32px);max-height:max(0px,calc(100dvh - var(--atlas-panel-top) - 16px));display:flex;flex-direction:column;overflow:hidden}
 .theme-panel .panel-heading,.theme-intro,.theme-footnote{flex-shrink:0}
 .theme-panel .panel-heading{padding:20px 20px 0}
 .theme-panel .panel-heading h2{font-size:18px}
@@ -294,7 +294,7 @@ body[data-theme=hallownest] .theme-copy small{font-size:14px}
 body[data-theme=hallownest] .theme-footnote,body[data-theme=hallownest] .theme-intro{font-size:13px}
 
 @media(min-width:1600px){
-  .theme-panel{width:380px;max-height:calc(100dvh - 129px)}
+  .theme-panel{width:380px}
   body[data-theme=hallownest] .map-intro{top:135px}
   body[data-theme=hallownest] .brand-wordmark{font-size:32px}
   body[data-theme=elden-ring] .brand-wordmark,body[data-theme=skyrim] .brand-wordmark{font-size:29px}
@@ -311,7 +311,7 @@ body[data-theme=hallownest] .theme-footnote,body[data-theme=hallownest] .theme-i
   body[data-theme=hallownest] .game-title{font-size:28px}
 }
 @media(max-width:1000px){
-  .theme-panel{right:16px;top:76px;width:360px;max-height:calc(100dvh - 98px);max-width:calc(100vw - 32px);overflow:hidden}
+  .theme-panel{right:16px;width:360px;max-height:var(--atlas-theme-room,var(--atlas-panel-room))}
   .theme-panel .panel-heading{padding-top:17px}
   .theme-panel .panel-heading h2{font-size:18px}
   .theme-intro{margin-bottom:11px}
@@ -344,6 +344,10 @@ body[data-theme=hallownest] .theme-footnote,body[data-theme=hallownest] .theme-i
   body[data-theme=hallownest] .recommendation-reason{font-size:13px}
   body[data-theme=hallownest] .game-eyebrow{font-size:12px}
   body[data-theme=sheikah] .map-vignette:after{inset:8px 7px 15px;border-radius:14px}
+}
+@media(max-width:549px) and (max-height:600px){
+  .theme-panel{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .theme-options{flex-shrink:0;overflow:visible}
 }
 @media(max-width:390px){
   body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .brand-wordmark{font-size:21px}

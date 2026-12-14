@@ -6,11 +6,13 @@
   <meta name="theme-color" content="#0c0f14">
   <meta name="description" content="A living atlas of video games. Explore the connections, follow what you love, and find your next great game.">
   <title>Checkpoint — Find your next world</title>
-  <link rel="stylesheet" href="./styles.css?v=17">
-  <link rel="stylesheet" href="./game-themes.css?v=4">
-  <link rel="stylesheet" href="./classic-game-themes.css?v=2">
+  <link rel="stylesheet" href="./styles.css?v=20">
+  <link rel="stylesheet" href="./game-themes.css?v=5">
+  <link rel="stylesheet" href="./classic-game-themes.css?v=3">
   <link rel="stylesheet" href="./theme-fonts.css?v=1">
   <link rel="stylesheet" href="./theme-icons.css?v=4">
+  <link rel="stylesheet" href="./similarity-progress.css?v=1">
+  <link rel="stylesheet" href="./walkthrough.css?v=1">
 </head>
 <body data-theme="atlas">
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -50,7 +52,7 @@
   </header>
 
   <main id="map-stage" aria-label="Interactive map of games">
-    <canvas id="map-canvas" tabindex="0" aria-label="Game discovery map. Drag to pan, scroll to zoom, and select a game to explore its connections."></canvas>
+    <canvas id="map-canvas" tabindex="0" aria-label="Game discovery map. Drag to pan, pinch or scroll to zoom, and select a game to explore its connections."></canvas>
     <div class="map-vignette" aria-hidden="true"></div>
     <div class="map-intro" aria-hidden="true"><span class="eyebrow"><span class="live-dot"></span><span data-theme-copy="introEyebrow">EXPLORE THE CONNECTIONS</span></span><h1 data-theme-copy="introTitle">Find your next world.</h1><p data-theme-copy="introTagline">Every great game leads somewhere.</p></div>
     <div id="map-tooltip" class="map-tooltip" role="status" hidden></div>
@@ -91,6 +93,18 @@
     <aside id="detail-panel" class="floating-panel detail-panel" aria-label="Selected game details" hidden>
       <button id="close-detail" class="icon-button detail-close" type="button" aria-label="Close selected game" title="Close selected game"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       <div id="detail-content"></div>
+      <div class="recommendation-progress" id="recommendation-progress" hidden>
+        <svg viewBox="0 0 100 34" aria-hidden="true" focusable="false">
+          <path class="match-graph-base" d="M6 17H24L39 7H58L76 17H94M24 17L39 27H58L76 17M24 17H76"/>
+          <path class="match-graph-route match-graph-start" d="M6 17H24"/>
+          <path class="match-graph-route match-graph-compare" d="M24 17L39 7H58L76 17M24 17L39 27H58L76 17M24 17H76"/>
+          <path class="match-graph-route match-graph-found" d="M76 17H94"/>
+          <circle class="match-graph-source" cx="6" cy="17" r="3"/>
+          <circle cx="39" cy="7" r="2"/><circle cx="39" cy="27" r="2"/><circle cx="54" cy="17" r="2"/>
+          <circle class="match-graph-destination" cx="94" cy="17" r="3"/>
+        </svg>
+        <span id="recommendation-progress-text" role="status"></span>
+      </div>
     </aside>
 
     <details id="map-neighbors" class="map-neighbors" hidden>
@@ -107,7 +121,7 @@
     <div class="map-navigation" aria-label="Map navigation"><div class="zoom-control"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><span class="nav-rule"></span><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button></div><button id="reset-view" class="map-nav-button" aria-label="Reset map view" title="Reset map view"><svg class="icon"><use href="#i-compass"/></svg></button><button id="shuffle-button" class="map-nav-button surprise-button"><svg class="icon"><use href="#i-shuffle"/></svg><span data-theme-copy="shuffle">Surprise me</span></button>
     <details class="map-legend category-legend" aria-label="Game categories">
       <summary><span class="legend-label">Categories</span><span class="category-count">8</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-      <div class="category-list"><button type="button" data-category="0" aria-label="Zoom to Action &amp; Combat"><i style="--legend-color:var(--map-cluster-0)" aria-hidden="true"></i>Action &amp; Combat</button><button type="button" data-category="1" aria-label="Zoom to Role-Playing"><i style="--legend-color:var(--map-cluster-1)" aria-hidden="true"></i>Role-Playing</button><button type="button" data-category="2" aria-label="Zoom to Strategy"><i style="--legend-color:var(--map-cluster-2)" aria-hidden="true"></i>Strategy</button><button type="button" data-category="3" aria-label="Zoom to Worlds to Explore"><i style="--legend-color:var(--map-cluster-3)" aria-hidden="true"></i>Worlds to Explore</button><button type="button" data-category="4" aria-label="Zoom to Simulation"><i style="--legend-color:var(--map-cluster-4)" aria-hidden="true"></i>Simulation</button><button type="button" data-category="5" aria-label="Zoom to Racing &amp; Sports"><i style="--legend-color:var(--map-cluster-5)" aria-hidden="true"></i>Racing &amp; Sports</button><button type="button" data-category="6" aria-label="Zoom to Puzzles &amp; Play"><i style="--legend-color:var(--map-cluster-6)" aria-hidden="true"></i>Puzzles &amp; Play</button><button type="button" data-category="7" aria-label="Zoom to Shadows &amp; Survival"><i style="--legend-color:var(--map-cluster-7)" aria-hidden="true"></i>Shadows &amp; Survival</button></div>
+      <div class="category-list"><button type="button" data-category="0" aria-label="Zoom to Action &amp; Combat"><i style="--legend-color:var(--map-cluster-0)" aria-hidden="true"></i>Action &amp; Combat</button><button type="button" data-category="1" aria-label="Zoom to Role-Playing"><i style="--legend-color:var(--map-cluster-1)" aria-hidden="true"></i>Role-Playing</button><button type="button" data-category="2" aria-label="Zoom to Strategy &amp; Tactics"><i style="--legend-color:var(--map-cluster-2)" aria-hidden="true"></i>Strategy &amp; Tactics</button><button type="button" data-category="3" aria-label="Zoom to Adventure &amp; Exploration"><i style="--legend-color:var(--map-cluster-3)" aria-hidden="true"></i>Adventure &amp; Exploration</button><button type="button" data-category="4" aria-label="Zoom to Simulation &amp; Management"><i style="--legend-color:var(--map-cluster-4)" aria-hidden="true"></i>Simulation &amp; Management</button><button type="button" data-category="5" aria-label="Zoom to Racing &amp; Sports"><i style="--legend-color:var(--map-cluster-5)" aria-hidden="true"></i>Racing &amp; Sports</button><button type="button" data-category="6" aria-label="Zoom to Puzzles &amp; Casual"><i style="--legend-color:var(--map-cluster-6)" aria-hidden="true"></i>Puzzles &amp; Casual</button><button type="button" data-category="7" aria-label="Zoom to Horror &amp; Survival"><i style="--legend-color:var(--map-cluster-7)" aria-hidden="true"></i>Horror &amp; Survival</button></div>
     </details>
     </div>
     <div class="map-status"><span id="catalog-count">Loading catalog</span><span class="status-divider">·</span><button id="sources-button" class="text-button"><span data-theme-copy="aboutButton">About this atlas</span> <svg class="icon"><use href="#i-info"/></svg></button></div>
@@ -115,7 +129,24 @@
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 
-  <dialog id="sources-dialog" class="sources-dialog" aria-labelledby="sources-title"><div class="dialog-heading"><span class="eyebrow" data-theme-copy="aboutEyebrow">BEHIND THE CONNECTIONS</span><button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-mark" aria-hidden="true">c.</div><h2 id="sources-title" data-theme-copy="aboutTitle">A little direction. A lot to discover.</h2><p data-theme-copy="aboutIntro">Checkpoint is an interactive atlas of games. Find a familiar starting point, adjust what matters to you, and explore the connections.</p><div id="sources-content"><h3>How the map works</h3><p>Games are connected through their gameplay, combat, exploration, stories, atmosphere, and challenge. Your preferences change both the recommendations and the landscape. Popularity gives well-loved games priority among relevant matches.</p><h3>The catalog</h3><p>The current catalog is an initial collection. Rankings and map positions are exploratory, and will improve as the catalog grows.</p></div><div class="dialog-footer" data-theme-copy="aboutFooter">Made for the joy of finding your next great game.</div></dialog>
-  <script type="module" src="./app.js?v=46"></script>
+  <dialog id="sources-dialog" class="sources-dialog" aria-labelledby="sources-title"><div class="dialog-heading"><span class="eyebrow" data-theme-copy="aboutEyebrow">BEHIND THE CONNECTIONS</span><button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-mark" aria-hidden="true">c.</div><h2 id="sources-title" data-theme-copy="aboutTitle">A little direction. A lot to discover.</h2><p data-theme-copy="aboutIntro">Checkpoint is an interactive atlas of games. Find a familiar starting point, adjust what matters to you, and explore the connections.</p><button id="replay-walkthrough" class="walkthrough-replay text-button" type="button">Take the tour <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button><div id="sources-content"><h3>How the map works</h3><p>Games are connected through their gameplay, combat, exploration, stories, atmosphere, and challenge. Your preferences change both the recommendations and the landscape. Popularity gives well-loved games priority among relevant matches.</p><h3>The catalog</h3><p>The current catalog is an initial collection. Rankings and map positions are exploratory, and will improve as the catalog grows.</p></div><div class="dialog-footer" data-theme-copy="aboutFooter">Made for the joy of finding your next great game.</div></dialog>
+
+  <dialog id="walkthrough-dialog" class="walkthrough-dialog" aria-labelledby="walkthrough-title" aria-describedby="walkthrough-description">
+    <div id="walkthrough-spotlight" class="walkthrough-spotlight" aria-hidden="true" hidden></div>
+    <div class="walkthrough-card">
+      <p id="walkthrough-step" class="walkthrough-step"></p>
+      <h2 id="walkthrough-title" tabindex="-1" aria-describedby="walkthrough-step walkthrough-description"></h2>
+      <p id="walkthrough-description" class="walkthrough-description"></p>
+      <div class="walkthrough-actions">
+        <button id="walkthrough-skip" type="button">Skip tour</button>
+        <div>
+          <button id="walkthrough-back" type="button" hidden>Back</button>
+          <button id="walkthrough-next" type="button" class="walkthrough-next">Next</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="./app.js?v=51"></script>
+  <script type="module" src="./walkthrough.js?v=1"></script>
 </body>
 </html>

@@ -266,8 +266,29 @@ function inspectModule(url,from=source){
 const entry=[...html.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g)];
 assert(entry.length>0,'Production needs a module entry point');
 for(const [,url] of entry)inspectModule(url);
-for(const required of ['theme-copy.js','theme-cartography.js','classic-cartography.js','theme-icons.js','raster-clarity.js','map-bounds.js'])assert(reachable.has(required),`${required} must be reachable from the production entry point`);
+for(const required of ['theme-copy.js','theme-cartography.js','classic-cartography.js','theme-icons.js','raster-clarity.js','map-bounds.js','registered-background.js'])assert(reachable.has(required),`${required} must be reachable from the production entry point`);
 assert(!reachable.has('hallownest-geometry.js'),'Retired generated-room geometry must not remain in the production module graph');
+
+const registeredSource=path.join(source,'theme-assets/registered/manifest.json');
+if(fs.existsSync(registeredSource)){
+  const descriptor=JSON.parse(copied('theme-assets/registered/manifest.json'));
+  const manifest=JSON.parse(fs.readFileSync(path.join(client,'runtime-manifest.json')));
+  const mapBytes=fs.readFileSync(path.join(client,manifest.mapUrl));
+  const mapSha256=crypto.createHash('sha256').update(mapBytes).digest('hex');
+  if(descriptor.mapSha256===mapSha256){
+    assert.deepEqual(manifest.registeredBackgrounds,{...descriptor,themes:Object.fromEntries(
+      Object.entries(descriptor.themes).map(([theme,url])=>[theme,`${url}?v=${manifest.version}`]),
+    )},'The runtime must attach the theme sheets for the exact packed map');
+    assert.deepEqual(Object.keys(descriptor.themes).sort(),Object.keys(previewClasses).sort());
+    const artworkHashes=new Set();
+    for(const url of Object.values(descriptor.themes)){
+      const bytes=copied(url.slice(2));
+      assert.equal(bytes.toString('ascii',8,12),'WEBP','Each registered style must have a WebP sheet');
+      artworkHashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
+    }
+    assert.equal(artworkHashes.size,8,'All eight themes must have distinct registered artwork');
+  }else assert.equal(manifest.registeredBackgrounds,undefined,'A mismatched theme sheet must fall back to the scenic backgrounds');
+}
 
 // The Sites limit applies to the complete expanded upload, including metadata.
 let totalBytes=0;

@@ -3,6 +3,7 @@ import {baselineBounds,decorativeBaselineBounds,imageWorldBounds,clippedImageRec
 import {rasterDetailOpacity} from '../dist/raster-clarity.js';
 import {GameMap} from '../dist/map-engine.js';
 import {buildHallownestPassages,drawHallownestPassages} from '../dist/hallownest-passages.js';
+import {RegisteredBackground} from '../dist/registered-background.js';
 
 for(const [width,height] of [[1874,921],[1280,720],[390,844],[320,568],[4000,2000],[1,1]]){
   const iw=1536,ih=1024,r=coverImageRect(iw,ih,width,height);
@@ -77,7 +78,7 @@ const roomBounds=cartography.decorativeBounds,caveWorld=hallownestImageWorldBoun
 assert(Math.abs(caveWorld.width/caveWorld.height-4/3)<1e-9,'The generated map must preserve its intrinsic aspect');
 assert(Math.abs(caveWorld.x+caveWorld.width/2-roomBounds.x)<1e-9);
 assert(Math.abs(caveWorld.y+caveWorld.height/2-roomBounds.y)<1e-9);
-function captureMap(map){
+function captureMap(map,options){
   const draws=[],ctx={
     save(){},restore(){},
     translate(){assert.fail('Hallownest art must not tile');},
@@ -86,12 +87,13 @@ function captureMap(map){
     createRadialGradient(){return {addColorStop(){}};},
     fillRect(...args){draws.push({kind:'matte',args});},
   };
-  assert.equal(cartography.drawBackground(ctx,map),true);return draws;
+  assert.equal(cartography.drawBackground(ctx,map,options),true);return draws;
 }
 const hk={theme:'hallownest',width:1280,height:720,camera:{x:roomBounds.x,y:roomBounds.y,zoom:.04}};
 const initial=captureMap(hk);
 assert.deepEqual(initial.map(draw=>draw.kind),['image','matte','image'],'The contrast matte must sit between the screenshot and map overlay');
 assert.equal(initial[0].args[0],scene);
+assert.deepEqual(captureMap(hk,{registeredRooms:true}),initial.slice(0,2),'The refreshed chambers replace the old map and passages while the native scene stays visible');
 const initialArgs=initial[2].args;
 assert.equal(initialArgs[0],overlay);
 assert.equal(initial[2].filter,'none');assert.equal(initial[2].blend,'source-over');assert(initial[2].alpha>0&&initial[2].alpha<=1);
@@ -123,6 +125,70 @@ cartography.setTheme('atlas');cartography.setTheme('hallownest');assert.equal(re
 assert.deepEqual(split,before,'Decorative cartography must never edit game positions or visibility');
 cartography.destroy();assert(images.every(image=>image.onload===null&&image.onerror===null),'Destroying the map must detach late image callbacks');
 assert.equal(cartography.images.size,0,'Destroying the map must release the artwork cache');
+
+{
+  const images=[],requests=[],draws=[];
+  let redraws=0;
+  const map={theme:'night-city',width:120,height:100,camera:{x:70,y:70,zoom:1}};
+  const context={save(){},restore(){},drawImage(...args){draws.push(args);}};
+  const world={x:20,y:30,width:100,height:80};
+  const artwork=new RegisteredBackground({
+    redraw:()=>redraws++,
+    imageFactory:()=>{
+      const image={naturalWidth:1000,naturalHeight:800,set src(url){requests.push(url);}};
+      images.push(image);
+      return image;
+    },
+  });
+  const themes=Object.fromEntries(['atlas','night-city','frontier','hallownest'].map(theme=>[theme,`./theme-assets/registered/${theme}.webp?v=preview1`]));
+  artwork.setTheme('atlas');
+  assert.equal(requests.length,0,'A theme must wait for the map-specific registration');
+  artwork.setBaseline({format:'checkpoint-theme-backgrounds-v1',world,themes});
+  assert.deepEqual(requests,[themes.atlas]);
+  artwork.setTheme('night-city');
+  assert.deepEqual(requests,[themes.atlas,themes['night-city']],'Load only the active theme');
+  images[0].onload();
+  assert.equal(redraws,0,'A late theme asset must not redraw a different theme');
+  images[1].onload();
+  assert.equal(redraws,1);
+  assert(artwork.readyFor('night-city'));
+  assert(artwork.draw(context,map));
+  assert.deepEqual(draws[0],[images[1],0,0,1000,800,10,10,100,80],'Draw the sheet at its world rectangle');
+  map.camera.x+=15;
+  assert(artwork.draw(context,map));
+  assert.deepEqual(draws[1],[images[1],50,0,950,800,0,10,95,80],'Pan and crop the sheet with the camera, without recentering it');
+  assert.equal(artwork.draw(context,{...map,camera:{...map.camera,zoom:256}}),false,'Keep dots readable after the sheet exceeds its raster detail');
+  assert.equal(artwork.draw(context,{...map,camera:{...map.camera,x:1e6}}),false,'Outside the sheet, allow ambient cartography to show through');
+  artwork.setTheme('atlas');
+  assert(artwork.readyFor('atlas') && requests.length===2,'Reuse the recently loaded theme');
+  artwork.setTheme('frontier');
+  artwork.setTheme('hallownest');
+  assert.equal(artwork.images.size,3,'Bound the number of retained decoded sheets');
+  assert(artwork.replacesLegacyFor('hallownest'),'A pending chamber sheet must keep legacy fills off the scene');
+  assert(!artwork.readyFor('hallownest'),'A pending replacement does not draw');
+  assert(!artwork.replacesLegacyFor('atlas'),'Replacement applies only to the active theme');
+  images[3].onerror();
+  assert(!artwork.readyFor('hallownest'),'Keep legacy artwork visible when the new sheet fails');
+  assert(!artwork.replacesLegacyFor('hallownest'),'A failed replacement must allow fallback');
+  assert.equal(redraws,2,'An active image failure must redraw with the fallback available');
+  artwork.destroy();
+  assert.equal(images[2].onload,null);
+  assert.equal(artwork.images.size,0);
+}
+
+{
+  const layers=[];
+  const map=Object.assign(Object.create(GameMap.prototype),{
+    theme:'atlas', camera:{x:50,y:50,zoom:1}, width:100, height:100, dpr:1, palette:{bg:'#0c0f14'},
+    terrainRegions:[{x:50,y:50,rx:50,ry:50,i:0}],
+    terrainCtx:{setTransform(){},fillRect(){},fillText(){},beginPath(){assert.fail('Atlas must not trace cluster boundaries');}},
+    atlasBackground:{draw(){layers.push('atlas');}},
+    drawGrid(){layers.push('grid');},
+    registeredBackground:{replacesLegacyFor(){return false;},draw(){layers.push('registered');}},
+  });
+  map.drawTerrainLayer({left:0,top:0,right:100,bottom:100});
+  assert.deepEqual(layers,['atlas','grid','registered'],'Atlas should retain its artwork and grid');
+}
 
 const pointCloud=(x,y,count,region)=>Array.from({length:count},(_,i)=>({x:x+i%4,y:y+Math.floor(i/4),region}));
 const islandNodes=[...pointCloud(48,49,40,0),...pointCloud(-70,49,12,3),...pointCloud(-140,55,9,5),

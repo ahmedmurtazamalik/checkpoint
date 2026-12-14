@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import {buildOverviewGeometry,compactIslands} from '../dist/layout-geometry.js';
 import {readDynamicGraph,generateDynamicLayout} from '../dist/dynamic-layout-worker.js';
 import {findCategoryAnchors} from '../dist/category-anchors.js';
-import {GameMap} from '../dist/map-engine.js';
+import {GameMap,overviewBounds} from '../dist/map-engine.js';
 import {SpatialIndex,worldToScreen} from '../dist/spatial-index.js';
 
 const root=new URL('../dist/client/',import.meta.url),read=name=>fs.readFileSync(new URL(name,root));
@@ -61,4 +61,24 @@ for(const anchor of anchors){
   const nearest=nodes.map(node=>({region:node.region,distance:(node.x-anchor.x)**2+(node.y-anchor.y)**2})).sort((a,b)=>a.distance-b.distance).slice(0,30);
   assert(nearest.filter(node=>node.region===anchor.i).length>=18,`Category ${anchor.i} must label its own neighborhood, rather than a nearby unrelated cluster`);
 }
+
+const rect={left:321,top:109,right:1408,bottom:814};
+const desktop=Object.assign(Object.create(GameMap.prototype),{width:1440,height:900,nodes,availableRect:()=>rect});
+const occupied=overviewBounds(nodes);
+const worldCenter=(occupied.minX+occupied.maxX)/2;
+const assertCentered=camera=>{
+  const {x}=worldToScreen(worldCenter,0,camera,desktop.width,desktop.height);
+  assert(Math.abs(x-(rect.left+rect.right)/2)<(rect.right-rect.left)*.03,
+    'The occupied map must center in its usable area, even with a distant category anchor');
+  for(const anchor of anchors){
+    const point=worldToScreen(anchor.x,anchor.y,camera,desktop.width,desktop.height);
+    assert(point.x>=rect.left-1e-8&&point.x<=rect.right+1e-8&&point.y>=rect.top-1e-8&&point.y<=rect.bottom+1e-8,
+      'Centering must keep representative category islands in the opening view');
+  }
+};
+desktop.resetView(false);
+assertCentered(desktop.camera);
+rect.left=32;
+desktop.constrainZoom({reframeOverview:true});
+assertCentered(desktop.targetCamera);
 console.log('Layout packaging checks passed: compact and spaced overview, stable opening coverage, identical interactive base, exact Balanced reset, and locally representative category anchors.');

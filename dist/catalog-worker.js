@@ -1,4 +1,4 @@
-import {createRuntime,ApiError} from './catalog-runtime.js?v=3';
+import {createRuntime,ApiError} from './catalog-runtime.js?v=4';
 
 const CACHE_PREFIX='waypoint-catalog-',MAX_CACHE_ENTRIES=160,MAX_REQUESTS=8;
 let config,runtimePromise,assetCachePromise,active=false;
@@ -62,7 +62,12 @@ async function pump() {
         let result;
         if(task.method==='game')result=await engine.game(task.args.id,{signal:task.controller.signal});
         else if(task.method==='search')result=engine.search(task.args.query,task.args.limit);
-        else result=await engine.recommendations(task.args,{signal:task.controller.signal});
+        else result=await engine.recommendations(task.args,{
+          signal:task.controller.signal,cardLimit:task.cardLimit,
+          onProgress:task.progress?progress=>{
+            if(requests.has(task.id))self.postMessage({type:'progress',id:task.id,version:config.manifest.version,progress});
+          }:undefined,
+        });
         check(task.controller.signal);send(task.id,result);
       }catch(error){
         if(!error.status){runtimePromise=null;if(error.name!=='AssetFetchError')await clearAssetCache();}
@@ -85,5 +90,5 @@ self.onmessage=({data})=>{
   if(!config){fail(data.id,new ApiError('Catalog not initialized'));return;}
   if(!['game','search','recommendations'].includes(data.method)||!data.args||typeof data.args!=='object'||Array.isArray(data.args)){fail(data.id,new ApiError('Invalid catalog request'));return;}
   if(requests.has(data.id)||requests.size>=MAX_REQUESTS){fail(data.id,new ApiError('Too many catalog requests'));return;}
-  const task={id:data.id,method:data.method,args:data.args,controller:new AbortController()};requests.set(task.id,task);queue.push(task);void pump();
+  const task={id:data.id,method:data.method,args:data.args,cardLimit:data.cardLimit,progress:data.progress===true,controller:new AbortController()};requests.set(task.id,task);queue.push(task);void pump();
 };

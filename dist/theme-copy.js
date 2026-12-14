@@ -38,7 +38,7 @@ const ATLAS_COPY = Object.freeze({
     searchEmpty: 'No games found. Try another title or a genre.',
     mapLoading: 'Loading the atlas…',
     mapReshaping: 'Reshaping your world',
-    mapReady: 'Drag to explore · Scroll to zoom',
+    mapReady: 'Drag to explore · {zoomHint}',
     mapNoFactors: 'Turn up at least one slider to reshape the map',
     resetToast: 'Back to a balanced perspective',
     shuffleToast: 'A new path: {name}',
@@ -63,7 +63,7 @@ const ATLAS_COPY = Object.freeze({
     exploreGame: 'Explore {name}',
     themeActive: '{theme} theme',
     matchesUnavailable: 'Matches unavailable',
-    selectionOpened: 'Selected {name}. Similar games updated.',
+    selectionOpened: 'Selected {name}.',
     categoryFocused: 'Zoomed to {category}.',
 });
 
@@ -111,7 +111,7 @@ export const THEME_COPY = Object.freeze({
     searchEmpty: 'No signal found. Try another game title or a genre.',
     mapLoading: 'Connecting to the grid…',
     mapReshaping: 'Rewiring your grid',
-    mapReady: 'Drag across the grid · Scroll to zoom',
+    mapReady: 'Drag across the grid · {zoomHint}',
     mapNoFactors: 'Turn up at least one slider to reshape the grid',
     resetToast: 'Signal reset to balanced',
     shuffleToast: 'New signal: {name}',
@@ -136,7 +136,7 @@ export const THEME_COPY = Object.freeze({
     exploreGame: 'Tune in to {name}',
     themeActive: '{theme} theme',
     matchesUnavailable: 'Match scan unavailable',
-    selectionOpened: 'Selected {name}. Similar games updated.',
+    selectionOpened: 'Selected {name}.',
     categoryFocused: 'Zoomed to {category}.',
   }),
   frontier: Object.freeze({
@@ -178,7 +178,7 @@ export const THEME_COPY = Object.freeze({
     searchEmpty: 'No games found on this trail. Try another title or a genre.',
     mapLoading: 'Unfolding the trail map…',
     mapReshaping: 'Charting your trails',
-    mapReady: 'Drag to roam · Scroll to zoom',
+    mapReady: 'Drag to roam · {zoomHint}',
     mapNoFactors: 'Turn up at least one slider to redraw the trails',
     resetToast: 'Back to a balanced trail',
     shuffleToast: 'A fresh trail: {name}',
@@ -203,7 +203,7 @@ export const THEME_COPY = Object.freeze({
     exploreGame: 'Explore {name}',
     themeActive: '{theme} theme',
     matchesUnavailable: 'Matches unavailable',
-    selectionOpened: 'Selected {name}. Similar games updated.',
+    selectionOpened: 'Selected {name}.',
     categoryFocused: 'Zoomed to {category}.',
   }),
   wasteland: Object.freeze({
@@ -245,7 +245,7 @@ export const THEME_COPY = Object.freeze({
     searchEmpty: 'No game records found. Try another title or a genre.',
     mapLoading: 'Loading scanner map…',
     mapReshaping: 'Recalibrating your scanner map',
-    mapReady: 'Drag to survey · Scroll to zoom',
+    mapReady: 'Drag to survey · {zoomHint}',
     mapNoFactors: 'Turn up at least one slider to recalibrate the map',
     resetToast: 'Scanner restored to balanced settings',
     shuffleToast: 'Fresh find: {name}',
@@ -270,7 +270,7 @@ export const THEME_COPY = Object.freeze({
     exploreGame: 'Inspect {name}',
     themeActive: '{theme} theme',
     matchesUnavailable: 'Match scan unavailable',
-    selectionOpened: 'Selected {name}. Similar games updated.',
+    selectionOpened: 'Selected {name}.',
     categoryFocused: 'Zoomed to {category}.',
   }),
   'elden-ring': withAtlasCopy({
@@ -395,7 +395,8 @@ export const THEME_COPY = Object.freeze({
 export function themeText(theme, key, values = {}) {
   const copy = THEME_COPY[Object.hasOwn(THEME_COPY, theme) ? theme : 'atlas'];
   if (!Object.hasOwn(copy, key)) throw new Error(`Unknown theme copy key: ${String(key)}`);
+  const substitutions = key === 'mapReady' ? {zoomHint: 'Scroll to zoom', ...values} : values;
   return copy[key].replace(/\{(\w+)\}/g, (placeholder, name) =>
-    Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+    Object.hasOwn(substitutions, name) ? String(substitutions[name]) : placeholder,
   );
 }

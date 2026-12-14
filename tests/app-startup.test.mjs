@@ -270,6 +270,13 @@ navigating.categoryButtons[0].click();
 assert.equal(navigating.elements.get('map-announcement').textContent,announcement,'An unavailable category must not announce a successful move');
 assert.match(navigating.elements.get('app-toast')?.textContent||'',/no games.*filters/i,'An empty filtered category must explain why navigation did not move');
 
+const mobileMenus=await startup('',{viewportWidth:390});
+mobileMenus.elements.get('themes-toggle').click();
+assert(!mobileMenus.categoryMenu.open,'Opening Themes on a phone must close the overlapping Categories menu');
+mobileMenus.categoryMenu.open=true;
+mobileMenus.categoryMenu.dispatch('toggle');
+assert(mobileMenus.elements.get('theme-panel').hidden,'Opening Categories on a phone must close the overlapping Themes panel');
+
 function assertClosed(app,expectedUrl){
   assert.equal(app.state.selected,null,'Closing a game must clear the selected game');
   assert.equal(app.state.recommendations.length,0,'Closing a game must clear its matches');

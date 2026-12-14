@@ -1,8 +1,8 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=40';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=44';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
-import {CatalogClient} from './catalog-client.js?v=3';
-import {themeText} from './theme-copy.js?v=2';
+import {CatalogClient} from './catalog-client.js?v=4';
+import {themeText} from './theme-copy.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,12 +11,13 @@ const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier
 let saved={}; try{saved=JSON.parse(localStorage.getItem('waypoint-preferences') || '{}');}catch{}
 const savedTheme=saved.theme==='lands-between'?'wasteland':saved.theme;
 const state = {
-  games:[],selected:null,recommendations:[],weights:{...DEFAULT_WEIGHTS,...saved.weights},
+  games:[],selected:null,recommendations:[],recommendationCount:0,weights:{...DEFAULT_WEIGHTS,...saved.weights},
   popularityWeight:typeof saved.popularityWeight==='number'?saved.popularityWeight:DEFAULT_POPULARITY_WEIGHT,
   filters:{platform:'all',minRating:0,minYear:0},theme:Object.hasOwn(THEMES,savedTheme)?savedTheme:'atlas',
   preset:saved.preset || 'balanced',meta:null,catalog:null,layoutRequest:0,showMore:false,
 };
-const copy=(key,values={})=>themeText(state.theme,key,values);
+const coarsePointer=globalThis.matchMedia?.('(pointer: coarse)');
+const copy=(key,values={})=>themeText(state.theme,key,key==='mapReady'&&coarsePointer?.matches?{...values,zoomHint:'Pinch to zoom'}:values);
 function copyAttrs(key,values={}){return `data-theme-copy="${esc(key)}" data-theme-values="${esc(JSON.stringify(values))}"`;}
 function themed(key,values={},tag='span',attributes=''){return `<${tag} ${copyAttrs(key,values)}${attributes?' '+attributes:''}>${esc(copy(key,values))}</${tag}>`;}
 function setCopy(node,key,values={},suffix=''){if(!node)return;node.dataset.themeCopy=key;node.dataset.themeValues=JSON.stringify(values);node.dataset.themeSuffix=suffix;node.textContent=copy(key,values)+suffix;}
@@ -48,7 +49,8 @@ async function selectGame(game,options={}) {
   setPanel('theme',false);
   const request=++selectionRequest;
   detailsController?.abort();recommendationController?.abort();recommendationRequest++;
-  state.selected=game;state.recommendations=[];state.related=[];map.setSelection(game,[]);
+  if($('recommendation-progress'))$('recommendation-progress').hidden=true;
+  state.selected=game;state.recommendations=[];state.recommendationCount=0;state.related=[];map.setSelection(game,[]);
   syncMapNeighborMatches();
   if(options.focus!==false)map.focusGame(game.id);
   syncDetailPanel();
@@ -70,7 +72,7 @@ function clearSelection(){
   const game=state.selected;if(!game)return;
   selectionRequest++;recommendationRequest++;
   detailsController?.abort();recommendationController?.abort();
-  state.selected=null;state.recommendations=[];state.related=[];state.showMore=false;
+  state.selected=null;state.recommendations=[];state.recommendationCount=0;state.related=[];state.showMore=false;
   map.setSelection(null,[]);
   const panel=$('detail-panel'),toggle=$('mobile-detail-toggle');
   if(panel){panel.hidden=true;panel.classList.remove('is-open','is-expanded');}
@@ -97,19 +99,19 @@ function syncDetailPanel(){
 function setPanel(which,open){
   const panel=$(which+'-panel'),toggle=$(which==='theme'?'themes-toggle':which+'-toggle');if(!panel)return;
   const next=open??panel.hidden;
+  if(which==='theme'&&next&&innerWidth<=1000){
+    const categoryMenu=document.querySelector('.category-legend');
+    if(categoryMenu)categoryMenu.open=false;
+  }
   panel.hidden=!next;panel.classList.toggle('is-open',next);panel.setAttribute('aria-hidden',String(!next));
   toggle?.setAttribute('aria-expanded',String(next));toggle?.classList.toggle('is-active',next);
   if(which==='refine')positionMapNeighbors();
-  if(which==='theme')syncDetailPanel();else map?.constrainZoom();
+  if(which==='theme')syncDetailPanel();else map?.constrainZoom({reframeOverview:true});
   if(map)map.needsDraw=true;
 }
 function positionMapNeighbors(){
   const neighbors=$('map-neighbors');
-  const refinePanel=$('refine-panel');
-  if(!neighbors||neighbors.hidden){
-    refinePanel?.classList.remove('is-neighbor-constrained');
-    return;
-  }
+  if(!neighbors||neighbors.hidden)return;
   const stage=$('map-stage').getBoundingClientRect();
   const header=document.querySelector('.app-header').getBoundingClientRect();
   const navigation=document.querySelector('.map-navigation').getBoundingClientRect();
@@ -119,23 +121,14 @@ function positionMapNeighbors(){
     const rect=panel.getBoundingClientRect();
     return rect.width&&rect.height?rect:null;
   };
-  let refine=visibleRect('refine-panel');
+  const refine=visibleRect('refine-panel');
   const mobile=innerWidth<=1000;
   const besideRefine=refine&&(!mobile||stage.right-refine.right>=244);
-  const stackWithRefine=mobile&&!!refine&&!besideRefine;
-  const top=Math.max(header.bottom,stage.top)+8;
-  refinePanel?.classList.toggle('is-neighbor-constrained',stackWithRefine);
-  if(stackWithRefine){
-    // Reserve room above Refine and let each list scroll on short screens.
-    const height=refine.bottom-top;
-    const reserve=neighbors.open?Math.min(288,height*.44):46;
-    refinePanel.style.setProperty('--map-neighbors-refine-max-height',`${Math.max(100,height-reserve-10)}px`);
-    refine=visibleRect('refine-panel');
-  }
+  const top=Math.max(header.bottom,stage.top)+12;
   const left=(besideRefine?refine.right+12:navigation.left)-stage.left;
-  const lowerEdge=mobile?Math.min(navigation.top,visibleRect('detail-panel')?.top??Infinity,
-    visibleRect('theme-panel')?.top??Infinity,besideRefine?Infinity:refine?.top??Infinity):navigation.top;
-  const minHeight=neighbors.open?144:46;
+  const detail=visibleRect('detail-panel');
+  const lowerEdge=mobile?Math.min(navigation.top,detail?.top??(besideRefine?Infinity:refine?.top??Infinity)):navigation.top;
+  const minHeight=Math.min(neighbors.open?144:46,Math.max(0,stage.bottom-top));
   const bottom=Math.max(0,Math.min(stage.bottom-lowerEdge+10,stage.bottom-top-minHeight));
   neighbors.style.setProperty('--map-neighbors-left',`${left}px`);
   neighbors.style.setProperty('--map-neighbors-bottom',`${bottom}px`);
@@ -217,7 +210,7 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
       <div class="section-heading"><h2>Similar Games</h2>${themed('popularFirst',{},'span','id="recommendation-caption"')}</div>
       ${themed('distanceNote',{},'p','class="map-distance-note"')}
       <div id="recommendations-list" class="recommendations-list"></div>
-      <button class="more-matches" id="more-matches" type="button">${themed('moreMatches')}</button>
+      <button class="more-matches" id="more-matches" type="button" aria-expanded="false" aria-controls="recommendations-list" hidden>${themed('moreMatches')}</button>
       <section id="franchise-section"><div class="section-heading"><h2>${themed('relatedHeading')}</h2></div><div id="franchise-list"></div></section>
       ${!reviews&&game.audience?.source?`<p class="catalog-note" title="${esc(game.audience.definition||'An audience proxy from the available catalog metadata; not sales or player counts.')}">Popularity is estimated from ${esc(game.audience.source==='wikidata-sitelinks'?'cross-language coverage':game.audience.source)}. ${!game.steamId&&qualitySource.status!=='ready'&&specificTags.size<4?'Gameplay metadata is limited.':''}</p>`:''}
       <div class="detail-footer">${directSteamListing?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:informationUrl?`<a href="${esc(informationUrl)}" target="_blank" rel="noopener noreferrer">Game information <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">${themed('centerGame')} <span aria-hidden="true">⌖</span></button></div>
@@ -225,7 +218,11 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
   attachImageFallbacks($('detail-content'));
   $('description-toggle')?.addEventListener('click',e=>{const desc=$('detail-content').querySelector('.game-description');const expanded=desc.classList.toggle('is-expanded');e.currentTarget.innerHTML=expanded?'Read less <span aria-hidden="true">↙</span>':'Read more <span aria-hidden="true">↗</span>';e.currentTarget.setAttribute('aria-expanded',String(expanded));});
   $('focus-game')?.addEventListener('click',()=>map.focusGame(game.id));
-  $('more-matches')?.addEventListener('click',()=>{state.showMore=!state.showMore;renderRecommendations();});
+  $('more-matches')?.addEventListener('click',()=>{
+    state.showMore=!state.showMore;
+    renderRecommendations();
+    if($('recommendations-list')?.getAttribute('aria-busy')!=='true'&&state.showMore&&state.recommendations.length<Math.min(20,state.recommendationCount))updateRecommendations({expanding:true});
+  });
   renderFranchise();updateRecommendations();
   if(focus)map.focusGame(game.id);
   syncDetailPanel();
@@ -233,21 +230,76 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
   try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
   if(announce&&$('map-announcement'))setCopy($('map-announcement'),'selectionOpened',{name:game.name});
 }
-async function updateRecommendations(){
+async function updateRecommendations({expanding=false}={}){
   if(!state.selected||!state.games.length)return;
   const request=++recommendationRequest,selectedId=state.selected.id;
   recommendationController?.abort();
-  if(!Object.values(state.weights).some(v=>v>0)){state.recommendations=[];renderRecommendations();map.setSelection(state.selected,[]);return;}
+  const list=$('recommendations-list'),indicator=$('recommendation-progress'),status=$('recommendation-progress-text');
+  const caption=$('recommendation-caption');
+  const current=()=>request===recommendationRequest&&selectedId===state.selected?.id;
+  if(indicator)indicator.hidden=true;
+  if(!Object.values(state.weights).some(v=>v>0)){
+    list?.removeAttribute('aria-busy');
+    state.recommendations=[];state.recommendationCount=0;renderRecommendations();map.setSelection(state.selected,[]);
+    return;
+  }
   recommendationController=new AbortController();
-  $('recommendations-list')?.setAttribute('aria-busy','true');
-  if($('recommendation-caption'))setCopy($('recommendation-caption'),'matchesLoading');
+  $('recommendation-error')?.remove();
+  list?.setAttribute('aria-busy','true');
+  setCopy(caption,'matchesLoading');
+  if(indicator)indicator.dataset.phase='preparing';
+  if(status)status.textContent='';
+  let progressText='Finding similar games…';
+  const showProgress=setTimeout(()=>{
+    if(!current()||!indicator)return;
+    indicator.hidden=false;
+    if(status)status.textContent=progressText;
+  },140);
+  let mapUpdated=false;
+  const onProgress=progress=>{
+    if(!current())return;
+    if(indicator)indicator.dataset.phase=progress.phase;
+    if(progress.phase==='comparing')progressText='Comparing games…';
+    if(progress.phase==='matched')progressText='Matches found. Loading cards…';
+    if(progress.phase==='cards')progressText=`Loaded ${progress.loaded} of ${progress.total} match cards…`;
+    if(status&&!indicator?.hidden)status.textContent=progressText;
+    if(progress.phase==='matched'){
+      map.setSelection(state.selected,progress.matchIds.map(id=>({id})));
+      mapUpdated=true;
+    }
+  };
   try{
-    const result=await catalogRequest('recommendations',{id:selectedId,weights:state.weights,popularityWeight:state.popularityWeight,filters:state.filters,limit:24},{signal:recommendationController.signal});
-    if(request!==recommendationRequest||selectedId!==state.selected?.id)return;
+    const result=await catalogRequest('recommendations',{
+      id:selectedId,weights:state.weights,popularityWeight:state.popularityWeight,filters:state.filters,limit:24,
+    },{signal:recommendationController.signal,cardLimit:state.showMore?20:6,onProgress});
+    if(!current())return;
     state.recommendations=(result.results||[]).map(r=>({...r,game:hydrate(r.game,true)}));
-    renderRecommendations();map.setSelection(state.selected,state.recommendations);
-  }catch(error){if(error.name==='AbortError'||request!==recommendationRequest)return;state.recommendations=[];map.setSelection(state.selected,[]);syncMapNeighborMatches();if($('recommendations-list'))$('recommendations-list').innerHTML=`<p class="empty-state">${themed('matchesFailure')} <button class="text-button" id="retry-recommendations">Try again</button></p>`;$('retry-recommendations')?.addEventListener('click',updateRecommendations);if($('recommendation-caption'))setCopy($('recommendation-caption'),'matchesUnavailable');}
-  finally{if(request===recommendationRequest)$('recommendations-list')?.removeAttribute('aria-busy');}
+    state.recommendationCount=result.matchIds?.length??state.recommendations.length;
+    list?.removeAttribute('aria-busy');
+    renderRecommendations();
+    if(!mapUpdated)map.setSelection(state.selected,result.matchIds?.map(id=>({id}))??state.recommendations);
+    if(state.showMore&&state.recommendations.length<Math.min(20,state.recommendationCount))updateRecommendations({expanding:true});
+  }catch(error){
+    if(error.name==='AbortError'||!current())return;
+    if(!expanding){
+      state.recommendations=[];state.recommendationCount=0;
+      map.setSelection(state.selected,[]);syncMapNeighborMatches();
+      if(list)list.innerHTML='';
+      if($('more-matches'))$('more-matches').hidden=true;
+    }
+    const message=document.createElement('div');
+    message.id='recommendation-error';
+    message.innerHTML=`<p class="empty-state">${themed('matchesFailure')} <button class="text-button" id="retry-recommendations">Try again</button></p>`;
+    list?.appendChild(message);
+    $('retry-recommendations')?.addEventListener('click',()=>updateRecommendations({expanding}));
+    setCopy(caption,'matchesUnavailable');
+  }finally{
+    clearTimeout(showProgress);
+    if(current()){
+      list?.removeAttribute('aria-busy');
+      if(indicator)indicator.hidden=true;
+    }
+  }
 }
 function renderRecommendations(){
   syncMapNeighborMatches();
@@ -257,10 +309,15 @@ function renderRecommendations(){
     const description=r.game.discoveryDescription;
     return `<button type="button" class="recommendation-card" data-game-id="${esc(r.game.id)}" aria-label="${esc(copy('exploreGame',{name:r.game.name}))}" data-theme-label="exploreGame" data-theme-values="${esc(JSON.stringify({name:r.game.name}))}" aria-describedby="match-description-${i}"><span class="recommendation-art">${cover(r.game)}</span><span class="recommendation-copy"><span class="recommendation-name">${esc(r.game.name)}</span><span class="recommendation-reason${description?' recommendation-description':''}" id="match-description-${i}">${esc(description || describeSimilarity(r.reasons,i))}</span></span><span class="recommendation-rank">${String(i+1).padStart(2,'0')}</span></button>`;
   }).join(''):`<p class="empty-state">${themed(Object.values(state.weights).some(v=>v>0)?'noMatches':'noFactors')}</p>`;
-  list.querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(state.games.find(g=>g.id===b.dataset.gameId))));
+  list.querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(gameById.get(b.dataset.gameId))));
   attachImageFallbacks(list);
-  if($('more-matches')){$('more-matches').hidden=state.recommendations.length<=6;$('more-matches').innerHTML=themed(state.showMore?'fewerMatches':'moreMatches');}
-  if($('recommendation-caption'))setCopy($('recommendation-caption'),state.popularityWeight>=.3?'popularFirst':'similarityFirst');
+  const more=$('more-matches');
+  if(more){
+    more.hidden=!shown.length||state.recommendationCount<=6;
+    more.setAttribute('aria-expanded',String(state.showMore));
+    more.innerHTML=themed(state.showMore?'fewerMatches':'moreMatches');
+  }
+  if(list.getAttribute('aria-busy')!=='true')setCopy($('recommendation-caption'),state.popularityWeight>=.3?'popularFirst':'similarityFirst');
 }
 function renderFranchise(){const f=getFranchise(state.selected);const related=state.related||[];const section=$('franchise-section');if(!related.length){if(section)section.hidden=true;return;}if(section)section.hidden=false;$('franchise-list').innerHTML=related.map(g=>`<button class="franchise-card" type="button" data-game-id="${esc(g.id)}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year || ''} · ${esc(f)}</small></span><span aria-hidden="true">↗</span></button>`).join('');$('franchise-list').querySelectorAll('[data-game-id]').forEach(b=>b.addEventListener('click',()=>selectGame(state.games.find(g=>g.id===b.dataset.gameId))));attachImageFallbacks($('franchise-list'));}
 
@@ -374,7 +431,10 @@ async function initialize(){
       if($('map-announcement'))setCopy($('map-announcement'),'categoryFocused',{category:MAP_CATEGORIES[index]});
     });
   }
-  document.querySelector('.category-legend')?.addEventListener('toggle',()=>{if(map)map.needsDraw=true;});
+  document.querySelector('.category-legend')?.addEventListener('toggle',event=>{
+    if(event.currentTarget.open&&innerWidth<=1000&&$('theme-panel')?.hidden===false)setPanel('theme',false);
+    if(map)map.needsDraw=true;
+  });
   const neighborZoom=$('map-neighbor-zoom');
   map=new GameMap($('map-canvas'),{
     onSelect:game=>selectGame(game),
@@ -389,12 +449,19 @@ async function initialize(){
   });
   neighborZoom?.addEventListener('click',()=>map.focusNeighbors());
   if(typeof ResizeObserver==='function'){
-    const observer=new ResizeObserver(positionMapNeighbors);
-    for(const element of [$('map-stage'),$('refine-panel'),$('detail-panel'),$('theme-panel'),document.querySelector('.map-navigation'),document.querySelector('.app-header')]){
+    const stage=$('map-stage'),navigation=document.querySelector('.map-navigation');
+    const observer=new ResizeObserver(entries=>{
+      if(navigation&&entries.some(({target})=>target===stage||target===navigation)){
+        const clearance=Math.ceil(stage.getBoundingClientRect().bottom-navigation.getBoundingClientRect().top)+10;
+        document.body.style.setProperty('--atlas-navigation-clearance',`${clearance}px`);
+      }
+      positionMapNeighbors();
+    });
+    for(const element of [stage,$('refine-panel'),$('detail-panel'),$('theme-panel'),navigation,document.querySelector('.app-header')]){
       if(element)observer.observe(element);
     }
   }
-  $('map-canvas').setAttribute('aria-label','Interactive game similarity map. Drag to pan, scroll or use plus and minus to zoom. Use search to select any game.');
+  $('map-canvas').setAttribute('aria-label','Interactive game similarity map. Drag to pan. Pinch, scroll, or use plus and minus to zoom. Use search to select any game.');
   $('map-canvas').tabIndex=0;
   for(const theme of document.querySelectorAll('[data-theme-choice]'))theme.addEventListener('click',()=>applyTheme(theme.dataset.themeChoice,true));
   $('refine-toggle')?.addEventListener('click',()=>setPanel('refine'));
@@ -447,7 +514,7 @@ async function initialize(){
   document.addEventListener('click',event=>{
     if(!event.target.closest('.search-wrap')&&!event.target.closest('.search-container')&&!event.target.closest('#search-results')&&event.target!==searchInput)dismissSearchResults();
   });
-  document.addEventListener('keydown',e=>{if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}});
+  document.addEventListener('keydown',e=>{if($('walkthrough-dialog')?.open)return;if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}});
   $('sources-button')?.addEventListener('click',()=>{$('sources-dialog')?.showModal();});
   $('close-sources')?.addEventListener('click',()=>$('sources-dialog')?.close());
   $('sources-dialog')?.addEventListener('click',e=>{if(e.target===$('sources-dialog'))$('sources-dialog').close();});
@@ -465,7 +532,7 @@ async function initialize(){
     baseCoordinates=new Float32Array(results[1].value);
     if(state.games.length!==state.catalog.count||baseCoordinates.length!==state.games.length*2||!baseCoordinates.every(Number.isFinite))throw Error('The map and catalog versions do not match. Please reload.');
     state.meta=results[2].status==='fulfilled'?results[2].value:null;
-    baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[]};
+    baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[],registeredBackgrounds:state.catalog.registeredBackgrounds};
     map.setData(state.games,baseLayout,{opening:true});
     if(state.filters.platform!=='all'||state.filters.minRating>0||state.filters.minYear>0)map.setFilter(g=>matchesFilters(g,state.filters));
     map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();

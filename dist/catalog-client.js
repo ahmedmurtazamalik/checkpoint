@@ -33,10 +33,15 @@ export class CatalogClient {
     const config=await response.json();
     if(config?.manifest?.version!==this.manifest.version||config.manifest.count!==this.manifest.count)throw versionError();
     if(this.disposed||generation!==this.generation)throw abortError();
-    const worker=this.workerFactory(new URL('./catalog-worker.js?v=3',import.meta.url),{type:'module'});
+    const worker=this.workerFactory(new URL('./catalog-worker.js?v=4',import.meta.url),{type:'module'});
     this.worker=worker;
     worker.onmessage=({data})=>{
       if(this.worker!==worker||generation!==this.generation||!data)return;
+      if(data.type==='progress'){
+        const pending=this.pending.get(data.id);
+        if(pending?.onProgress&&data.version===this.manifest.version)pending.onProgress(data.progress);
+        return;
+      }
       let error;
       if(data.type==='error'){
         const remote=data.error||{};
@@ -61,18 +66,18 @@ export class CatalogClient {
     if(!this.ready){const attempt=this._start();this.ready=attempt;attempt.catch(()=>{if(this.ready===attempt)this.ready=null;});}
     return this.ready;
   }
-  _request(method,args,{signal}={}) {
+  _request(method,args,{signal,onProgress,cardLimit}={}) {
     if(this.disposed)return Promise.reject(Error('The catalog has been closed.'));
     if(signal?.aborted)return Promise.reject(abortError());
     if(this.pending.size>=MAX_PENDING_REQUESTS)return Promise.reject(Error('Too many catalog requests. Please try again.'));
     return new Promise((resolve,reject)=>{
-      const id=++this.nextId,entry={resolve,reject,signal,sent:false};
+      const id=++this.nextId,entry={resolve,reject,signal,onProgress,sent:false};
       entry.abort=()=>{if(entry.sent)this.worker?.postMessage({type:'cancel',id});this._settle(id,abortError());};
       this.pending.set(id,entry);signal?.addEventListener('abort',entry.abort,{once:true});
       this._ensureReady().then(worker=>{
         if(!this.pending.has(id))return;
         entry.sent=true;
-        try{worker.postMessage({type:'request',id,method,args});}catch(error){this._reset(error);}
+        try{worker.postMessage({type:'request',id,method,args,cardLimit,progress:typeof onProgress==='function'});}catch(error){this._reset(error);}
       },error=>this._settle(id,error));
     });
   }

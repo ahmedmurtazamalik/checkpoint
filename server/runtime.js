@@ -67,7 +67,9 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     for(const part of parts){
       const response=await readAsset(part.url);
       if(!response.ok)throw Error('Recommendation features unavailable');
-      const bytes=await response.arrayBuffer();
+      const bytes=part.encoding==='gzip'
+        ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+        : await response.arrayBuffer();
       if(bytes.byteLength!==part.bytes)throw Error('Incomplete recommendation features');
       destination.set(new Uint8Array(bytes),part.offset);
     }
@@ -145,7 +147,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       ||value.game.id!==id||typeof value.game.name!=='string'||!value.game.name.length){shardCache.delete(path);throw Error('Invalid game record in catalog shard');}
     return value;
   };
-  const decodedRecords=new WeakMap();
+  const recordCache=new Map();
   const postingValue=(term,gameIndex)=>{
     let low=features.postingOffsets[term],high=features.postingOffsets[term+1];
     while(low<high){
@@ -155,10 +157,21 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     }
     return NaN;
   };
-  const record=async(id,signal)=>{
-    const value=await entry(id,recordBase,recordShardCount,signal);
-    if(queryFormat==='objects-v1')return value;
-    if(decodedRecords.has(value))return decodedRecords.get(value);
+  const recordEntry=(id,signal)=>{
+    checkCancelled(signal);
+    if(!recordCache.has(id))return entry(id,recordBase,recordShardCount,signal);
+    const record=recordCache.get(id);
+    recordCache.delete(id);recordCache.set(id,record);
+    return record;
+  };
+  const decodeRecord=(id,value)=>{
+    if(recordCache.has(id))return recordCache.get(id);
+    const decoded=queryFormat==='objects-v1'?value:decodeTupleRecord(id,value);
+    recordCache.set(id,decoded);
+    if(recordCache.size>160)recordCache.delete(recordCache.keys().next().value);
+    return decoded;
+  };
+  const decodeTupleRecord=(id,value)=>{
     const invalid=message=>{shardCache.delete(`${recordBase}/${shardFor(id,recordShardCount)}.json`);throw Error(message);};
     if(!Array.isArray(value.query)||value.query.length!==FACTOR_NAMES.length)invalid('Invalid catalog query tuple');
     const compact=queryFormat==='tuples-v2',gameIndex=byId.get(id);
@@ -177,7 +190,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       });
       return {keys,values,terms};
     });
-    const decoded={game:value.game,query};decodedRecords.set(value,decoded);return decoded;
+    return {game:value.game,query};
   };
   const detail=(id,signal)=>entry(id,`${config.base}/details`,detailShardCount,signal,detailExtension);
   const values=(kind,index)=>{const output=[];for(let offset=features[`${kind}Offsets`][index];offset<features[`${kind}Offsets`][index+1];offset++)output.push(dictionaries[kind][features[`${kind}Values`][offset]]);return output;};
@@ -222,24 +235,60 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   }
   const compare=(a,b)=>b.score-a.score||features.positives[b.index]-features.positives[a.index]||String(rows[a.index][0]).localeCompare(String(rows[b.index][0]));
 
-  async function recommendations(input,{signal}={}) {
+  const rankingCache=new Map();
+  async function recommendations(input,{signal,onProgress,cardLimit}={}) {
     const check=()=>checkCancelled(signal);
     check();
     const started=performance.now(),options=validateOptions(input,config),queryIndex=byId.get(options.id);
     if(queryIndex===undefined)throw new ApiError('Game not found',404);
-    const embeddingIndex=await loadScoring();
-    const {query}=await record(options.id,signal);
-    const sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
+    if(cardLimit!==undefined&&!Number.isInteger(cardLimit))throw new ApiError('Invalid card limit');
+    if(cardLimit!==undefined)finite(cardLimit,'Card limit',1,options.limit);
+    const key=JSON.stringify(options);
+    let ranking=rankingCache.get(key);
+    if(ranking)rankingCache.delete(key);
+    else ranking=await rankMatches(options,queryIndex,signal,onProgress);
+    check();
+    rankingCache.set(key,ranking);
+    if(rankingCache.size>16)rankingCache.delete(rankingCache.keys().next().value);
+
+    const {query,ranked,eligible}=ranking;
+    const matchIds=ranked.map(match=>rows[match.index][0]);
+    const results=new Array(Math.min(cardLimit??options.limit,ranked.length));
+    let nextResult=0,loaded=0;
+    if(results.length)onProgress?.({phase:'matched',matchIds,loaded,total:results.length});
+    const hydrateResults=async()=>{
+      while(nextResult<results.length){
+        check();
+        const slot=nextResult++,result=ranked[slot],id=matchIds[slot];
+        const value=await recordEntry(id,signal);
+        check();
+        const candidate=decodeRecord(id,value);
+        results[slot]={game:candidate.game,score:result.score,similarity:result.similarity,popularity:result.popularity,reasons:explain(query,candidate.query,options.weights)};
+        loaded++;
+        if(loaded%3===0||loaded===results.length)onProgress?.({phase:'cards',loaded,total:results.length});
+      }
+    };
+    await Promise.all([hydrateResults(),hydrateResults()]);
+    return {results,version:config.manifest.version,compared:rows.length-1,eligible,...(cardLimit!==undefined?{matchIds}:{}),elapsedMs:Math.round((performance.now()-started)*100)/100};
+  }
+
+  async function rankMatches(options,queryIndex,signal,onProgress) {
+    const check=()=>checkCancelled(signal);
     const factorWeights=FACTOR_NAMES.map(f=>options.weights[f]);
     const maximumWeight=Math.max(...factorWeights);
+    if(!maximumWeight)return {ranked:[],eligible:0};
+    const [embeddingIndex,value]=await Promise.all([loadScoring(),recordEntry(options.id,signal)]);
     check();
+    const {query}=decodeRecord(options.id,value);
+    onProgress?.({phase:'comparing'});
+    const sums=new Float64Array(rows.length),weightByMask=new Float64Array(64),evidenceGroups=new Map();
     let work=0,yieldAfter=0;
     const cooperate=async()=>{check();await yieldControl();check();yieldAfter=performance.now()+6;};
     for(let mask=1;mask<64;mask++)for(let f=0;f<FACTOR_NAMES.length;f++)if(mask&(1<<f))weightByMask[mask]+=options.weights[FACTOR_NAMES[f]];
     const queryMass=weightByMask[features.knownMasks[queryIndex]];
     const useEmbeddings=Boolean(embeddingIndex&&embeddingWeight&&factorWeights.some((weight,f)=>
       weight&&embeddingIndex.inverseNorms[queryIndex*FACTOR_NAMES.length+f]));
-    if(!queryMass&&!useEmbeddings)return {results:[],version:config.manifest.version,compared:rows.length-1,eligible:0,elapsedMs:performance.now()-started};
+    if(!queryMass&&!useEmbeddings)return {ranked:[],eligible:0};
     for(let f=0;f<FACTOR_NAMES.length;f++){
       const weight=options.weights[FACTOR_NAMES[f]];if(!weight)continue;
       for(let i=0;i<query[f].keys.length;i++){
@@ -294,15 +343,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       }
       ranked.push(result);ranked.sort(compare);if(ranked.length>options.limit)ranked.pop();
     }
-    const results=new Array(ranked.length);let nextResult=0;
-    const hydrateResults=async()=>{
-      while(nextResult<ranked.length){
-        check();const slot=nextResult++,result=ranked[slot],candidate=await record(rows[result.index][0],signal);check();
-        results[slot]={game:candidate.game,score:result.score,similarity:result.similarity,popularity:result.popularity,reasons:explain(query,candidate.query,options.weights)};
-      }
-    };
-    await Promise.all([hydrateResults(),hydrateResults()]);
-    return {results,version:config.manifest.version,compared:rows.length-1,eligible,elapsedMs:Math.round((performance.now()-started)*100)/100};
+    return {query,ranked,eligible};
   }
   async function game(id,{signal}={}) {
     const {game}=await detail(id,signal),franchise=franchises[byId.get(id)];

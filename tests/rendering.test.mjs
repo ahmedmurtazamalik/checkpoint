@@ -67,19 +67,19 @@ const labels=Object.create(GameMap.prototype),drawnLabels=[],drawnLabelPositions
 labels.width=1300;labels.height=850;labels.camera={zoom:.5};labels.theme='atlas';labels.toScreen=(x,y)=>({x,y});
 labels.palette={bg:'#000',text:'#fff',muted:'#aaa',clusters:Array(8).fill('#ccc')};
 labels.regions=MAP_CATEGORIES.map((label,i)=>({label,i,category:true,x:150+(i%4)*290,y:190+Math.floor(i/4)*250,ry:20}));
-labels.semanticRegions=[{label:'PLATFORMER',x:600,y:730}];
+labels.semanticRegions=[{label:'2D Platformers',x:600,y:730}];
 const labelContext={save(){},restore(){},measureText:text=>({width:text.length*6}),beginPath(){},moveTo(){},lineTo(){},stroke(){},strokeText(){},fillText(text,x,y){drawnLabels.push(text);drawnLabelPositions.set(text,{x,y});}};
 labels.drawCategoryLabels(labelContext,[]);
 for(const category of MAP_CATEGORIES)assert(drawnLabels.includes(category),'Every broad category must be eligible for map labels alongside the island labels');
-assert(drawnLabels.includes('Platformer'),'Broad categories must preserve specific island labels');
+assert(drawnLabels.includes('2D Platformers'),'Neighborhood labels must retain the capitalization of the generated text');
 for(const category of labels.regions)assert.deepEqual(drawnLabelPositions.get(category.label),{x:category.x,y:category.y},'Broad titles must stay on their actual neighborhood anchor rather than shifting toward another category');
 drawnLabels.length=0;
 const simulation=labels.regions[4];
 labels.drawCategoryLabels(labelContext,[{x:simulation.x-100,y:simulation.y-40,w:200,h:80}]);
-assert(!drawnLabels.includes('Simulation'),'An obstructed category title must not move onto unrelated games to stay visible');
+assert(!drawnLabels.includes(simulation.label),'An obstructed category title must not move onto unrelated games to stay visible');
 drawnLabels.length=0;simulation.purity=.3;
 labels.drawCategoryLabels(labelContext,[]);
-assert(!drawnLabels.includes('Simulation'),'A mixed neighborhood must not carry a category title that its surrounding games do not support');
+assert(!drawnLabels.includes(simulation.label),'A mixed neighborhood must not carry a category title that its surrounding games do not support');
 labels.regions=labels.regions.slice(0,2);
 labels.semanticRegions=[];
 labels.regions[1].x=labels.regions[0].x+12;labels.regions[1].y=labels.regions[0].y;
@@ -213,6 +213,73 @@ for(const zoomOut of [
   assert.deepEqual(controls.targetCamera,stopped,'Further zoom-out at the limit must not drift the map away from its anchor');
 }
 for(const factor of [0,-1,NaN,Infinity]){const previous={...controls.targetCamera};controls.zoom(factor);assert.deepEqual(controls.targetCamera,previous,'Invalid zoom factors must not corrupt the camera');}
+
+const selections=[],capturedPointers=[];
+controls.camera={x:0,y:0,zoom:1};controls.targetCamera={...controls.camera};
+controls.tooltip={hidden:true};
+controls.canvas.style={};
+controls.canvas.setPointerCapture=id=>capturedPointers.push(id);
+controls.hitTest=()=>({game:'tapped game'});
+controls.onSelect=game=>selections.push(game);
+const touch=(type,id,x,y)=>events[type]({pointerId:id,pointerType:'touch',button:0,clientX:x+10,clientY:y+20});
+const midpoint={x:430,y:380};
+const pinchWorld=controls.toWorld(midpoint.x,midpoint.y);
+touch('pointerdown',1,380,380);
+touch('pointerdown',2,480,380);
+touch('pointermove',1,340,400);
+touch('pointermove',2,540,400);
+assert.equal(controls.camera.zoom,2,'Doubling finger distance must double the map zoom');
+const pinchScreen=controls.toScreen(pinchWorld.x,pinchWorld.y);
+assert(Math.hypot(pinchScreen.x-440,pinchScreen.y-400)<1e-6,'Pinch zoom must preserve the world point under the moving midpoint');
+touch('pointermove',1,420,400);
+touch('pointermove',2,460,400);
+assert(Math.abs(controls.camera.zoom-.4)<1e-6,'Contracting the pinch must zoom back out');
+touch('pointerup',1,420,400);
+touch('lostpointercapture',1,420,400);
+const remainingWorld=controls.toWorld(460,400);
+touch('pointermove',2,485,415);
+const panned=controls.toScreen(remainingWorld.x,remainingWorld.y);
+assert(Math.hypot(panned.x-485,panned.y-415)<1e-6,'The remaining finger must continue panning when the other finger lifts');
+touch('pointerup',2,485,415);
+assert.deepEqual(selections,[],'Pinching and dragging must never select a game');
+assert.deepEqual(capturedPointers,[1,2],'Each finger must retain pointer capture');
+touch('pointerdown',3,500,420);
+for(let i=1;i<=9;i++)touch('pointermove',3,500+i,420);
+touch('pointerup',3,509,420);
+assert.deepEqual(selections,[],'Many small movements must still count as a drag');
+touch('pointerdown',4,510,420);
+touch('pointercancel',4,510,420);
+touch('pointerup',4,510,420);
+assert.deepEqual(selections,[],'An interrupted touch must not select a game');
+touch('pointerdown',5,510,420);
+touch('pointerup',5,512,421);
+assert.deepEqual(selections,['tapped game'],'A tap with touch jitter must still select its game');
+
+const pendingFrames=[];
+let framePaints=0;
+const idle=Object.assign(Object.create(GameMap.prototype),{
+  camera:{x:0,y:0,zoom:1},targetCamera:{x:0,y:0,zoom:1},nodes:[],width:390,height:844,
+  selectedId:'game',draw(){framePaints++;},
+});
+idle.onFrame=t=>{idle.frame=null;idle.tick(t);};
+const originalAnimationFrame=globalThis.requestAnimationFrame;
+globalThis.requestAnimationFrame=handler=>pendingFrames.push(handler);
+try{
+  idle.needsDraw=true;
+  idle.needsDraw=true;
+  assert.equal(pendingFrames.length,1,'Multiple map updates must share one scheduled frame');
+  pendingFrames.shift()(100);
+  assert.equal(framePaints,1);
+  assert.equal(pendingFrames.length,0,'A stationary selection must leave the canvas idle');
+  idle.zoom(1.4);
+  for(let time=116;pendingFrames.length&&time<2000;time+=16)pendingFrames.shift()(time);
+  assert.equal(idle.camera.zoom,1.4);
+  assert.equal(pendingFrames.length,0,'Zoom must redraw until the animation settles and then stop');
+}finally{
+  if(originalAnimationFrame===undefined)delete globalThis.requestAnimationFrame;
+  else globalThis.requestAnimationFrame=originalAnimationFrame;
+}
+
 let strokes=0;
 controls.palette={grid:'#888',accent:'#aaa'};controls.camera={...controls.targetCamera,zoom:.005};
 const gridContext={beginPath(){},moveTo(){},lineTo(){},stroke(){strokes++;}};
@@ -441,7 +508,7 @@ function openingMap(reducedMotion=false){
     nodes:[{x:250,y:50},{x:-500,y:330},{x:120,y:-540}].map(({x,y},index)=>({
       id:`opening-${index}`,index,x,y,targetX:x,targetY:y,fromX:x,fromY:y,region:[0,5,7][index],visible:index!==2,
     })),
-    gpu:{updateNodes(nodes){uploads.push(nodes.map(({fromX,fromY,targetX,targetY})=>[fromX,fromY,targetX,targetY]));}},
+    gpu:{available:true,updateNodes(nodes){uploads.push(nodes.map(({fromX,fromY,targetX,targetY})=>[fromX,fromY,targetX,targetY]));}},
     tooltip:{hidden:false},layoutProgress:1,
     spatialIndex:{rebuild(){rebuilds.spatial++;},queryLandmarks:()=>[0,1]},refreshNeighbors(){},rebuildRegions(){rebuilds.regions++;},updateSemanticCenters(){},
     resetView(animate){assert.equal(animate,false,'The opening camera must be framed before the dots move');},
@@ -585,9 +652,12 @@ try{
   linked.map.tick(1000+linked.map.animationDuration*.43);
   assert.deepEqual(linked.map.camera,linked.camera,'An opening game link must keep its camera');
 }finally{if(storedFrame===undefined)delete globalThis.requestAnimationFrame;else globalThis.requestAnimationFrame=storedFrame;}
-const reducedOpening=openingMap(true);
-reducedOpening.map.startEntrance({coordinates:new Float32Array([0,10,20,30,40,50])});
-assert(!reducedOpening.map.layoutAnimating,'Reduced motion must settle directly without a flight');
-assert.deepEqual(reducedOpening.map.nodes.map(({x,y})=>[x,y]),[[0,10],[20,30],[40,50]]);
-assert.deepEqual(reducedOpening.layoutEvents,[]);
+for(const {reducedMotion,gpuAvailable} of [{reducedMotion:true,gpuAvailable:true},{reducedMotion:false,gpuAvailable:false}]){
+  const opening=openingMap(reducedMotion);
+  opening.map.gpu.available=gpuAvailable;
+  opening.map.startEntrance({coordinates:new Float32Array([0,10,20,30,40,50])});
+  assert(!opening.map.layoutAnimating,'Reduced motion and CPU fallback must settle directly without a flight');
+  assert.deepEqual(opening.map.nodes.map(({x,y})=>[x,y]),[[0,10],[20,30],[40,50]]);
+  assert.deepEqual(opening.layoutEvents,[]);
+}
 console.log('Rendering checks passed: spatial queries, growing deep-zoom dots and matching picking, annotations, anchored navigation, bounded zoom and pan controls, responsive occupied-map framing, measured chrome, and opening motion.');

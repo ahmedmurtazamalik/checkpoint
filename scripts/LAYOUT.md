@@ -40,6 +40,18 @@ Broad category titles use `dist/category-anchors.js` to find locally representat
 
 WebGL renders point glyphs from typed buffers and interpolates between positions on the GPU. Separate Canvas layers draw terrain, paths, and a bounded set of readable labels. A spatial index handles viewport queries and hover/click picking. Popular landmarks receive labels before the long tail; selections remain prominent. Devices without WebGL receive a Canvas fallback.
 
+## Theme backgrounds
+
+After rebuilding the map, package the overview, generate all eight transparent WebP linework sheets from those exact coordinates, then package again to include the new art. Run the generator with a Python environment that has NumPy, SciPy, and Pillow.
+
+```sh
+npm run build:production
+python3 scripts/build-theme-backgrounds.py
+npm run build:production
+```
+
+`dist/theme-assets/registered/manifest.json` records the shared world bounds and a checksum of the packed positions. If the map changes before the sheets are regenerated, the build uses the existing scenic backgrounds until new sheets are available.
+
 ## Rebuild
 
 The repository includes the verified embedding pack. Regenerate it after refreshing the catalog or changing the factor text pipeline.

@@ -1,4 +1,4 @@
-import {coverImageRect} from './theme-cartography.js?v=14';
+import {coverImageRect} from './theme-cartography.js?v=16';
 
 const TAU = Math.PI * 2;
 const MARGIN = 32;
@@ -7,8 +7,9 @@ export const ATLAS_BACKGROUND_ASSET = './theme-assets/atlas-background.webp';
 // Atmosphere lives below the game layers. Cache it at a bounded resolution;
 // camera movement only shifts the finished sheet, without an animation loop.
 export class AtlasBackground {
-  constructor({imageFactory=()=>typeof Image==='function'?new Image():null}={}) {
+  constructor({imageFactory=()=>typeof Image==='function'?new Image():null, redraw}={}) {
     this.imageFactory = imageFactory;
+    this.redraw = redraw;
   }
 
   loadImage(map) {
@@ -17,7 +18,10 @@ export class AtlasBackground {
     if (!image) return;
     image.onload = () => {
       this.key = null;
-      if (map.theme === 'atlas') map.needsDraw = true;
+      if (map.theme === 'atlas') {
+        if (this.redraw) this.redraw();
+        else map.needsDraw = true;
+      }
     };
     image.decoding = 'async';
     image.src = ATLAS_BACKGROUND_ASSET;

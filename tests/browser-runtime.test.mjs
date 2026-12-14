@@ -16,7 +16,7 @@ const {CatalogClient,MAX_PENDING_REQUESTS}=await import(pathToFileURL(path.join(
 const {createRuntime,ApiError}=await import(pathToFileURL(path.join(assets,'catalog-runtime.js')).href);
 const {shardFor}=await import(pathToFileURL(path.join(assets,'packed-format.js')).href);
 const workerSource=await fs.readFile(path.join(assets,'catalog-worker.js'),'utf8');
-const importStatement=/^import\s+\{createRuntime,\s*ApiError\}\s+from\s+['"]\.\/catalog-runtime\.js\?v=3['"];?\s*/m;
+const importStatement=/^import\s+\{createRuntime,\s*ApiError\}\s+from\s+['"]\.\/catalog-runtime\.js\?v=\d+['"];?\s*/m;
 assert.match(workerSource,importStatement,'The real worker must load the shared browser runtime');
 const workerProgram=workerSource.replace(importStatement,'');
 
@@ -67,6 +67,7 @@ function realWorker({caches=new MemoryCaches(),fetchHook}={}){
   const messages=[],reads=[],downloads=[],waiting=new Map(),failures=[];
   const self={location:new URL('/catalog-worker.js',origin),caches,onmessage:null,postMessage(message){
     const value=structuredClone(message);messages.push(value);
+    if(value.type==='progress')return;
     const slot=waiting.get(value.id);if(slot){waiting.delete(value.id);slot.resolve(value);}
   }};
   const fetchAsset=async(value,options)=>{
@@ -93,7 +94,7 @@ function realWorker({caches=new MemoryCaches(),fetchHook}={}){
   };
   return {messages,reads,downloads,failures,caches,post,request,
     init:(id=1,value=config)=>request({type:'init',id,config:structuredClone(value)}),
-    call:(id,method,args)=>request({type:'request',id,method,args})};
+    call:(id,method,args,options={})=>request({type:'request',id,method,args,...options})};
 }
 function result(message){assert.equal(message.type,'result',JSON.stringify(message));assert.equal(message.result.version,manifest.version);return message.result;}
 function remoteError(message,status){assert.equal(message.type,'error');assert.equal(message.error.status,status);return message.error;}
@@ -213,6 +214,30 @@ test('deferred scoring failures leave details and search usable and can be retri
     assert.deepEqual(result(await worker.call(6,'recommendations',{id:selectedId,limit:3})).results,recovered.results);
     assert.equal(attempts,2,'subsequent recommendations reuse the loaded scoring index');
   }
+});
+
+test('recommendations report real stages and load only the cards requested',async()=>{
+  const worker=realWorker();result(await worker.init());
+  const input={id:selectedId,limit:24};
+  const first=result(await worker.call(2,'recommendations',input,{cardLimit:6,progress:true}));
+  assert.equal(first.results.length,6);
+  assert.equal(first.matchIds.length,24);
+  assert.deepEqual(first.results.map(value=>value.game.id),first.matchIds.slice(0,6));
+  const stages=worker.messages.filter(message=>message.id===2&&message.type==='progress');
+  assert.deepEqual(stages.map(message=>message.progress.phase),['comparing','matched','cards','cards']);
+  assert.deepEqual(stages[1].progress.matchIds,first.matchIds);
+  assert.equal(stages.at(-1).progress.loaded,6);
+  assert.ok(worker.reads.filter(url=>url.includes('/records/')).length<=7,'Only the source game and six cards should need records');
+  const reads=worker.reads.length;
+  const repeated=result(await worker.call(3,'recommendations',input,{cardLimit:6,progress:true}));
+  assert.deepEqual(repeated.results,first.results);
+  assert.equal(worker.reads.length,reads,'A repeated query reuses its ranking and decoded cards');
+  assert.ok(!worker.messages.some(message=>message.id===3&&message.progress?.phase==='comparing'));
+  const expanded=result(await worker.call(4,'recommendations',input,{cardLimit:20}));
+  assert.deepEqual(expanded.matchIds,first.matchIds);
+  assert.deepEqual(expanded.results.slice(0,6),first.results);
+  assert.equal(expanded.results.length,20);
+  assert.ok(worker.reads.length<=reads+14,'Expanding only reads the remaining cards');
 });
 
 test('real worker rejects a detail record for another game and can retry the corrected asset',async()=>{
