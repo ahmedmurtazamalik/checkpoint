@@ -9,8 +9,7 @@ the title, platform, release year if known and a source for the correction.
 ## Submit a pull request
 
 Open every pull request against **`main` in `ahmedmurtazamalik/checkpoint`**.
-Only [@ahmedmurtazamalik](https://github.com/ahmedmurtazamalik) can give the
-required code owner approval. New changes require a fresh approval.
+Repository owners can give the required code owner approval. New changes require a fresh approval.
 
 1. Start a new branch from the latest `main`. If you have write access, create
    the branch in this repository. Without write access, you can still
