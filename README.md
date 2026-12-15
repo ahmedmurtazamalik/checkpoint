@@ -13,8 +13,11 @@ charging for a hosted copy whose value comes substantially from Checkpoint.
 Keep the full license and copyright notice with copies or substantial portions
 of the software.
 
-We welcome [contributions](CONTRIBUTING.md). The code license excludes the
-catalog, game descriptions, artwork, fonts and branding. See the
+We welcome [pull requests](CONTRIBUTING.md#submit-a-pull-request) targeting
+this repository's `main` branch.
+
+The code license excludes the catalog, game descriptions, artwork, fonts and
+branding. See the
 [content and third-party notices](THIRD_PARTY_NOTICES.md) before reusing them.
 
 ## Catalog
