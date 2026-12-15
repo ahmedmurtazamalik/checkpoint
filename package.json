@@ -2,6 +2,7 @@
   "name": "checkpoint",
   "version": "0.1.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "A customizable, popularity-aware atlas of video games.",
   "scripts": {

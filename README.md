@@ -4,6 +4,21 @@ A customizable atlas of real video games, with popularity-aware discovery, separ
 
 Checkpoint is the project name. The public app is deployed at [findmynextgame.app](https://findmynextgame.app/) on Cloudflare Workers Static Assets. The source repository is [ahmedmurtazamalik/checkpoint](https://github.com/ahmedmurtazamalik/checkpoint).
 
+## License and contributions
+
+Checkpoint is free to use and source-available under the [MIT License subject
+to the Commons Clause v1.0](LICENSE). You can fork the code, make changes and
+host a free version. The license excludes selling Checkpoint, including
+charging for a hosted copy whose value comes substantially from Checkpoint.
+Keep the full license and copyright notice with copies or substantial portions
+of the software.
+
+We welcome [contributions](CONTRIBUTING.md). The code license excludes the
+catalog, game descriptions, artwork, fonts and branding. See the
+[content and third-party notices](THIRD_PARTY_NOTICES.md) before reusing them.
+
+## Catalog
+
 The source snapshot contains 35,977 games. The latest cohort adds 2,428 console
 and handheld games with source-bound identity, release hardware, gameplay,
 explicit modes, credits, genre and attributed artwork. The platform audit reports

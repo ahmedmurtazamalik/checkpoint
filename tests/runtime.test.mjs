@@ -297,6 +297,11 @@ assert.equal(index.rows.length,games.length);
 assert.equal((await fs.stat(path.join(client,config.manifest.mapUrl))).size,games.length*8);
 await assert.rejects(()=>fs.access(path.join(client,'data/games.json')));
 await assert.rejects(()=>fs.access(path.join(client,'data/games.json.gz')));
+const license=await fs.readFile(path.join(root,'LICENSE'),'utf8');
+for(const output of ['client','server']){
+  assert.equal(await fs.readFile(path.join(root,'dist',output,'LICENSE.txt'),'utf8'),license);
+}
+assert.match(await fs.readFile(path.join(client,'index.html'),'utf8'),/<link rel="license" href="\.\/LICENSE\.txt"/);
 assert.ok(config.featureParts.every(part=>part.bytes<=8*1024*1024));
 const sourceWorker=await fs.readFile(path.join(root,'dist/server/index.js'),'utf8');
 assert.ok(!/^import /m.test(sourceWorker),'Deployed Worker must be self-contained');
