@@ -20,7 +20,7 @@ Known same-franchise games are excluded from discovery and shown as related inst
 
 `node scripts/build-layout.mjs` exports the six sparse reference blocks to `.cache/layout-features.json`, then fits cosine UMAP using the local Python environment. The semantic vectors are used only for recommendation scoring. Parameters: 50 neighbors, minimum distance 0.15, spread 1.2, 400 epochs, seed 42. HDBSCAN over the resulting coordinates locates readable annotation groups. These spatial annotations do not determine recommendations or claim definitive genre boundaries.
 
-When the catalog IDs are unchanged, run `node scripts/build-layout.mjs --preserve-overview` to export current features and retain the authored overview coordinates. Then rebuild the interactive graph. Theme illustrations, including the Hallownest chamber map, register to the resulting baseline geometry.
+When the catalog IDs are unchanged, run `node scripts/build-layout.mjs --preserve-overview` to export current features and retain the authored overview coordinates. Then rebuild the interactive graph. The terrain sheets register to the resulting baseline geometry.
 
 The broader neighborhood preserves bridges between genres. The Metroidvania concept previously dominated multiple feature blocks and made that cohort almost disconnected. Lower concept weights and shared mechanics now provide bridges before projection. Acceptance tests check popular Hollow Knight recommendations across the full catalog. A fixed original 5,000-game candidate cohort and 153 Metroidvania queries guard cross-genre nearest-neighbor links using full-catalog feature statistics; keeping this cohort fixed prevents increased subgenre density from changing the benchmark itself.
 
@@ -42,7 +42,7 @@ WebGL renders point glyphs from typed buffers and interpolates between positions
 
 ## Theme backgrounds
 
-After rebuilding the map, package the overview, generate all eight transparent WebP linework sheets from those exact coordinates, then package again to include the new art. Run the generator with a Python environment that has NumPy, SciPy, and Pillow.
+After rebuilding the map, package the overview, generate the seven transparent WebP linework sheets from those exact coordinates, then package again to include the new art. Run the generator with a Python environment that has NumPy, SciPy, and Pillow.
 
 ```sh
 npm run build:production

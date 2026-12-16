@@ -4,16 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0f14">
-  <meta name="description" content="A living atlas of video games. Explore the connections, follow what you love, and find your next great game.">
-  <title>Checkpoint — Find your next world</title>
+  <meta name="description" content="Explore a map of 35,000+ games to find more like your favorites.">
+  <title>Checkpoint</title>
   <link rel="license" href="./LICENSE.txt" type="text/plain">
-  <link rel="stylesheet" href="./styles.css?v=20">
-  <link rel="stylesheet" href="./game-themes.css?v=5">
-  <link rel="stylesheet" href="./classic-game-themes.css?v=3">
-  <link rel="stylesheet" href="./theme-fonts.css?v=1">
-  <link rel="stylesheet" href="./theme-icons.css?v=4">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Checkpoint">
+  <meta property="og:url" content="https://findmynextgame.app/">
+  <meta property="og:title" content="Checkpoint — Find your next game">
+  <meta property="og:description" content="Explore a map of 35,000+ games to find more like your favorites.">
+  <meta property="og:image" content="https://findmynextgame.app/theme-assets/checkpoint-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Checkpoint’s mint compass and wordmark surrounded by colorful dots on the game map.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Checkpoint — Find your next game">
+  <meta name="twitter:description" content="Explore a map of 35,000+ games to find more like your favorites.">
+  <meta name="twitter:image" content="https://findmynextgame.app/theme-assets/checkpoint-share.png">
+  <meta name="twitter:image:alt" content="Checkpoint’s mint compass and wordmark surrounded by colorful dots on the game map.">
+  <link rel="icon" href="./favicon.ico?v=2" sizes="16x16 32x32" type="image/x-icon">
+  <link rel="icon" href="./favicon.svg?v=2" sizes="any" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=29">
+  <link rel="stylesheet" href="./game-themes.css?v=10">
+  <link rel="stylesheet" href="./classic-game-themes.css?v=5">
+  <link rel="stylesheet" href="./theme-fonts.css?v=2">
+  <link rel="stylesheet" href="./theme-icons.css?v=5">
   <link rel="stylesheet" href="./similarity-progress.css?v=1">
-  <link rel="stylesheet" href="./walkthrough.css?v=1">
+  <link rel="stylesheet" href="./walkthrough.css?v=2">
 </head>
 <body data-theme="atlas">
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -35,11 +52,11 @@
   </defs></svg>
 
   <header class="app-header">
-    <a class="brand" href="./" aria-label="Checkpoint home">
-      <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 32 36"><path d="M16 3 28 10v14L16 33 4 24V10Z"/><path d="m10 24 6-13 6 13-6-4-6 4Z"/><circle cx="16" cy="11" r="1.5"/></svg></span>
-      <span class="brand-wordmark">checkpoint<span class="brand-dot">.</span></span>
+    <div class="brand">
+      <button class="brand-symbol" type="button" aria-label="Checkpoint logo"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M16 3 28 10v14L16 33 4 24V10Z"/><path d="m10 24 6-13 6 13-6-4-6 4Z"/></svg></button>
+      <a class="brand-wordmark" href="./" aria-label="Checkpoint home">checkpoint<span class="brand-dot">.</span></a>
       <span class="brand-divider"></span><span class="brand-descriptor" data-theme-copy="brandDescriptor">A GAME DISCOVERY ATLAS</span>
-    </a>
+    </div>
     <div class="search-wrap" role="search">
       <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
       <input id="search-input" type="search" placeholder="Start with a game you love…" data-theme-placeholder="searchPlaceholder" autocomplete="off" aria-label="Search games" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false">
@@ -47,6 +64,9 @@
       <div id="search-results" class="search-results" role="listbox" aria-label="Matching games" hidden></div>
     </div>
     <nav class="header-actions" aria-label="Map tools">
+      <button id="sources-button" type="button" class="toolbar-button" aria-label="About Checkpoint" title="About Checkpoint" aria-haspopup="dialog" aria-controls="sources-dialog">
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>About</span>
+      </button>
       <button id="refine-toggle" aria-label="Refine map" class="toolbar-button is-active" aria-expanded="true" aria-controls="refine-panel"><svg class="icon"><use href="#i-sliders"/></svg><span>Refine map</span></button>
       <button id="themes-toggle" aria-label="Map themes" class="toolbar-button" aria-expanded="false" aria-controls="theme-panel"><svg class="icon"><use href="#i-layers"/></svg><span>Themes</span></button>
     </nav>
@@ -87,7 +107,8 @@
         <button class="theme-option" data-theme-choice="elden-ring" aria-pressed="false"><span class="theme-preview theme-preview-elden-ring"><span class="theme-sprite" aria-hidden="true"></span></span><span class="theme-copy"><strong>Elden Ring</strong><small>Follow a little guidance</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
         <button class="theme-option" data-theme-choice="sheikah" aria-pressed="false"><span class="theme-preview theme-preview-sheikah"><span class="theme-sprite" aria-hidden="true"></span></span><span class="theme-copy"><strong>Breath of the Wild</strong><small>Through the Sheikah Slate</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
         <button class="theme-option" data-theme-choice="skyrim" aria-pressed="false"><span class="theme-preview theme-preview-skyrim"><span class="theme-sprite" aria-hidden="true"></span></span><span class="theme-copy"><strong>Skyrim</strong><small>Your next quest awaits</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
-        <button class="theme-option" data-theme-choice="hallownest" aria-pressed="false"><span class="theme-preview theme-preview-hallownest"><span class="theme-sprite" aria-hidden="true"></span></span><span class="theme-copy"><strong>Hollow Knight</strong><small>A path through Hallownest</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
+        <button class="theme-option" data-theme-choice="galaxy" aria-pressed="false"><span class="theme-preview theme-preview-galaxy"><span class="theme-sprite" aria-hidden="true"></span></span><span class="theme-copy"><strong>Mass Effect</strong><small>Chart a course through the stars</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
+        <button class="theme-option" data-theme-choice="tsushima" aria-pressed="false"><span class="theme-preview theme-preview-tsushima"><span class="theme-sprite" aria-hidden="true"></span></span><span class="theme-copy"><strong>Tsushima</strong><small>Follow the guiding wind</small></span><span class="theme-check"><svg class="icon"><use href="#i-check"/></svg></span></button>
       </div><p class="theme-footnote" data-theme-copy="themeFootnote">Original map styles inspired by the worlds we love.</p>
     </aside>
 
@@ -119,35 +140,66 @@
       <button id="map-neighbor-zoom" class="map-neighbor-zoom text-button" type="button">Zoom to neighbors</button>
     </details>
 
-    <div class="map-navigation" aria-label="Map navigation"><div class="zoom-control"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><span class="nav-rule"></span><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button></div><button id="reset-view" class="map-nav-button" aria-label="Reset map view" title="Reset map view"><svg class="icon"><use href="#i-compass"/></svg></button><button id="shuffle-button" class="map-nav-button surprise-button"><svg class="icon"><use href="#i-shuffle"/></svg><span data-theme-copy="shuffle">Surprise me</span></button>
+    <div class="map-navigation" aria-label="Map navigation">
+    <div class="zoom-control"><button id="zoom-in" class="icon-button" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><span class="nav-rule"></span><button id="zoom-out" class="icon-button" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button></div>
+    <button id="reset-view" class="map-nav-button" aria-label="Reset map view" title="Reset map view"><svg class="icon"><use href="#i-compass"/></svg></button>
+    <div id="map-projection" class="projection-control" role="group" aria-label="Atlas map view" hidden>
+      <button type="button" data-map-projection="flat" aria-label="2D map" aria-pressed="true" aria-controls="map-canvas">2D</button>
+      <button type="button" data-map-projection="globe" aria-label="3D globe" aria-pressed="false" aria-controls="map-canvas">3D</button>
+    </div>
+    <button id="shuffle-button" class="map-nav-button surprise-button"><svg class="icon"><use href="#i-shuffle"/></svg><span data-theme-copy="shuffle">Surprise me</span></button>
     <details class="map-legend category-legend" aria-label="Game categories">
       <summary><span class="legend-label">Categories</span><span class="category-count">8</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
       <div class="category-list"><button type="button" data-category="0" aria-label="Zoom to Action &amp; Combat"><i style="--legend-color:var(--map-cluster-0)" aria-hidden="true"></i>Action &amp; Combat</button><button type="button" data-category="1" aria-label="Zoom to Role-Playing"><i style="--legend-color:var(--map-cluster-1)" aria-hidden="true"></i>Role-Playing</button><button type="button" data-category="2" aria-label="Zoom to Strategy &amp; Tactics"><i style="--legend-color:var(--map-cluster-2)" aria-hidden="true"></i>Strategy &amp; Tactics</button><button type="button" data-category="3" aria-label="Zoom to Adventure &amp; Exploration"><i style="--legend-color:var(--map-cluster-3)" aria-hidden="true"></i>Adventure &amp; Exploration</button><button type="button" data-category="4" aria-label="Zoom to Simulation &amp; Management"><i style="--legend-color:var(--map-cluster-4)" aria-hidden="true"></i>Simulation &amp; Management</button><button type="button" data-category="5" aria-label="Zoom to Racing &amp; Sports"><i style="--legend-color:var(--map-cluster-5)" aria-hidden="true"></i>Racing &amp; Sports</button><button type="button" data-category="6" aria-label="Zoom to Puzzles &amp; Casual"><i style="--legend-color:var(--map-cluster-6)" aria-hidden="true"></i>Puzzles &amp; Casual</button><button type="button" data-category="7" aria-label="Zoom to Horror &amp; Survival"><i style="--legend-color:var(--map-cluster-7)" aria-hidden="true"></i>Horror &amp; Survival</button></div>
     </details>
     </div>
-    <div class="map-status"><span id="catalog-count">Loading catalog</span><span class="status-divider">·</span><button id="sources-button" class="text-button"><span data-theme-copy="aboutButton">About this atlas</span> <svg class="icon"><use href="#i-info"/></svg></button></div>
+    <div class="map-status" id="catalog-count">Loading catalog</div>
     <div id="map-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 
-  <dialog id="sources-dialog" class="sources-dialog" aria-labelledby="sources-title"><div class="dialog-heading"><span class="eyebrow" data-theme-copy="aboutEyebrow">BEHIND THE CONNECTIONS</span><button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="dialog-mark" aria-hidden="true">c.</div><h2 id="sources-title" data-theme-copy="aboutTitle">A little direction. A lot to discover.</h2><p data-theme-copy="aboutIntro">Checkpoint is an interactive atlas of games. Find a familiar starting point, adjust what matters to you, and explore the connections.</p><button id="replay-walkthrough" class="walkthrough-replay text-button" type="button">Take the tour <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button><div id="sources-content"><h3>How the map works</h3><p>Games are connected through their gameplay, combat, exploration, stories, atmosphere, and challenge. Your preferences change both the recommendations and the landscape. Popularity gives well-loved games priority among relevant matches.</p><h3>The catalog</h3><p>The current catalog is an initial collection. Rankings and map positions are exploratory, and will improve as the catalog grows.</p></div><div class="dialog-footer" data-theme-copy="aboutFooter">Made for the joy of finding your next great game.</div></dialog>
+  <dialog id="sources-dialog" class="sources-dialog" aria-labelledby="sources-title">
+    <div class="dialog-heading">
+      <h2 id="sources-title">About Checkpoint</h2>
+      <button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="about-byline">
+      <span>Made by <a href="https://github.com/ahmedmurtazamalik" target="_blank" rel="noopener noreferrer">Joey</a> <span class="about-heart" aria-hidden="true">♡</span></span>
+      <a href="https://github.com/ahmedmurtazamalik/checkpoint" target="_blank" rel="noopener noreferrer">View on GitHub <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+    </div>
+    <p>Checkpoint is an interactive map of <strong><span id="about-count"></span> video games</strong>. Similar games cluster together.</p>
+    <p>Pick a game to see matches. Use the sliders in <strong>Refine map</strong> to focus on story, combat, or exploration.</p>
+    <div class="sources-heading">
+      <h3>Game sources</h3>
+      <a href="./data/catalog-meta.json" target="_blank" rel="noopener noreferrer">Source details ↗</a>
+    </div>
+    <ul class="game-sources">
+      <li><a href="https://huggingface.co/datasets/FronkonGames/steam-games-dataset" target="_blank" rel="noopener noreferrer" title="Steam Games Dataset by Fronkon Games">Steam Store &amp; SteamSpy</a></li>
+      <li><a href="https://www.wikidata.org/wiki/Wikidata:Main_Page" target="_blank" rel="noopener noreferrer">Wikidata</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Wikipedia:About" target="_blank" rel="noopener noreferrer">Wikipedia</a></li>
+    </ul>
+    <div class="dialog-footer">
+      <button id="replay-walkthrough" class="walkthrough-replay text-button" type="button">Take the tour <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <a class="contribute-button" href="https://github.com/ahmedmurtazamalik/checkpoint/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Help improve this site <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+    </div>
+  </dialog>
 
   <dialog id="walkthrough-dialog" class="walkthrough-dialog" aria-labelledby="walkthrough-title" aria-describedby="walkthrough-description">
     <div id="walkthrough-spotlight" class="walkthrough-spotlight" aria-hidden="true" hidden></div>
     <div class="walkthrough-card">
-      <p id="walkthrough-step" class="walkthrough-step"></p>
-      <h2 id="walkthrough-title" tabindex="-1" aria-describedby="walkthrough-step walkthrough-description"></h2>
-      <p id="walkthrough-description" class="walkthrough-description"></p>
-      <div class="walkthrough-actions">
+      <div class="walkthrough-heading">
+        <p id="walkthrough-step" class="walkthrough-step"></p>
         <button id="walkthrough-skip" type="button">Skip tour</button>
-        <div>
-          <button id="walkthrough-back" type="button" hidden>Back</button>
-          <button id="walkthrough-next" type="button" class="walkthrough-next">Next</button>
-        </div>
       </div>
+      <div class="walkthrough-progress" aria-hidden="true"></div>
+      <div role="status" aria-atomic="true">
+        <h2 id="walkthrough-title" tabindex="-1"></h2>
+        <p id="walkthrough-description" class="walkthrough-description"></p>
+      </div>
+      <button id="walkthrough-finish" type="button" hidden>Explore the map</button>
     </div>
   </dialog>
-  <script type="module" src="./app.js?v=51"></script>
-  <script type="module" src="./walkthrough.js?v=1"></script>
+  <script type="module" src="./app.js?v=76"></script>
+  <script type="module" src="./walkthrough.js?v=4"></script>
 </body>
 </html>

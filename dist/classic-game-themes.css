@@ -30,8 +30,8 @@ body[data-theme=frontier] #similarity-weight-hint{font-size:13px;line-height:1.5
 body[data-theme=night-city]{
   --map-bg:#071822;--map-land:#112f3c;--map-contour:#ec6866;--map-grid:#155365;
   --map-text:#a1edf0;--map-muted:#6eaeb8;--map-accent:#f7ed83;--map-selection:#fcf292;--map-link:#e8ed77;
-  --map-cluster-0:#ee7b74;--map-cluster-1:#5bd6df;--map-cluster-2:#f3d578;--map-cluster-3:#8dd4c3;
-  --map-cluster-4:#74bfe5;--map-cluster-5:#e1a57e;--map-cluster-6:#c69ec9;--map-cluster-7:#7a9fc0;
+  --map-cluster-0:#ff9483;--map-cluster-1:#47fcff;--map-cluster-2:#fff05e;--map-cluster-3:#59ff93;
+  --map-cluster-4:#63cbff;--map-cluster-5:#ffac59;--map-cluster-6:#ff8bee;--map-cluster-7:#c7a6ff;
   --surface:#09151c;--surface-solid:#09151c;--surface-hover:#132f38;--surface-subtle:#10232c;
   --ink:#9bdddf;--ink-strong:#c9f4ec;--muted:#8eb8bd;--subtle:#6a969f;
   --line:#593d44;--line-strong:#e86a71;--accent:#f4ee83;--accent-bg:#4b4b2859;--accent-ink:#f4ee83;
@@ -123,8 +123,8 @@ body[data-theme=night-city] .theme-copy small{font-size:12px}
 body[data-theme=frontier]{
   --map-bg:#d8d1bb;--map-land:#d1c8ad;--map-contour:#817b64;--map-grid:#aaa38b;
   --map-text:#2d2c27;--map-muted:#696650;--map-accent:#b32b26;--map-selection:#bc2d27;--map-link:#ad3028;
-  --map-cluster-0:#771a17;--map-cluster-1:#243f39;--map-cluster-2:#4d3065;--map-cluster-3:#1f4426;
-  --map-cluster-4:#1e3e5c;--map-cluster-5:#513800;--map-cluster-6:#64263e;--map-cluster-7:#374016;
+  --map-cluster-0:#900719;--map-cluster-1:#004e50;--map-cluster-2:#63239a;--map-cluster-3:#00511c;
+  --map-cluster-4:#003aad;--map-cluster-5:#7c2c00;--map-cluster-6:#880552;--map-cluster-7:#4b4800;
   --surface:#181815;--surface-solid:#181815;--surface-hover:#37352d;--surface-subtle:#24241e;
   --ink:#e4e0d3;--ink-strong:#fcf5e6;--muted:#c2beae;--subtle:#a19d8c;
   --line:#625e50;--line-strong:#a29a81;--accent:#e4c89e;--accent-bg:#8f2925;--accent-ink:#fff5dc;
@@ -201,6 +201,7 @@ body[data-theme=frontier] .surprise-button{font-size:10px;color:#f2e3c6}
 body[data-theme=frontier] .category-legend .legend-label{font-size:11px;font-weight:400;color:#f1e8d1}
 body[data-theme=frontier] .category-legend .category-count{color:#c2b89b}
 body[data-theme=frontier] .category-list{border-color:#645e48}
+body[data-theme=frontier] .category-list i{box-shadow:0 0 0 1px #fffbed}
 body[data-theme=frontier] .map-status{padding:2px 5px;background:#ded7bfc9;color:#414737;text-shadow:0 1px #f0e7d0}
 body[data-theme=frontier] .map-status .text-button{color:#414737}
 body[data-theme=frontier] .map-tooltip{background:#191d15;color:#f1ead2;border:1px solid #988d6b;box-shadow:0 5px 18px #15200c4d}

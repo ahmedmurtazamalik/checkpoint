@@ -10,6 +10,7 @@ export function applyIdentityReview(sourceGames,review=readIdentityReview()){
   const byId=new Map(sourceGames.map(game=>[game.id,game]));
   if(byId.size!==sourceGames.length)throw Error('Identity review requires unique catalog IDs');
   const changed=new Map(),editionKeys=new Set(),editionMembers=new Set(),assignmentIds=new Set();
+  const editionGroups=new Map();
   const sourceUrls=urls=>{
     if(!Array.isArray(urls)||!urls.length)throw Error('Identity review requires source URLs');
     for(const source of urls){let url;try{url=new URL(source);}catch{throw Error(`Invalid identity review source: ${source}`);}
@@ -33,12 +34,27 @@ export function applyIdentityReview(sourceGames,review=readIdentityReview()){
     if(typeof group.key!=='string'||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(group.key)||editionKeys.has(group.key))throw Error(`Invalid or duplicate reviewed edition key: ${group.key}`);
     if(!Array.isArray(group.members)||group.members.length<2||typeof group.basis!=='string'||!group.basis.trim())throw Error(`Invalid reviewed edition group: ${group.key}`);
     sourceUrls(group.sources);editionKeys.add(group.key);
+    const aliases=new Map();
     for(const member of group.members){
-      if(editionMembers.has(member.id))throw Error(`Duplicate reviewed edition member: ${member.id}`);
-      editionMembers.add(member.id);
-      const game=checked(member);
-      if(game.editionKey)throw Error(`Catalog record already carries an edition key: ${member.id}`);
-      changed.set(member.id,{...assignFranchise(game,group.franchise),editionKey:group.key});
+      if(member.aliases!==undefined&&!Array.isArray(member.aliases))throw Error(`Invalid reviewed edition aliases: ${member.id}`);
+      for(const record of [member,...(member.aliases??[])]){
+        if(editionMembers.has(record.id))throw Error(`Duplicate reviewed edition member: ${record.id}`);
+        editionMembers.add(record.id);
+        const game=checked(record);
+        if(game.editionKey)throw Error(`Catalog record already carries an edition key: ${record.id}`);
+        changed.set(record.id,{...assignFranchise(game,group.franchise),editionKey:group.key});
+        if(record!==member)aliases.set(record.id,member.id);
+      }
+    }
+    const {title,primaryId}=group;
+    const members=group.members.map(({id,label})=>({id,label}));
+    if(title!==undefined||primaryId!==undefined||members.some(member=>member.label!==undefined)||aliases.size){
+      if(typeof title!=='string'||!title.trim()||!members.some(member=>member.id===primaryId)
+        ||members.some(member=>typeof member.label!=='string'||!member.label.trim())
+        ||new Set(members.map(({label})=>label.trim().toLowerCase())).size!==members.length){
+        throw Error(`Invalid reviewed edition display metadata: ${group.key}`);
+      }
+      editionGroups.set(group.key,{title,primaryId,members,...(aliases.size?{aliases:Object.fromEntries(aliases)}:{})});
     }
   }
   for(const assignment of review.franchiseAssignments){
@@ -47,5 +63,5 @@ export function applyIdentityReview(sourceGames,review=readIdentityReview()){
     const game=checked(assignment);
     changed.set(assignment.id,assignFranchise(game,assignment.franchise));
   }
-  return {games:sourceGames.map(game=>changed.get(game.id)||game),summary:{definition:review.definition,editionGroups:editionKeys.size,editionRecords:editionMembers.size,franchiseAssignments}};
+  return {games:sourceGames.map(game=>changed.get(game.id)||game),editionGroups:Object.fromEntries(editionGroups),summary:{definition:review.definition,editionGroups:editionKeys.size,editionRecords:editionMembers.size,franchiseAssignments}};
 }

@@ -1,18 +1,24 @@
-import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=7';
-import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds} from './spatial-index.js?v=4';
+import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=13';
+import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds, pointRevealOpacity, updatePointRevealZooms} from './spatial-index.js?v=5';
 import {findCategoryAnchors} from './category-anchors.js?v=1';
-import {centralMapBounds,mapNavigationBounds} from './map-bounds.js?v=2';
-import {ThemeCartography,CARTOGRAPHIC_THEMES,drawThemeLabelPlate} from './theme-cartography.js?v=16';
-import {ClassicCartography,CLASSIC_THEMES,drawClassicLabelPlate} from './classic-cartography.js?v=8';
-import {ThemeIcons,placeThemeIcons,THEME_PIN_OFFSET} from './theme-icons.js?v=5';
-import {AtlasBackground} from './atlas-background.js?v=5';
-import {RegisteredBackground} from './registered-background.js?v=2';
-import {getPointStyle,drawPointGlyph} from './point-style.js?v=1';
+import {centralMapBounds,gameFocusZoom,mapNavigationBounds,horizontalOverviewFit} from './map-bounds.js?v=4';
+import {ThemeCartography,CARTOGRAPHIC_THEMES,drawThemeLabelPlate} from './theme-cartography.js?v=17';
+import {ClassicCartography,CLASSIC_THEMES,drawClassicLabelPlate} from './classic-cartography.js?v=10';
+import {ThemeIcons,placeThemeIcons,THEME_PIN_OFFSET} from './theme-icons.js?v=6';
+import {AtlasBackground} from './atlas-background.js?v=6';
+import {GalaxyBackground} from './galaxy-background.js?v=2';
+import {TsushimaBackground} from './tsushima-background.js?v=1';
+import {hasWaypoints,waypointCamera,drawWaypoints} from './theme-waypoints.js?v=2';
+import {RegisteredBackground} from './registered-background.js?v=3';
+import {getPointStyle,drawPointGlyph} from './point-style.js?v=6';
+import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=9';
+import {createFocusMotion,stepFocusMotion} from './focus-motion.js?v=2';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
 const NEIGHBOR_LIMIT = 4, NEIGHBOR_RADIUS = 8;
-const ENTRANCE_DURATION = 3200, ENTRANCE_TRAILS = 36, ENTRANCE_WAVE_GAP = .031;
+const ENTRANCE_DURATION = 3200, ENTRANCE_TRAILS = 36, ENTRANCE_WAVE_GAP = .031, ENTRANCE_MARGIN = 32;
 const FRAME_MS = 1000 / 60, CPU_MOTION_POINTS = 4500;
+const MIN_PICK_OPACITY = .12;
 const DEFAULT_UI_FONT = "'DM Sans',sans-serif";
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -27,7 +33,7 @@ function setFlightPath(node,{centerX,centerY,width,height,bendScale,camera}){
   const {id,region}=node;
   const angle=TAU*(region+.5)/MAP_CATEGORIES.length-Math.PI*.85+(hash(`${id}:bearing`)-.5)*.72;
   const dx=Math.cos(angle),dy=Math.sin(angle);
-  const margin=32+hash(`${id}:edge`)*48;
+  const margin=ENTRANCE_MARGIN+hash(`${id}:edge`)*48;
   const edgeX=(dx>0?width+margin-centerX:-margin-centerX)/dx;
   const edgeY=(dy>0?height+margin-centerY:-margin-centerY)/dy;
   const distance=Math.min(edgeX,edgeY);
@@ -38,11 +44,18 @@ function setFlightPath(node,{centerX,centerY,width,height,bendScale,camera}){
   node.flight={bendX:-dy*bend,bendY:dx*bend,delay:region*ENTRANCE_WAVE_GAP+hash(`${id}:delay`)*.1};
   return node;
 }
-function flightPosition(node,clock,[curl,turn]){
+// The tour can close a panel before the first frame. Map the original padded
+// viewport onto the current one without rebuilding every path or moving its target.
+function launchTransform(launch,camera,width,height){
+  const padding=2*ENTRANCE_MARGIN,zoom=launch.camera.zoom/camera.zoom;
+  const sx=zoom*(width+padding)/(launch.width+padding),sy=zoom*(height+padding)/(launch.height+padding);
+  return [sx,sy,camera.x-launch.camera.x*sx,camera.y-launch.camera.y*sy];
+}
+function flightPosition(node,clock,{pattern:[curl,turn],transform:[sx,sy,tx,ty]}){
   const {bendX,bendY,delay}=node.flight;
   const t=clamp((clock-delay)/ENTRANCE_FLIGHT_SPAN,0,1);
   const travel=t*t*(3-2*t),remaining=1-travel,bend=4*travel*remaining*(curl+turn*(1-2*travel));
-  return {x:node.fromX*remaining+node.targetX*travel+bendX*bend,y:node.fromY*remaining+node.targetY*travel+bendY*bend};
+  return {x:(node.fromX*sx+tx)*remaining+node.targetX*travel+bendX*bend,y:(node.fromY*sy+ty)*remaining+node.targetY*travel+bendY*bend};
 }
 const escapeHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const MAP_CATEGORIES = Object.freeze([
@@ -81,24 +94,28 @@ export function gameRegion(game) {
 }
 
 export class GameMap {
-  constructor(canvas, {onSelect, onHover, onCamera, onNeighbors, onLayoutAnimation} = {}) {
+  constructor(canvas, {onSelect, onHover, onCamera, onNeighbors, onLayoutAnimation, onProjectionChange, onProjectionSettled} = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', {alpha: true});
     this.terrainCanvas=document.createElement('canvas');this.gpuCanvas=document.createElement('canvas');
     for(const layer of [this.terrainCanvas,this.gpuCanvas]){layer.setAttribute('aria-hidden','true');Object.assign(layer.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});canvas.parentElement.insertBefore(layer,canvas);}
     this.terrainCtx=this.terrainCanvas.getContext('2d',{alpha:false});
     this.gpu=new GPUPoints(this.gpuCanvas,{onAvailability:()=>{this.needsDraw=true;}});
-    this.cartography=new ThemeCartography({redraw:()=>this.invalidateTerrain()});
-    this.classicCartography=new ClassicCartography({redraw:()=>this.invalidateTerrain()});
+    const artworkChanged=()=>this.invalidateTerrainArtwork();
+    this.cartography=new ThemeCartography({redraw:artworkChanged});
+    this.classicCartography=new ClassicCartography({redraw:artworkChanged});
     this.themeIcons=new ThemeIcons({redraw:()=>{this.needsDraw=true;}});
-    this.atlasBackground=new AtlasBackground({redraw:()=>this.invalidateTerrain()});
-    this.registeredBackground=new RegisteredBackground({redraw:()=>this.invalidateTerrain()});
+    this.atlasBackground=new AtlasBackground({redraw:artworkChanged});
+    this.galaxyBackground=new GalaxyBackground({redraw:artworkChanged});
+    this.tsushimaBackground=new TsushimaBackground();
+    this.registeredBackground=new RegisteredBackground({redraw:artworkChanged});
     this.spatialIndex=new SpatialIndex();this.layoutProgress=1;
     this.onSelect = onSelect;
     this.onCamera = onCamera;
     this.onHover = onHover;
     this.onNeighbors = onNeighbors;
     this.onLayoutAnimation = onLayoutAnimation;
+    this.onProjectionChange=onProjectionChange;this.onProjectionSettled=onProjectionSettled;this.projectionMode='flat';
     this.games = []; this.nodes = []; this.nodeById = new Map(); this.regions = [];
     this.camera = {x: 1300, y: 900, zoom: .45}; this.targetCamera = {...this.camera};
     this.viewMode='overview';this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;this.panBounds=null;
@@ -137,22 +154,44 @@ export class GameMap {
     this.terrainFrame=null;
     this.needsDraw=true;
   }
+  invalidateTerrainArtwork(){
+    // A cold image can finish after the initial theme reveal. Fade from the
+    // terrain that is actually on screen before painting the new bitmap.
+    if(this.projectionMode==='flat'&&this.fadeArtworkFor===this.theme&&performance.now()>=this.artworkFadeAfter){
+      this.captureTerrainFade('in');
+    }
+    this.invalidateTerrain();
+  }
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr=Math.min(devicePixelRatio||1,3,Math.sqrt(16000000/Math.max(1,rect.width*rect.height)));
     this.width=rect.width;this.height=rect.height;this.dpr=dpr;
     const pixelWidth=Math.round(this.width*dpr),pixelHeight=Math.round(this.height*dpr);
+    if(this.terrainCanvas.width!==pixelWidth||this.terrainCanvas.height!==pixelHeight)this.terrainPainted=false;
     for(const layer of [this.canvas,this.terrainCanvas,this.gpuCanvas]){
       if(layer.width!==pixelWidth)layer.width=pixelWidth;
       if(layer.height!==pixelHeight)layer.height=pixelHeight;
     }
     this.canvas.style.width = `${this.width}px`; this.canvas.style.height = `${this.height}px`;
     if(this.entranceFlight)this.entranceFlight.pins=null;
-    if(this.viewMode==='overview')this.resetView(false);else this.constrainZoom();
+    if(this.viewMode==='overview')this.fitOverview({wide:this.overviewFrame?.wide});else this.constrainZoom();
     this.invalidateTerrain();
   }
-  updateTheme() {
+  updateTheme({backgroundFade=null,openingGlobe=false}={}) {
     if(this.entranceFlight)this.entranceFlight.pins=null;
+    const theme=document.body.dataset.theme||'atlas';
+    if(theme!==this.theme){
+      this.skipAtlasLabels=openingGlobe;
+      if(this.theme==='tsushima')this.tsushimaBackground?.destroy();
+      if(this.theme==='galaxy')this.galaxyBackground?.destroy();
+      const direction=this.reducedMotion?null:backgroundFade;
+      // Early artwork is already covered by the outgoing view. Keep a separate
+      // terrain fade only for images that arrive once the new view is visible.
+      this.fadeArtworkFor=direction==='in'||direction==='view'?theme:null;
+      this.artworkFadeAfter=direction==='view'?performance.now()+130:0;
+      if(direction==='in'||direction==='out')this.captureTerrainFade(direction);
+      else this.clearTerrainFade();
+    }
     const s = getComputedStyle(document.body);
     const get = (key, fallback) => s.getPropertyValue(key).trim() || fallback;
     this.palette = {
@@ -161,12 +200,109 @@ export class GameMap {
       accent: get('--map-accent', '#93e4c1'), selection: get('--map-selection', '#b3f5d7'), link: get('--map-link', '#79cdb7'),
       clusters: Array.from({length: 8}, (_, i) => get(`--map-cluster-${i}`, ['#c27157','#796297','#c39a3e','#459175','#71959a','#8b9781','#b17d9d','#71816c'][i])),
     };
+    this.mapFont=get('--font-map','"EB Garamond",Georgia,serif');
+    this.readoutFont=get('--font-readout','"Share Tech Mono",monospace');
     this.fontUI=get('--font-ui',DEFAULT_UI_FONT);this.fontDisplay=get('--font-display',this.fontUI);
-    this.theme = document.body.dataset.theme || 'atlas';this.cartography?.setTheme(this.theme);this.classicCartography?.setTheme(this.theme);this.themeIcons?.setTheme(this.theme);this.registeredBackground?.setTheme(this.theme);
+    this.theme=theme;this.cartography?.setTheme(theme);this.classicCartography?.setTheme(theme);this.themeIcons?.setTheme(theme);this.registeredBackground?.setTheme(theme);
+    if(this.theme!=='atlas')this.setProjection('flat',{immediate:true});
     this.invalidateTerrain();
+    // A view transition captures the new DOM before the next animation frame.
+    if(backgroundFade==='view')this.tick(performance.now());
+  }
+  captureTerrainFade(direction){
+    if(!this.terrainPainted||!this.width||!this.height)return;
+    const current=this.themeBackdrop;
+    if(direction==='in'&&current?.direction==='in'&&!current.animation)return;
+    const previous=document.createElement('canvas');
+    const ctx=previous.getContext('2d');
+    if(!ctx||(direction==='in'&&!previous.animate))return;
+    const scale=Math.min(1,1600/this.width,1000/this.height);
+    previous.width=Math.max(1,Math.round(this.width*scale));
+    previous.height=Math.max(1,Math.round(this.height*scale));
+    ctx.drawImage(this.terrainCanvas,0,0,previous.width,previous.height);
+    if(current){
+      ctx.globalAlpha=Number(getComputedStyle(current.canvas).opacity);
+      ctx.drawImage(current.canvas,0,0,previous.width,previous.height);
+    }
+    previous.setAttribute('aria-hidden','true');
+    previous.dataset.terrainFade=direction;
+    Object.assign(previous.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});
+    this.clearTerrainFade();
+    this.themeBackdrop={canvas:previous,direction,progress:0};
+    this.gpuCanvas.before(previous);
+  }
+  revealTerrain(){
+    const layer=this.themeBackdrop;
+    if(!layer||layer.direction!=='in'||layer.animation)return;
+    if(!layer.canvas.animate){this.clearTerrainFade();return;}
+    const opacity=Number(layer.canvas.style.opacity||1);
+    const fade=layer.animation=layer.canvas.animate([{opacity},{opacity:0}],{
+      duration:650,easing:'ease-in-out',fill:'forwards',
+    });
+    fade.onfinish=()=>{if(this.themeBackdrop===layer)this.clearTerrainFade();};
+  }
+  fadeTerrainIntoGlobe(amount){
+    const layer=this.themeBackdrop;
+    if(layer?.direction!=='out')return;
+    layer.progress=Math.max(layer.progress,amount);
+    const p=layer.progress;
+    layer.canvas.style.opacity=String(1-p*p*(3-2*p));
+    if(p===1)this.clearTerrainFade();
+  }
+  clearTerrainFade(){
+    const layer=this.themeBackdrop;
+    if(!layer)return;
+    this.themeBackdrop=null;
+    if(layer.animation){layer.animation.onfinish=null;layer.animation.cancel();}
+    layer.canvas.remove();
+  }
+  get projectionTransitioning(){return Boolean(this.atlasGlobe?.transition);}
+  setProjection(mode,{immediate=false,restoreView=false,themeSwitch=false}={}) {
+    if(mode!=='flat'&&mode!=='globe')return false;
+    const open=mode==='globe';
+    const theme=globalThis.document?.body?.dataset?.theme||this.theme;
+    if(open&&(theme!=='atlas'||!this.nodes.length||this.entrancePending))return false;
+    // Flat Atlas is only a geometric intermediate when crossing themes.
+    // Its labels must never flash between the source and destination labels.
+    if(mode!=='globe'||mode!==this.projectionMode){
+      if(this.skipAtlasLabels!==themeSwitch)this.needsDraw=true;
+      this.skipAtlasLabels=themeSwitch;
+    }
+    if(mode===this.projectionMode&&!(immediate&&this.atlasGlobe?.transition))return false;
+    if(open){
+      if(this.theme!==theme)this.updateTheme();
+      if(this.entranceAnimating){this.finishLayoutAnimation();this.draw(performance.now());}
+      const existingGlobe=Boolean(this.atlasGlobe);
+      this.atlasGlobe??=new AtlasGlobeView(this);
+      if(this.atlasGlobe.layoutDirty)this.atlasGlobe.updateLayout(this.nodes,this.layoutAnimating);
+      if(this.atlasGlobe.amount===0&&!(restoreView&&existingGlobe)){
+        const selected=this.nodeById.get(this.selectedId),rect=this.availableRect();
+        const origin=this.toWorld((rect.left+rect.right)/2,(rect.top+rect.bottom)/2);
+        if(selected?.visible)this.atlasGlobe.centerOnNode(selected,1,true);
+        else this.atlasGlobe.centerOn(this.atlasGlobe.projection.toSphere(origin.x,origin.y),1,true);
+      }
+    }
+    this.projectionMode=mode;
+    this.atlasGlobe?.setOpen(open,immediate||this.reducedMotion);
+    if(!this.atlasGlobe?.amount&&!open)this.hideGlobe();
+    this.hovered=null;this.hoverPoint=null;this.tooltip.hidden=true;
+    this.syncPointStates();this.refreshNeighbors();
+    this.needsDraw=true;
+    this.onProjectionChange?.(mode);
+    if(!this.projectionTransitioning)this.onProjectionSettled?.(mode);
+    return true;
+  }
+  hideGlobe(){
+    if(!this.atlasGlobe||this.atlasGlobe.canvas.hidden)return;
+    this.atlasGlobe.hide();
+    this.gpuCanvas.style.opacity='';this.canvas.style.opacity='';this.selectionPulse.style.opacity='';
   }
   setData(games, layout, {opening=false}={}) {
     const wasAnimating=this.layoutAnimating;
+    if(this.atlasGlobe){
+      this.setProjection('flat',{immediate:true});
+      this.atlasGlobe.destroy();this.atlasGlobe=null;
+    }
     this.games = games;this.entrancePending=opening;this.layoutAnimating=false;this.entranceAnimating=false;this.layoutProgress=1;this.hovered=null;
     this.entranceFlight=null;
     this.entranceZooming=false;
@@ -179,15 +315,16 @@ export class GameMap {
       const region = gameRegion(g), angle = region / 8 * TAU;
       const x = p?.[0] ?? 1300 + Math.cos(angle) * 650 + (hash(g.id) - .5) * 350;
       const y = p?.[1] ?? 900 + Math.sin(angle) * 500 + (hash(g.name) - .5) * 300;
-      return {index, game:g, id:g.id, x, y, fromX:x, fromY:y, targetX:x, targetY:y, region, visible:true, popularity:g.popularity || 0};
+      return {index, game:g, id:g.id, x, y, baseX:x, baseY:y, fromX:x, fromY:y, targetX:x, targetY:y, region, visible:true, popularity:g.popularity || 0};
     });
     this.nodeById = new Map(this.nodes.map(n => [n.id,n]));
     this.cartography?.setBaseline(this.nodes);
-    this.classicCartography?.setBaseline(this.nodes);
+    this.classicCartography?.setBaseline(this.nodes,this.cartography?.decorativeBounds?.x);
     this.registeredBackground?.setBaseline(layout?.registeredBackgrounds);
     this.semanticRegions=(layout?.regions || []).map(r=>({...r}));
-    this.spatialIndex.rebuild(this.nodes);this.captureSemanticMembers();this.gpu.setNodes(this.nodes);this.syncPointStates();
-    this.refreshNeighbors(!!this.selectedId);
+    this.spatialIndex.rebuild(this.nodes);this.captureSemanticMembers();
+    updatePointRevealZooms(this.nodes);this.gpu.setNodes(this.nodes);
+    this.refreshNeighbors(!!this.selectedId);this.syncPointStates();
     this.rebuildRegions(); this.resetView(false); this.needsDraw = true;
   }
   setPositions(layout,{immediate=false}={}) {
@@ -195,6 +332,11 @@ export class GameMap {
     if(coordinates&&coordinates.length!==this.nodes.length*2)return;
     if(layout?.regions&&!this.semanticRegions?.length){this.semanticRegions=layout.regions.map(r=>({...r}));this.captureSemanticMembers();}
     for (const n of this.nodes) { const p = coordinates?coordinates.subarray(n.index*2,n.index*2+2):positions[n.id],current=this.nodePosition(n);n.x=current.x;n.y=current.y;n.fromX=current.x;n.fromY=current.y;n.targetX=p&&Number.isFinite(p[0])?p[0]:current.x;n.targetY=p&&Number.isFinite(p[1])?p[1]:current.y;n.flight=null; }
+    updatePointRevealZooms(this.nodes);
+    if(this.atlasGlobe){
+      if(this.projectionMode==='globe'||this.atlasGlobe.amount>0)this.atlasGlobe.updateLayout(this.nodes,!immediate);
+      else this.atlasGlobe.layoutDirty=true;
+    }
     this.panBounds=null;
     this.updateSemanticCenters();
     this.overviewBounds=null;this.zoomOutBounds=null;this.zoomOutLabelBounds=null;this.fullCategoryAnchors=null;
@@ -222,8 +364,9 @@ export class GameMap {
     for(const node of this.nodes)setFlightPath(node,launch);
     const bounds=viewportBounds(this.camera,this.width,this.height);
     // The generated curve is shared by all lanes and preserves launch timing.
-    this.entranceFlight={launch,pattern:generateEntrancePattern(),
-      trails:this.spatialIndex.queryLandmarks(bounds,{perCell:1,limit:ENTRANCE_TRAILS}),pins:null};
+    this.entranceFlight={launch,pattern:generateEntrancePattern(),transform:[1,1,0,0],
+      trails:this.spatialIndex.queryLandmarks(bounds,{perCell:1,limit:ENTRANCE_TRAILS,
+        predicate:node=>pointRevealOpacity(node.revealZoom,this.camera.zoom)>=MIN_PICK_OPACITY}),pins:null};
     this.beginLayoutAnimation(true);
   }
   beginLayoutAnimation(entrance=false){
@@ -241,6 +384,7 @@ export class GameMap {
     this.entranceFlight=null;
     this.entranceZooming=false;
     this.layoutProgress=1;
+    if(this.atlasGlobe)this.atlasGlobe.origins=null;
     this.panBounds=null;
     if(wasEntrance){
       // The entrance only animates the projection. The spatial data is already settled.
@@ -294,7 +438,14 @@ export class GameMap {
       return {...r,i,cartographyAnchor:{x:near[0].x,y:near[0].y,i:near[0].region,local:true,members:near},rx:clamp(dx[Math.floor(dx.length*.85)]*1.5,65,360),ry:clamp(dy[Math.floor(dy.length*.85)]*1.5,60,300)};
     }).filter(Boolean);
   }
-  setFilter(predicate) { for (const n of this.nodes) n.visible=predicate(n.game);this.overviewBounds=null;this.cpuMotionNodes=null;if(this.viewMode==='overview')this.resetView();this.spatialIndex.rebuild(this.nodes);this.refreshNeighbors();this.gpu.updateNodes(this.nodes); this.rebuildRegions(); this.hovered=null;this.syncPointStates(); this.tooltip.hidden=true; this.needsDraw=true; }
+  setFilter(predicate) {
+    for(const node of this.nodes)node.visible=predicate(node.game);
+    this.overviewBounds=null;this.cpuMotionNodes=null;
+    if(this.viewMode==='overview')this.resetView();
+    this.spatialIndex.rebuild(this.nodes);this.refreshNeighbors();
+    updatePointRevealZooms(this.nodes);this.gpu.updateNodes(this.nodes);
+    this.rebuildRegions();this.hovered=null;this.syncPointStates();this.tooltip.hidden=true;this.needsDraw=true;
+  }
   setSelection(game, recommendations=[]) {
     const id=game?.id || null, selectionChanged=id!==this.selectedId;
     this.selectedId=id;
@@ -314,6 +465,8 @@ export class GameMap {
       if(this.layoutAnimating){
         // Keep the last settled neighbors during reflow, while respecting new filters.
         if(!selectionChanged)ids=previous.filter(id=>this.nodeById.get(id)?.visible);
+      }else if(this.projectionMode==='globe'){
+        ids=this.atlasGlobe.neighbors(selected,this.nodes,NEIGHBOR_LIMIT);
       }else if(Number.isFinite(selected.x)&&Number.isFinite(selected.y)){
         const {x,y}=selected, r=NEIGHBOR_RADIUS;
         ids=this.spatialIndex.queryRect({minX:x-r,minY:y-r,maxX:x+r,maxY:y+r})
@@ -329,6 +482,7 @@ export class GameMap {
     if(!selectionChanged&&ids.length===previous.length&&ids.every((id,i)=>id===previous[i]))return;
     this.neighborIds=ids;
     if(!ids.includes(this.neighborPreviewId))this.neighborPreviewId=null;
+    this.syncPointStates();
     this.onNeighbors?.(ids.map(id=>this.nodeById.get(id).game));
     this.needsDraw=true;
   }
@@ -356,6 +510,10 @@ export class GameMap {
       if(refineRect)left=refineRect.right+24;
       else if(refine?.classList?.contains('is-open'))left=320;
       if(hasSelection)right=detailRect?detailRect.left-24:this.width-365;
+      else {
+        const picker=measured(doc?.getElementById?.('theme-panel'));
+        if(picker)right=picker.left-24;
+      }
     }else if(hasSelection)bottom=Math.min(bottom,detailRect?detailRect.top-20:this.height-335);
     // Even a very short viewport needs a real, positive map viewport instead
     // of the old fabricated 280 × 300 fitting area outside its screen bounds.
@@ -363,21 +521,17 @@ export class GameMap {
     top=clamp(top,0,Math.max(0,this.height-32));bottom=clamp(bottom,top+Math.min(32,this.height),this.height);
     return {left,top,right,bottom};
   }
-  overviewCamera(bounds,contain=false,fill=.92,rect=this.availableRect(),focus=bounds) {
-    const {minX,maxX,minY,maxY}=bounds;
+  overviewCamera(bounds,contain=false,fill=.92,rect=this.availableRect(),focus=bounds,scale=1) {
+    const {minY,maxY}=bounds;
     const aw=Math.max(rect.right-rect.left,1),ah=Math.max(rect.bottom-rect.top,1);
     // Cover the usable screen on either aspect ratio. A portrait or ultrawide
     // screen crops the longer map axis rather than shrinking every island.
     // Small collections retain a complete overview instead of a huge crop.
     const fit=contain||bounds.count<40?Math.min:Math.max;
-    const z=clamp(fit(aw/Math.max(maxX-minX,180),ah/Math.max(maxY-minY,180))*fill,MIN_ZOOM,MAX_ZOOM);
-    const axisCenter=(min,max,focusMin,focusMax,size)=>{
-      if(focus===bounds)return (min+max)/2;
-      // Use spare room to center the main map while keeping the outer labels in view.
-      const half=size/(2*z);
-      return clamp((focusMin+focusMax)/2,max-half,min+half);
-    };
-    const x=axisCenter(minX,maxX,focus.minX,focus.maxX,aw),y=axisCenter(minY,maxY,focus.minY,focus.maxY,ah);
+    const horizontal=horizontalOverviewFit(bounds,focus,aw,fill);
+    const z=clamp(scale*fit(horizontal.zoom,ah*fill/Math.max(maxY-minY,180)),MIN_ZOOM,MAX_ZOOM);
+    const x=horizontal.x,half=ah/(2*z);
+    const y=focus===bounds?(minY+maxY)/2:clamp((focus.minY+focus.maxY)/2,maxY-half,minY+half);
     const centerX=(rect.left+rect.right)/2, centerY=(rect.top+rect.bottom)/2;
     return {x:x-(centerX-this.width/2)/z,y:y-(centerY-this.height/2)/z,zoom:z};
   }
@@ -399,7 +553,10 @@ export class GameMap {
         maxY:Math.max(bounds.maxY,...labels.map(label=>label.y)),
       }:false;
     }
-    return this.zoomOutLabelBounds?this.overviewCamera(this.zoomOutLabelBounds,true,.78,rect,bounds):this.overviewCamera(bounds,true,.92,rect);
+    if(hasWaypoints(this.theme)&&this.zoomOutLabelBounds){
+      return waypointCamera(this,this.zoomOutLabelBounds,rect,.88);
+    }
+    return this.zoomOutLabelBounds?this.overviewCamera(this.zoomOutLabelBounds,true,.88,rect,bounds,.88):this.overviewCamera(bounds,true,.92,rect);
   }
   minimumZoom(rect) {
     // Refit on demand when the viewport or visible panels change.
@@ -426,8 +583,21 @@ export class GameMap {
       const lo=min-(start-size/2)/camera.zoom,hi=max-(end-size/2)/camera.zoom;
       return lo>hi?(lo+hi)/2:clamp(value,lo,hi);
     };
-    const x=axis(camera.x,bounds.minX,bounds.maxX,rect.left,rect.right,this.width);
-    const y=axis(camera.y,bounds.minY,bounds.maxY,rect.top,rect.bottom,this.height);
+    // The wide star chart and ink landscape need margins for the outer labels.
+    // At detail zoom use the same pan limits as all other maps.
+    let {minX,maxX,minY,maxY}=bounds;
+    if(hasWaypoints(this.theme)&&this.zoomOutLabelBounds){
+      const frame=waypointCamera(this,this.zoomOutLabelBounds,rect,.88);
+      // Locate the overview center at its own scale, then shrink the extra
+      // room as the camera zooms in. An off-center panel must not shift it.
+      const center=screenToWorld((rect.left+rect.right)/2,(rect.top+rect.bottom)/2,frame,this.width,this.height);
+      const zoom=Math.max(camera.zoom,frame.zoom);
+      const halfW=(rect.right-rect.left)/(2*zoom),halfH=(rect.bottom-rect.top)/(2*zoom);
+      minX=Math.min(minX,center.x-halfW);maxX=Math.max(maxX,center.x+halfW);
+      minY=Math.min(minY,center.y-halfH);maxY=Math.max(maxY,center.y+halfH);
+    }
+    const x=axis(camera.x,minX,maxX,rect.left,rect.right,this.width);
+    const y=axis(camera.y,minY,maxY,rect.top,rect.bottom,this.height);
     return x===camera.x&&y===camera.y?camera:{...camera,x,y};
   }
   cameraAtZoom(camera,zoom,anchor) {
@@ -444,13 +614,18 @@ export class GameMap {
     return {...this.cameraAtZoom(wide,Math.min(MAX_ZOOM,wide.zoom*(1+.08*arc)),anchor)};
   }
   takeCameraControl(){
-    if(!this.entranceZooming)return;
+    if(!this.entranceZooming&&!this.focusMotion)return;
     this.entranceZooming=false;
+    this.focusMotion=null;
     this.targetCamera={...this.camera};
   }
   constrainZoom({reframeOverview=false}={}) {
-    if(reframeOverview&&this.viewMode==='overview'&&!this.entranceAnimating){this.resetView();return;}
+    if(reframeOverview&&this.viewMode==='overview'){
+      this.fitOverview({animate:true,wide:this.overviewFrame?.wide});
+      return;
+    }
     const minimum=this.minimumZoom();
+    if(this.focusMotion)this.focusMotion.minimum=minimum;
     const rect=this.availableRect();
     for(const key of ['camera','targetCamera']){
       if(this[key].zoom<minimum)this[key]=this.cameraAtZoom(this[key],minimum);
@@ -458,14 +633,35 @@ export class GameMap {
     }
     this.needsDraw=true;
   }
-  resetView(animate=true) {
-    this.entranceZooming=false;
+  syncOverview(rect){
+    // Panels, fonts and the tour can settle after the opening camera was set.
+    // Use the very same frame as the artwork, without taking over a user's pan.
+    const frame=this.overviewFrame;
+    if(this.viewMode!=='overview'||!frame)return;
+    if(frame.theme===this.theme&&frame.left===rect.left&&frame.right===rect.right&&
+       frame.top===rect.top&&frame.bottom===rect.bottom)return;
+    this.fitOverview({rect,wide:frame.wide});
+  }
+  resetView(animate=true,fromControl=false) {
+    if(fromControl&&this.projectionMode==='globe'){
+      this.atlasGlobe.reset(!animate||this.reducedMotion);
+      this.needsDraw=true;
+      return;
+    }
+    if(fromControl)this.entranceZooming=false;
+    this.fitOverview({animate});
+  }
+  fitOverview({animate=false,wide=false,rect=this.availableRect()}={}) {
+    if(this.entranceFlight)this.entranceFlight.pins=null;
+    this.focusMotion=null;
     if(!this.nodes.length) return;
     const bounds=this.overviewBounds??=overviewBounds(this.nodes);if(!bounds)return;
-    const rect=this.availableRect(),minimum=this.minimumZoom(rect);
+    const floor=this.zoomOutCamera(rect),minimum=floor?.zoom??.2;
     // Keep remote category labels in view when the whole catalog is shown.
     const labelBounds=bounds.count===this.nodes.length&&this.zoomOutLabelBounds;
-    const camera=labelBounds?this.overviewCamera(labelBounds,true,.88,rect,bounds):this.overviewCamera(bounds,true,.92,rect);
+    const overview=labelBounds&&hasWaypoints(this.theme)?waypointCamera(this,labelBounds,rect):
+      labelBounds?this.overviewCamera(labelBounds,true,.88,rect,bounds):this.overviewCamera(bounds,true,.92,rect);
+    const camera=wide&&labelBounds?floor:overview;
     this.targetCamera=this.cameraAtZoom(camera,Math.max(camera.zoom,minimum));
     if(camera.zoom<this.targetCamera.zoom){
       // Sparse filters can span distant islands. At the zoom-out limit, keep
@@ -480,21 +676,56 @@ export class GameMap {
       if(nearest){this.targetCamera.x+=nearest.targetX-x;this.targetCamera.y+=nearest.targetY-y;}
     }
     this.targetCamera=this.constrainPan(this.targetCamera,rect);
-    this.overviewZoom=this.targetCamera.zoom;
+    this.overviewZoom=Math.max(overview.zoom,minimum);
+    this.overviewFrame={...rect,theme:this.theme,wide};
     this.viewMode='overview';
-    if(!animate) this.camera={...this.targetCamera}; this.needsDraw=true;
+    if(!animate)this.camera={...this.targetCamera};
+    this.needsDraw=true;
   }
   focusGame(id, zoom) {
     const node=this.nodeById.get(id); if(!node) return;
     this.entranceZooming=false;
+    this.focusMotion=null;
     this.viewMode='focused';
-    const rect=this.availableRect(); const z=clamp(zoom ?? Math.max(this.camera.zoom, .8),this.minimumZoom(),MAX_ZOOM);
-    this.targetCamera=this.constrainPan({x:node.targetX-((rect.left+rect.right)/2-this.width/2)/z,y:node.targetY-((rect.top+rect.bottom)/2-this.height/2)/z,zoom:z},rect); this.needsDraw=true;
+    const rect=this.availableRect();
+    const neighbors=[];
+    if(zoom==null&&id===this.selectedId){
+      const ids=new Set([...(this.neighborIds??[]),...(this.recommendationIds??[]).slice(0,8)]);
+      for(const nearbyId of ids){
+        const nearby=this.nodeById.get(nearbyId);
+        if(nearby?.visible&&nearby!==node)neighbors.push(nearby);
+      }
+    }
+    if(this.projectionMode==='globe'){
+      if(zoom==null)this.atlasGlobe.focusGame(node,neighbors,rect,this.reducedMotion);
+      else this.atlasGlobe.centerOnNode(node,Math.max(1.15,this.atlasGlobe.zoom),this.reducedMotion);
+    }
+    const offsets=neighbors.map(nearby=>({x:nearby.targetX-node.targetX,y:nearby.targetY-node.targetY}))
+      .filter(({x,y})=>Math.hypot(x,y)<=NEIGHBOR_RADIUS);
+    const minimum=Math.max(3,this.camera.zoom,this.targetCamera.zoom);
+    const minimumZoom=this.minimumZoom(rect);
+    const z=clamp(zoom??gameFocusZoom(offsets,rect,minimum,MAX_ZOOM),minimumZoom,MAX_ZOOM);
+    const anchor={x:(rect.left+rect.right)/2,y:(rect.top+rect.bottom)/2};
+    const target=this.constrainPan({x:node.targetX-(anchor.x-this.width/2)/z,y:node.targetY-(anchor.y-this.height/2)/z,zoom:z},rect);
+    if(zoom==null){
+      if(this.reducedMotion)this.camera={...target};
+      else{
+        const from={...this.camera},atCurrentZoom=this.cameraAtZoom(target,from.zoom,anchor);
+        const distance=Math.hypot(atCurrentZoom.x-from.x,atCurrentZoom.y-from.y)/Math.max(1,Math.min(rect.right-rect.left,rect.bottom-rect.top));
+        this.focusMotion={from,anchor,minimum:minimumZoom,track:createFocusMotion(from.zoom,z,distance,minimumZoom)};
+      }
+    }
+    this.targetCamera=target;
+    this.needsDraw=true;
   }
   focusNeighbors() {
     if(!this.neighborIds.length||this.layoutAnimating)return false;
     const selected=this.nodeById.get(this.selectedId);
     const nodes=[selected,...this.neighborIds.map(id=>this.nodeById.get(id))];
+    if(this.projectionMode==='globe'){
+      this.atlasGlobe.frame(nodes,this.reducedMotion);this.needsDraw=true;
+      return true;
+    }
     const xs=nodes.map(node=>node.x),ys=nodes.map(node=>node.y);
     const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
     const rect=this.availableRect();
@@ -514,6 +745,7 @@ export class GameMap {
       Math.max(16,height-100)/Math.max(.01,maxY-minY)
     ),this.minimumZoom(),MAX_ZOOM);
     this.viewMode='focused';
+    this.focusMotion=null;
     this.targetCamera=this.constrainPan({
       x:(minX+maxX)/2-((rect.left+rect.right)/2-this.width/2)/zoom,
       y:(minY+maxY)/2-((rect.top+rect.bottom)/2-this.height/2)/zoom,
@@ -534,6 +766,10 @@ export class GameMap {
   }
   zoom(factor,anchor) {
     if(!Number.isFinite(factor)||factor<=0)return;
+    if(this.projectionMode==='globe'){
+      this.atlasGlobe.scale(factor,this.reducedMotion);this.needsDraw=true;
+      return;
+    }
     this.takeCameraControl();
     const rect=this.availableRect();
     const overview=this.zoomOutCamera(rect),minimum=overview?.zoom??.2;
@@ -541,9 +777,10 @@ export class GameMap {
     // Keep the zoom anchor for filtered maps and selected games; their visible
     // area can be on a distant island outside the full category overview.
     const reframe=factor<1&&z===minimum&&this.zoomOutLabelBounds&&!this.selectedId&&this.nodes.every(node=>node.visible!==false);
-    if(!reframe&&z===this.targetCamera.zoom)return;
+    if(reframe){this.fitOverview({animate:true,rect,wide:true});return;}
+    if(z===this.targetCamera.zoom)return;
     if(!anchor)anchor={x:(rect.left+rect.right)/2,y:(rect.top+rect.bottom)/2};
-    const camera=this.constrainPan(reframe?overview:this.cameraAtZoom(this.targetCamera,z,anchor),rect);
+    const camera=this.constrainPan(this.cameraAtZoom(this.targetCamera,z,anchor),rect);
     if(camera.x===this.targetCamera.x&&camera.y===this.targetCamera.y&&camera.zoom===this.targetCamera.zoom)return;
     this.viewMode='manual';
     this.targetCamera=camera;
@@ -553,18 +790,20 @@ export class GameMap {
   toWorld(x,y) {return screenToWorld(x,y,this.camera,this.width,this.height);}
   nodePosition(n){
     if(!this.layoutAnimating)return n;
-    if(this.entranceAnimating)return flightPosition(n,this.layoutProgress,this.entranceFlight.pattern);
+    if(this.entranceAnimating)return flightPosition(n,this.layoutProgress,this.entranceFlight);
     return {x:lerp(n.fromX,n.targetX,this.layoutProgress),y:lerp(n.fromY,n.targetY,this.layoutProgress)};
   }
   screenNode(n){const p=this.nodePosition(n);return this.toScreen(p.x,p.y);}
   syncPointStates(){
-    const entries=new Map();for(const id of this.recommendationIds.slice(0,8)){const n=this.nodeById.get(id);if(n)entries.set(n.index,1);}
+    const entries=new Map();
+    for(const id of this.neighborIds||[]){const node=this.nodeById.get(id);if(node)entries.set(node.index,4);}
+    for(const id of this.recommendationIds.slice(0,8)){const n=this.nodeById.get(id);if(n)entries.set(n.index,1);}
     if(this.hovered)entries.set(this.hovered.index,3);const selected=this.nodeById.get(this.selectedId);if(selected)entries.set(selected.index,2);
     this.gpu?.setStates([...entries]);
   }
   installEvents() {
     const c=this.canvas,pointers=new Map();
-    let origin,gestureRect,touch,moved,minimum;
+    let origin,gestureRect,touch,moved,dragged,minimum;
     const point=e=>({x:e.clientX-origin.left,y:e.clientY-origin.top});
     const farEnough=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)>=(touch?6:3);
     const pinch=()=>{
@@ -573,6 +812,11 @@ export class GameMap {
     };
     const moveCamera=(from,to,zoom=this.camera.zoom)=>{
       if(from.x===to.x&&from.y===to.y&&zoom===this.camera.zoom)return;
+      if(this.projectionMode==='globe'){
+        this.atlasGlobe.rotate(to.x-from.x,to.y-from.y,gestureRect);
+        this.pointerMoving=true;this.needsDraw=true;
+        return;
+      }
       const world=this.toWorld(from.x,from.y);
       this.takeCameraControl();
       this.viewMode='manual';
@@ -594,6 +838,7 @@ export class GameMap {
         gestureRect=this.availableRect();
         touch=isTouch;
         moved=false;
+        dragged=false;
         clearHover();
         c.style.cursor='grabbing';
       }
@@ -615,10 +860,16 @@ export class GameMap {
         const from=pinch();
         pointers.set(e.pointerId,next);
         const to=pinch();
+        if(this.projectionMode==='globe'){
+          this.atlasGlobe.scale(to.distance/from.distance,true);
+          moveCamera(from,to);this.needsDraw=true;
+          return;
+        }
         const zoom=clamp(this.camera.zoom*to.distance/from.distance,minimum,MAX_ZOOM);
         moveCamera(from,to,zoom);
       }else if(moved||farEnough(previous,next)){
         moved=true;
+        dragged=true;
         pointers.set(e.pointerId,next);
         moveCamera(previous,next);
       }
@@ -629,7 +880,10 @@ export class GameMap {
       pointers.delete(e.pointerId);
       if(pointers.size)return;
       c.style.cursor='grab';
-      if(this.pointerMoving){this.pointerMoving=false;this.needsDraw=true;}
+      if(this.pointerMoving){
+        this.pointerMoving=false;this.needsDraw=true;
+        if(maySelect&&dragged)c.dispatchEvent?.(new Event('map-pan'));
+      }
       if(maySelect&&!moved){
         const at=point(e),node=!farEnough(previous,at)&&this.hitTest(at.x,at.y);
         if(node)this.onSelect?.(node.game);
@@ -642,15 +896,36 @@ export class GameMap {
       if(!pointers.size){clearHover();c.style.cursor='grab';}
     });
     c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.zoom(Math.exp(clamp(-e.deltaY*.0013,-20,20)),{x:e.clientX-r.left,y:e.clientY-r.top});},{passive:false});
-    c.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))this.takeCameraControl();const step=90/this.camera.zoom;if(e.key==='ArrowLeft')this.targetCamera.x-=step;else if(e.key==='ArrowRight')this.targetCamera.x+=step;else if(e.key==='ArrowUp')this.targetCamera.y-=step;else if(e.key==='ArrowDown')this.targetCamera.y+=step;else if(e.key==='+'||e.key==='=')this.zoom(1.3);else if(e.key==='-')this.zoom(1/1.3);else if(e.key==='Home')this.resetView();else return;if(e.key.startsWith('Arrow')){this.viewMode='manual';this.targetCamera=this.constrainPan(this.targetCamera);}e.preventDefault();this.needsDraw=true;});
+    c.addEventListener('keydown',e=>{
+      if(e.key==='+'||e.key==='=')this.zoom(1.3);
+      else if(e.key==='-')this.zoom(1/1.3);
+      else if(e.key==='Home')this.resetView(true,true);
+      else{
+        const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+        if(!direction)return;
+        const [horizontal,vertical]=direction;
+        if(this.projectionMode==='globe')this.atlasGlobe.turn(horizontal,vertical,this.reducedMotion);
+        else{
+          this.takeCameraControl();this.viewMode='manual';
+          const step=90/this.camera.zoom;
+          this.targetCamera.x+=horizontal*step;this.targetCamera.y-=vertical*step;
+          this.targetCamera=this.constrainPan(this.targetCamera);
+        }
+        c.dispatchEvent?.(new Event('map-pan'));
+      }
+      e.preventDefault();this.needsDraw=true;
+    });
   }
   hitTest(x,y) {
     if(this.layoutAnimating||this.entrancePending)return null;
+    if(this.atlasGlobe?.transition)return null;
+    if(this.projectionMode==='globe')return this.atlasGlobe.hitTest(x,y);
     const world=this.toWorld(x,y),maxRadius=Math.max(20,pointRadiusBounds(this.camera.zoom)[1]+6)/this.camera.zoom;
     const activeIds=new Set(this.recommendationIds.slice(0,8));
     const index=this.spatialIndex.nearest(world.x,world.y,maxRadius,(n,index)=>{
       if(!this.gpu.available&&this.cpuVisibleIndices&&!this.cpuVisibleIndices.has(index))return false;
       const selected=n.id===this.selectedId,state=selected?2:n.id===this.hovered?.id?3:activeIds.has(n.id)?1:0;
+      if(!state&&!this.neighborIds?.includes(n.id)&&pointRevealOpacity(n.revealZoom,this.camera.zoom)<MIN_PICK_OPACITY)return false;
       const radius=Math.max(selected?20:Math.max(7,3+n.popularity*9),pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,state)+3)/this.camera.zoom;
       return (n.x-world.x)**2+(n.y-world.y)**2<=radius*radius;
     });
@@ -674,7 +949,9 @@ export class GameMap {
       // Tooltip motion alone does not change the map.
       if(!this.needsDraw&&this.lastFrameTime==null&&!this.layoutAnimating)return;
     }
-    const rect=this.availableRect(),target=this.constrainPan(this.targetCamera,rect);
+    const rect=this.availableRect();
+    this.syncOverview(rect);
+    const target=this.constrainPan(this.targetCamera,rect);
     let moving=target!==this.targetCamera;this.targetCamera=target;
     if(this.layoutAnimating){
       this.animationStart??=t;
@@ -682,20 +959,41 @@ export class GameMap {
       this.layoutProgress=this.entranceAnimating?raw:1-Math.pow(1-raw,3);
       moving=true;
       if(this.entranceZooming&&this.viewMode==='overview')this.camera=this.openingCamera(target,rect,raw);
-      if(raw===1)this.finishLayoutAnimation();
+      // Subtracting fractional timestamps can put the final frame just below 1.
+      if(t>=this.animationStart+this.animationDuration)this.finishLayoutAnimation();
     }
-    if(!this.entranceZooming||this.viewMode!=='overview'){
+    if(this.focusMotion){
+      const {from,anchor,minimum,track}=this.focusMotion;
+      const {pan,zoom,done}=stepFocusMotion(track,t);
+      if(done){
+        this.camera={...target};
+        this.focusMotion=null;
+      }else{
+        const scale=Math.max(zoom,minimum);
+        const start=this.cameraAtZoom(from,scale,anchor),end=this.cameraAtZoom(target,scale,anchor);
+        this.camera=this.constrainPan({x:lerp(start.x,end.x,pan),y:lerp(start.y,end.y,pan),zoom:scale},rect);
+        moving=true;
+      }
+    }else if(!this.entranceZooming||this.viewMode!=='overview'){
       const elapsed=clamp(t-(this.lastFrameTime??t-FRAME_MS),0,50),ease=this.reducedMotion?1:1-Math.pow(.87,elapsed/FRAME_MS);
       for(const k of ['x','y','zoom']){const diff=this.targetCamera[k]-this.camera[k];if(Math.abs(diff)>(k==='zoom' ? .0001 : .05)){this.camera[k]=lerp(this.camera[k],this.targetCamera[k],ease);moving=true;}else this.camera[k]=this.targetCamera[k];}
       const camera=this.constrainPan(this.camera,rect);if(camera!==this.camera){this.camera=camera;moving=true;}
     }
+    if(this.entranceFlight){
+      // The opening zoom only pushes inward from the wide view.
+      const wide=this.entranceZooming&&this.viewMode==='overview'?target:this.camera;
+      this.entranceFlight.transform=launchTransform(this.entranceFlight.launch,wide,this.width,this.height);
+    }
+    const folding=this.projectionTransitioning;
+    if(this.atlasGlobe?.tick(t))moving=true;
     const wasMoving=this.lastFrameTime!=null;
     this.lastFrameTime=moving?t:null;
     if(this.needsDraw||moving||wasMoving){this.needsDraw=false;this.draw(t,rect,moving||this.pointerMoving);}
+    if(folding&&!this.projectionTransitioning)this.onProjectionSettled?.(this.projectionMode);
     if(moving)this.scheduleFrame();
   }
   drawGrid(ctx) {
-    if(CLASSIC_THEMES.includes(this.theme))return;
+    if(hasWaypoints(this.theme)||CLASSIC_THEMES.includes(this.theme))return;
     if(CARTOGRAPHIC_THEMES.includes(this.theme)&&this.theme!=='sheikah')return;
     const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='atlas'?.09:this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
     if(this.theme==='sheikah')ctx.globalAlpha=.15;
@@ -724,6 +1022,11 @@ export class GameMap {
     if(this.layoutAnimating&&!this.entranceAnimating)return;
     const entering=this.entranceAnimating&&!measureOnly;
     const wideView=this.isWideOverview(camera.zoom,rect);
+    if(hasWaypoints(this.theme)&&!measureOnly&&camera.zoom<=this.minimumZoom(rect)*1.42){
+      const regions=this.regions.filter(r=>(r.purity??1)>=.6&&(!entering||this.layoutProgress>=.75+r.i*ENTRANCE_WAVE_GAP));
+      drawWaypoints(ctx,this,regions,rect||this.availableRect(),occupied);
+      return;
+    }
     const compactOverview=wideView&&this.width<360;
     const detail=wideView?0:clamp((camera.zoom-.5)/.8,0,1);
     const overviewSize=compactOverview?13:this.width<1000?14:16;
@@ -737,7 +1040,7 @@ export class GameMap {
     if(compactOverview)categories.sort((a,b)=>Math.abs(b.x-camera.x)-Math.abs(a.x-camera.x));
     for(const r of (detail<.5?[...categories,...islands]:[...islands,...categories])){
       const fontSize=size+(r.category?1.5:0);
-      const fontWeight=r.category&&(this.theme==='elden-ring'||this.theme==='hallownest'||this.theme==='frontier')?600:r.category||detail<.5?700:600;
+      const fontWeight=r.category&&(this.theme==='elden-ring'||this.theme==='tsushima'||this.theme==='frontier')?600:r.category||detail<.5?700:600;
       ctx.font=`${fontWeight} ${fontSize}px ${(r.category&&this.theme!=='frontier'?this.fontDisplay:this.fontUI)||DEFAULT_UI_FONT}`;
       const anchor=this.toScreen(r.x,r.y,camera),pt=r.category?anchor:this.toScreen(r.x,r.y-(r.ry || 35)*.8,camera);
       if(anchor.x<-20||anchor.x>this.width+20||anchor.y<70||anchor.y>this.height-30)continue;
@@ -765,7 +1068,7 @@ export class GameMap {
         ctx.lineTo(r.category?clamp(anchor.x,rect.x,rect.x+width):x,r.category?clamp(anchor.y,rect.y,rect.y+height):y);ctx.stroke();
       }
       if(r.category){drawThemeLabelPlate(ctx,this.theme,x,y,width,height,this.palette);drawClassicLabelPlate(ctx,this.theme,x,y,width,height,this.palette);}
-      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?(CLASSIC_THEMES.includes(this.theme)||this.theme==='skyrim'||this.theme==='elden-ring'||this.theme==='hallownest'?this.palette.text:this.palette.clusters[r.i]):this.palette.text;
+      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?(CLASSIC_THEMES.includes(this.theme)||this.theme==='skyrim'||this.theme==='elden-ring'||this.theme==='tsushima'?this.palette.text:this.palette.clusters[r.i]):this.palette.text;
       for(let i=0;i<lines.length;i++){const baseline=y+(i-(lines.length-1)/2)*lineHeight;ctx.strokeText(lines[i],x,baseline);ctx.fillText(lines[i],x,baseline);}
     }
     ctx.restore();
@@ -780,7 +1083,7 @@ export class GameMap {
   }
   drawThemePins(ctx,occupied,chrome,selected,rect){
     const entry=this.entranceFlight;
-    if(this.theme==='hallownest'||(this.layoutAnimating&&!entry)||this.camera.zoom>3.1)return;
+    if(hasWaypoints(this.theme)||(this.layoutAnimating&&!entry)||this.camera.zoom>3.1)return;
     if(!entry){
       for(const pin of this.themePins(this.camera,occupied)){
         if(this.themeIcons?.draw(ctx,this.theme,pin.x,pin.y,pin.size,pin.variant,false,this.dpr))occupied.push(pin.rect);
@@ -806,7 +1109,7 @@ export class GameMap {
     }
     for(const {pin,route} of entry.pins.routes){
       if(this.layoutProgress<=route.flight.delay)continue;
-      const position=flightPosition(route,this.layoutProgress,entry.pattern);
+      const position=flightPosition(route,this.layoutProgress,entry);
       const point=this.toScreen(position.x,position.y),x=point.x,y=point.y-THEME_PIN_OFFSET,half=pin.size/2;
       if(x<-half||x>this.width+half||y<-half||y>this.height+half)continue;
       if(this.themeIcons?.draw(ctx,this.theme,x,y,pin.size,pin.variant,false,this.dpr))occupied.push({x:x-half,y:y-half,w:pin.size,h:pin.size});
@@ -862,14 +1165,14 @@ export class GameMap {
   }
   drawEntranceTrails(ctx){
     const clock=this.layoutProgress;
-    const {pattern,trails}=this.entranceFlight;
+    const entry=this.entranceFlight;
     ctx.save();ctx.lineCap='round';
-    for(const index of trails){
+    for(const index of entry.trails){
       const node=this.nodes[index],age=clock-node.flight.delay;
       if(!node.visible||age<=0||age>=ENTRANCE_FLIGHT_SPAN)continue;
       const head=this.screenNode(node);
       if(head.x<0||head.y<0||head.x>this.width||head.y>this.height)continue;
-      const mid=flightPosition(node,clock-.018,pattern),tail=flightPosition(node,clock-.046,pattern);
+      const mid=flightPosition(node,clock-.018,entry),tail=flightPosition(node,clock-.046,entry);
       const b=this.toScreen(mid.x,mid.y),a=this.toScreen(tail.x,tail.y);
       if(Math.hypot(head.x-a.x,head.y-a.y)<4)continue;
       ctx.strokeStyle=this.palette.clusters[node.region];
@@ -885,9 +1188,12 @@ export class GameMap {
     const frame=`${x},${y},${zoom},${width},${height},${dpr},${layoutAnimating},${rect.left},${rect.top},${rect.right},${rect.bottom}`;
     if(frame===this.terrainFrame)return;
     this.terrainFrame=frame;
+    this.terrainPainted=true;
     const ctx=this.terrainCtx,p=this.palette;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=p.bg;ctx.fillRect(0,0,width,height);
     this.atlasBackground?.draw(ctx,this);
-    this.cartography?.drawBackground(ctx,this,{registeredRooms:this.registeredBackground?.replacesLegacyFor(this.theme)});
+    this.galaxyBackground?.draw(ctx,this,rect);
+    this.tsushimaBackground?.draw(ctx,this);
+    this.cartography?.drawBackground(ctx,this);
     this.classicCartography?.drawBackground(ctx,this);
     this.drawGrid(ctx);
     this.registeredBackground?.draw(ctx,this);
@@ -903,6 +1209,7 @@ export class GameMap {
       for(let i=0;i<8;i++){const a=i*TAU/8,outer=i%2?(elden?17:15):(elden?33:30);ctx.beginPath();ctx.moveTo(Math.cos(a)*outer,Math.sin(a)*outer);ctx.lineTo(Math.cos(a+.24)*5,Math.sin(a+.24)*5);ctx.lineTo(0,0);ctx.closePath();i%2?ctx.stroke():ctx.fill();}
       ctx.font=`${elden?11:10}px ${this.fontDisplay||'serif'}`;ctx.textAlign='center';ctx.fillText('N',0,elden?-41:-36);if(elden){ctx.fillText('S',0,46);ctx.fillText('W',-44,3);ctx.fillText('E',44,3);}ctx.restore();
     }
+    if(hasWaypoints(this.theme))return;
     // Faint cartographic flourishes are decorative, never used to calculate similarity.
     ctx.fillStyle=p.muted;ctx.globalAlpha=.16;ctx.font=`11px ${this.fontUI||DEFAULT_UI_FONT}`;ctx.textAlign='left';
     const w=this.toWorld(35,this.height-30);ctx.fillText(`${Math.abs(Math.round(w.x/10))}° E  /  ${Math.abs(Math.round(w.y/10))}° N`,35,this.height-30);ctx.globalAlpha=1;
@@ -920,28 +1227,64 @@ export class GameMap {
       pulse.style.setProperty('--pulse-scale',(radius+23)/radius);
     }
   }
-  cpuPoints(bounds,moving){
+  cpuPoints(bounds,moving,predicate){
     const limit=moving?CPU_MOTION_POINTS:16000;
-    if(!this.layoutAnimating||this.entranceAnimating)return this.spatialIndex.queryLandmarks(bounds,{perCell:48,limit});
+    if(!this.layoutAnimating||this.entranceAnimating)return this.spatialIndex.queryLandmarks(bounds,{perCell:Infinity,limit,predicate});
     if(this.cpuMotionNodes)return this.cpuMotionNodes;
-    const points=[];
-    for(const node of this.nodes){
-      if(node.visible)points.push(node.index);
-      if(points.length===limit)break;
-    }
-    return this.cpuMotionNodes=points;
+    this.cpuMotionNodes=this.nodes.filter(node=>node.visible)
+      .sort((a,b)=>a.revealZoom-b.revealZoom||b.popularity-a.popularity||a.index-b.index)
+      .slice(0,limit).map(node=>node.index);
+    return this.cpuMotionNodes;
   }
   draw(_time,rect=this.availableRect(),moving=false) {
+    if(this.atlasGlobe?.amount>0){
+      const amount=this.atlasGlobe.amount;
+      this.fadeTerrainIntoGlobe(amount);
+      const labels=this.skipAtlasLabels?0:projectionLabelOpacity(1-amount);
+      const t=clamp(amount/.14,0,1),points=1-t*t*(3-2*t);
+      // Refresh the flat layer before it becomes visible again. The user may
+      // have changed the camera, selection or filters while on the globe.
+      if(labels||points)this.drawFlat(rect,moving);
+      else{
+        document.body.classList.add('is-exploring');
+        if(amount<1){this.drawTerrainLayer(rect);this.revealTerrain();}
+        this.updateSelectionPulse(null);
+      }
+      // The CPU fallback paints dots and text on the same canvas.
+      const flatPoints=this.gpu.available||this.skipAtlasLabels?points:labels;
+      this.canvas.style.opacity=String(this.gpu.available?labels:flatPoints);
+      this.selectionPulse.style.opacity=String(labels);
+      this.gpuCanvas.style.opacity=String(points);
+      this.atlasGlobe.canvas.style.opacity=String(1-flatPoints);
+      this.atlasGlobe.draw(this,rect);
+      this.onCamera?.({zoom:this.atlasGlobe.zoom});
+      return;
+    }
+    this.hideGlobe();
+    this.drawFlat(rect,moving);
+    this.onCamera?.(this.camera);
+  }
+  drawFlat(rect,moving) {
     const introZoom=this.entranceZooming?this.targetCamera.zoom:this.camera.zoom;
-    const showIntro=introZoom<=.58&&!this.isWideOverview(introZoom,rect);
+    const showIntro=!this.skipAtlasLabels&&introZoom<=.58&&!this.isWideOverview(introZoom,rect);
     document.body.classList.toggle('is-exploring',!showIntro);
     this.drawTerrainLayer(rect);
+    if(this.themeBackdrop?.direction==='out'&&this.projectionMode==='flat'){
+      this.themeBackdrop.direction='in';this.themeBackdrop.canvas.dataset.terrainFade='in';
+    }
+    this.revealTerrain();
     const ctx=this.ctx,p=this.palette;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     if(this.entrancePending){this.updateSelectionPulse(null);return;}
     const selected=this.nodeById.get(this.selectedId),activeIds=new Set(this.recommendationIds.slice(0,8));
-    const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,progress:this.layoutProgress,entrance:this.entranceAnimating,entrancePattern:this.entranceFlight?.pattern,weight:this.popularityWeight??.58,selected:!!selected});
+    const gpuDrawn=this.gpu.draw({camera:this.camera,width:this.width,height:this.height,dpr:this.dpr,palette:p,theme:this.theme,
+      progress:this.layoutProgress,entrance:this.entranceAnimating,entrancePattern:this.entranceFlight?.pattern,
+      launchTransform:this.entranceFlight?.transform,weight:this.popularityWeight??.58,selected:!!selected});
+    if(this.skipAtlasLabels){
+      this.updateSelectionPulse(null);
+      if(gpuDrawn)return;
+    }
     if(this.entranceAnimating)this.drawEntranceTrails(ctx);
-    if(selected&&selected.visible){const a=this.screenNode(selected),width=2.4+clamp(Math.log2(Math.max(1,this.camera.zoom))*.18,0,1.4);
+    if(!this.skipAtlasLabels&&selected&&selected.visible){const a=this.screenNode(selected),width=2.4+clamp(Math.log2(Math.max(1,this.camera.zoom))*.18,0,1.4);
       ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([]);
       for(let i=0;i<Math.min(this.recommendationIds.length,6);i++){
         const n=this.nodeById.get(this.recommendationIds[i]);if(!n?.visible)continue;const b=this.screenNode(n);
@@ -955,25 +1298,38 @@ export class GameMap {
     ctx.globalAlpha=1;
     const labelCandidates=[],specials=new Set([this.selectedId,this.hovered?.id,...activeIds,...this.neighborIds]);
     const bounds=viewportBounds(this.camera,this.width,this.height,100);
-    const landmarks=this.layoutAnimating?[]:this.spatialIndex.queryLandmarks(bounds,{perCell:this.camera.zoom>1.3?8:this.camera.zoom>.6?4:2,limit:320});
+    const zoom=this.camera.zoom;
+    const showLandmarkNames=!this.layoutAnimating&&zoom>Math.max(.45,(this.overviewZoom??0)*1.24);
+    const landmarkPopularity=Math.max(.42,.92-(this.popularityWeight??.58)*.1-zoom*.3);
+    const reveal=node=>specials.has(node.id)?1:pointRevealOpacity(node.revealZoom,zoom);
+    const landmarks=showLandmarkNames?this.spatialIndex.queryLandmarks(bounds,{
+      perCell:zoom>1.3?8:zoom>.6?4:2,limit:320,predicate:node=>reveal(node)>=MIN_PICK_OPACITY,
+    }):[];
     const indices=new Set(landmarks);for(const id of specials){const n=this.nodeById.get(id);if(n)indices.add(n.index);}
     // Browsers without WebGL retain navigation with a bounded point layer.
-    const points=gpuDrawn?indices:new Set([...this.cpuPoints(bounds,moving),...indices]);
+    const points=gpuDrawn?indices:new Set([...this.cpuPoints(bounds,moving,node=>reveal(node)>0),...indices]);
     this.cpuVisibleIndices=gpuDrawn?null:points;
     const pointStyle=getPointStyle(this.theme);
     let pulsePoint,pulseRadius;
-    for(const index of points){const n=this.nodes[index];if(!n.visible)continue;const pt=this.screenNode(n);if(pt.x<-100||pt.x>this.width+100||pt.y<-20||pt.y>this.height+20)continue;
+    for(const index of points){const n=this.nodes[index];if(!n.visible||(this.entranceAnimating&&this.layoutProgress<=n.flight.delay))continue;
+      const pt=this.screenNode(n);if(pt.x<-100||pt.x>this.width+100||pt.y<-20||pt.y>this.height+20)continue;
+      const opacity=reveal(n);if(!opacity)continue;
       const active=activeIds.has(n.id),sel=n.id===this.selectedId,hover=n.id===this.hovered?.id,preview=n.id===this.neighborPreviewId;
       const size=pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,sel?2:hover?3:active?1:0);
-      if(!gpuDrawn)drawPointGlyph(ctx,{x:pt.x,y:pt.y,radius:size,color:sel?p.selection:p.clusters[n.region],style:pointStyle,square:this.theme==='night-city'||this.theme==='wasteland',dimmed:!!selected&&!active&&!sel});
+      if(!gpuDrawn)drawPointGlyph(ctx,{x:pt.x,y:pt.y,radius:size,color:sel?p.selection:p.clusters[n.region],style:pointStyle,square:this.theme==='night-city'||this.theme==='wasteland',dimmed:!!selected&&!active&&!sel&&!hover,opacity});
+      if(this.skipAtlasLabels)continue;
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();
         pulsePoint=pt;pulseRadius=size+8;}
       if(sel){ctx.globalAlpha=1;this.themeIcons?.draw(ctx,this.theme,pt.x,pt.y-Math.max(24,size+22),36,0,true,this.dpr);}
-      if(sel||hover||preview||active||(!this.entranceAnimating&&this.camera.zoom>.5&&n.popularity>Math.max(.42,.92-(this.popularityWeight??.58)*.1-this.camera.zoom*.3)))labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:preview?8:active?5:0)+n.popularity});
+      const landmark=showLandmarkNames&&opacity>=MIN_PICK_OPACITY&&n.popularity>landmarkPopularity;
+      if(sel||hover||preview||active||landmark){
+        labelCandidates.push({node:n,pt,size,priority:(sel?10:hover?9:preview?8:active?5:0)+n.popularity});
+      }
     }
-    this.updateSelectionPulse(pulsePoint,pulseRadius);
     ctx.globalAlpha=1;
+    if(this.skipAtlasLabels)return;
+    this.updateSelectionPulse(pulsePoint,pulseRadius);
     this.drawNeighborRings(ctx,selected,activeIds);
     // Categories lead the overview; individual titles become the landmarks as we zoom in.
     const chrome=this.labelObstacles(showIntro),occupied=this.entranceAnimating?[...chrome]:chrome;
@@ -989,6 +1345,7 @@ export class GameMap {
       ctx.font=`${selected?'600':'500'} ${selected?13:11}px ${this.fontUI||DEFAULT_UI_FONT}`;
       const width=ctx.measureText(label).width+14,height=selected?25:20;let x=pt.x-width/2,y=pt.y+Math.max(9,size+5);
       if(y<85||y+height>this.height-40)continue;
+      if(hasWaypoints(this.theme)&&!selected&&(x<4||x+width>this.width-4))continue;
       const rect={x,y,w:width,h:height};if(!selected&&occupied.some(o=>rect.x<o.x+o.w+5&&rect.x+rect.w>o.x-5&&rect.y<o.y+o.h+4&&rect.y+rect.h>o.y-4))continue;
       occupied.push(rect);shown++;
       ctx.globalAlpha=selected?1:active?.96:.8;ctx.fillStyle=selected?p.selection:p.bg;
@@ -996,7 +1353,6 @@ export class GameMap {
       ctx.fillStyle=selected?p.bg:p.text;ctx.fillText(label,pt.x,y+height/2+.5);
     }
     ctx.globalAlpha=1;
-    this.onCamera?.(this.camera);
   }
-  destroy(){cancelAnimationFrame(this.frame);this.onFrame=null;this.resizeObserver.disconnect();this.chromeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.atlasBackground?.destroy();this.cartography?.destroy();this.classicCartography?.destroy();this.registeredBackground?.destroy();this.themeIcons?.destroy();this.tooltip.remove();this.selectionPulse.remove();this.gpu.destroy();this.terrainCanvas.remove();}
+  destroy(){cancelAnimationFrame(this.frame);this.onFrame=null;this.resizeObserver.disconnect();this.chromeObserver.disconnect();document.fonts?.removeEventListener?.('loadingdone',this.onFontsChanged);document.removeEventListener('checkpoint:fonts-loaded',this.onFontsChanged);this.hideGlobe();this.atlasGlobe?.destroy();this.clearTerrainFade();this.atlasBackground?.destroy();this.galaxyBackground?.destroy();this.tsushimaBackground?.destroy();this.cartography?.destroy();this.classicCartography?.destroy();this.registeredBackground?.destroy();this.themeIcons?.destroy();this.tooltip.remove();this.selectionPulse.remove();this.gpu.destroy();this.terrainCanvas.remove();}
 }

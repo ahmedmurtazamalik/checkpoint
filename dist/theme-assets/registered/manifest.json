@@ -14,7 +14,6 @@
     "wasteland": "./theme-assets/registered/wasteland.webp",
     "elden-ring": "./theme-assets/registered/elden-ring.webp",
     "sheikah": "./theme-assets/registered/sheikah.webp",
-    "skyrim": "./theme-assets/registered/skyrim.webp",
-    "hallownest": "./theme-assets/registered/hallownest.webp"
+    "skyrim": "./theme-assets/registered/skyrim.webp"
   }
 }

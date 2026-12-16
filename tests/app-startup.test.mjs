@@ -13,7 +13,7 @@ assert(!html.match(/<aside\b[^>]*id="detail-panel"[^>]*>[\s\S]*?Hollow Knight[\s
 assert.match(html,/<button\b[^>]*id="close-detail"[^>]*aria-label="Close selected game"/,'A selected game must have an accessible close button');
 assert(html.indexOf('id="close-detail"')<html.indexOf('id="detail-content"'),'The close button must remain available while game details load');
 
-async function startup(hash,{pathname='/',search='',savedPreferences=null,viewportWidth=1400,expectPendingOpening=false}={}){
+async function startup(hash,{pathname='/',search='',savedPreferences=null,viewportWidth=1400,expectPendingOpening=false,reducedMotion=false,gameRows,searchGames}={}){
   const elements=new Map(),nodes=new Set(),details=[],detailRequests=[],recommendationRequests=[],historyUpdates=[],errors=[],workers=[];
   const timeouts=new Map();
   let nextTimeout=0;
@@ -31,7 +31,12 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
     if(attribute){const value=attribute[1].startsWith('data-')?node.dataset[dataKey(attribute[1])]:node.getAttribute(attribute[1]);return value!==undefined&&(attribute[2]===undefined||value===attribute[2]);}
     return node.tagName===selector.toUpperCase();
   };
-  function detach(node){nodes.delete(node);if(node.id&&elements.get(node.id)===node)elements.delete(node.id);for(const child of node.children)detach(child);}
+  function detach(node){
+    nodes.delete(node);
+    if(document.activeElement===node)document.activeElement=document.body;
+    if(node.id&&elements.get(node.id)===node)elements.delete(node.id);
+    for(const child of node.children)detach(child);
+  }
   function parseMarkup(root,markup){
     for(const child of root.children)detach(child);root.children=[];
     const stack=[root];
@@ -73,14 +78,33 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   const page=element();page.innerHTML=html;
   for(const id of ['map-stage','map-canvas','detail-panel','close-detail','detail-content','search-input','search-results','refine-panel','refine-toggle','theme-panel','sources-dialog','map-loading','map-announcement'])if(!elements.has(id))element(id);
   elements.get('detail-panel').hidden=true;
-  const games=[['steam:367520','Hollow Knight',['Windows'],.92],['custom:space game','Another Game',['Dreamcast'],.24]];
+  const games=gameRows??[['steam:367520','Hollow Knight',['Windows'],.92],['custom:space game','Another Game',['Dreamcast'],.24]];
   const manifest={version:'test',count:games.length,indexUrl:'index',mapUrl:'map',metaUrl:'meta'};
   class MockMap{
-    constructor(_canvas,{onLayoutAnimation}){this.onLayoutAnimation=onLayoutAnimation;this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};this.openings=[];this.layouts=[];}
+    constructor(_canvas,{onLayoutAnimation,onProjectionChange,onProjectionSettled}){
+      this.onLayoutAnimation=onLayoutAnimation;this.onProjectionChange=onProjectionChange;this.onProjectionSettled=onProjectionSettled;
+      this.projectionMode='flat';this.projectionTransitioning=false;this.projectionCalls=[];this.reducedMotion=reducedMotion;
+      this.resetCalls=[];this.backgroundFades=[];this.selectedId=null;this.recommendations=[];this.gameFocusCalls=[];this.categoryFocusCalls=[];
+      this.categoryFocusSuccess=true;this.zoomConstraints=0;this.camera={x:0,y:0,zoom:1};this.openings=[];this.layouts=[];
+    }
     setData(games,_layout,{opening}={}){this.games=games;this.overview=true;this.openingOnData=opening;}
     startEntrance(layout){this.openings.push({layout,selectedId:this.selectedId});}
     setPositions(layout){this.layouts.push(layout);}
-    setFilter(){}setPopularityWeight(){}updateTheme(){}
+    setFilter(){}setPopularityWeight(){}updateTheme({backgroundFade}={}){if(backgroundFade)this.backgroundFades.push(backgroundFade);}
+    setProjection(mode,options){
+      if(mode===this.projectionMode&&!(options?.immediate&&this.projectionTransitioning))return false;
+      this.projectionMode=mode;this.projectionCalls.push({mode,options});
+      this.projectionTransitioning=!this.reducedMotion&&!options?.immediate;
+      this.onProjectionChange(mode);
+      if(!this.projectionTransitioning)this.onProjectionSettled?.(mode);
+      return true;
+    }
+    finishProjection(){
+      if(!this.projectionTransitioning)return;
+      this.projectionTransitioning=false;
+      this.onProjectionSettled?.(this.projectionMode);
+    }
+    resetView(animate,fromControl){this.resetCalls.push([animate,fromControl]);}
     setSelection(game,recommendations=[]){this.selectedId=game?.id??null;this.recommendations=recommendations;}
     constrainZoom(){this.zoomConstraints++;}
     focusGame(id){this.gameFocusCalls.push(id);this.camera={x:150,y:250,zoom:4};this.overview=false;}
@@ -89,7 +113,11 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   class MockCatalog{
     game(id,{signal}){details.push(id);return new Promise((resolve,reject)=>detailRequests.push({id,signal,resolve,reject}));}
     recommendations(options,{signal}){return new Promise((resolve,reject)=>recommendationRequests.push({options,signal,resolve,reject}));}
-    async search(query){return {games:games.filter(([,name])=>name.toLowerCase().includes(query.toLowerCase())).map(([id,name])=>({id,name}))};}
+    async search(query){
+      if(searchGames)return {games:searchGames(query)};
+      const matches=games.filter(([,name])=>name.toLowerCase().includes(query.toLowerCase()));
+      return {games:matches.map(([id,name])=>({id,name}))};
+    }
   }
   class MockWorker{
     constructor(){this.messages=[];workers.push(this);}
@@ -98,8 +126,18 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
     terminate(){}
   }
   const context={document,GameMap:MockMap,CatalogClient:MockCatalog,Worker:MockWorker,Float32Array,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
+    installSkywriting(symbol){
+      assert.equal(symbol,document.querySelector('.brand-symbol'));
+      assert.equal(symbol.tagName,'BUTTON');
+      assert.equal(symbol.getAttribute('type'),'button');
+      assert.equal(symbol.getAttribute('href'),undefined,'Icon taps must never navigate away from the map');
+      const home=document.querySelector('.brand-wordmark');
+      assert.equal(home.tagName,'A');
+      assert.equal(home.getAttribute('href'),'./');
+      assert.equal(symbol.querySelector('.brand-wordmark'),null,'The home link is separate from the icon');
+    },
     localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:viewportWidth,requestAnimationFrame:()=>0,addEventListener(){},
-    setTimeout:callback=>{const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout:id=>timeouts.delete(id),AbortController,
+    setTimeout:callback=>{const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout:id=>timeouts.delete(id),AbortController,Event,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
     fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array([0,0,150,250]).buffer}:
       {ok:true,json:async()=>url==='index'?{columns:['id','name','platforms','popularity'],rows:games}:url==='meta'?{}:manifest}};
@@ -112,11 +150,189 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
 
 {
   const app=await startup('');
+  const actions=app.document.querySelector('.header-actions');
+  assert.deepEqual(actions.querySelectorAll('button').map(button=>button.id),['sources-button','refine-toggle','themes-toggle']);
+  const about=app.elements.get('sources-button');
+  assert.equal(about.getAttribute('aria-haspopup'),'dialog');
+  const dialog=app.elements.get(about.getAttribute('aria-controls'));
+  assert.equal(dialog.id,'sources-dialog');
+  const owner='https://github.com/ahmedmurtazamalik';
+  const links=Object.fromEntries(dialog.querySelectorAll('a').map(link=>[link.textContent.trim(),link.getAttribute('href')]));
+  assert.equal(links.Joey,owner);
+  assert.equal(links['View on GitHub'],owner+'/checkpoint');
+  assert.equal(links['Help improve this site'],owner+'/checkpoint/blob/main/CONTRIBUTING.md');
+  assert.match(dialog.textContent,/Made by Joey ♡/);
+}
+
+{
+  const app=await startup('');
   const zoom=app.elements.get('map-neighbor-zoom');
   app.map.onLayoutAnimation(true);
   assert.equal(zoom.disabled,true,'Neighbor zoom is unavailable while map positions change');
   app.map.onLayoutAnimation(false);
   assert.equal(zoom.disabled,false,'Neighbor zoom returns once the map settles');
+}
+
+{
+  const app=await startup('');
+  const projection=app.elements.get('map-projection');
+  const flat=projection.querySelector('[data-map-projection="flat"]');
+  const globe=projection.querySelector('[data-map-projection="globe"]');
+  const canvas=app.elements.get('map-canvas');
+  assert.equal(projection.hidden,false,'The loaded Atlas shows both projection controls');
+  assert.equal(flat.getAttribute('aria-pressed'),'true','Atlas opens in 2D');
+  assert.equal(globe.getAttribute('aria-pressed'),'false');
+
+  globe.click();
+  assert.equal(app.map.projectionMode,'globe');
+  assert.equal(globe.getAttribute('aria-pressed'),'true');
+  assert.equal(flat.getAttribute('aria-pressed'),'false');
+  assert.match(canvas.getAttribute('aria-label'),/arrow keys to rotate/);
+  assert.match(app.elements.get('layout-status').textContent,/Drag to rotate/);
+  app.elements.get('reset-view').click();
+  assert.deepEqual(app.map.resetCalls,[[true,true]],'Reset uses the current projection and animates its camera');
+
+  flat.click();
+  assert.equal(app.map.projectionMode,'flat');
+  assert.match(canvas.getAttribute('aria-label'),/Drag to pan/);
+  globe.click();
+  app.map.finishProjection();
+  app.applyTheme('night-city');
+  assert.equal(app.document.body.dataset.theme,'atlas','Atlas remains the displayed theme while the globe folds flat');
+  assert.equal(app.map.projectionMode,'flat');
+  assert.equal(app.map.projectionTransitioning,true,'Leaving the globe animates the fold');
+  app.map.finishProjection();
+  assert.equal(app.document.body.dataset.theme,'night-city','The next theme is applied when the fold finishes');
+  assert.deepEqual(app.map.backgroundFades,['in'],'The selected flat theme fades in when the globe closes');
+  assert.equal(projection.hidden,true);
+  globe.click();
+  assert.equal(app.map.projectionMode,'flat','Other themes cannot activate the globe');
+  app.applyTheme('atlas');
+  assert.deepEqual(app.map.backgroundFades,['in','out'],'Returning to the globe fades out the flat theme');
+  assert.equal(projection.hidden,false);
+  assert.equal(globe.getAttribute('aria-pressed'),'true','Returning to Atlas restores its last projection');
+  assert.equal(app.map.projectionTransitioning,true,'Returning to the Atlas globe animates the expansion');
+  assert.equal(app.map.projectionCalls.at(-1).options?.restoreView,true,'Returning to the Atlas globe restores its view');
+  app.map.finishProjection();
+
+  app.applyTheme('elden-ring');
+  app.applyTheme('wasteland');
+  assert.equal(app.document.body.dataset.theme,'atlas','Picking another destination does not interrupt the fold');
+  app.map.finishProjection();
+  assert.equal(app.document.body.dataset.theme,'wasteland','The most recently chosen theme wins');
+  const game=app.state.games[1];
+  const selection=app.selectGame(game);
+  app.detailRequests.at(-1).resolve({game,related:[]});
+  await selection;
+  app.applyTheme('atlas');
+  assert.equal(app.map.projectionMode,'globe');
+  assert.notEqual(app.map.projectionCalls.at(-1).options?.restoreView,true,'A new selection takes precedence over the last globe camera');
+  assert.equal(app.map.selectedId,game.id,'The selected game survives the animated theme switch');
+  app.map.finishProjection();
+
+  app.applyTheme('night-city');
+  app.applyTheme('atlas');
+  assert.equal(app.map.projectionMode,'globe','Picking Atlas again while it folds reverses the animation');
+  assert.equal(app.map.projectionCalls.at(-1).options.themeSwitch,true,'A reversal keeps intermediate Atlas labels hidden');
+  app.map.finishProjection();
+  assert.equal(app.document.body.dataset.theme,'atlas','The canceled destination is never committed');
+
+  app.applyTheme('frontier');
+  flat.click();
+  app.map.finishProjection();
+  assert.equal(app.document.body.dataset.theme,'atlas','The explicit 2D button cancels a pending theme');
+  assert.match(app.elements.get('layout-status').textContent,/Drag to explore/);
+  flat.click();
+  app.map.finishProjection();
+  const previousFades=app.map.backgroundFades.length;
+  app.applyTheme('frontier');
+  assert.equal(app.document.body.dataset.theme,'frontier','A 2D switch does not wait for a projection change');
+  app.applyTheme('galaxy');
+  app.applyTheme('galaxy');
+  app.applyTheme('atlas');
+  assert.deepEqual(app.map.backgroundFades.slice(previousFades),['in','in','in'],
+    'Each distinct 2D theme crossfades, including the return to flat Atlas');
+  assert.equal(flat.getAttribute('aria-pressed'),'true','Explicitly leaving Atlas in 2D keeps it flat on return');
+
+  const reduced=await startup('',{reducedMotion:true});
+  reduced.elements.get('map-projection').querySelector('[data-map-projection="globe"]').click();
+  reduced.applyTheme('night-city');
+  assert.equal(reduced.document.body.dataset.theme,'night-city','With reduced motion, switching themes settles immediately');
+  reduced.applyTheme('atlas');
+  assert.equal(reduced.map.projectionMode,'globe','Reduced motion restores the globe without waiting for a frame');
+  assert.equal(reduced.map.projectionTransitioning,false);
+
+  const wasteland=await startup('',{savedPreferences:{theme:'wasteland'}});
+  assert.equal(wasteland.elements.get('map-projection').hidden,true,'A saved non-Atlas theme keeps the projection controls hidden');
+}
+
+{
+  const app=await startup('');
+  const views=[];
+  app.document.startViewTransition=update=>{
+    let finish;
+    const finished=new Promise(resolve=>{finish=resolve;});
+    views.push({update,finish});
+    return {finished};
+  };
+  app.applyTheme('atlas');
+  assert.equal(views.length,0,'Reselecting the current theme skips the crossfade');
+  app.applyTheme('frontier');
+  app.applyTheme('galaxy');
+  assert.equal(app.document.body.dataset.theme,'atlas','The old UI remains intact until captured');
+  views[0].update();
+  assert.equal(app.document.body.dataset.theme,'galaxy','The most recent choice wins during capture');
+  assert.equal(app.elements.get('search-input').getAttribute('placeholder'),themeText('galaxy','searchPlaceholder'));
+  assert.deepEqual(app.map.backgroundFades,['view'],'The map and UI change in one view transition');
+  app.applyTheme('wasteland');
+  app.applyTheme('atlas');
+  assert.equal(views.length,1,'Rapid choices leave the in-flight fade intact');
+  views[0].finish();
+  await new Promise(setImmediate);
+  assert.equal(views.length,2);
+  views[1].update();
+  assert.equal(app.document.body.dataset.theme,'atlas');
+  views[1].finish();
+  await new Promise(setImmediate);
+  assert.equal(app.document.body.classList.contains('is-switching-theme'),false);
+  assert.deepEqual(app.map.backgroundFades,['view','view']);
+  const controls=app.elements.get('map-projection');
+  const globe=controls.querySelector('[data-map-projection="globe"]');
+  globe.click();
+  app.map.finishProjection();
+  app.applyTheme('night-city');
+  assert.equal(views.length,2,'The live globe can unfold before the theme crossfade');
+  assert.equal(app.map.projectionCalls.at(-1).options.themeSwitch,true);
+  app.map.finishProjection();
+  assert.equal(views.length,3);
+  assert.equal(app.document.body.dataset.theme,'atlas');
+  views[2].update();
+  assert.equal(app.document.body.dataset.theme,'night-city');
+  assert.equal(controls.hidden,true);
+  views[2].finish();
+  await new Promise(setImmediate);
+  app.applyTheme('atlas');
+  assert.equal(app.map.projectionMode,'flat','Restore waits for the outgoing theme capture');
+  views[3].update();
+  assert.equal(app.map.projectionMode,'globe');
+  assert.equal(app.map.projectionCalls.at(-1).options.restoreView,true);
+  assert.equal(globe.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(app.map.backgroundFades,['view','view','view','view'],'Both globe crossings include the UI');
+  views[3].finish();
+  await new Promise(setImmediate);
+  app.map.finishProjection();
+  app.applyTheme('galaxy');
+  app.map.finishProjection();
+  app.applyTheme('atlas');
+  views[4].update();
+  assert.equal(app.map.projectionMode,'globe','Reselecting the globe during capture cancels the flat theme');
+  views[4].finish();
+  await new Promise(setImmediate);
+  app.map.finishProjection();
+  app.map.reducedMotion=true;
+  app.applyTheme('frontier');
+  assert.equal(views.length,5,'Reduced motion bypasses full-view animation');
+  assert.equal(app.document.body.dataset.theme,'frontier');
 }
 
 for(const hash of ['','#unknown-game','#%E0%A4%A']){
@@ -134,14 +350,18 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
   const app=await startup('');
   const searchInput=app.elements.get('search-input');
   const searchResults=app.elements.get('search-results');
+  const choices=[];
+  searchInput.dispatchEvent=event=>choices.push([event.type,app.state.selected?.id,searchResults.hidden]);
   searchInput.focus();
   searchInput.value='Hollow';
   searchInput.dispatch('input');
   await app.flushTimeouts();
   searchInput.dispatch('keydown',{key:'ArrowDown'});
+  assert.deepEqual(choices,[],'Typing and highlighting a result must not complete the search step');
   assert.equal(searchInput.getAttribute('aria-activedescendant'),'search-option-0');
   searchInput.dispatch('keydown',{key:'Enter'});
   assert.equal(app.state.selected.id,'steam:367520','Enter must select a visible search result');
+  assert.deepEqual(choices,[['game-chosen','steam:367520',true]],'Complete the search step after opening a game and closing results');
   assert.equal(searchInput.value,'');
   assert(searchResults.hidden);
   app.elements.get('close-detail').click();
@@ -158,7 +378,49 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
   searchInput.focus();
   searchInput.dispatch('keydown',{key:'Enter'});
   assert.equal(app.state.selected,null,'Enter must not select a result after the list is dismissed');
+  assert.equal(choices.length,1,'Empty and dismissed searches must not count as new choices');
   assert(searchResults.hidden);
+}
+
+{
+  const legacy='steam-271590',enhanced='steam-3240220';
+  const title='Grand Theft Auto V';
+  const editionGroup={title,primaryId:legacy,members:[{id:legacy,label:'Legacy'},{id:enhanced,label:'Enhanced'}]};
+  const app=await startup('',{
+    gameRows:[[legacy,title+' Legacy',['Windows'],.92],[enhanced,title+' Enhanced',['Windows'],.75]],
+    searchGames:()=>[{id:legacy,name:title,editionGroup,editionId:enhanced}],
+  });
+  const [legacyGame,enhancedGame]=app.state.games;
+  const initialSelection=app.selectGame(legacyGame);
+  app.detailRequests[0].resolve({game:{...legacyGame,editionGroup},related:[]});
+  await initialSelection;
+
+  const searchInput=app.elements.get('search-input');
+  searchInput.focus();
+  searchInput.value='GTA V Enhanced';
+  searchInput.dispatch('input');
+  await app.flushTimeouts();
+  const results=app.elements.get('search-results').querySelectorAll('[role="option"]');
+  assert.equal(results.length,1);
+  assert.equal(results[0].querySelector('strong').textContent,title,'A cached edition must preserve the canonical search title');
+  assert.equal(results[0].querySelector('small').textContent,'Legacy · Enhanced');
+  searchInput.dispatch('keydown',{key:'ArrowDown'});
+  searchInput.dispatch('keydown',{key:'Enter'});
+  assert.deepEqual(app.details,[legacy,enhanced],'Keyboard selection must open the edition named in the search');
+  app.detailRequests[1].resolve({game:{...enhancedGame,editionGroup},related:[]});
+  await new Promise(setImmediate);
+
+  const panel=app.elements.get('detail-content');
+  const edition=id=>panel.querySelector(`[data-edition-id="${id}"]`);
+  assert.equal(panel.querySelector('.game-title').textContent,title);
+  assert.equal(edition(enhanced).getAttribute('aria-pressed'),'true');
+  assert.equal(edition(legacy).tagName,'BUTTON');
+  assert.equal(edition(legacy).getAttribute('aria-pressed'),'false');
+  edition(legacy).focus();
+  edition(legacy).click();
+  assert.equal(edition(legacy).getAttribute('aria-pressed'),'true');
+  assert.equal(app.document.activeElement,edition(legacy),'Switching editions must preserve keyboard focus on the edition control');
+  assert.equal(app.historyUpdates.at(-1),'/#'+legacy);
 }
 
 {
@@ -171,6 +433,8 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
   const platform=app.elements.get('platform-filter');
   platform.value='sega';
   platform.dispatch('change');
+  assert.equal(app.elements.get('visible-count').textContent,'1');
+  assert.equal(app.elements.get('about-count').textContent,'2','About shows the full catalog even when the map is filtered');
   surprise.click();
   assert.equal(app.state.selected.id,'custom:space game','Surprise me must select a matching game when all matches have lower popularity');
   assert.equal(app.elements.get('app-toast').textContent,themeText('atlas','shuffleToast',{name:'Another Game'}));
@@ -179,6 +443,7 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
 const linked=await startup('#custom%3Aspace%20game');
 assert.equal(linked.state.selected.id,'custom:space game');
 assert.deepEqual(linked.map.openings,[{layout:undefined,selectedId:'custom:space game'}],'An explicit selection must be present when the opening begins');
+assert.deepEqual(linked.map.gameFocusCalls,['custom:space game'],'A direct game link focuses the selected game when the opening layout is installed');
 assert.deepEqual(linked.details,['custom:space game'],'An explicit encoded link must still load the requested game');
 assert(!linked.elements.get('detail-panel').hidden&&!linked.elements.get('mobile-detail-toggle').hidden,'Explicit selection must reveal its details');
 
@@ -346,14 +611,18 @@ closingMatches.detailRequests[1].resolve({game:closingMatches.state.games[1],rel
 await nextSelection;
 assertClosed(closingMatches,'/');
 // Missing or mismatched entries would silently fall back to the wrong voice during a theme switch.
-const themeNames=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','hallownest'];
-assert.deepEqual(Object.keys(THEME_COPY).sort(),[...themeNames].sort(),'The picker and copy must cover all eight themes');
+const themeNames=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','galaxy','tsushima'];
+assert.deepEqual(Object.keys(THEME_COPY).sort(),[...themeNames].sort(),'The picker and copy must cover all nine themes');
 for(const theme of themeNames){
   assert.match(html,new RegExp(`data-theme-choice="${theme}"`),'Every theme must have a chooser control');
   const restored=await startup('',{savedPreferences:{theme}});
   assert.equal(restored.state.theme,theme,'Every theme must survive a saved-preference reload');
   assert.equal(restored.document.body.dataset.theme,theme);
 }
+assert(!html.includes('data-theme-choice="hallownest"'));
+const retired=await startup('',{savedPreferences:{theme:'hallownest',popularityWeight:.32}});
+assert.equal(retired.state.theme,'atlas');
+assert.equal(retired.state.popularityWeight,.32,'Retiring a theme preserves the other preferences');
 const invalidTheme=await startup('',{savedPreferences:{theme:'unknown-theme'}});
 assert.equal(invalidTheme.state.theme,'atlas','An unavailable saved theme must fall back safely');
 const atlasKeys=Object.keys(THEME_COPY.atlas).sort();

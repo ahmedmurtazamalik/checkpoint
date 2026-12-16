@@ -65,6 +65,27 @@ function landmark(draw,map){
 }
 function assertLandmark(actual,expected){assert(Math.hypot(actual.x-expected.x,actual.y-expected.y)<epsilon,'The same source landmark must keep its world position while panning, zooming or finishing an animation');}
 
+// Loading the image while one or both side panels are open used to leave
+// an asymmetric crop in the cache even after every panel closed.
+for(const theme of ['night-city','wasteland']){
+  const map=makeMap(scenarios[1]);
+  map.theme=theme;
+  const image={naturalWidth:1536,naturalHeight:1024};
+  const renderer=new ClassicCartography({imageFactory:()=>image});
+  renderer.setBaseline(map.nodes);renderer.setTheme(theme);image.onload();
+  const geometry=renderer.cache.get(theme);
+  const center=(map.zoomOutBounds.minX+map.zoomOutBounds.maxX)/2;
+  for(const [left,right] of [[32,1500],[32,1888],[351,1500],[351,1888],[32,1888]]){
+    map.usableRect={left,right,top:115,bottom:970};
+    map.resetView(false);
+    renderer.artworkCrop(map,geometry);
+    const {x,width}=geometry.world;
+    assert(Math.abs(x+width/2-center)<epsilon,theme+' image must stay centered on the occupied game area');
+    assertCanvasCovered(geometry.world,map);
+  }
+  renderer.destroy();
+}
+
 for(const scenario of scenarios){
   const map=makeMap(scenario),requests=[],image={naturalWidth:1448,naturalHeight:1086,set src(value){requests.push(value);}},renderer=new ClassicCartography({imageFactory:()=>image});
   renderer.setBaseline(map.nodes);renderer.setTheme('night-city');image.onload();

@@ -14,6 +14,33 @@ export function centralMapBounds(nodes,{xKey='x',yKey='y',includeHidden=true}={}
   return {minX:xs[trim],maxX:xs[last],minY:ys[trim],maxY:ys[last],count:xs.length};
 }
 
+// Center the occupied map, even if just one side has a remote category.
+// Use the normal scale until a pin would cross the available screen edge.
+export function horizontalOverviewFit(bounds,focus,width,coverage){
+  const x=(focus.minX+focus.maxX)/2;
+  const radius=Math.max(x-bounds.minX,bounds.maxX-x,90);
+  const padding=Math.min(12,width*.04);
+  const zoom=Math.min(width*coverage/Math.max(180,bounds.maxX-bounds.minX),(width/2-padding)/radius);
+  return {x,zoom};
+}
+
+// Give individual markers and their halos room while keeping the neighborhood
+// within the area outside the map controls and game details.
+export function gameFocusZoom(offsets,rect,minimum,maximum){
+  const separation=28;
+  const halfWidth=(rect.right-rect.left)/2,halfHeight=(rect.bottom-rect.top)/2;
+  const usableWidth=halfWidth-Math.min(40,halfWidth*.25);
+  const usableHeight=halfHeight-Math.min(48,halfHeight*.25);
+  let nearest=Infinity,fit=maximum;
+  for(const {x,y} of offsets){
+    const distance=Math.hypot(x,y);
+    if(!Number.isFinite(distance)||distance*maximum<1)continue;
+    nearest=Math.min(nearest,distance);
+    fit=Math.min(fit,usableWidth/Math.abs(x),usableHeight/Math.abs(y));
+  }
+  return Math.min(maximum,Math.max(minimum,Math.min(fit,separation/nearest)));
+}
+
 // Keep the full game envelope (including hidden games) for navigation. During
 // animation, its starting points also need to remain reachable.
 export function mapNavigationBounds(nodes,includeFrom=false){

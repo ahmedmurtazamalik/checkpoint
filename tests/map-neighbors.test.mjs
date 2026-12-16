@@ -23,6 +23,37 @@ const select=(id,recommended=[])=>map.setSelection(map.nodeById.get(id)?.game,re
 
 select('selected');
 assert.deepEqual(updates.at(-1),['a','b','c','d'],'A fixed world-space cutoff and stable ties produce the first four closest dots');
+const overviewTarget={...map.targetCamera};
+map.focusGame('selected');
+const center=worldToScreen(0,0,map.targetCamera,map.width,map.height);
+const nearest=worldToScreen(1,0,map.targetCamera,map.width,map.height);
+assert.deepEqual(center,{x:450,y:362.5},'Selecting a game centers it in the space between the panels');
+assert(nearest.x-center.x>=28,'Selection zoom separates nearby dots by enough space to see their halos');
+assert.deepEqual(map.camera,map.targetCamera,'Reduced motion applies the full close-up immediately');
+const startCamera=map.constrainPan({...overviewTarget,zoom:map.minimumZoom()});
+const animated=Object.assign(Object.create(GameMap.prototype),map,{
+  reducedMotion:false,camera:{...startCamera},targetCamera:{...startCamera},
+});
+animated.focusGame('selected');
+animated.tick(0);
+assert.deepEqual(animated.camera,startCamera,'Selection starts from the already rendered camera');
+animated.tick(16);
+assert(animated.camera.zoom<startCamera.zoom*1.02,'The first zoom step must ease in gently');
+for(let t=32;t<=1500;t+=16)animated.tick(t);
+assert.deepEqual(animated.camera,animated.targetCamera,'The eased close-up reaches the same final framing');
+
+const closeUpZoom=animated.camera.zoom;
+animated.focusGame('isolated-2');
+for(let t=1600;t<=1840;t+=16)animated.tick(t);
+assert(animated.camera.zoom<closeUpZoom,'Crossing several screens from a close-up pulls back while traveling');
+const liveZoom=animated.camera.zoom;
+animated.zoom(1.2);
+assert.equal(animated.targetCamera.zoom,liveZoom*1.2,'Manual zoom takes over from the current frame');
+for(let t=1856;t<=3600;t+=16)animated.tick(t);
+assert.equal(animated.camera.zoom,liveZoom*1.2,'The pending selection cannot resume after manual navigation');
+
+map.camera={...overviewTarget};
+map.targetCamera=overviewTarget;
 const initialUpdateCount=updates.length;
 select('selected',['d','too-distant']);
 assert.deepEqual(map.recommendationIds,['d','too-distant']);
@@ -47,6 +78,7 @@ assert.equal(map.focusNeighbors(),false,'Zoom waits for settled positions');
 const previousRequest=globalThis.requestAnimationFrame;
 globalThis.requestAnimationFrame=()=>0;
 try{
+  map.animationStart=31.02; // (31.02 + 1) - 31.02 rounds down, even on the last frame.
   map.tick(map.animationStart+map.animationDuration);
 }finally{
   if(previousRequest===undefined)delete globalThis.requestAnimationFrame;

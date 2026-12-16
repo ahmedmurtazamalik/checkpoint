@@ -68,7 +68,7 @@ const occupied=overviewBounds(nodes);
 const worldCenter=(occupied.minX+occupied.maxX)/2;
 const assertCentered=camera=>{
   const {x}=worldToScreen(worldCenter,0,camera,desktop.width,desktop.height);
-  assert(Math.abs(x-(rect.left+rect.right)/2)<(rect.right-rect.left)*.03,
+  assert(Math.abs(x-(rect.left+rect.right)/2)<1e-6,
     'The occupied map must center in its usable area, even with a distant category anchor');
   for(const anchor of anchors){
     const point=worldToScreen(anchor.x,anchor.y,camera,desktop.width,desktop.height);
@@ -81,4 +81,31 @@ assertCentered(desktop.camera);
 rect.left=32;
 desktop.constrainZoom({reframeOverview:true});
 assertCentered(desktop.targetCamera);
+// The tour and theme picker can change the available area in the middle of
+// the entrance, before the camera has settled. Reset must give the same result.
+desktop.entranceAnimating=desktop.entranceZooming=true;
+for(const theme of ['galaxy','tsushima','skyrim']){
+  desktop.theme=theme;
+  for(const [left,right] of [[321,1028],[32,1028],[32,1408],[321,1408]]){
+    Object.assign(rect,{left,right});
+    desktop.syncOverview(rect);
+    assertCentered(desktop.targetCamera);
+    assert(desktop.entranceZooming,'Automatic framing must keep the entrance motion');
+    const framed={...desktop.targetCamera};
+    desktop.resetView(false);
+    assert.deepEqual(desktop.camera,framed,'Changing a panel or theme mid-entrance must match a fresh reset');
+  }
+}
+desktop.entranceAnimating=desktop.entranceZooming=false;
+desktop.zoom(.01);
+rect.left=32;
+desktop.syncOverview(rect);
+assertCentered(desktop.targetCamera);
+assert.equal(desktop.targetCamera.zoom,desktop.minimumZoom(),'Closing a panel keeps a fully zoomed-out overview wide');
+for(const mode of ['manual','focused']){
+  desktop.viewMode=mode;
+  const camera=desktop.targetCamera={x:1240,y:310,zoom:4};
+  desktop.syncOverview({...rect,right:1028});
+  assert.deepEqual(desktop.targetCamera,camera,'Panel changes must preserve an intentional camera position');
+}
 console.log('Layout packaging checks passed: compact and spaced overview, stable opening coverage, identical interactive base, exact Balanced reset, and locally representative category anchors.');

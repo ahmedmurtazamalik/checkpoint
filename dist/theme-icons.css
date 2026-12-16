@@ -1,4 +1,4 @@
-/* The picker uses native game artwork fitted to compact tiles. */
+/* Map emblems fitted to compact picker tiles. */
 .theme-option .theme-preview{background-image:none;border-radius:6px;background-color:#101a22;display:grid;place-items:center}
 .theme-option .theme-preview::before,.theme-option .theme-preview::after{content:none!important}
 .theme-option .theme-preview>i{display:none!important}
@@ -10,7 +10,11 @@
 .theme-preview-elden-ring{--theme-icons:url('./theme-assets/native-icons/elden-ring-rune.png')}
 .theme-preview-sheikah{--theme-icons:url('./theme-assets/native-icons/sheikah-eye.png')}
 .theme-preview-skyrim{--theme-icons:url('./theme-assets/native-icons/skyrim-imperial-dragon.png')}
-.theme-preview-hallownest{--theme-icons:url('./theme-assets/native-icons/hallownest-knight-map-pin.png')}
+.theme-preview-galaxy{--theme-icons:url('./theme-assets/icons/galaxy.svg')}
+.theme-preview-tsushima{--theme-icons:url('./theme-assets/icons/tsushima.svg')}
+.theme-option .theme-preview-galaxy{background:radial-gradient(ellipse at center,#194368,#031323);border-color:#5894c3}
+.theme-option .theme-preview-tsushima{background-color:#efebdf;border-color:#bcad94}
+.theme-option .theme-preview-tsushima>.theme-sprite{width:36px;height:36px;filter:none}
 .theme-option .theme-preview-frontier{background-color:#e6ddc8}
 .theme-option .theme-preview-wasteland{background-color:#071b0d}
 .theme-option .theme-preview-elden-ring{background-color:#15170e}

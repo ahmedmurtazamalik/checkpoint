@@ -7,7 +7,8 @@
     "sheikah": "Use case: stylized-concept. Project asset: production map-terrain background texture for interactive Checkpoint game-discovery atlas. Reference image is the USER-APPROVED visual mockup; extract and extend only its map-terrain look into a new standalone raster asset. Generate a wide landscape 2048x1536 image (4:3). This is a functional BACKGROUND ASSET, not a screenshot or a website design. Absolutely NO text, letters, numerals, labels, icons, markers, dots, circular beacons, location pins, UI panels, borders, compass, game character, logos, title, buttons, sliders, frame or watermark. Fill entire image with coherent terrain/ambience, full bleed, no perspective device or browser. The app will draw all meaningful data and controls separately over this image, so use restrained low-to-moderate contrast and keep the background subordinate to small data points. Detailed painterly/cartographic craftsmanship. Reconstruct new terrain, do not leave holes where the UI appeared in the reference. A Sheikah Slate topographic terrain backdrop inspired by Breath of the Wild as shown in reference: a broad organic olive-brown and warm ocher landmass, very dense intricate thin warm tan elevation contour lines, nested hills, ridges, subtle fine paths, rivers and small lakes. Land surrounded by deep midnight-blue cartographic void with subtle fine blue square grid and faint original ancient-tech tracery toward edges. Warm terrain should dominate central 80%, fairly subdued to make colored dots readable. Avoid cartoon/game characters, glowing neon continents, bright blue terrain.",
     "skyrim": "Use case: stylized-concept. Project asset: production map-terrain background texture for interactive Checkpoint game-discovery atlas. Reference image is the USER-APPROVED visual mockup; extract and extend only its map-terrain look into a new standalone raster asset. Generate a wide landscape 2048x1536 image (4:3). This is a functional BACKGROUND ASSET, not a screenshot or a website design. Absolutely NO text, letters, numerals, labels, icons, markers, dots, circular beacons, location pins, UI panels, borders, compass, game character, logos, title, buttons, sliders, frame or watermark. Fill entire image with coherent terrain/ambience, full bleed, no perspective device or browser. The app will draw all meaningful data and controls separately over this image, so use restrained low-to-moderate contrast and keep the background subordinate to small data points. Detailed painterly/cartographic craftsmanship. Reconstruct new terrain, do not leave holes where the UI appeared in the reference. A Skyrim world-map style terrain backdrop as shown in reference: convincingly raised, high angled overhead 3D mountainous relief, cold desaturated slate-gray and blue-black valleys, snow-covered ridgelines, snowy craggy mountain chains running diagonally, narrow rivers, low drifting banks of mist. Terrain is evenly readable across frame, dramatic but softened contrast so small white overlay game points can be read. Not a landscape viewed from ground level: a coherent tilted high-altitude world MAP with no horizon. Snow peaks around a broad flatter dark central valley suitable for overlaying a dense cluster field.",
     "hallownest": "Precise edit of IMAGE 1, which is the current generated Hollow Knight map. Preserve its EXACT 4:3 canvas, all existing room positions, all room sizes and silhouettes, current thin outlines and flat muted room colors, huge dark margins and original room coverage. Do NOT recenter, rescale, rearrange, redraw or remove rooms. IMAGE 2 is the exact game point distribution guide; preserve the current coverage of those game positions. IMAGE 3 is the real Hollow Knight map style reference. CHANGE ONLY CONNECTIVITY: connect EVERY existing detached chamber and satellite branch into ONE continuous traversable map network. There must be ZERO isolated rooms, ZERO isolated little rectangles, ZERO detached upper/right/left/lower islands after this edit. Carefully inspect the entire canvas for every tiny detached room, including the far-left two little chambers, scattered small upper-middle islands, far-right three little chambers, lower-right purple chamber cluster, the small rooms below and beside the main mass, and the small bottom-middle island. Link these back to the main central room network using thin long horizontal halls, vertical shafts, and a few broad simple right-angle turns, in the actual Hollow Knight map style. A long corridor is appropriate when a game cluster is far away. Corridors must have a visible muted solid fill and thin pale outlines, at least 5-8 image pixels wide so their connection is unambiguous. At each end, erase the wall segment to make an OPEN doorway into the existing room. No corridor can stop short of a room, meet a closed wall, or cross through another room without an intended doorway. Route around unrelated chambers and around other corridors, or make a clear open junction if necessary. Each existing room must be traceable through connected filled corridors to the central cluster; the whole architecture must be ONE connected filled shape, not just lines that nearly touch. Keep clear dark gaps between adjacent unrelated rooms, no overlapping wall outlines. Keep the current simple cartographic style exactly: no paintings, no mushrooms, no crystals, no detailed props, no UI, no text, no labels, no numbers, no map pins, no icons or watermarks. Output only the edited map, with every room connected and all original positions intact.",
-    "night-city": "Use case: stylized-concept. Asset type: production full-bleed background for a zoomable interactive game discovery map. Primary request: create a beautifully crafted Cyberpunk 2077 NIGHT CITY in-game MAP-style background, a coherent entire coastal metropolis viewed strictly from directly overhead. This must read immediately as a useful city MAP, not an illustration of a city or a random tiled carpet. Faithfully use the visual language of Cyberpunk 2077's actual map screen: near-black midnight navy terrain and water, restrained dark crimson and burgundy building masses, delicate luminous coral-red architectural outlines, cool muted cyan-blue street channels and shoreline traces. Recognizable metropolitan geography: a broad Pacific bay and scalloped coast penetrating the central left of frame, northern Watson-like docklands with long piers and sparse large industrial complexes, a distinct corporate downtown near the middle with irregular larger parcels and circular civic plazas, a broad meandering river/canal separating districts with a handful of readable bridge crossings, angled residential street networks that follow the terrain on the right, southern mixed neighborhoods tapering into spacious sandy Badlands and low-relief contour lines at the far right and lower edge. The city should occupy approximately two thirds of the canvas, divided by generous water and open land. Composition/framing: wide landscape 4:3 at high resolution, edge-to-edge flat cartography. The central 70% must include BOTH urban districts AND substantial water/empty space so the geography is unmistakable even when slightly cropped. Buildings must be varied fine-scale plan footprints, small meaningful neighborhood blocks, occasional large warehouses, broken street grids with differing orientations, room between districts; a believable legible connected road system with road hierarchy, broad arterial curves, a few sweeping expressways with plausible junctions, narrow streets, coast roads, bridges; only a few complex interchanges. Delicate technical engraved vector-like precision and restrained subtle scanline texture. No perspective, no extrusion, no 3D skyline, no cityscape, no satellite photograph, no fantasy terrain. Low-to-medium contrast subordinate to interactive game dots which the app overlays separately; red architecture present but not eye-searing or uniformly dense. Absolutely NO text, letters, numbers, names, district labels, HUD, browser, panels, controls, legend, compass, map markers, pins, symbols, dotted beacons, colored POI icons, logos or watermark. Do not fill every available area with buildings. No repeating pattern, no mirrored city, no floating disconnected highway curls. This is the map background itself, not a screenshot of a map menu."
+    "night-city": "Use case: stylized-concept. Asset type: production full-bleed background for a zoomable interactive game discovery map. Primary request: create a beautifully crafted Cyberpunk 2077 NIGHT CITY in-game MAP-style background, a coherent entire coastal metropolis viewed strictly from directly overhead. This must read immediately as a useful city MAP, not an illustration of a city or a random tiled carpet. Faithfully use the visual language of Cyberpunk 2077's actual map screen: near-black midnight navy terrain and water, restrained dark crimson and burgundy building masses, delicate luminous coral-red architectural outlines, cool muted cyan-blue street channels and shoreline traces. Recognizable metropolitan geography: a broad Pacific bay and scalloped coast penetrating the central left of frame, northern Watson-like docklands with long piers and sparse large industrial complexes, a distinct corporate downtown near the middle with irregular larger parcels and circular civic plazas, a broad meandering river/canal separating districts with a handful of readable bridge crossings, angled residential street networks that follow the terrain on the right, southern mixed neighborhoods tapering into spacious sandy Badlands and low-relief contour lines at the far right and lower edge. The city should occupy approximately two thirds of the canvas, divided by generous water and open land. Composition/framing: wide landscape 4:3 at high resolution, edge-to-edge flat cartography. The central 70% must include BOTH urban districts AND substantial water/empty space so the geography is unmistakable even when slightly cropped. Buildings must be varied fine-scale plan footprints, small meaningful neighborhood blocks, occasional large warehouses, broken street grids with differing orientations, room between districts; a believable legible connected road system with road hierarchy, broad arterial curves, a few sweeping expressways with plausible junctions, narrow streets, coast roads, bridges; only a few complex interchanges. Delicate technical engraved vector-like precision and restrained subtle scanline texture. No perspective, no extrusion, no 3D skyline, no cityscape, no satellite photograph, no fantasy terrain. Low-to-medium contrast subordinate to interactive game dots which the app overlays separately; red architecture present but not eye-searing or uniformly dense. Absolutely NO text, letters, numbers, names, district labels, HUD, browser, panels, controls, legend, compass, map markers, pins, symbols, dotted beacons, colored POI icons, logos or watermark. Do not fill every available area with buildings. No repeating pattern, no mirrored city, no floating disconnected highway curls. This is the map background itself, not a screenshot of a map menu.",
+    "galaxy": "Use case: stylized-concept. Create an original, very wide 16:10 landscape, edge-to-edge high quality immersive background art asset for the Mass Effect inspired interactive galaxy map of a game-discovery website. Only the background. A breathtaking panoramic, deep space view of a single gigantic, nearly face-on, slightly tilted, luminous barred spiral galaxy, filling and extending beyond the frame, like a lavish AAA sci-fi star chart. One galaxy like the Milky Way viewed from above with wide undulating curved spiral arms and dark ocean-like voids. The focus is the extraordinary contrast of rusty burnt orange and gilded copper light bleeding out into inky wine-colored dust nebulae and cold deep midnight blue interstellar space. Luminous threads of stardust, countless extremely fine blue-white stellar motes, beautiful dark filigree intricate dust lanes with crystalline atmospheric detail, occasional tiny clumps of pale electric blue gas lighting up. Realistic Hubble deep-field quality with lush cinematic art direction from the original Mass Effect trilogy. Black, deep navy, rich desaturated brick and pockets of glowing amber light. A small bright pale golden galactic core just a little left of center at x=45%, y=50%, a single very fine subtle horizontal anamorphic glint at the core, vast intricately textured spiral arms sweep asymmetrically outward, blue-tinted arm at upper right, burnt orange nebula wisps at lower left. The main spiral texture should fill most of the frame and be easily visible at the sides and edges, not a tiny object floating in black space. Keep it predominantly dark for strong legibility of overlaid data with plenty of black gaps between the filaments. Restrained light, subtle gradients, high-end video game concept art free of kitsch. No bright white center blowout. No foreground objects. No prominent individual stars, no constellation lines, no rings, no planets, no ships, no symbols, no UI, no HUD, no words, no text or labels at all, no icons, no lines, no logos, no frame, no watermarks. Full bleed."
   },
   "hallownest_references": {
     "style_source": "https://steamcommunity.com/sharedfiles/filedetails/?id=3000554189",
@@ -176,14 +177,14 @@
         "meaningfulRoomPixelCount": 92158,
         "coveredPointCount": 34425,
         "allGameCoverageFraction": 0.9568613280707119,
-        "largestPixelFraction": 1.0,
-        "largestCoveredPointFraction": 1.0,
+        "largestPixelFraction": 1,
+        "largestCoveredPointFraction": 1,
         "components": [
           {
             "rank": 1,
             "label": 1,
             "area": 92158,
-            "areaFraction": 1.0,
+            "areaFraction": 1,
             "coveredPointCount": 34425,
             "bboxPixels": [
               289,
@@ -212,14 +213,14 @@
         "meaningfulRoomPixelCount": 93474,
         "coveredPointCount": 34508,
         "allGameCoverageFraction": 0.9591683575617755,
-        "largestPixelFraction": 1.0,
-        "largestCoveredPointFraction": 1.0,
+        "largestPixelFraction": 1,
+        "largestCoveredPointFraction": 1,
         "components": [
           {
             "rank": 1,
             "label": 1,
             "area": 93474,
-            "areaFraction": 1.0,
+            "areaFraction": 1,
             "coveredPointCount": 34508,
             "bboxPixels": [
               288,
@@ -366,7 +367,7 @@
       {
         "previousRank": 14,
         "previousAreaPixels": 153,
-        "previousComponentPixelsNowInLargestNetworkFraction": 1.0,
+        "previousComponentPixelsNowInLargestNetworkFraction": 1,
         "previousCentroidNormalized": [
           0.65881,
           0.52437
@@ -375,7 +376,7 @@
       {
         "previousRank": 15,
         "previousAreaPixels": 136,
-        "previousComponentPixelsNowInLargestNetworkFraction": 1.0,
+        "previousComponentPixelsNowInLargestNetworkFraction": 1,
         "previousCentroidNormalized": [
           0.55729,
           0.68052
@@ -411,7 +412,7 @@
   },
   "asset_provenance_note": "The prompts object documents generated map/background assets only. The native Hollow Knight Greenpath environment is sourced separately in hallownest_native_background and hallownest-greenpath-provenance.json; it was not generated.",
   "approved_expansion": {
-    "status": "Current runtime backgrounds for seven themes. The Hallownest preview is superseded by the separate Greenpath scene and generated chamber map.",
+    "status": "The active raster themes use the approved WebP backgrounds. Tsushima draws a procedural ink landscape. The original Hallownest documentation is archived for attribution.",
     "tool": "Built-in ImageGen",
     "purpose": "User-approved expansions of Checkpoint’s illustrated themes. Geography and scenery are original; the application draws the data and labels.",
     "format": "WebP encodes the approved previews at their original size.",
@@ -486,15 +487,15 @@
         ],
         "brief": "Extend the original snowy valley beyond its passes into wooded basins and a distant glacial lake, preserving atmospheric alpine relief."
       },
-      "hallownest": {
-        "file": "hallownest-map.webp",
-        "previewSha256": "a457b5babd3a84c4544be57ee181780c76d9abfe5cd358ffbd239602584490d9",
-        "sha256": "03c6773616f25a047dbc2086eb5711099cbc56f9bb0eee2278ed0998b0131b4a",
+      "galaxy": {
+        "file": "galaxy.webp",
+        "previewSha256": "acd6cf6dad9d7d647bd9bb23358378eac085df3ef794360a1d0e590b8c8898fc",
+        "sha256": "0f5f0d28c5c85d0ec122769400d409d9b32887be70c1fc3231a17cd09444401c",
         "dimensions": [
-          1536,
-          1024
+          1586,
+          992
         ],
-        "brief": "Extend the original room drawing with chambers, shafts, and a flooded lower route over an original dark teal cavern illustration."
+        "brief": "A spiral galaxy in deep blue and copper, with space for overlaid star clusters and orbital guides."
       }
     }
   },
@@ -502,7 +503,10 @@
     "file": "hallownest-map.png",
     "tool": "Built-in ImageGen",
     "sha256": "4e0d1412c9f8313366c51b903ce3af7405133a8577d6b40d745834beaf6092e1",
-    "dimensions": [1536, 1024],
+    "dimensions": [
+      1536,
+      1024
+    ],
     "brief": "Draw an original transparent Hallownest-style room map with hand-inked stepped chambers, thin ivory outlines, muted moss and slate colors, and connected corridors across a central hub, a western fork, an eastern fork, and a descending shaft.",
     "scene_provenance": "hallownest-greenpath-provenance.json"
   }

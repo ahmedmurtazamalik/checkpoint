@@ -1,6 +1,6 @@
-/* Four illustrated worlds. Frames and ornaments are original CSS/SVG artwork. */
+/* Illustrated worlds. Frames and ornaments are original CSS/SVG artwork. */
 
-/* Eight destinations, with a compact, scrollable list on every screen size. */
+/* Keep all destinations in reach, even when the picker is split with Refine. */
 .theme-panel{top:var(--atlas-panel-top);width:360px;max-width:calc(100vw - 32px);max-height:max(0px,calc(100dvh - var(--atlas-panel-top) - 16px));display:flex;flex-direction:column;overflow:hidden}
 .theme-panel .panel-heading,.theme-intro,.theme-footnote{flex-shrink:0}
 .theme-panel .panel-heading{padding:20px 20px 0}
@@ -26,45 +26,37 @@
 .theme-preview-skyrim:before,.theme-preview-skyrim:after,.theme-preview-skyrim i{border-radius:0;transform:rotate(40deg);border-color:#e0e8e2;opacity:.25}
 .theme-preview-skyrim i:nth-child(4){width:6px;height:6px;left:28px;top:19px;border:1px solid white;border-radius:0;background:#203b42;opacity:1;transform:rotate(45deg);box-shadow:none}
 .theme-preview-skyrim>span{display:none}
-.theme-preview-hallownest{color:#a7b7d0;background:radial-gradient(ellipse at 70% 30%,#18202b,#020609 85%);border-color:#c8d0ca}
-.theme-preview-hallownest:before,.theme-preview-hallownest:after,.theme-preview-hallownest i{border-radius:3px;transform:none;opacity:.7}
-.theme-preview-hallownest:before{width:24px;height:15px;left:4px;top:20px;color:#8aab96}
-.theme-preview-hallownest:after{width:20px;height:24px;left:28px;top:6px;color:#b8a0bd}
-.theme-preview-hallownest i:nth-child(1){left:27px;top:21px;width:8px;height:1px;border-width:1px 0 0}
-.theme-preview-hallownest i:nth-child(2),.theme-preview-hallownest i:nth-child(3){display:none}
-.theme-preview-hallownest i:nth-child(4){width:4px;height:4px;left:37px;top:17px;background:#fff4be;border:0;box-shadow:0 0 7px #fff4be80}
-.theme-preview-hallownest>span{display:none}
 
-/* Shared readability and small controls within the four new map interfaces. */
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]){
+/* Shared readability and small controls for illustrated maps. */
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]){
   color-scheme:dark;
   --panel-radius:5px;
 }
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .app-header{box-shadow:0 5px 24px #0003;backdrop-filter:none}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .floating-panel{background-color:var(--surface-solid);backdrop-filter:none}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .app-header{box-shadow:0 5px 24px #0003;backdrop-filter:none}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .floating-panel{background-color:var(--surface-solid);backdrop-filter:none}
 /* Opaque illustrated panels keep fine serif strokes crisp and avoid blur
    outsets appearing as rectangular halos on software-rendered canvases. */
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) :is(.zoom-control,.map-nav-button,.map-legend,#layout-status){backdrop-filter:none}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .search-wrap input{border-radius:4px;font-size:13px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .toolbar-button{font-size:12px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .control-hint{font-size:12px;line-height:1.45}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .weight-label{font-size:13px;line-height:1.3}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .weight-label output{font-size:11px;white-space:nowrap}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .game-meta{font-size:11px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .game-description{font-size:12px;line-height:1.55}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-description{font-size:12px;line-height:1.45;margin-top:5px;margin-bottom:13px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .recommendation-name{font-size:12px;line-height:1.35}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .recommendation-reason{font-size:11px;line-height:1.4;margin-top:4px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .recommendation-card{padding-top:9px;padding-bottom:9px;border-radius:3px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .recommendation-art{border-radius:3px;box-shadow:0 0 0 1px #f3f0dc14}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .game-tag{font-size:10px;line-height:1.35;padding:3px 6px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-intro{text-shadow:0 2px 13px #000b}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-intro h1{font-size:29px;line-height:1.15;letter-spacing:-.5px;margin-bottom:7px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-intro p{color:var(--ink);font-size:12px}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-vignette{background:linear-gradient(90deg,#0003,transparent 28%,transparent 74%,#0003);box-shadow:inset 0 0 100px 15px #0004}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .sources-dialog::backdrop{background:#0307089e}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .sources-dialog{border-color:var(--line-strong);border-radius:var(--panel-radius);box-shadow:0 20px 100px #000a}
-body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .detail-close{border-radius:3px;background:color-mix(in srgb,var(--surface-solid) 90%,transparent)}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) :is(.zoom-control,.map-nav-button,.map-legend,#layout-status){backdrop-filter:none}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .search-wrap input{border-radius:4px;font-size:13px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .toolbar-button{font-size:12px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .control-hint{font-size:12px;line-height:1.45}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .weight-label{font-size:13px;line-height:1.3}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .weight-label output{font-size:11px;white-space:nowrap}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .game-meta{font-size:11px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .game-description{font-size:12px;line-height:1.55}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .section-description{font-size:12px;line-height:1.45;margin-top:5px;margin-bottom:13px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .recommendation-name{font-size:12px;line-height:1.35}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .recommendation-reason{font-size:11px;line-height:1.4;margin-top:4px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .recommendation-card{padding-top:9px;padding-bottom:9px;border-radius:3px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .recommendation-art{border-radius:3px;box-shadow:0 0 0 1px #f3f0dc14}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .game-tag{font-size:10px;line-height:1.35;padding:3px 6px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-intro{text-shadow:0 2px 13px #000b}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-intro h1{font-size:29px;line-height:1.15;letter-spacing:-.5px;margin-bottom:7px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-intro p{color:var(--ink);font-size:12px}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-vignette{background:linear-gradient(90deg,#0003,transparent 28%,transparent 74%,#0003);box-shadow:inset 0 0 100px 15px #0004}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .sources-dialog::backdrop{background:#0307089e}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .sources-dialog{border-color:var(--line-strong);border-radius:var(--panel-radius);box-shadow:0 20px 100px #000a}
+body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .detail-close{border-radius:3px;background:color-mix(in srgb,var(--surface-solid) 90%,transparent)}
 
 /* The Lands Between: weathered charcoal, quiet gold, engraved double edges. */
 body[data-theme=elden-ring]{
@@ -127,8 +119,8 @@ body[data-theme=elden-ring] .category-list{background-image:var(--weathered-grai
 body[data-theme=sheikah]{
   --map-bg:#051725;--map-land:#75623a;--map-contour:#c5aa5b;--map-grid:#0f6383;
   --map-text:#ede8d1;--map-muted:#b6d8e5;--map-accent:#62e5ff;--map-selection:#ffe167;--map-link:#f6d75e;
-  --map-cluster-0:#f68b76;--map-cluster-1:#48d3ce;--map-cluster-2:#f1d275;--map-cluster-3:#96d58e;
-  --map-cluster-4:#99d6f3;--map-cluster-5:#a8bc6b;--map-cluster-6:#ce9ed9;--map-cluster-7:#d7c880;
+  --map-cluster-0:#ff9b82;--map-cluster-1:#60f9fa;--map-cluster-2:#ffe672;--map-cluster-3:#88ffa8;
+  --map-cluster-4:#86caff;--map-cluster-5:#dfff70;--map-cluster-6:#efabff;--map-cluster-7:#ffc378;
   --surface:rgba(5,27,42,.96);--surface-solid:#082638;--surface-hover:#103e52;--surface-subtle:#0c3044;
   --ink:#d7ecf3;--ink-strong:#fff2c6;--muted:#b5cdd7;--subtle:#8dabb9;
   --line:#326980;--line-strong:#6db4ce;--accent:#ffe167;--accent-bg:#5a5730;--accent-ink:#ffe676;
@@ -173,8 +165,8 @@ body[data-theme=sheikah] .map-tooltip{border-color:#5eb9d4;border-radius:4px;box
 body[data-theme=skyrim]{
   --map-bg:#213039;--map-land:#4b5f66;--map-contour:#b1c2c5;--map-grid:#708b91;
   --map-text:#eff3ed;--map-muted:#b9cecf;--map-accent:#e2e9df;--map-selection:#ffffff;--map-link:#e5f5ef;
-  --map-cluster-0:#e7eeeb;--map-cluster-1:#d6e5e7;--map-cluster-2:#c5d8d6;--map-cluster-3:#e6e5db;
-  --map-cluster-4:#b7d2df;--map-cluster-5:#dce4e1;--map-cluster-6:#cadbdd;--map-cluster-7:#c7d4d0;
+  --map-cluster-0:#ffae99;--map-cluster-1:#d1afff;--map-cluster-2:#ffe480;--map-cluster-3:#78ffd5;
+  --map-cluster-4:#73dfff;--map-cluster-5:#ffbf79;--map-cluster-6:#ffa5e6;--map-cluster-7:#a4baff;
   --surface:rgba(26,36,38,.94);--surface-solid:#1f2c2f;--surface-hover:#344447;--surface-subtle:#28383b;
   --ink:#e2e8e3;--ink-strong:#fbfcf7;--muted:#c3cfcb;--subtle:#9eafab;
   --line:#6c8080;--line-strong:#b9c9c5;--accent:#e1e9df;--accent-bg:#64716b50;--accent-ink:#fffdf0;
@@ -219,96 +211,16 @@ body[data-theme=skyrim] .map-legend i{border-radius:0}
 body[data-theme=skyrim] .map-tooltip,body[data-theme=skyrim] .category-list,body[data-theme=skyrim] .more-matches,body[data-theme=skyrim] .theme-option{border-radius:1px}
 body[data-theme=skyrim] .map-tooltip{box-shadow:0 5px 18px #0710148c,inset 0 0 0 2px #c3d1c40a}
 
-/* Hallownest: ink black, pale hand-drawn borders, and softly glowing dust. */
-body[data-theme=hallownest]{
-  --map-bg:#040a10;--map-land:#13222b;--map-contour:#526d7b;--map-grid:#263e49;
-  --map-text:#f5f2e4;--map-muted:#a4bac4;--map-accent:#fff0a6;--map-selection:#fff0a6;--map-link:#e7d88c;
-  --map-cluster-0:#ffc3be;--map-cluster-1:#8ef2df;--map-cluster-2:#d6ef9c;--map-cluster-3:#d5c4ff;
-  --map-cluster-4:#a8dcff;--map-cluster-5:#e1edff;--map-cluster-6:#ffc4ee;--map-cluster-7:#f5de95;
-  --surface:rgba(5,10,14,.96);--surface-solid:#080f15;--surface-hover:#162029;--surface-subtle:#10181f;
-  --ink:#e6e7df;--ink-strong:#fffdf1;--muted:#c8cfca;--subtle:#99a8aa;
-  --line:#6e7c7c;--line-strong:#d3d7ca;--accent:#fff0a6;--accent-bg:#5e572e52;--accent-ink:#fff0a6;
-  --panel-radius:10px;--shadow:0 10px 34px #0009;
-  --ink-corners:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23f4f0df' stroke-linecap='round'%3E%3Cpath d='M3 34c3-10-5-17 3-23 6-4 9-10 20-7M4 28c6-8-4-12 5-18 5-3 6-8 18-6' stroke-width='1.2'/%3E%3Cpath d='M5 19c-5-1-4-9 2-9 6 0 3 7 0 4M14 5c-3 6 5 10 7 5 1-3-2-4-3-2M10 10c3 4 5 5 9 3M2 34c1 3 3 4 5 3' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
-  /* Stretch this decorative frieze to the full viewport width; SVG meet would leave side gaps. */
-  --ink-frieze:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='60' viewBox='0 0 1400 60' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23efeee3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 47C-3 5 28 5 48 12s45 5 90 3 40 0 92 0 70 1 111-2 78-5 122 2 74 8 121-1 80-11 104 4m24 0c23-15 56-13 104-4s79 6 121-1 72-1 118 1 76 2 122 1 79-2 109 1 75 4 94-4 47-10 45 35' stroke-width='1.5'/%3E%3Cpath d='M5 39C-2 18 20 7 28 16s-7 14-10 7 7-8 5-1M14 12c-8 9 6 20 13 12M1395 39c7-21-15-32-23-23s7 14 10 7-7-8-5-1m9-10c8 9-6 20-13 12M365 14c25-12 63-11 91-6-19-1-42 0-61 7m93 2c17 6 43 2 58-4m-18-2c-14 3-19-4-14-8 5-3 7 4 2 4m519 7c-25-12-63-11-91-6 19-1 42 0 61 7m-93 2c-17 6-43 2-58-4m18-2c14 3 19-4 14-8-5-3-7 4-2 4' stroke-width='1.4'/%3E%3Cpath d='M696 10c-8 2-11 12-3 18 4 3 10 3 14 0 8-6 5-16-3-18m-8 0 4-5 4 5m-4 2 0 12m-7-6 14 0' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E");
-}
-body[data-theme=hallownest] .app-header{background:linear-gradient(#03090dee,#03090dd9);border-bottom:0;box-shadow:none}
-body[data-theme=hallownest] .brand-wordmark{font-size:30px;font-weight:600;letter-spacing:-1px}
-body[data-theme=hallownest] .brand-descriptor{font-size:10px;letter-spacing:1.2px;max-width:115px;line-height:1.4;color:#f4f4e8}
-body[data-theme=hallownest] .brand-divider{background:#e1e4d77d}
-body[data-theme=hallownest] .map-vignette{background:none;box-shadow:none}
-body[data-theme=hallownest] .map-vignette:before,body[data-theme=hallownest] .map-vignette:after{content:'';position:absolute;left:8px;right:8px;height:52px;z-index:1;pointer-events:none;background:var(--ink-frieze) center top/100% 52px no-repeat;opacity:.88}
-body[data-theme=hallownest] .map-vignette:before{top:0}
-body[data-theme=hallownest] .map-vignette:after{bottom:10px;transform:rotate(180deg)}
-body[data-theme=hallownest] .map-intro{top:116px}
-body[data-theme=hallownest] .map-intro h1{font-size:33px;font-weight:600;letter-spacing:-.3px}
-body[data-theme=hallownest] .map-intro .eyebrow{font-size:11px;letter-spacing:1.3px;color:#f1f2e9}
-body[data-theme=hallownest] .map-intro p{font-size:14px}
-body[data-theme=hallownest] .floating-panel{background-image:linear-gradient(105deg,#f0f3dd03,transparent 55%);border:1px solid #dddccdba;box-shadow:var(--shadow),inset 0 0 0 2px #01080bd9,inset 0 0 0 3px #e5e8d914;border-radius:10px}
-body[data-theme=hallownest] .floating-panel:before,body[data-theme=hallownest] .floating-panel:after{content:'';position:absolute;inset:-3px;pointer-events:none;z-index:3;background:var(--ink-corners) left top/32px 32px no-repeat}
-body[data-theme=hallownest] .floating-panel:after{transform:rotate(180deg)}
-body[data-theme=hallownest] .panel-heading .eyebrow{font-size:11px;letter-spacing:1.5px;color:#eff1e8}
-body[data-theme=hallownest] .panel-heading h2{font-size:22px;font-weight:600;letter-spacing:-.2px}
-body[data-theme=hallownest] .control-hint{font-size:14px;line-height:1.25}
-body[data-theme=hallownest] .weight-label{font-size:15px;line-height:1.2}
-body[data-theme=hallownest] .weight-label output{font-size:12px}
-body[data-theme=hallownest] .weight-control{margin-bottom:14px}
-body[data-theme=hallownest] .search-wrap input{font-size:14px;border-color:#f1eee0b3;background:#060c108c;border-radius:9px}
-body[data-theme=hallownest] .toolbar-button{font-size:14px;font-weight:500;border-radius:9px;border:1px solid transparent}
-body[data-theme=hallownest] .toolbar-button.is-active{border-color:#e6d478cc;background:linear-gradient(#9f8b3940,#413d201f);box-shadow:inset 0 0 10px #b2a76611}
-body[data-theme=hallownest] .preset-tabs{padding:0;border-radius:8px;background:#0c131b70;border-color:#d1d4cba8}
-body[data-theme=hallownest] .preset-tabs button{font-size:13px;font-weight:500;padding:6px 0}
-body[data-theme=hallownest] .preset-tabs button.is-active{border-radius:8px;background:linear-gradient(#ad9c3f33,#4c452922);color:#fff2ad;box-shadow:inset 0 0 0 1px #e7d884b0}
-body[data-theme=hallownest] input[type=range]{height:3px;background:linear-gradient(to right,#f2eeb7 0,#f2eeb7 var(--range-progress,var(--range-fill,60%)),#657077 var(--range-progress,var(--range-fill,60%)),#657077 100%)}
-body[data-theme=hallownest] input[type=range]::-webkit-slider-thumb{width:8px;height:12px;border:2px solid #f7edb4;border-radius:60% 60% 55% 55%;background:#101a1f;box-shadow:0 0 0 2px #061015}
-body[data-theme=hallownest] input[type=range]::-moz-range-thumb{width:5px;height:9px;border:2px solid #f7edb4;border-radius:60% 60% 55% 55%;background:#101a1f;box-shadow:0 0 0 2px #061015}
-body[data-theme=hallownest] .game-hero{margin:7px 7px 0;border-radius:5px 5px 0 0;overflow:hidden;border-bottom:1px solid #c3cec142}
-body[data-theme=hallownest] .game-title{font-size:30px;font-weight:600;letter-spacing:-.5px;line-height:1.05}
-body[data-theme=hallownest] .game-meta{font-size:13px;line-height:1.3}
-body[data-theme=hallownest] .game-eyebrow{font-size:12px}
-body[data-theme=hallownest] .game-rating{font-size:13px;font-weight:500;border:1px solid #e5d28196;background:linear-gradient(#e0c15d24,#8c783a13);border-radius:8px;padding:2px 6px}
-body[data-theme=hallownest] .game-tag{font-size:12px;border-radius:12px;line-height:1.1;padding:3px 6px;background:linear-gradient(#d1dbd610,#d1dbd603);border-color:#b5c3c580}
-body[data-theme=hallownest] .game-description{font-size:14px;line-height:1.35}
-body[data-theme=hallownest] .description-toggle{font-size:12px}
-body[data-theme=hallownest] .section-heading{padding-top:5px}
-body[data-theme=hallownest] .section-heading h2,body[data-theme=hallownest] .section-heading h3{font-size:19px;font-weight:600;letter-spacing:-.2px;color:#fff0a6;flex-shrink:0}
-body[data-theme=hallownest] .section-heading:after{content:'';height:11px;min-width:15px;flex:1;background:linear-gradient(#e3e3d9b3,#e3e3d9b3) left center/100% 1px no-repeat}
-body[data-theme=hallownest] .section-heading>span:not(.section-label){font-size:11px;border:0;background:transparent;padding:0}
-body[data-theme=hallownest] .section-description{font-size:14px;line-height:1.25}
-body[data-theme=hallownest] .recommendation-name{font-size:15px;font-weight:650;line-height:1.15;letter-spacing:0}
-body[data-theme=hallownest] .recommendation-reason{font-size:13px;line-height:1.15;margin-top:3px}
-body[data-theme=hallownest] .recommendation-art{border-radius:5px}
-body[data-theme=hallownest] .recommendation-card:hover{border-color:#c4d0c42e;background:#14212c7d}
-body[data-theme=hallownest] .popularity-control,body[data-theme=hallownest] .filter-details{position:relative;border-top-color:#dce4d68c}
-body[data-theme=hallownest] .popularity-control:before,body[data-theme=hallownest] .filter-details:before{content:'◇';position:absolute;left:50%;top:-7px;transform:translateX(-50%);font-size:11px;line-height:13px;background:#080f15;color:#eae9d6;padding:0 4px}
-body[data-theme=hallownest] .range-labels{font-size:12px}
-body[data-theme=hallownest] .filter-details summary{font-size:14px}
-body[data-theme=hallownest] .refine-footer,body[data-theme=hallownest] .refine-footer .text-button{font-size:12px}
-body[data-theme=hallownest] .zoom-control,body[data-theme=hallownest] .map-nav-button,body[data-theme=hallownest] .map-legend,body[data-theme=hallownest] #layout-status{border-color:#e5e4d6a6;background:#060c10c9;border-radius:8px}
-body[data-theme=hallownest] .surprise-button,body[data-theme=hallownest] .category-legend .legend-label{font-size:14px;font-weight:500}
-body[data-theme=hallownest] .map-status,body[data-theme=hallownest] .map-status .text-button{font-size:11px}
-body[data-theme=hallownest] .map-tooltip{border-color:#d3d7ca;border-radius:6px;box-shadow:0 5px 18px #0009,inset 0 0 0 2px #f2f1dc08}
-body[data-theme=hallownest] .theme-copy strong{font-size:17px}
-body[data-theme=hallownest] .theme-copy small{font-size:14px}
-body[data-theme=hallownest] .theme-footnote,body[data-theme=hallownest] .theme-intro{font-size:13px}
-
 @media(min-width:1600px){
   .theme-panel{width:380px}
-  body[data-theme=hallownest] .map-intro{top:135px}
-  body[data-theme=hallownest] .brand-wordmark{font-size:32px}
   body[data-theme=elden-ring] .brand-wordmark,body[data-theme=skyrim] .brand-wordmark{font-size:29px}
 }
 @media(min-width:1001px) and (max-height:800px){
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .weight-control{margin-bottom:13px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .control-hint{margin-top:12px;margin-bottom:14px}
-  body[data-theme=hallownest] .map-intro{top:105px}
-  body[data-theme=hallownest] .control-hint{font-size:13px}
-  body[data-theme=hallownest] .weight-label{font-size:14px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .weight-control{margin-bottom:13px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .control-hint{margin-top:12px;margin-bottom:14px}
 }
 @media(max-width:1190px) and (min-width:1001px){
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-intro h1{font-size:25px;max-width:280px}
-  body[data-theme=hallownest] .game-title{font-size:28px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-intro h1{font-size:25px;max-width:280px}
 }
 @media(max-width:1000px){
   .theme-panel{right:16px;width:360px;max-height:var(--atlas-theme-room,var(--atlas-panel-room))}
@@ -318,44 +230,199 @@ body[data-theme=hallownest] .theme-footnote,body[data-theme=hallownest] .theme-i
   .theme-option{min-height:65px}
   .theme-copy strong{font-size:14px}
   .theme-copy small{font-size:12px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .brand-wordmark{font-size:23px;letter-spacing:-1px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .search-wrap input{font-size:12px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-intro h1{font-size:26px;max-width:calc(100vw - 40px)}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .map-intro p{font-size:12px;max-width:calc(100vw - 40px)}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .toolbar-button{height:33px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .game-hero{margin:0;border-radius:0}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .game-title{font-size:24px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading h2,body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading h3{font-size:13px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading{flex-wrap:wrap}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .section-heading:after{min-width:35px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .brand-wordmark{font-size:23px;letter-spacing:-1px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .search-wrap input{font-size:12px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-intro h1{font-size:26px;max-width:calc(100vw - 40px)}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .map-intro p{font-size:12px;max-width:calc(100vw - 40px)}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .toolbar-button{height:33px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .game-hero{margin:0;border-radius:0}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .game-title{font-size:24px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .section-heading h2,body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .section-heading h3{font-size:13px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .section-heading{flex-wrap:wrap}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .section-heading:after{min-width:35px}
   body[data-theme=skyrim] .game-title{font-size:26px}
-  body[data-theme=hallownest] .brand-wordmark{font-size:25px}
-  body[data-theme=hallownest] .map-intro{top:99px}
-  body[data-theme=hallownest] .map-intro h1{font-size:29px}
-  body[data-theme=hallownest] .map-intro p{font-size:13px}
-  body[data-theme=hallownest] .map-vignette:before{top:0;left:5px;right:5px;background-size:100% 34px;height:34px}
-  body[data-theme=hallownest] .map-vignette:after{bottom:9px;left:5px;right:5px;background-size:100% 34px;height:34px}
-  body[data-theme=hallownest] .game-title{font-size:28px}
-  body[data-theme=hallownest] .game-meta{font-size:13px}
-  body[data-theme=hallownest] .game-tag{font-size:12px}
-  body[data-theme=hallownest] .game-description{font-size:14px}
-  body[data-theme=hallownest] .section-heading h2,body[data-theme=hallownest] .section-heading h3{font-size:18px}
-  body[data-theme=hallownest] .recommendation-name{font-size:15px}
-  body[data-theme=hallownest] .recommendation-reason{font-size:13px}
-  body[data-theme=hallownest] .game-eyebrow{font-size:12px}
   body[data-theme=sheikah] .map-vignette:after{inset:8px 7px 15px;border-radius:14px}
 }
-@media(max-width:549px) and (max-height:600px){
+@media(max-height:520px), (max-width:549px) and (max-height:760px){
   .theme-panel{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .theme-options{flex-shrink:0;overflow:visible}
 }
 @media(max-width:390px){
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .brand-wordmark{font-size:21px}
-  body[data-theme=hallownest] .brand-wordmark{font-size:23px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .search-wrap input{font-size:11px}
-  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=hallownest]) .game-detail-body{padding-left:15px;padding-right:15px}
-  body[data-theme=hallownest] .game-title{font-size:27px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .brand-wordmark{font-size:21px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .search-wrap input{font-size:11px}
+  body:is([data-theme=elden-ring],[data-theme=sheikah],[data-theme=skyrim],[data-theme=tsushima]) .game-detail-body{padding-left:15px;padding-right:15px}
 }
 @media(prefers-reduced-motion:reduce){
   .theme-panel,.theme-option,.floating-panel:before,.floating-panel:after{animation:none;transition:none}
+}
+
+/* The map artwork extends to the edges in both views. Keep its center free. */
+body:is([data-theme=galaxy],[data-theme=tsushima]) .map-intro{display:none}
+body:is([data-theme=galaxy],[data-theme=tsushima]) :is(.search-results,.search-result,.theme-option,.floating-panel,.category-list,.sources-dialog,.map-tooltip,.map-nav-button,.map-legend,.zoom-control,.icon-button,.preset-tabs,.preset-tabs button,.filter-fields select,.game-rating,.game-tag,.game-editions button,.recommendation-card,.recommendation-art,.more-matches,#mobile-detail-toggle){
+  border-radius:var(--panel-radius);
+}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .map-status{pointer-events:none}
+body:is([data-theme=galaxy],[data-theme=tsushima]) #layout-status{
+  top:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--atlas-navigation-bottom) + 2px);
+  background:none;box-shadow:none;border:0;backdrop-filter:none;letter-spacing:.15px;
+}
+body:is([data-theme=galaxy],[data-theme=tsushima]) #layout-status:not(.is-busy):before{display:none}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .search-wrap input{font-size:15px;border-radius:var(--panel-radius)}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .toolbar-button,
+body:is([data-theme=galaxy],[data-theme=tsushima]) #sources-button{border:0;border-radius:var(--panel-radius);background:none;box-shadow:none}
+body:is([data-theme=galaxy],[data-theme=tsushima]) :is(.toolbar-button,#sources-button,.map-nav-button):hover{background:var(--surface-hover)}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .detail-panel :is(.section-heading,.game-meta){flex-wrap:wrap}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .game-title{letter-spacing:0;overflow-wrap:anywhere}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .game-eyebrow{flex-wrap:wrap}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .theme-option:focus-visible{outline-offset:-2px}
+
+/* Mass Effect. The chart's blue glass carries through to the controls. */
+body[data-theme=galaxy]{
+  --atlas-header-height:70px;--atlas-navigation-bottom:26px;--panel-radius:1px;
+  --map-bg:#020710;--map-text:#ecf6ff;--map-muted:#add9ff;--map-accent:#90daff;--map-selection:#ffbf64;--map-link:#ffe6c7;
+  --map-cluster-0:#ff8f67;--map-cluster-1:#ba99ff;--map-cluster-2:#ffda82;--map-cluster-3:#62f4cc;
+  --map-cluster-4:#63d4ff;--map-cluster-5:#c3f282;--map-cluster-6:#ff92c9;--map-cluster-7:#98a8ff;
+  --surface-solid:#031020;--surface:#031326ed;--surface-hover:#15345b;--surface-subtle:#112740;
+  --ink:#ecf7ff;--ink-strong:#fff;--muted:#a2c9e9;--subtle:#95b9dc;
+  --line:#679ac263;--line-strong:#8bd0ff9c;--accent:#90daff;--accent-bg:#00519590;--accent-ink:#d1f5ff;
+}
+body[data-theme=galaxy] .app-header{
+  height:var(--atlas-header-height);background:linear-gradient(#061220f7,#082442e6 91%,#164776d9);
+  border-bottom:1px solid #72baf5aa;box-shadow:0 0 26px #082e6275;
+}
+body[data-theme=galaxy] .app-header:after{
+  content:'';position:absolute;bottom:-1px;left:3%;height:1px;width:72%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#7cceff 12%,#fafafa 19%,#3063a0 52%,transparent);box-shadow:0 0 8px #2da6ff;
+}
+body[data-theme=galaxy] .brand-symbol{width:29px;height:34px;filter:drop-shadow(0 0 6px #3a99f860);margin-right:15px}
+body[data-theme=galaxy] .brand-symbol svg{transform:scale(1.2)}
+body[data-theme=galaxy] .brand-wordmark{letter-spacing:2.25px;font-weight:600;font-size:21px;text-transform:uppercase;transform:skew(-10deg) scaleX(1.12);transform-origin:0 50%;color:#f3fbff}
+body[data-theme=galaxy] .brand-dot{font-size:0;position:absolute;top:3px;left:100%;margin-left:5px;transform:skewX(-14deg);background:linear-gradient(90deg,#fc553a 62%,transparent 62% 79%,#fff 79%);width:11px;height:15px}
+body[data-theme=galaxy] :is(.brand-divider,.brand-descriptor){display:none}
+body[data-theme=galaxy] .search-wrap{height:36px}
+body[data-theme=galaxy] .search-wrap input{background:#00091280;border-color:#86caff70;box-shadow:inset 0 0 8px #458ce533}
+body[data-theme=galaxy] .search-shortcut{border-color:#accde640;font-family:var(--font-readout)}
+body[data-theme=galaxy] .toolbar-button{font-weight:500;text-transform:uppercase;letter-spacing:1.45px;color:#d8edff}
+body[data-theme=galaxy] .toolbar-button .icon{color:#88cbff}
+body[data-theme=galaxy] .toolbar-button.is-active{background:linear-gradient(0deg,#2888d27d,transparent);border-bottom:1px solid #aae4ff;color:#fff}
+body[data-theme=galaxy] .map-vignette{box-shadow:inset 0 0 98px #000c1e6e;inset:var(--atlas-header-height) 0 0;background:linear-gradient(0deg,#000c1cbd,transparent 16%,transparent 91%,#010b1740)}
+body[data-theme=galaxy] .map-status{
+  font:13px var(--font-readout);color:#c3e6ff;letter-spacing:1.4px;text-transform:uppercase;
+  left:auto;bottom:37px;right:36px;text-shadow:0 0 5px #0a1627;gap:12px;
+}
+body[data-theme=galaxy] .map-status:before{content:'Mass Effect';font:500 15px/1.08 var(--font-ui);color:#fff;letter-spacing:2px;padding-right:13px;border-right:1px solid #72b0d8}
+body[data-theme=galaxy] #layout-status{color:#c2d8f3;text-shadow:0 1px 5px #000;font-size:13px}
+body[data-theme=galaxy] :is(.zoom-control,.map-nav-button,.map-legend){background:linear-gradient(#245080bb,#0d2c4bdd 48%,#031121e0);box-shadow:inset 0 1px 6px #38639362;border:1px solid #76befa87}
+body[data-theme=galaxy] .map-navigation :is(.surprise-button,.legend-label){font-size:13px;line-height:1.15;letter-spacing:1px;text-transform:uppercase;font-weight:500}
+body[data-theme=galaxy] .map-navigation .icon{color:#a4e2ff}
+body[data-theme=galaxy] .category-count{color:#b8ddfb;font:13px var(--font-readout)}
+body[data-theme=galaxy] .floating-panel{
+  background:linear-gradient(105deg,#14345aeb,#081f3af0 38%,#021326ed);
+  border:1px solid #84c7fc75;border-left:2px solid #75baf3;box-shadow:0 5px 20px #0004,inset 0 0 14px #5ca7ff20;
+}
+body[data-theme=galaxy] .panel-heading .eyebrow{color:#91d8ff;font:12px var(--font-readout);letter-spacing:2px}
+body[data-theme=galaxy] .panel-heading h2{font-size:23px;text-transform:uppercase;letter-spacing:2px;font-weight:450}
+body[data-theme=galaxy] .weight-label{font-size:14px;font-weight:400}
+body[data-theme=galaxy] .weight-label output{color:#abe3ff;font:13px var(--font-readout)}
+body[data-theme=galaxy] .refine-panel #similarity-weight-hint{font-size:13px;line-height:1.4}
+body[data-theme=galaxy] .preset-tabs{background:#07132375;border:1px solid #81c1ff50}
+body[data-theme=galaxy] .preset-tabs button{font-size:12px}
+body[data-theme=galaxy] .preset-tabs button.is-active{background:linear-gradient(0deg,#ed7e28,#ffcf7c);color:#230e04}
+body[data-theme=galaxy] input[type=range]{border-radius:0}
+body[data-theme=galaxy] input[type=range]::-webkit-slider-thumb{height:12px;width:5px;background:#ecfbff;border:0;border-radius:0;box-shadow:0 0 9px #a6dbff}
+body[data-theme=galaxy] input[type=range]::-moz-range-thumb{height:12px;width:5px;background:#ecfbff;border:0;border-radius:0;box-shadow:0 0 9px #a6dbff}
+body[data-theme=galaxy] .refine-footer{font-size:13px}
+body[data-theme=galaxy] .game-rating{color:#ffd395;background:#512d11}
+
+/* Tsushima. Ink on rice paper, with a matching torii seal on the header. */
+body[data-theme=tsushima]{
+  --panel-radius:0px;
+  --map-bg:#efebdf;--map-text:#161816;--map-muted:#514f49;--map-accent:#a1281c;--map-selection:#a1281c;--map-link:#9c281d;
+  --map-cluster-0:#840e02;--map-cluster-1:#004e43;--map-cluster-2:#315000;--map-cluster-3:#5b2694;
+  --map-cluster-4:#004880;--map-cluster-5:#292635;--map-cluster-6:#80095b;--map-cluster-7:#723300;
+  --surface:#191a18;--surface-solid:#1e211f;--surface-hover:#363833;--surface-subtle:#2a2c27;
+  --ink:#f5f0e7;--ink-strong:#fffbf1;--muted:#e0dbce;--subtle:#c5c1b8;
+  --line:#928d807f;--line-strong:#bbb5a8;--accent:#ff9d86;--accent-bg:#952a1c;--accent-ink:#fffdf7;
+}
+body[data-theme=tsushima] .app-header{background:#171916;border:0;box-shadow:0 1px 0 #99947f}
+body[data-theme=tsushima] .brand-symbol{width:39px;height:39px;background:url('./theme-assets/icons/tsushima.svg') center/contain no-repeat}
+body[data-theme=tsushima] .brand-symbol svg{display:none}
+body[data-theme=tsushima] .brand-wordmark{font-size:21px;letter-spacing:1.8px;font-weight:650;font-variant:small-caps}
+body[data-theme=tsushima] .brand-dot{color:#cc4030}
+body[data-theme=tsushima] .brand-divider{background:#bbb4a560}
+body[data-theme=tsushima] .brand-descriptor{color:#d4cfc5;max-width:120px;letter-spacing:1.2px;font-size:10px;line-height:1.32}
+body[data-theme=tsushima] .search-wrap input{border-color:#beb8a568;background:#faf5ed0b;box-shadow:none}
+body[data-theme=tsushima] .toolbar-button{font-size:14px}
+body[data-theme=tsushima] .toolbar-button.is-active{background:#b23221}
+body[data-theme=tsushima] .map-vignette{background:none;box-shadow:inset 0 0 80px #917c5022}
+body[data-theme=tsushima] :is(.zoom-control,.map-nav-button,.map-legend){background:#1b1c1a;border:1px solid #8887768c;box-shadow:0 2px 6px #20202017}
+body[data-theme=tsushima] .category-list i{box-shadow:0 0 0 1px #f6eddbbb}
+body[data-theme=tsushima] #layout-status{color:#23221e;text-shadow:0 0 3px #fffbf0,0 0 6px #fffbf0;font:italic 15px/1.4 var(--font-map)}
+body[data-theme=tsushima] .map-status{color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000;font-size:12px}
+body[data-theme=tsushima] .map-loading{color:var(--map-text)}
+body[data-theme=tsushima] .floating-panel{background:#1a1c1af9;box-shadow:0 2px 12px #1112;border:0;border-top:3px solid #b22e1c}
+body[data-theme=tsushima] .panel-heading h2{font-size:18px;letter-spacing:1.2px}
+body[data-theme=tsushima] .preset-tabs button.is-active{background:#a53220;color:#fff}
+body[data-theme=tsushima] input[type=range]{height:2px;background:linear-gradient(to right,#eee5d5 var(--range-fill,60%),#585850 var(--range-fill,60%))}
+body[data-theme=tsushima] input[type=range]::-webkit-slider-thumb{width:9px;height:9px;transform:rotate(45deg);border:1px solid #fff;background:#b53426;box-shadow:none;border-radius:0}
+body[data-theme=tsushima] input[type=range]::-moz-range-thumb{width:7px;height:7px;transform:rotate(45deg);border:1px solid #fff;background:#b53426;box-shadow:none;border-radius:0}
+body[data-theme=tsushima] :is(.game-rating,.filter-count,.theme-check){color:var(--accent-ink)}
+body[data-theme=tsushima] .category-list i{outline:1px solid #fffbec}
+body:is([data-theme=galaxy],[data-theme=tsushima]) .app-toast{
+  color:var(--ink);background:var(--surface-solid);border:1px solid var(--line-strong);border-radius:var(--panel-radius);
+}
+
+@media(min-width:1001px) and (max-width:1240px){
+  body:is([data-theme=galaxy],[data-theme=tsushima]) #layout-status{top:var(--atlas-panel-top);bottom:auto}
+  body[data-theme=galaxy] .toolbar-button{font-size:12px;letter-spacing:.75px}
+}
+@media(max-width:1000px){
+  body:is([data-theme=galaxy],[data-theme=tsushima]) #layout-status{
+    bottom:calc(var(--atlas-navigation-clearance) + 20px);
+    max-width:calc(100% - 32px);white-space:normal;text-align:center;
+  }
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .search-wrap input{font-size:16px}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .search-wrap input::placeholder{font-size:13px}
+  body[data-theme=galaxy]{
+    --atlas-header-height:61px;--atlas-navigation-bottom:19px;
+  }
+  body[data-theme=galaxy] .brand-symbol{margin-right:2px}
+  body[data-theme=galaxy] .map-status{left:0;right:0;bottom:auto;top:90px;justify-content:center;letter-spacing:1px;font-size:12px}
+  body[data-theme=galaxy] .map-status:before{font-size:14px}
+  body[data-theme=galaxy] #layout-status{font-size:12px;width:max-content}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) #detail-panel:not([hidden])~#layout-status:not(.is-busy){visibility:hidden}
+  body[data-theme=galaxy] #detail-panel:not([hidden])~.map-status,
+  body[data-theme=galaxy]:has(.app-toast.is-visible) .map-status{visibility:hidden}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) #detail-panel:not(.is-expanded) .game-eyebrow{padding-inline-end:40px}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) #detail-panel:not(.is-expanded) .game-hero{
+    align-self:start;height:210px;max-height:var(--atlas-detail-room,var(--atlas-panel-room));min-height:0;
+  }
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .app-toast{bottom:auto;top:var(--atlas-header-height,64px);max-width:90vw}
+  body[data-theme=galaxy] .panel-heading h2{font-size:19px}
+  body[data-theme=tsushima] .brand-symbol{width:32px;height:32px}
+  body[data-theme=tsushima] .map-status{color:#262722;text-shadow:0 0 4px #fff9e5}
+  body[data-theme=tsushima] #layout-status{font-size:14px}
+}
+@media(min-width:600px) and (max-width:1000px){
+  body[data-theme=galaxy] .brand-wordmark{margin-left:8px;margin-right:37px;font-size:17px}
+  body[data-theme=galaxy] .brand-dot{top:2px;height:13px}
+  body[data-theme=galaxy] .toolbar-button{font-size:12px;letter-spacing:.75px}
+}
+@media(max-width:600px){
+  body[data-theme=tsushima] #layout-status{left:17px;transform:none;text-align:left}
+}
+@media(max-width:599px){
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .brand-wordmark{display:none}
+}
+@media(max-width:360px){
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .app-header{padding-inline:8px;gap:5px}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .brand-symbol{width:28px;margin-right:0}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .search-icon{left:6px}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) #search-input{padding-inline:24px 5px}
+  body[data-theme=galaxy] .map-navigation :is(.surprise-button,.legend-label){font-size:12px;letter-spacing:.45px}
+  body:is([data-theme=galaxy],[data-theme=tsushima]) .search-wrap input::placeholder{font-size:11px}
+}
+@media(pointer:coarse){
+  body[data-theme=galaxy] :is(.app-header,.floating-panel,.zoom-control,.map-nav-button,.map-legend,#layout-status,.map-neighbors){backdrop-filter:none}
 }

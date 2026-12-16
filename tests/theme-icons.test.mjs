@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {ThemeIcons,THEME_ICON_ASSETS,THEME_ICON_LAYOUTS,THEME_POI_ASSETS,THEME_PIN_OFFSET,placeThemeIcons,intersectsIcon} from '../dist/theme-icons.js';
 
-const themes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','hallownest'];
+const themes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','galaxy','tsushima'];
 assert.deepEqual(Object.keys(THEME_ICON_ASSETS).sort(),[...themes].sort());
 assert.deepEqual(THEME_ICON_LAYOUTS,Object.fromEntries(themes.map(theme=>[theme,theme==='atlas'?'sheet':'single'])));
 const requests=[],images=[],redraws=[];
@@ -39,7 +39,7 @@ icons.setTheme('atlas');icons.setTheme('wasteland');assert.equal(requests.length
 assert.equal(icons.draw(ctx,'wasteland',100,100,24),false);
 icons.setTheme('skyrim');images[3].naturalWidth=0;images[3].onload();
 assert.equal(icons.images.get('skyrim').status,'failed','A decoded image with no usable pixels must fail safely');
-icons.setTheme('hallownest');const lateLoad=icons.images.get('hallownest').image.onload,beforeDestroy=redraws.length;
+icons.setTheme('tsushima');const lateLoad=icons.images.get('tsushima').image.onload,beforeDestroy=redraws.length;
 icons.destroy();assert.equal(icons.images.size,0);assert.equal(icons.poiImages.size,0);
 assert(images.every(image=>image.onload===null&&image.onerror===null),'Destroy must detach all pending handlers');
 lateLoad();assert.equal(redraws.length,beforeDestroy,'A completed callback after destroy must not revive the map');
@@ -62,7 +62,7 @@ for(const theme of themes.filter(theme=>theme!=='atlas')){
     assert.equal(calls[0][0],primary.image,'The selected game uses its native emblem or player pin');
   }
 }
-assert.equal(nativeRequests.length,8,'Seven native emblems and the Skyrim POI load once');
+assert.equal(nativeRequests.length,9,'Eight theme emblems and the Skyrim POI load once');
 native.destroy();
 
 const rasters=[];

@@ -4,49 +4,1290 @@
   "editionGroups": [
     {
       "key": "batman-arkham-city",
+      "title": "Batman: Arkham City",
+      "primaryId": "steam-200260",
       "basis": "The original Steam release and its Game of the Year edition are two listings of Arkham City; the latter includes the base game and DLC.",
       "sources": ["https://store.steampowered.com/app/57400/", "https://store.steampowered.com/app/200260/", "https://www.wikidata.org/wiki/Q288811"],
       "members": [
-        {"id": "steam-57400", "name": "Batman: Arkham City", "year": 2011, "wikidata": "Q288811"},
-        {"id": "steam-200260", "name": "Batman: Arkham City - Game of the Year Edition", "year": 2012, "wikidata": "Q288811"}
+        {"id": "steam-57400", "name": "Batman: Arkham City", "year": 2011, "wikidata": "Q288811", "label": "Original release"},
+        {"id": "steam-200260", "name": "Batman: Arkham City - Game of the Year Edition", "year": 2012, "wikidata": "Q288811", "label": "Game of the Year Edition"}
       ]
     },
     {
       "key": "company-of-heroes-original",
+      "title": "Company of Heroes",
+      "primaryId": "steam-228200",
       "basis": "Relic identifies the Legacy and current Steam apps as two versions of the original Company of Heroes.",
-      "sources": ["https://store.steampowered.com/app/4560/", "https://store.steampowered.com/app/228200/", "https://store.steampowered.com/oldnews/?appids=4560%2C228200&feed=steam_community_announcements"],
+      "sources": ["https://store.steampowered.com/app/4560/", "https://store.steampowered.com/app/228200/", "https://store.steampowered.com/news/posts/?appids=287371%2C287370%2C228200%2C4560%2C231430%2C317850%2C231479%2C260290%2C365820%2C231480%2C9340%2C20540&enddate=1510875424"],
       "members": [
-        {"id": "steam-4560", "name": "Company of Heroes - Legacy Edition", "year": 2007, "wikidata": "Q500851"},
-        {"id": "steam-228200", "name": "Company of Heroes", "year": 2006, "wikidata": "Q500851"}
+        {"id": "steam-4560", "name": "Company of Heroes - Legacy Edition", "year": 2007, "wikidata": "Q500851", "label": "Legacy Edition"},
+        {"id": "steam-228200", "name": "Company of Heroes", "year": 2006, "wikidata": "Q500851", "label": "New Steam Version"}
       ]
     },
     {
       "key": "operation-flashpoint-cold-war-crisis",
-      "basis": "The two Arma: Cold War Assault Steam apps represent the same Operation Flashpoint game on different operating systems.",
-      "sources": ["https://store.steampowered.com/app/65790/", "https://store.steampowered.com/app/594550/", "https://www.wikidata.org/wiki/Q953953"],
+      "title": "Arma: Cold War Assault",
+      "primaryId": "steam-65790",
+      "basis": "Bohemia identifies the 2017 Mac/Linux port of the original game and confirms that the classic release still installs from the original Steam listing alongside the later remaster.",
+      "sources": ["https://www.bohemia.net/en/blog/arma-cold-war-assault-remastered-out-now", "https://community.bohemia.net/wiki/Arma%3A_Cold_War_Assault_Mac/Linux_Port?useskin=darkvector", "https://store.steampowered.com/app/65790/", "https://store.steampowered.com/app/594550/"],
       "members": [
-        {"id": "steam-65790", "name": "ARMA: Cold War Assault", "year": 2011, "wikidata": "Q953953"},
-        {"id": "steam-594550", "name": "Arma: Cold War Assault Mac/Linux", "year": 2017, "wikidata": "Q953953"}
+        {"id": "steam-65790", "name": "ARMA: Cold War Assault", "year": 2011, "wikidata": "Q953953", "label": "Classic"},
+        {"id": "steam-594550", "name": "Arma: Cold War Assault Mac/Linux", "year": 2017, "wikidata": "Q953953", "label": "Mac/Linux port"}
       ]
     },
     {
       "key": "openttd",
-      "basis": "The OpenTTD team confirms that its 2021 Steam listing distributes the game first released in 2004.",
+      "title": "OpenTTD",
+      "primaryId": "wikidata-Q725120",
+      "basis": "The OpenTTD team distributes the same game through its website and the 2021 Steam listing. The Steam listing is now distributed in a bundle with Transport Tycoon Deluxe as a separate product.",
       "franchise": "OpenTTD",
-      "sources": ["https://www.openttd.org/news/2021/02/02/openttd-on-steam", "https://www.openttd.org/news/2024/03/02/social-integration", "https://store.steampowered.com/app/1536610/", "https://www.wikidata.org/wiki/Q725120"],
+      "sources": ["https://www.openttd.org/news/2021/02/02/openttd-on-steam", "https://www.openttd.org/news/2024/03/02/social-integration", "https://www.openttd.org/news/2026/03/14/steam-changes", "https://store.steampowered.com/app/1536610/", "https://www.wikidata.org/wiki/Q725120"],
       "members": [
-        {"id": "wikidata-Q725120", "name": "OpenTTD", "year": 2004, "wikidata": "Q725120"},
-        {"id": "steam-1536610", "name": "OpenTTD", "year": 2021}
+        {"id": "wikidata-Q725120", "name": "OpenTTD", "year": 2004, "wikidata": "Q725120", "label": "Standalone"},
+        {"id": "steam-1536610", "name": "OpenTTD", "year": 2021, "label": "Steam"}
       ]
     },
     {
       "key": "dwarf-fortress",
+      "title": "Dwarf Fortress",
+      "primaryId": "steam-975370",
       "basis": "Bay 12 and the Steam publisher identify the graphics release and Classic as versions of Dwarf Fortress.",
       "franchise": "Dwarf Fortress",
       "sources": ["https://www.bay12games.com/dwarves/", "https://store.steampowered.com/app/975370/", "https://www.wikidata.org/wiki/Q248810"],
       "members": [
-        {"id": "wikidata-Q248810", "name": "Dwarf Fortress", "year": 2006, "wikidata": "Q248810"},
-        {"id": "steam-975370", "name": "Dwarf Fortress", "year": 2022}
+        {"id": "wikidata-Q248810", "name": "Dwarf Fortress", "year": 2006, "wikidata": "Q248810", "label": "Classic"},
+        {"id": "steam-975370", "name": "Dwarf Fortress", "year": 2022, "label": "Premium"}
+      ]
+    },
+    {
+      "key": "grand-theft-auto-v",
+      "title": "Grand Theft Auto V",
+      "primaryId": "steam-271590",
+      "basis": "Rockstar identifies Legacy as the original PC version of Grand Theft Auto V and Enhanced as its upgraded PC version.",
+      "sources": ["https://www.rockstargames.com/newswire/article/7551a7k917554a/free-upgrade-for-grand-theft-auto-v-on-pc-now-available", "https://store.steampowered.com/app/271590/", "https://store.steampowered.com/app/3240220/"],
+      "members": [
+        {"id": "steam-271590", "name": "Grand Theft Auto V Legacy", "year": 2015, "wikidata": "Q14594724", "label": "Legacy"},
+        {"id": "steam-3240220", "name": "Grand Theft Auto V Enhanced", "year": 2025, "label": "Enhanced"}
+      ]
+    },
+    {
+      "key": "age-of-empires",
+      "title": "Age of Empires",
+      "primaryId": "steam-1017900",
+      "basis": "World’s Edge identifies Definitive Edition as a remaster of the original base game with the Rise of Rome expansion.",
+      "sources": ["https://www.ageofempires.com/news/announcing-age-empires-definitive-edition/"],
+      "members": [
+        {"id":"wikidata-Q220767","name":"Age of Empires","year":1997,"wikidata":"Q220767","label":"Original"},
+        {"id":"steam-1017900","name":"Age of Empires: Definitive Edition","year":2019,"label":"Definitive Edition"}
+      ]
+    },
+    {
+      "key": "age-of-empires-ii",
+      "title": "Age of Empires II",
+      "primaryId": "steam-813780",
+      "basis": "The HD release and Definitive Edition both bring back the original Age of Kings campaigns with additional content.",
+      "sources": ["https://www.ageofempires.com/games/aoeiide", "https://store.steampowered.com/app/221380/"],
+      "members": [
+        {"id":"wikidata-Q34852","name":"Age of Empires II: The Age of Kings","year":1999,"wikidata":"Q34852","label":"The Age of Kings"},
+        {"id":"steam-221380","name":"Age of Empires II (Retired)","year":2013,"label":"HD Edition"},
+        {"id":"steam-813780","name":"Age of Empires II: Definitive Edition","year":2019,"wikidata":"Q63463133","label":"Definitive Edition"}
+      ]
+    },
+    {
+      "key": "age-of-fear-the-undead-king",
+      "title": "Age of Fear: The Undead King",
+      "primaryId": "steam-832770",
+      "basis": "The developer identifies Gold as an expanded version of the series’ first game, with additional sandbox systems and other features.",
+      "sources": ["https://store.steampowered.com/app/351480/", "https://store.steampowered.com/app/832770/"],
+      "members": [
+        {"id":"steam-351480","name":"Age of Fear: The Undead King","year":2015,"label":"Original release"},
+        {"id":"steam-832770","name":"Age of Fear: The Undead King GOLD","year":2019,"label":"Gold"}
+      ]
+    },
+    {
+      "key": "age-of-mythology",
+      "title": "Age of Mythology",
+      "primaryId": "steam-1934680",
+      "basis": "Forgotten Empires traces Extended Edition and Retold to the original Age of Mythology and identifies Retold as its 2024 remaster.",
+      "sources": ["https://www.forgottenempires.net/age-of-mythology-franchise", "https://www.xbox.com/en-US/games/age-of-mythology-retold/", "https://store.steampowered.com/app/266840/"],
+      "members": [
+        {"id":"wikidata-Q271062","name":"Age of Mythology","year":2002,"wikidata":"Q271062","label":"Original"},
+        {"id":"steam-266840","name":"Age of Mythology: Extended Edition","year":2014,"label":"Extended Edition"},
+        {"id":"steam-1934680","name":"Age of Mythology: Retold","year":2024,"label":"Retold"}
+      ]
+    },
+    {
+      "key": "assassins-creed-iii",
+      "title": "Assassin’s Creed III",
+      "primaryId": "steam-208480",
+      "basis": "Ubisoft describes Assassin’s Creed III Remastered as the original Assassin’s Creed III campaign with visual and gameplay enhancements.",
+      "sources": ["https://www.ubisoft.com/en-us/game/assassins-creed/assassins-creed-3-remastered", "https://store.steampowered.com/app/208480/", "https://store.steampowered.com/app/911400/"],
+      "members": [
+        {"id":"steam-208480","name":"Assassin’s Creed® III","year":2012,"wikidata":"Q40166","label":"Original"},
+        {"id":"steam-911400","name":"Assassin's Creed® III Remastered","year":2019,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "b-17-flying-fortress-the-mighty-8th",
+      "title": "B-17 Flying Fortress: The Mighty 8th",
+      "primaryId": "steam-2000800",
+      "basis": "MicroProse identifies Redux as a remaster of The Mighty 8th that upgrades the original engine while keeping the original simulation experience.",
+      "sources": ["https://store.steampowered.com/app/328900/", "https://store.steampowered.com/app/2000800/", "https://www.microprose.com/games/b17-flying-fortress-the-mighty-8th-redux/"],
+      "members": [
+        {"id":"steam-328900","name":"B-17 Flying Fortress: The Mighty 8th","year":2014,"label":"Original release"},
+        {"id":"steam-2000800","name":"B-17 Flying Fortress : The Mighty 8th Redux","year":2024,"label":"Redux"}
+      ]
+    },
+    {
+      "key": "baldurs-gate",
+      "title": "Baldur’s Gate",
+      "primaryId": "steam-228280",
+      "basis": "Beamdog’s Enhanced Edition contains the original Baldur’s Gate campaign and Tales of the Sword Coast expansion.",
+      "sources": ["https://baldursgate.beamdog.com/", "https://store.steampowered.com/app/228280/"],
+      "members": [
+        {"id":"wikidata-Q663583","name":"Baldur's Gate","year":1998,"wikidata":"Q663583","label":"Original"},
+        {"id":"steam-228280","name":"Baldur's Gate: Enhanced Edition","year":2013,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "baldurs-gate-ii",
+      "title": "Baldur’s Gate II",
+      "primaryId": "steam-257350",
+      "basis": "Beamdog’s Enhanced Edition includes the original Shadows of Amn and its Throne of Bhaal expansion.",
+      "sources": ["https://www.beamdog.com/games/baldurs-gate-2-enhanced/"],
+      "members": [
+        {"id":"wikidata-Q804859","name":"Baldur's Gate II: Shadows of Amn","year":2000,"wikidata":"Q804859","label":"Shadows of Amn"},
+        {"id":"steam-257350","name":"Baldur's Gate II: Enhanced Edition","year":2013,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "bioshock",
+      "title": "BioShock",
+      "primaryId": "steam-7670",
+      "basis": "2K identifies the upgraded app as BioShock Remastered and its 2007 companion as the original game.",
+      "sources": ["https://store.steampowered.com/app/7670/", "https://store.steampowered.com/app/409710/"],
+      "members": [
+        {"id":"steam-7670","name":"BioShock™","year":2007,"wikidata":"Q57270","label":"Original"},
+        {"id":"steam-409710","name":"BioShock™ Remastered","year":2016,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "bioshock-2",
+      "title": "BioShock 2",
+      "primaryId": "steam-8850",
+      "basis": "2K identifies the upgraded app as BioShock 2 Remastered and its 2010 companion as the original game.",
+      "sources": ["https://store.steampowered.com/app/8850/", "https://store.steampowered.com/app/409720/"],
+      "members": [
+        {"id":"steam-8850","name":"BioShock® 2","year":2010,"wikidata":"Q302839","label":"Original"},
+        {"id":"steam-409720","name":"BioShock™ 2 Remastered","year":2016,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "borderlands",
+      "title": "Borderlands",
+      "primaryId": "steam-8980",
+      "basis": "Gearbox announced Game of the Year Enhanced as an upgraded version of the existing Game of the Year release of the first Borderlands.",
+      "sources": ["https://store.steampowered.com/oldnews/?appgroupname=Borderlands&appids=8980&enddate=1767254400&feed=steam_community_announcements", "https://store.steampowered.com/app/8980/", "https://store.steampowered.com/app/729040/"],
+      "members": [
+        {"id":"steam-8980","name":"Borderlands Game of the Year","year":2023,"wikidata":"Q893423","label":"Game of the Year"},
+        {"id":"steam-729040","name":"Borderlands Game of the Year Enhanced","year":2023,"label":"Game of the Year Enhanced"}
+      ]
+    },
+    {
+      "key": "borderlands-2",
+      "title": "Borderlands 2",
+      "primaryId": "steam-49520",
+      "basis": "Gearbox presents Borderlands 2 VR as a virtual reality adaptation of the same campaign.",
+      "sources": ["https://store.steampowered.com/app/49520/", "https://store.steampowered.com/app/991260/"],
+      "members": [
+        {"id":"steam-49520","name":"Borderlands 2","year":2012,"wikidata":"Q893422","label":"Original"},
+        {"id":"steam-991260","name":"Borderlands 2 VR","year":2019,"label":"VR"}
+      ]
+    },
+    {
+      "key": "braid",
+      "title": "Braid",
+      "primaryId": "steam-499180",
+      "basis": "Thekla’s Anniversary Edition updates the original Braid with new artwork, developer commentary and additional puzzles.",
+      "sources": ["https://braid-game.com/", "https://store.steampowered.com/app/499180/"],
+      "members": [
+        {"id":"steam-26800","name":"Braid","year":2009,"wikidata":"Q897376","label":"Original"},
+        {"id":"steam-499180","name":"Braid, Anniversary Edition","year":2024,"label":"Anniversary Edition"}
+      ]
+    },
+    {
+      "key": "burnout-paradise",
+      "title": "Burnout Paradise",
+      "primaryId": "wikidata-Q1016838",
+      "basis": "EA confirms this remaster contains the original Burnout Paradise game plus its add-on packs.",
+      "sources": ["https://news.ea.com/press-releases/press-releases-details/2018/Burnout-Paradise-Remastered-Is-Coming-to-PlayStation-4-and-Xbox-One-on-March-16/default.aspx", "https://store.steampowered.com/app/1238080/"],
+      "members": [
+        {"id":"wikidata-Q1016838","name":"Burnout Paradise","year":2008,"wikidata":"Q1016838","label":"Original"},
+        {"id":"steam-1238080","name":"Burnout™ Paradise Remastered","year":2020,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "call-of-duty-4-modern-warfare",
+      "title": "Call of Duty 4: Modern Warfare",
+      "primaryId": "steam-7940",
+      "basis": "Activision identifies Modern Warfare Remastered as an update of Call of Duty 4, the 2007 original.",
+      "sources": ["https://www.activision.com/games/call-of-duty/call-of-duty-modern-warfare-remastered", "https://store.steampowered.com/app/7940/", "https://store.steampowered.com/app/393080/"],
+      "members": [
+        {"id":"steam-7940","name":"Call of Duty® 4: Modern Warfare® (2007)","year":2007,"wikidata":"Q76255","label":"Original"},
+        {"id":"steam-393080","name":"Call of Duty®: Modern Warfare® Remastered (2017)","year":2017,"wikidata":"Q28869873","label":"Remastered"}
+      ]
+    },
+    {
+      "key": "crisis-core-final-fantasy-vii",
+      "title": "Crisis Core: Final Fantasy VII",
+      "primaryId": "wikidata-Q833139",
+      "basis": "Square Enix identifies Reunion as a complete remaster of the 2007 PlayStation Portable original.",
+      "sources": ["https://www.square-enix-games.com/en_US/news/crisis-core-final-fantasy-vii-reunion", "https://store.steampowered.com/app/1608070/"],
+      "members": [
+        {"id":"wikidata-Q833139","name":"Crisis Core: Final Fantasy VII","year":2007,"wikidata":"Q833139","label":"Original"},
+        {"id":"steam-1608070","name":"CRISIS CORE –FINAL FANTASY VII– REUNION","year":2022,"label":"Reunion"}
+      ]
+    },
+    {
+      "key": "crysis-2",
+      "title": "Crysis 2",
+      "primaryId": "steam-99830",
+      "basis": "The original Steam app shipped before the separate DLC-inclusive Maximum Edition. Crytek identifies the newer app as a remaster of the original campaign.",
+      "sources": ["https://www.crysis.com/crysis-remastered-trilogy", "https://steamdb.info/app/99830/subs/", "https://steamdb.info/app/108800/subs/", "https://store.steampowered.com/app/108800/", "https://store.steampowered.com/app/2096600/"],
+      "members": [
+        {"id":"steam-99830","name":"Crysis 2 - Maximum Edition","year":2011,"label":"Original"},
+        {"id":"steam-108800","name":"Crysis 2 - Maximum Edition","year":2011,"wikidata":"Q671152","label":"Maximum Edition"},
+        {"id":"steam-2096600","name":"Crysis 2 Remastered","year":2022,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "crysis-3",
+      "title": "Crysis 3",
+      "primaryId": "steam-1282690",
+      "basis": "Crytek identifies the newer app as a remaster of the original Crysis 3 campaign.",
+      "sources": ["https://www.crysis.com/crysis-remastered-trilogy", "https://store.steampowered.com/app/1282690/", "https://store.steampowered.com/app/2096610/"],
+      "members": [
+        {"id":"steam-1282690","name":"Crysis® 3","year":2020,"wikidata":"Q538821","label":"Original"},
+        {"id":"steam-2096610","name":"Crysis 3 Remastered","year":2022,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "crystal-caves",
+      "title": "Crystal Caves",
+      "primaryId": "steam-1330890",
+      "basis": "Apogee’s HD release revisits the original Crystal Caves platform game with updated graphics and added levels.",
+      "sources": ["https://store.steampowered.com/app/358260/", "https://store.steampowered.com/app/1330890/"],
+      "members": [
+        {"id":"steam-358260","name":"Crystal Caves","year":2014,"label":"Original"},
+        {"id":"steam-1330890","name":"Crystal Caves HD","year":2020,"label":"HD"}
+      ]
+    },
+    {
+      "key": "dark-souls-ii",
+      "title": "Dark Souls II",
+      "primaryId": "steam-236430",
+      "basis": "Bandai Namco describes Scholar of the First Sin as the complete edition of Dark Souls II, with adjustments and previously released DLC.",
+      "sources": ["https://www.bandainamcoent.com/games/dark-souls-ii", "https://store.steampowered.com/app/236430/", "https://store.steampowered.com/app/335300/"],
+      "members": [
+        {"id":"steam-236430","name":"DARK SOULS™ II","year":2014,"wikidata":"Q3702740","label":"Original"},
+        {"id":"steam-335300","name":"DARK SOULS™ II: Scholar of the First Sin","year":2015,"label":"Scholar of the First Sin"}
+      ]
+    },
+    {
+      "key": "darksiders",
+      "title": "Darksiders",
+      "primaryId": "steam-50620",
+      "basis": "THQ Nordic’s original product listing includes both Darksiders and its Warmastered Edition. A regional retail activation ID shares the original app’s game depots.",
+      "sources": ["https://store.steampowered.com/app/50620/", "https://store.steampowered.com/app/462780/", "https://steamdb.info/sub/6235/info/", "https://steamdb.info/app/50640/subs/"],
+      "members": [
+        {"id":"steam-50620","name":"Darksiders™","year":2010,"wikidata":"Q1166313","label":"Original","aliases":[{"id":"steam-50640","name":"Darksiders™","year":2010}]},
+        {"id":"steam-462780","name":"Darksiders Warmastered Edition","year":2016,"label":"Warmastered Edition"}
+      ]
+    },
+    {
+      "key": "dead-rising",
+      "title": "Dead Rising",
+      "primaryId": "steam-427190",
+      "basis": "Capcom identifies Deluxe Remaster as a revised version of the original Dead Rising with the same core gameplay.",
+      "sources": ["https://store.steampowered.com/app/427190/", "https://store.steampowered.com/app/2527390/"],
+      "members": [
+        {"id":"steam-427190","name":"DEAD RISING®","year":2016,"wikidata":"Q1145336","label":"Original"},
+        {"id":"steam-2527390","name":"Dead Rising Deluxe Remaster","year":2024,"label":"Deluxe Remaster"}
+      ]
+    },
+    {
+      "key": "deadlight",
+      "title": "Deadlight",
+      "primaryId": "steam-423950",
+      "basis": "The Director’s Cut retains the original Deadlight campaign and adds improvements and a new survival mode.",
+      "sources": ["https://store.steampowered.com/app/211400/", "https://store.steampowered.com/app/423950/"],
+      "members": [
+        {"id":"steam-211400","name":"Deadlight","year":2012,"label":"Original"},
+        {"id":"steam-423950","name":"Deadlight: Director's Cut","year":2016,"label":"Director’s Cut"}
+      ]
+    },
+    {
+      "key": "divinity-original-sin",
+      "title": "Divinity: Original Sin",
+      "primaryId": "steam-373420",
+      "basis": "Larian released Enhanced Edition as an expanded reworking of the original Divinity: Original Sin with voice-over, content and interface changes.",
+      "sources": ["https://store.steampowered.com/app/373420/", "https://store.steampowered.com/app/230230/"],
+      "members": [
+        {"id":"steam-230230","name":"Divinity: Original Sin (Classic)","year":2014,"label":"Classic"},
+        {"id":"steam-373420","name":"Divinity: Original Sin - Enhanced Edition","year":2015,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "dragon-quest-xi",
+      "title": "Dragon Quest XI: Echoes of an Elusive Age",
+      "primaryId": "steam-1295510",
+      "basis": "Square Enix confirms that the Definitive Edition includes the original Dragon Quest XI adventure and adds scenarios, orchestral music, and a 2D mode.",
+      "sources": ["https://store.steampowered.com/app/742120/", "https://store.steampowered.com/app/1295510/", "https://au.store.square-enix-games.com/dragon-quest-xi-s_-echoes-of-an-elusive-age---digital"],
+      "members": [
+        {"id":"steam-742120","name":"DRAGON QUEST® XI: Echoes of an Elusive Age™ - Digital Edition of Light","year":2018,"label":"Digital Edition of Light"},
+        {"id":"steam-1295510","name":"DRAGON QUEST® XI S: Echoes of an Elusive Age™ - Definitive Edition","year":2020,"label":"S: Definitive Edition"}
+      ]
+    },
+    {
+      "key": "edna-harvey-the-breakout",
+      "title": "Edna & Harvey: The Breakout",
+      "primaryId": "steam-959000",
+      "basis": "Daedalic reissued the original adventure with redrawn visuals, new controls and a switch between original and updated presentation.",
+      "sources": ["https://store.steampowered.com/app/255320/", "https://store.steampowered.com/app/959000/"],
+      "members": [
+        {"id":"steam-255320","name":"Edna & Harvey: The Breakout","year":2013,"label":"Original"},
+        {"id":"steam-959000","name":"Edna & Harvey: The Breakout - Anniversary Edition","year":2019,"label":"Anniversary Edition"}
+      ]
+    },
+    {
+      "key": "fable",
+      "title": "Fable",
+      "primaryId": "wikidata-Q944752",
+      "basis": "Lionhead identifies The Lost Chapters as the expanded version of Fable and confirms Anniversary remasters that edition.",
+      "sources": ["https://news.xbox.com/en-us/2013/12/12/xbox-360-fable-anniversary-developer-interview/", "https://store.steampowered.com/app/204030/", "https://store.steampowered.com/app/288470/"],
+      "members": [
+        {"id":"wikidata-Q944752","name":"Fable","year":2007,"wikidata":"Q944752","label":"Original"},
+        {"id":"steam-204030","name":"Fable - The Lost Chapters","year":2011,"label":"The Lost Chapters"},
+        {"id":"steam-288470","name":"Fable Anniversary","year":2014,"label":"Anniversary"}
+      ]
+    },
+    {
+      "key": "faerie-solitaire",
+      "title": "Faerie Solitaire",
+      "primaryId": "steam-583930",
+      "basis": "Subsoap identifies the second Steam app as the remaster of Faerie Solitaire and confirms that ownership grants access to both versions.",
+      "sources": ["https://store.steampowered.com/app/38600/", "https://store.steampowered.com/app/583930/"],
+      "members": [
+        {"id":"steam-38600","name":"Faerie Solitaire","year":2010,"label":"Original release"},
+        {"id":"steam-583930","name":"Faerie Solitaire Remastered","year":2017,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "fallout-3",
+      "title": "Fallout 3",
+      "primaryId": "steam-22300",
+      "basis": "Bethesda describes the Game of the Year package as Fallout 3 plus all five add-on packs.",
+      "sources": ["https://store.steampowered.com/app/22300/", "https://store.steampowered.com/app/22370/Fallout_3_Game_of_the_Year_Edition/?curator_clanid=10453078"],
+      "members": [
+        {"id":"steam-22300","name":"Fallout 3","year":2008,"wikidata":"Q221164","label":"Original"},
+        {"id":"steam-22370","name":"Fallout 3: Game of the Year Edition","year":2009,"label":"Game of the Year"}
+      ]
+    },
+    {
+      "key": "fate-stay-night",
+      "title": "Fate/stay night",
+      "primaryId": "steam-2396980",
+      "basis": "Aniplex and TYPE-MOON identify the remaster as the same Fate/stay night visual novel using the later Réalta Nua edition as its basis.",
+      "sources": ["https://www.aniplex.co.jp/lineup/fate-sn-game/", "https://typemoon.com/products/f-sn/introduction/", "https://store.steampowered.com/app/2396980/"],
+      "members": [
+        {"id":"wikidata-Q857823","name":"Fate/stay night","year":2004,"wikidata":"Q857823","label":"Original"},
+        {"id":"steam-2396980","name":"Fate/stay night REMASTERED","year":2024,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "final-fantasy-i",
+      "title": "Final Fantasy",
+      "primaryId": "wikidata-Q1415970",
+      "basis": "Square Enix identifies the Pixel Remaster as the remastered release of the original Final Fantasy.",
+      "sources": ["https://finalfantasypixelremaster.square-enix-games.com/en_US/faq", "https://store.steampowered.com/app/1173770/"],
+      "members": [
+        {"id":"wikidata-Q1415970","name":"Final Fantasy","year":1987,"wikidata":"Q1415970","label":"Original"},
+        {"id":"steam-1173770","name":"FINAL FANTASY","year":2021,"label":"Pixel Remaster"}
+      ]
+    },
+    {
+      "key": "final-fantasy-ii",
+      "title": "Final Fantasy II",
+      "primaryId": "wikidata-Q921957",
+      "basis": "Square Enix identifies the Pixel Remaster as the remastered release of the original Final Fantasy II.",
+      "sources": ["https://finalfantasypixelremaster.square-enix-games.com/en_US/faq", "https://store.steampowered.com/app/1173780/"],
+      "members": [
+        {"id":"wikidata-Q921957","name":"Final Fantasy II","year":1988,"wikidata":"Q921957","label":"Original"},
+        {"id":"steam-1173780","name":"FINAL FANTASY II","year":2021,"label":"Pixel Remaster"}
+      ]
+    },
+    {
+      "key": "final-fantasy-iii",
+      "title": "Final Fantasy III",
+      "primaryId": "wikidata-Q687559",
+      "basis": "Square Enix publishes both a 3D remake and a Pixel Remaster of its original Final Fantasy III adventure.",
+      "sources": ["https://finalfantasypixelremaster.square-enix-games.com/en_US/faq", "https://store.steampowered.com/app/1173790/", "https://store.steampowered.com/app/239120/"],
+      "members": [
+        {"id":"wikidata-Q687559","name":"Final Fantasy III","year":1990,"wikidata":"Q687559","label":"Original"},
+        {"id":"steam-239120","name":"Final Fantasy III (3D Remake)","year":2014,"label":"3D Remake"},
+        {"id":"steam-1173790","name":"FINAL FANTASY III","year":2021,"label":"Pixel Remaster"}
+      ]
+    },
+    {
+      "key": "final-fantasy-iv",
+      "title": "Final Fantasy IV",
+      "primaryId": "wikidata-Q911226",
+      "basis": "Square Enix publishes both a 3D remake and a Pixel Remaster of its original Final Fantasy IV adventure.",
+      "sources": ["https://finalfantasypixelremaster.square-enix-games.com/en_US/faq", "https://store.steampowered.com/app/1173800/", "https://store.steampowered.com/app/312750/"],
+      "members": [
+        {"id":"wikidata-Q911226","name":"Final Fantasy IV","year":1991,"wikidata":"Q911226","label":"Original"},
+        {"id":"steam-312750","name":"Final Fantasy IV (3D Remake)","year":2014,"label":"3D Remake"},
+        {"id":"steam-1173800","name":"FINAL FANTASY IV","year":2021,"label":"Pixel Remaster"}
+      ]
+    },
+    {
+      "key": "final-fantasy-type-0",
+      "title": "Final Fantasy Type-0",
+      "primaryId": "wikidata-Q1774415",
+      "basis": "Square Enix identifies Type-0 HD as the high-definition edition of the original PSP game.",
+      "sources": ["https://www.jp.square-enix.com/ff_reishiki/sp/spec.html", "https://store.steampowered.com/app/340170/"],
+      "members": [
+        {"id":"wikidata-Q1774415","name":"Final Fantasy Type-0","year":2011,"wikidata":"Q1774415","label":"Original"},
+        {"id":"steam-340170","name":"FINAL FANTASY TYPE-0™ HD","year":2015,"label":"HD"}
+      ]
+    },
+    {
+      "key": "final-fantasy-vii-remake",
+      "title": "Final Fantasy VII Remake",
+      "primaryId": "wikidata-Q20155152",
+      "basis": "Square Enix identifies Intergrade as an enhanced edition of Final Fantasy VII Remake.",
+      "sources": ["https://www.square-enix-games.com/en_US/home/final-fantasy-vii-remake-intergrade-available-now", "https://store.steampowered.com/app/1462040/"],
+      "members": [
+        {"id":"wikidata-Q20155152","name":"Final Fantasy VII Remake","year":2020,"wikidata":"Q20155152","label":"Original"},
+        {"id":"steam-1462040","name":"FINAL FANTASY VII REMAKE INTERGRADE","year":2022,"label":"Intergrade"}
+      ]
+    },
+    {
+      "key": "final-fantasy-viii",
+      "title": "Final Fantasy VIII",
+      "primaryId": "steam-39150",
+      "basis": "Square Enix identifies the newer app as the remastered release of Final Fantasy VIII, with updated graphics and additional play options.",
+      "sources": ["https://www.square-enix-games.com/en_EU/games/final-fantasy-viii-remastered", "https://store.steampowered.com/app/39150/", "https://store.steampowered.com/app/1026680/"],
+      "members": [
+        {"id":"steam-39150","name":"FINAL FANTASY VIII","year":2013,"wikidata":"Q245006","label":"Original PC Release"},
+        {"id":"steam-1026680","name":"FINAL FANTASY VIII - REMASTERED","year":2019,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "final-fantasy-xii",
+      "title": "Final Fantasy XII",
+      "primaryId": "wikidata-Q327594",
+      "basis": "Square Enix identifies The Zodiac Age as the high-definition remaster of Final Fantasy XII.",
+      "sources": ["https://na.store.square-enix-games.com/final-fantasy-xii-the-zodiac-age", "https://store.steampowered.com/app/595520/"],
+      "members": [
+        {"id":"wikidata-Q327594","name":"Final Fantasy XII","year":2006,"wikidata":"Q327594","label":"Original"},
+        {"id":"steam-595520","name":"FINAL FANTASY XII THE ZODIAC AGE","year":2018,"label":"The Zodiac Age"}
+      ]
+    },
+    {
+      "key": "frederic-resurrection-of-music",
+      "title": "Frederic: Resurrection of Music",
+      "primaryId": "steam-453100",
+      "basis": "Forever Entertainment identifies the Director's Cut as a remastered version of the first Frederic adventure with two new musical stages and online play.",
+      "sources": ["https://store.steampowered.com/app/301190/", "https://store.steampowered.com/app/453100/"],
+      "members": [
+        {"id":"steam-301190","name":"Frederic: Resurrection of Music","year":2014,"label":"Original release"},
+        {"id":"steam-453100","name":"Frederic: Resurrection of Music Director's Cut","year":2016,"label":"Director's Cut"}
+      ]
+    },
+    {
+      "key": "full-throttle",
+      "title": "Full Throttle",
+      "primaryId": "steam-228360",
+      "basis": "Double Fine’s remaster restores the original LucasArts adventure and lets players switch between original and updated presentation.",
+      "sources": ["https://www.doublefine.com/games/full-throttle-remastered"],
+      "members": [
+        {"id":"wikidata-Q847471","name":"Full Throttle","year":1995,"wikidata":"Q847471","label":"Original"},
+        {"id":"steam-228360","name":"Full Throttle Remastered","year":2017,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "ghost-of-tsushima",
+      "title": "Ghost of Tsushima",
+      "primaryId": "wikidata-Q42564798",
+      "basis": "PlayStation offers the Director’s Cut as an upgrade for owners of the original game.",
+      "sources": ["https://www.playstation.com/en-us/games/ghost-of-tsushima/", "https://store.steampowered.com/app/2215430/"],
+      "members": [
+        {"id":"wikidata-Q42564798","name":"Ghost of Tsushima","year":2020,"wikidata":"Q42564798","label":"Original"},
+        {"id":"steam-2215430","name":"Ghost of Tsushima DIRECTOR'S CUT","year":2024,"label":"Director’s Cut"}
+      ]
+    },
+    {
+      "key": "goat-simulator",
+      "title": "Goat Simulator",
+      "primaryId": "steam-265930",
+      "basis": "Coffee Stain describes the Remastered product as the original Goat Simulator with revised visuals and its PC DLC.",
+      "sources": ["https://store.steampowered.com/app/265930/", "https://store.steampowered.com/app/1762930/"],
+      "members": [
+        {"id":"steam-265930","name":"Goat Simulator","year":2014,"wikidata":"Q15984890","label":"Original"},
+        {"id":"steam-1762930","name":"Goat Simulator: Remastered","year":2024,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "grandia",
+      "title": "Grandia",
+      "primaryId": "steam-1034860",
+      "basis": "GungHo identifies this release as the HD remaster of the original 1997 Grandia from Game Arts, with enhanced art and cinematics.",
+      "sources": ["https://www.wikidata.org/wiki/Q13462475", "https://store.steampowered.com/app/1034860/", "https://store.steampowered.com/app/1034860/GRANDIA_HD_Remaster/"],
+      "members": [
+        {"id":"wikidata-Q13462475","name":"Grandia","year":1997,"wikidata":"Q13462475","label":"Original release"},
+        {"id":"steam-1034860","name":"GRANDIA HD Remaster","year":2019,"label":"HD Remaster"}
+      ]
+    },
+    {
+      "key": "grim-fandango",
+      "title": "Grim Fandango",
+      "primaryId": "steam-316790",
+      "basis": "Double Fine brought the 1998 adventure back with updated visuals, controls and a re-recorded soundtrack.",
+      "sources": ["https://www.doublefine.com/news/grim-fandango-remastered-pre-orders-now-available"],
+      "members": [
+        {"id":"wikidata-Q592507","name":"Grim Fandango","year":1998,"wikidata":"Q592507","label":"Original"},
+        {"id":"steam-316790","name":"Grim Fandango Remastered","year":2015,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "hammerwatch",
+      "title": "Hammerwatch",
+      "primaryId": "steam-1905530",
+      "basis": "The Anniversary Edition remasters Hammerwatch and retains the Castle Hammerwatch and Sun Temple campaigns while adding Shaftlocke Tower.",
+      "sources": ["https://store.steampowered.com/app/239070/", "https://store.steampowered.com/app/1905530/"],
+      "members": [
+        {"id":"steam-239070","name":"Hammerwatch","year":2013,"label":"Original release"},
+        {"id":"steam-1905530","name":"Hammerwatch Anniversary Edition","year":2023,"label":"Anniversary Edition"}
+      ]
+    },
+    {
+      "key": "hard-reset",
+      "title": "Hard Reset",
+      "primaryId": "steam-407810",
+      "basis": "Flying Wild Hog describes Redux as an upgraded version of Hard Reset containing the campaign and all content from earlier editions.",
+      "sources": ["https://store.steampowered.com/app/98400/", "https://store.steampowered.com/app/407810/"],
+      "members": [
+        {"id":"steam-98400","name":"Hard Reset Extended Edition","year":2012,"label":"Extended Edition"},
+        {"id":"steam-407810","name":"Hard Reset Redux","year":2016,"label":"Redux"}
+      ]
+    },
+    {
+      "key": "horizon-zero-dawn",
+      "title": "Horizon Zero Dawn",
+      "primaryId": "wikidata-Q20155528",
+      "basis": "PlayStation offers upgrades from both the original and Complete Edition to Remastered, which includes the core game and The Frozen Wilds.",
+      "sources": ["https://www.playstation.com/en-us/support/games/horizon-zero-dawn-remastered/", "https://store.steampowered.com/app/1151640/", "https://store.steampowered.com/app/2561580/"],
+      "members": [
+        {"id":"wikidata-Q20155528","name":"Horizon Zero Dawn","year":2017,"wikidata":"Q20155528","label":"Original"},
+        {"id":"steam-1151640","name":"Horizon Zero Dawn™ Complete Edition","year":2020,"label":"Complete Edition"},
+        {"id":"steam-2561580","name":"Horizon Zero Dawn™ Remastered","year":2024,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "icewind-dale",
+      "title": "Icewind Dale",
+      "primaryId": "steam-321800",
+      "basis": "Beamdog identifies its Enhanced Edition as the original Icewind Dale adventure updated with interface and content additions.",
+      "sources": ["https://www.beamdog.com/games/icewind-dale-enhanced/"],
+      "members": [
+        {"id":"wikidata-Q1137949","name":"Icewind Dale","year":2000,"wikidata":"Q1137949","label":"Original"},
+        {"id":"steam-321800","name":"Icewind Dale: Enhanced Edition","year":2014,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "influx",
+      "title": "InFlux",
+      "primaryId": "steam-867150",
+      "basis": "The developer explicitly identifies Redux as the same InFlux game rewritten in Unreal Engine 5.",
+      "sources": ["https://store.steampowered.com/app/246980/", "https://store.steampowered.com/app/867150/"],
+      "members": [
+        {"id":"steam-246980","name":"InFlux","year":2013,"label":"Original release"},
+        {"id":"steam-867150","name":"InFlux Redux","year":2024,"label":"Redux"}
+      ]
+    },
+    {
+      "key": "kathy-rain",
+      "title": "Kathy Rain",
+      "primaryId": "steam-1395030",
+      "basis": "Raw Fury describes the Director’s Cut as an expanded edition of the original Kathy Rain story and puzzles.",
+      "sources": ["https://rawfury.com/kathy-rain-directors-cut-is-available-now/"],
+      "members": [
+        {"id":"steam-370910","name":"Kathy Rain","year":2016,"label":"Original"},
+        {"id":"steam-1395030","name":"Kathy Rain: Director's Cut","year":2021,"label":"Director’s Cut"}
+      ]
+    },
+    {
+      "key": "kimi-ga-nozomu-eien",
+      "title": "Kimi ga Nozomu Eien",
+      "primaryId": "steam-1777440",
+      "basis": "aNCHOR identifies Enhanced Edition as a revised all-ages edition of the original visual novel, based on its Latest Edition re-release.",
+      "sources": ["https://www.wikidata.org/wiki/Q1057155", "https://store.steampowered.com/app/1777440/"],
+      "members": [
+        {"id":"wikidata-Q1057155","name":"Kimi ga Nozomu Eien","year":2001,"wikidata":"Q1057155","label":"Original release"},
+        {"id":"steam-1777440","name":"Kimi ga Nozomu Eien: Enhanced Edition","year":2024,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "kirby-super-star",
+      "title": "Kirby Super Star",
+      "primaryId": "wikidata-Q1871848",
+      "basis": "Nintendo identifies Super Star Ultra as the DS adaptation of the original Super NES game, with additional modes.",
+      "sources": ["https://www.nintendo.com/en-gb/News/2009/Kirby-classic-returns-for-the-Nintendo-DS-DSi-this-Summer-Kirby-Super-Star-Ultra--251392.html"],
+      "members": [
+        {"id":"wikidata-Q1871848","name":"Kirby Super Star","year":1996,"wikidata":"Q1871848","label":"Super NES"},
+        {"id":"wikidata-Q1132456","name":"Kirby Super Star Ultra","year":2008,"wikidata":"Q1132456","label":"Ultra"}
+      ]
+    },
+    {
+      "key": "lance-a-lot",
+      "title": "Lance A Lot",
+      "primaryId": "steam-684530",
+      "basis": "The developer released Enhanced Edition as a free upgrade for Classic owners, with revised maps, artwork, and jousting mechanics.",
+      "sources": ["https://store.steampowered.com/app/495900/", "https://store.steampowered.com/app/684530/", "https://store.steampowered.com/news/posts/?appgroupname=Lance+A+Lot%3A+Enhanced+Edition&appids=684530&enddate=1506627003&feed=steam_community_announcements"],
+      "members": [
+        {"id":"steam-495900","name":"Lance A Lot: Classic Edition","year":2016,"label":"Classic Edition"},
+        {"id":"steam-684530","name":"Lance A Lot: Enhanced Edition","year":2017,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "letter-quest-grimms-journey",
+      "title": "Letter Quest: Grimm's Journey",
+      "primaryId": "steam-373970",
+      "basis": "Bacon Bandit Games identifies the Unity re-release as a rewrite of its original word game, adding an endless mode and optional soundtrack to the same core adventure.",
+      "sources": ["https://store.steampowered.com/app/328730/", "https://store.steampowered.com/app/373970/"],
+      "members": [
+        {"id":"steam-328730","name":"Letter Quest: Grimm's Journey","year":2014,"label":"Original release"},
+        {"id":"steam-373970","name":"Letter Quest: Grimm's Journey Remastered","year":2015,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "life-is-strange",
+      "title": "Life is Strange",
+      "primaryId": "steam-319630",
+      "basis": "Square Enix identifies the separate Remastered app as the same Life is Strange adventure with visual and animation enhancements.",
+      "sources": ["https://lifeisstrange.square-enix-games.com/en-us/games/life-is-strange-remastered-collection", "https://store.steampowered.com/app/319630/", "https://store.steampowered.com/app/1265920/"],
+      "members": [
+        {"id":"steam-319630","name":"Life is Strange - Episode 1","year":2015,"wikidata":"Q18536861","label":"Original"},
+        {"id":"steam-1265920","name":"Life is Strange Remastered","year":2022,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "life-is-strange-before-the-storm",
+      "title": "Life is Strange: Before the Storm",
+      "primaryId": "steam-554620",
+      "basis": "Square Enix identifies Before the Storm Remastered as the upgraded version of the Before the Storm adventure.",
+      "sources": ["https://lifeisstrange.square-enix-games.com/en-us/games/life-is-strange-remastered-collection", "https://store.steampowered.com/app/554620/", "https://store.steampowered.com/app/1265930/"],
+      "members": [
+        {"id":"steam-554620","name":"Life is Strange: Before the Storm","year":2017,"wikidata":"Q30242632","label":"Original"},
+        {"id":"steam-1265930","name":"Life is Strange: Before the Storm Remastered","year":2022,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "mafia-ii",
+      "title": "Mafia II",
+      "primaryId": "steam-50130",
+      "basis": "2K identifies the Definitive Edition as the remastered original Mafia II and supports transferring Classic saves.",
+      "sources": ["https://support.2k.com/hc/en-us/articles/360048665073--Mafia-Trilogy-FAQ", "https://store.steampowered.com/app/50130/", "https://store.steampowered.com/app/1030830/"],
+      "members": [
+        {"id":"steam-50130","name":"Mafia II (Classic)","year":2011,"wikidata":"Q59154","label":"Classic"},
+        {"id":"steam-1030830","name":"Mafia II: Definitive Edition","year":2020,"label":"Definitive Edition"}
+      ]
+    },
+    {
+      "key": "majoras-mask",
+      "title": "The Legend of Zelda: Majora’s Mask",
+      "primaryId": "wikidata-Q732943",
+      "basis": "The Nintendo developers identify Majora’s Mask 3D as the Nintendo 3DS edition of their original Nintendo 64 adventure.",
+      "sources": ["https://iwataasks.nintendo.com/interviews/3ds/majoras-mask-3d/0/0/"],
+      "members": [
+        {"id":"wikidata-Q732943","name":"The Legend of Zelda: Majora's Mask","year":2000,"wikidata":"Q732943","label":"Original"},
+        {"id":"wikidata-Q18536859","name":"The Legend of Zelda: Majora's Mask 3D","year":2015,"wikidata":"Q18536859","label":"3D"}
+      ]
+    },
+    {
+      "key": "marble-age",
+      "title": "Marble Age",
+      "primaryId": "steam-383740",
+      "basis": "Clarus Victoria identifies the remaster as the return of Marble Age, with updated systems and the same ancient-Greek city simulation.",
+      "sources": ["https://store.steampowered.com/app/346810/", "https://store.steampowered.com/app/383740/"],
+      "members": [
+        {"id":"steam-346810","name":"Marble Age","year":2015,"label":"Original release"},
+        {"id":"steam-383740","name":"Marble Age: Remastered","year":2020,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "metro-last-light",
+      "title": "Metro: Last Light",
+      "primaryId": "wikidata-Q569898",
+      "basis": "4A Games identifies Redux as the rebuilt edition of the 2013 Metro: Last Light campaign.",
+      "sources": ["https://store.steampowered.com/app/287390/", "https://www.wikidata.org/wiki/Q569898"],
+      "members": [
+        {"id":"wikidata-Q569898","name":"Metro: Last Light","year":2013,"wikidata":"Q569898","label":"Original"},
+        {"id":"steam-287390","name":"Metro: Last Light Redux","year":2014,"label":"Redux"}
+      ]
+    },
+    {
+      "key": "monkey-island-2",
+      "title": "Monkey Island 2: LeChuck’s Revenge",
+      "primaryId": "steam-32460",
+      "basis": "LucasArts’ Special Edition remasters the original sequel and includes a classic mode.",
+      "sources": ["https://store.steampowered.com/app/32460/"],
+      "members": [
+        {"id":"wikidata-Q841755","name":"Monkey Island 2: LeChuck's Revenge","year":1991,"wikidata":"Q841755","label":"Original"},
+        {"id":"steam-32460","name":"Monkey Island™ 2 Special Edition: LeChuck’s Revenge™","year":2010,"label":"Special Edition"}
+      ]
+    },
+    {
+      "key": "monster-bash",
+      "title": "Monster Bash",
+      "primaryId": "steam-459840",
+      "basis": "The HD release updates the original Monster Bash game with modern artwork and features.",
+      "sources": ["https://store.steampowered.com/app/358210/", "https://store.steampowered.com/app/459840/"],
+      "members": [
+        {"id":"steam-358210","name":"Monster Bash","year":2014,"label":"Original"},
+        {"id":"steam-459840","name":"Monster Bash HD","year":2021,"label":"HD"}
+      ]
+    },
+    {
+      "key": "monster-girls-and-the-mysterious-adventure",
+      "title": "Monster Girls and the Mysterious Adventure",
+      "primaryId": "steam-3491230",
+      "basis": "NEKOTOKAGE GAMES identifies this as a remaster of the March 2020 game with revised graphics and systems and largely the same characters, items, and dungeons.",
+      "sources": ["https://store.steampowered.com/app/1229260/", "https://store.steampowered.com/app/3491230/"],
+      "members": [
+        {"id":"steam-1229260","name":"Monster Girls and the Mysterious Adventure","year":2020,"label":"Original release"},
+        {"id":"steam-3491230","name":"Monster Girls and the Mysterious Adventure Remastered Edition","year":2025,"label":"Remastered Edition"}
+      ]
+    },
+    {
+      "key": "neverwinter-nights",
+      "title": "Neverwinter Nights",
+      "primaryId": "steam-704450",
+      "basis": "Beamdog’s Enhanced Edition includes the original Neverwinter Nights campaign and its classic expansions.",
+      "sources": ["https://www.beamdog.com/games/neverwinter-nights-enhanced/"],
+      "members": [
+        {"id":"wikidata-Q549217","name":"Neverwinter Nights","year":2002,"wikidata":"Q549217","label":"Original"},
+        {"id":"steam-704450","name":"Neverwinter Nights: Enhanced Edition","year":2018,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "oblivion",
+      "title": "The Elder Scrolls IV: Oblivion",
+      "primaryId": "steam-22330",
+      "basis": "Bethesda distinguishes the Game of the Year and Deluxe packages by included add-ons, and describes Remastered as a modernization of the original campaign.",
+      "sources": ["https://elderscrolls.bethesda.net/en-US/oblivion-remastered", "https://store.steampowered.com/app/22330/", "https://store.steampowered.com/app/900883/"],
+      "members": [
+        {"id":"steam-22330","name":"The Elder Scrolls IV: Oblivion® Game of the Year Edition (2009)","year":2009,"wikidata":"Q49607","label":"Game of the Year"},
+        {"id":"steam-900883","name":"The Elder Scrolls IV: Oblivion® Game of the Year Edition Deluxe (2009)","year":2009,"label":"Game of the Year Deluxe"},
+        {"id":"steam-2623190","name":"The Elder Scrolls IV: Oblivion Remastered","year":2025,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "ocarina-of-time",
+      "title": "The Legend of Zelda: Ocarina of Time",
+      "primaryId": "wikidata-Q213911",
+      "basis": "Nintendo identifies Ocarina of Time 3D as the Nintendo 3DS edition of the Nintendo 64 adventure.",
+      "sources": ["https://www.nintendo.com/en-gb/Games/Nintendo-3DS-games/The-Legend-of-Zelda-Ocarina-of-Time-3D-275007.html"],
+      "members": [
+        {"id":"wikidata-Q213911","name":"The Legend of Zelda: Ocarina of Time","year":1998,"wikidata":"Q213911","label":"Original"},
+        {"id":"wikidata-Q642526","name":"The Legend of Zelda: Ocarina of Time 3D","year":2011,"wikidata":"Q642526","label":"3D"}
+      ]
+    },
+    {
+      "key": "okami",
+      "title": "Ōkami",
+      "primaryId": "steam-587620",
+      "basis": "Capcom’s HD edition restores the original Ōkami with support for modern displays.",
+      "sources": ["https://www.okami-game.com/gameinfo.php", "https://store.steampowered.com/app/587620/"],
+      "members": [
+        {"id":"wikidata-Q385184","name":"Ōkami","year":2006,"wikidata":"Q385184","label":"Original"},
+        {"id":"steam-587620","name":"Okami HD","year":2017,"label":"HD"}
+      ]
+    },
+    {
+      "key": "ori-and-the-blind-forest",
+      "title": "Ori and the Blind Forest",
+      "primaryId": "steam-261570",
+      "basis": "Xbox describes Definitive Edition as an upgrade of the existing Ori and the Blind Forest that adds content and features.",
+      "sources": ["https://news.xbox.com/en-us/2016/04/20/ori-blind-forest-definitive-edition-pc-launch-trailer/", "https://store.steampowered.com/app/261570/", "https://store.steampowered.com/app/387290/"],
+      "members": [
+        {"id":"steam-261570","name":"Ori and the Blind Forest","year":2015,"wikidata":"Q17513672","label":"Original"},
+        {"id":"steam-387290","name":"Ori and the Blind Forest: Definitive Edition","year":2016,"label":"Definitive Edition"}
+      ]
+    },
+    {
+      "key": "persona-3",
+      "title": "Persona 3",
+      "primaryId": "wikidata-Q910889",
+      "basis": "Atlus ported Persona 3 to PSP as Persona 3 Portable and later released a remaster of that portable version.",
+      "sources": ["https://www.nintendolife.com/guides/persona-on-switch-all-games-where-to-start-beginners-guide-faqs", "https://atlus.com/atlus-titles/p3p/?ItemID=99", "https://www.segasammy.co.jp/cms/wp-content/uploads/pdf/en/ir/20221031_presentation_e_final_1.pdf", "https://store.steampowered.com/app/1809700/"],
+      "members": [
+        {"id":"wikidata-Q910889","name":"Persona 3","year":2006,"wikidata":"Q910889","label":"Original"},
+        {"id":"steam-1809700","name":"Persona 3 Portable","year":2023,"label":"Portable"}
+      ]
+    },
+    {
+      "key": "persona-4",
+      "title": "Persona 4",
+      "primaryId": "wikidata-Q568609",
+      "basis": "NIS America identifies Golden as an extended and visually updated release of the original Persona 4.",
+      "sources": ["https://www.nisamerica.com/pressreleases/PERSONA4G_PAL_releasedate20130124pb.pdf", "https://store.steampowered.com/app/1113000/"],
+      "members": [
+        {"id":"wikidata-Q568609","name":"Persona 4","year":2008,"wikidata":"Q568609","label":"Original"},
+        {"id":"steam-1113000","name":"Persona 4 Golden","year":2020,"label":"Golden"}
+      ]
+    },
+    {
+      "key": "persona-5",
+      "title": "Persona 5",
+      "primaryId": "wikidata-Q15225985",
+      "basis": "Atlus describes Royal as a release of Persona 5 with new characters and an additional semester.",
+      "sources": ["https://atlus.com/persona-5-royal-launch-faq/", "https://store.steampowered.com/app/1687950/"],
+      "members": [
+        {"id":"wikidata-Q15225985","name":"Persona 5","year":2016,"wikidata":"Q15225985","label":"Original"},
+        {"id":"steam-1687950","name":"Persona 5 Royal","year":2022,"label":"Royal"}
+      ]
+    },
+    {
+      "key": "planescape-torment",
+      "title": "Planescape: Torment",
+      "primaryId": "steam-466300",
+      "basis": "Beamdog describes Enhanced Edition as an updated release of the 1999 Planescape: Torment.",
+      "sources": ["https://www.beamdog.com/games/planescape-torment-enhanced/"],
+      "members": [
+        {"id":"wikidata-Q847638","name":"Planescape: Torment","year":1999,"wikidata":"Q847638","label":"Original"},
+        {"id":"steam-466300","name":"Planescape: Torment: Enhanced Edition","year":2017,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "pokemon-diamond-pearl",
+      "title": "Pokémon Diamond and Pearl",
+      "primaryId": "wikidata-Q645494",
+      "basis": "Nintendo identifies Platinum as a new version of Diamond and Pearl’s Sinnoh adventure, with added content.",
+      "sources": ["https://www.nintendo.com/en-gb/News/2009/Worth-its-weight-in-Platinum-epic-new-Pokemon-game-is-coming-to-DS--251842.html"],
+      "members": [
+        {"id":"wikidata-Q645494","name":"Pokémon Diamond and Pearl","year":2006,"wikidata":"Q645494","label":"Diamond / Pearl"},
+        {"id":"wikidata-Q1154227","name":"Pokémon Platinum","year":2008,"wikidata":"Q1154227","label":"Platinum"}
+      ]
+    },
+    {
+      "key": "pokemon-gold-silver",
+      "title": "Pokémon Gold and Silver",
+      "primaryId": "wikidata-Q837346",
+      "basis": "Crystal is the enhanced third edition of the Pokémon Gold and Silver adventure.",
+      "sources": ["https://en.wikipedia.org/wiki/Pok%C3%A9mon_Crystal", "https://sg.portal-pokemon.com/game/"],
+      "members": [
+        {"id":"wikidata-Q837346","name":"Pokémon Gold and Silver","year":1999,"wikidata":"Q837346","label":"Gold / Silver"},
+        {"id":"wikidata-Q2351827","name":"Pokémon Crystal","year":2000,"wikidata":"Q2351827","label":"Crystal"}
+      ]
+    },
+    {
+      "key": "pokemon-red-blue",
+      "title": "Pokémon Red and Blue",
+      "primaryId": "wikidata-Q637137",
+      "basis": "Yellow is the Special Pikachu Edition of the original Kanto adventure, with changes inspired by the animated series.",
+      "sources": ["https://www.nintendo.com/en-gb/News/2016/August/What-is-Pokemon-Catch-up-on-the-phenomenon-with-our-feature-news-1128960.html", "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Red%2C_Blue%2C_and_Yellow"],
+      "members": [
+        {"id":"wikidata-Q637137","name":"Pokémon Red and Blue","year":1998,"wikidata":"Q637137","label":"Red / Blue"},
+        {"id":"wikidata-Q1988120","name":"Pokémon Yellow","year":1998,"wikidata":"Q1988120","label":"Yellow"}
+      ]
+    },
+    {
+      "key": "pokemon-ruby-sapphire",
+      "title": "Pokémon Ruby and Sapphire",
+      "primaryId": "wikidata-Q721822",
+      "basis": "Emerald is the expanded third edition of the Ruby and Sapphire adventure in Hoenn.",
+      "sources": ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Emerald", "https://sg.portal-pokemon.com/game/"],
+      "members": [
+        {"id":"wikidata-Q721822","name":"Pokémon Ruby and Sapphire","year":2002,"wikidata":"Q721822","label":"Ruby / Sapphire"},
+        {"id":"wikidata-Q2045645","name":"Pokémon Emerald","year":2004,"wikidata":"Q2045645","label":"Emerald"}
+      ]
+    },
+    {
+      "key": "praetorians",
+      "title": "Praetorians",
+      "primaryId": "steam-1100420",
+      "basis": "Kalypso’s HD release is the original Praetorians strategy game updated for high-definition displays.",
+      "sources": ["https://store.steampowered.com/app/277460/", "https://store.steampowered.com/app/1100420/"],
+      "members": [
+        {"id":"steam-277460","name":"Praetorians","year":2014,"label":"Original"},
+        {"id":"steam-1100420","name":"Praetorians - HD Remaster","year":2020,"label":"HD Remaster"}
+      ]
+    },
+    {
+      "key": "rogue-trooper",
+      "title": "Rogue Trooper",
+      "primaryId": "steam-529490",
+      "basis": "Rebellion identifies Redux as the original tactical shooter campaign remastered in high definition.",
+      "sources": ["https://shop.rebellion.com/products/rogue-trooper-redux"],
+      "members": [
+        {"id":"steam-7020","name":"Rogue Trooper","year":2007,"label":"Original"},
+        {"id":"steam-529490","name":"Rogue Trooper Redux","year":2017,"label":"Redux"}
+      ]
+    },
+    {
+      "key": "rollercoaster-tycoon-3",
+      "title": "RollerCoaster Tycoon 3",
+      "primaryId": "steam-1368820",
+      "basis": "Both editions package the original RollerCoaster Tycoon 3 with the Soaked! and Wild! expansions. Frontier’s Complete Edition updates the release for modern platforms.",
+      "sources": ["https://store.steampowered.com/app/2700/", "https://store.steampowered.com/app/1368820/"],
+      "members": [
+        {"id":"steam-2700","name":"RollerCoaster Tycoon® 3: Platinum","year":2008,"wikidata":"Q901405","label":"Platinum"},
+        {"id":"steam-1368820","name":"RollerCoaster Tycoon® 3: Complete Edition","year":2020,"label":"Complete Edition"}
+      ]
+    },
+    {
+      "key": "saints-row-the-third",
+      "title": "Saints Row: The Third",
+      "primaryId": "steam-55230",
+      "basis": "Deep Silver describes the Remastered listing as Saints Row: The Third with updated graphics and the original DLC.",
+      "sources": ["https://store.steampowered.com/app/55230/", "https://store.steampowered.com/app/978300/"],
+      "members": [
+        {"id":"steam-55230","name":"Saints Row: The Third","year":2011,"wikidata":"Q1801455","label":"Original"},
+        {"id":"steam-978300","name":"Saints Row®: The Third™ Remastered","year":2021,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "secret-agent-apogee",
+      "title": "Secret Agent",
+      "primaryId": "steam-1607670",
+      "basis": "Apogee’s HD release ships the episodes of the original Secret Agent platform game with updated graphics and a new episode.",
+      "sources": ["https://store.steampowered.com/app/358350/", "https://store.steampowered.com/app/1607670/"],
+      "members": [
+        {"id":"steam-358350","name":"Secret Agent","year":2014,"label":"Original"},
+        {"id":"steam-1607670","name":"Secret Agent HD","year":2021,"label":"HD"}
+      ]
+    },
+    {
+      "key": "secret-of-monkey-island",
+      "title": "The Secret of Monkey Island",
+      "primaryId": "steam-32360",
+      "basis": "Lucasfilm’s Special Edition updates the original game and includes its classic presentation.",
+      "sources": ["https://www.lucasfilm.com/news/lucasfilm-games-rewind-the-secret-of-monkey-island/", "https://store.steampowered.com/app/32360/"],
+      "members": [
+        {"id":"wikidata-Q179247","name":"The Secret of Monkey Island","year":1990,"wikidata":"Q179247","label":"Original"},
+        {"id":"steam-32360","name":"The Secret of Monkey Island: Special Edition","year":2009,"label":"Special Edition"}
+      ]
+    },
+    {
+      "key": "shantae-half-genie-hero",
+      "title": "Shantae: Half-Genie Hero",
+      "primaryId": "steam-764300",
+      "basis": "WayForward says Ultimate Edition includes the entire base game and the three DLC expansions.",
+      "sources": ["https://wayforward.com/support/", "https://store.steampowered.com/app/764300/"],
+      "members": [
+        {"id":"steam-253840","name":"Shantae: Half-Genie Hero","year":2016,"label":"Standard Edition"},
+        {"id":"steam-764300","name":"Shantae: Half-Genie Hero Ultimate Edition","year":2018,"label":"Ultimate Edition"}
+      ]
+    },
+    {
+      "key": "skyrim",
+      "title": "The Elder Scrolls V: Skyrim",
+      "primaryId": "steam-72850",
+      "basis": "Bethesda identifies Special Edition and Skyrim VR as full versions of Skyrim. Special Edition and VR include the original expansions.",
+      "sources": ["https://store.steampowered.com/app/489830/", "https://store.steampowered.com/app/611670/"],
+      "members": [
+        {"id":"steam-72850","name":"The Elder Scrolls V: Skyrim","year":2011,"wikidata":"Q323862","label":"Original"},
+        {"id":"steam-489830","name":"The Elder Scrolls V: Skyrim Special Edition","year":2016,"label":"Special Edition"},
+        {"id":"steam-611670","name":"The Elder Scrolls V: Skyrim VR","year":2018,"label":"VR"}
+      ]
+    },
+    {
+      "key": "sonic-colors",
+      "title": "Sonic Colors",
+      "primaryId": "wikidata-Q151614",
+      "basis": "Sega describes Ultimate as an upgraded version of the original Wii game.",
+      "sources": ["https://blindsquirrelentertainment.com/projects/sonic-colors-ultimate/", "https://store.steampowered.com/app/2055290/"],
+      "members": [
+        {"id":"wikidata-Q151614","name":"Sonic Colors","year":2010,"wikidata":"Q151614","label":"Original"},
+        {"id":"steam-2055290","name":"Sonic Colors: Ultimate","year":2023,"label":"Ultimate"}
+      ]
+    },
+    {
+      "key": "space-hulk-deathwing",
+      "title": "Space Hulk: Deathwing",
+      "primaryId": "steam-816090",
+      "basis": "The developer released Enhanced Edition as a free PC upgrade for owners of Space Hulk: Deathwing, with new classes, weapons, and missions.",
+      "sources": ["https://store.steampowered.com/app/298900/", "https://store.steampowered.com/app/816090/", "https://store.steampowered.com/oldnews/?appgroupname=Space+Hulk%3A+Deathwing+-+Enhanced+Edition&appids=816090&enddate=1788246000&feed=steam_community_announcements"],
+      "members": [
+        {"id":"steam-298900","name":"Space Hulk: Deathwing","year":2016,"label":"Original release"},
+        {"id":"steam-816090","name":"Space Hulk: Deathwing Enhanced Edition","year":2018,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "stalker-call-of-pripyat",
+      "title": "S.T.A.L.K.E.R.: Call of Pripyat",
+      "primaryId": "steam-41700",
+      "basis": "GSC Game World identifies Call of Prypiat Enhanced Edition as the upgraded version of the original Call of Pripyat with updated localization and visuals.",
+      "sources": ["https://www.stalker-game.com/cs/faq", "https://store.steampowered.com/app/41700/", "https://store.steampowered.com/app/2427430/"],
+      "members": [
+        {"id":"steam-41700","name":"S.T.A.L.K.E.R.: Call of Pripyat","year":2010,"wikidata":"Q788762","label":"Original"},
+        {"id":"steam-2427430","name":"S.T.A.L.K.E.R.: Call of Prypiat - Enhanced Edition","year":2025,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "stalker-clear-sky",
+      "title": "S.T.A.L.K.E.R.: Clear Sky",
+      "primaryId": "steam-20510",
+      "basis": "GSC Game World identifies Clear Sky Enhanced Edition as the upgraded version of the original Clear Sky.",
+      "sources": ["https://www.stalker-game.com/cs/faq", "https://store.steampowered.com/app/20510/", "https://store.steampowered.com/app/2427420/"],
+      "members": [
+        {"id":"steam-20510","name":"S.T.A.L.K.E.R.: Clear Sky","year":2008,"wikidata":"Q756558","label":"Original"},
+        {"id":"steam-2427420","name":"S.T.A.L.K.E.R.: Clear Sky - Enhanced Edition","year":2025,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "stalker-shadow-of-chernobyl",
+      "title": "S.T.A.L.K.E.R.: Shadow of Chernobyl",
+      "primaryId": "steam-4500",
+      "basis": "GSC Game World identifies Shadow of Chornobyl Enhanced Edition as the upgraded version of the original first game with updated localization and visuals.",
+      "sources": ["https://www.stalker-game.com/cs/faq", "https://store.steampowered.com/app/4500/", "https://store.steampowered.com/app/2427410/"],
+      "members": [
+        {"id":"steam-4500","name":"S.T.A.L.K.E.R.: Shadow of Chernobyl","year":2007,"wikidata":"Q215861","label":"Original"},
+        {"id":"steam-2427410","name":"S.T.A.L.K.E.R.: Shadow of Chornobyl - Enhanced Edition","year":2025,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "star-fox-64",
+      "title": "Star Fox 64",
+      "primaryId": "wikidata-Q1141963",
+      "basis": "Nintendo documents a Nintendo 64 mode that re-creates the original game in Star Fox 64 3D.",
+      "sources": ["https://csassets.nintendo.com/noaext/image/private/t_KA_PDF_MIN/manual-3DS-star-fox-64-3D-en"],
+      "members": [
+        {"id":"wikidata-Q1141963","name":"Star Fox 64","year":1997,"wikidata":"Q1141963","label":"Original"},
+        {"id":"wikidata-Q1371603","name":"Star Fox 64 3D","year":2011,"wikidata":"Q1371603","label":"3D"}
+      ]
+    },
+    {
+      "key": "strike-suit-zero",
+      "title": "Strike Suit Zero",
+      "primaryId": "steam-288370",
+      "basis": "Born Ready Games describes the Director's Cut as the definitive release of Strike Suit Zero, with a restructured campaign, revised visuals and balance, and the original DLC.",
+      "sources": ["https://store.steampowered.com/app/209540/", "https://store.steampowered.com/app/288370/"],
+      "members": [
+        {"id":"steam-209540","name":"Strike Suit Zero","year":2013,"label":"Original release"},
+        {"id":"steam-288370","name":"Strike Suit Zero: Director's Cut","year":2014,"label":"Director's Cut"}
+      ]
+    },
+    {
+      "key": "stronghold",
+      "title": "Stronghold",
+      "primaryId": "steam-2140020",
+      "basis": "Firefly confirms that Definitive Edition retains the original Stronghold campaigns alongside new scenarios. The HD listing contains the original game updated for modern displays.",
+      "sources": ["https://fireflyworlds.com/press/sheet.php?p=Stronghold+Definitive+Edition", "https://store.steampowered.com/app/40950/"],
+      "members": [
+        {"id":"steam-40950","name":"Stronghold HD (2012)","year":2013,"wikidata":"Q846549","label":"HD"},
+        {"id":"steam-2140020","name":"Stronghold: Definitive Edition","year":2023,"label":"Definitive Edition"}
+      ]
+    },
+    {
+      "key": "super-mario-bros",
+      "title": "Super Mario Bros.",
+      "primaryId": "wikidata-Q11168",
+      "basis": "Nintendo confirms that its Game Boy Color Deluxe edition retains all 32 levels of the original Super Mario Bros. and adds extra content.",
+      "sources": ["https://www.nintendo.com/de-de/Spiele/Game-Boy-Color/Super-Mario-Bros-Deluxe-266219.html"],
+      "members": [
+        {"id":"wikidata-Q11168","name":"Super Mario Bros.","year":1985,"wikidata":"Q11168","label":"Original"},
+        {"id":"wikidata-Q2451909","name":"Super Mario Bros. Deluxe","year":1999,"wikidata":"Q2451909","label":"Deluxe"}
+      ]
+    },
+    {
+      "key": "system-shock-classic",
+      "title": "System Shock",
+      "primaryId": "steam-410710",
+      "basis": "Nightdive’s Enhanced Edition updates the original 1994 game. The separate 2023 release is identified by Nightdive as a remake.",
+      "sources": ["https://nightdivestudios.com/system-shock-enhanced-edition/", "https://nightdivestudios.com/portfolio/system-shock/"],
+      "members": [
+        {"id":"wikidata-Q1151634","name":"System Shock","year":1994,"wikidata":"Q1151634","label":"Original"},
+        {"id":"steam-410710","name":"System Shock: Enhanced Edition","year":2015,"label":"Enhanced Edition"}
+      ]
+    },
+    {
+      "key": "teslagrad",
+      "title": "Teslagrad",
+      "primaryId": "steam-2168150",
+      "basis": "Rain Games and the publisher identify the second listing as a remaster of the original Tesla Tower adventure, with new visuals and quality-of-life changes.",
+      "sources": ["https://store.steampowered.com/app/249590/", "https://store.steampowered.com/app/2168150/"],
+      "members": [
+        {"id":"steam-249590","name":"Teslagrad","year":2013,"label":"Original release"},
+        {"id":"steam-2168150","name":"Teslagrad Remastered","year":2023,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "the-last-of-us-part-ii",
+      "title": "The Last of Us Part II",
+      "primaryId": "wikidata-Q27950674",
+      "basis": "PlayStation offers the remaster as an upgrade of the original The Last of Us Part II.",
+      "sources": ["https://www.playstation.com/en-us/games/the-last-of-us-part-ii-remastered/", "https://store.steampowered.com/app/2531310/"],
+      "members": [
+        {"id":"wikidata-Q27950674","name":"The Last of Us Part II","year":2020,"wikidata":"Q27950674","label":"Original"},
+        {"id":"steam-2531310","name":"The Last of Us™ Part II Remastered","year":2025,"label":"Remastered"}
+      ]
+    },
+    {
+      "key": "the-witcher",
+      "title": "The Witcher",
+      "primaryId": "wikidata-Q287637",
+      "basis": "CD Projekt Red identifies Enhanced Edition as the original adventure with technical and gameplay improvements.",
+      "sources": ["https://store.steampowered.com/app/20900/", "https://www.wikidata.org/wiki/Q287637"],
+      "members": [
+        {"id":"wikidata-Q287637","name":"The Witcher","year":2007,"wikidata":"Q287637","label":"Original"},
+        {"id":"steam-20900","name":"The Witcher: Enhanced Edition Director's Cut","year":2008,"label":"Enhanced Edition Director’s Cut"}
+      ]
+    },
+    {
+      "key": "titan-quest",
+      "title": "Titan Quest",
+      "primaryId": "steam-475150",
+      "basis": "THQ Nordic identifies Anniversary Edition as a reworked release of Titan Quest and its Immortal Throne expansion.",
+      "sources": ["https://thqnordic.com/news/titan-quest-anniversary-edition-released-on-windows-10-store"],
+      "members": [
+        {"id":"wikidata-Q324871","name":"Titan Quest","year":2006,"wikidata":"Q324871","label":"Original"},
+        {"id":"steam-475150","name":"Titan Quest Anniversary Edition","year":2016,"label":"Anniversary Edition"}
+      ]
+    },
+    {
+      "key": "tools-up",
+      "title": "Tools Up!",
+      "primaryId": "steam-2551920",
+      "basis": "The Ultimate Edition includes the same Tools Up! renovation game, its updates, and the Garden Party expansion, and adds a competitive mode.",
+      "sources": ["https://store.steampowered.com/app/1004490/", "https://store.steampowered.com/app/2551920/"],
+      "members": [
+        {"id":"steam-1004490","name":"Tools Up!","year":2019,"label":"Original release"},
+        {"id":"steam-2551920","name":"Tools Up! Ultimate Edition","year":2024,"label":"Ultimate Edition"}
+      ]
+    },
+    {
+      "key": "toy-soldiers",
+      "title": "Toy Soldiers",
+      "primaryId": "steam-1446160",
+      "basis": "Signal Studios’ HD edition updates the original game and contains the original campaign. Toy Soldiers: Complete separately bundles the sequel.",
+      "sources": ["https://store.steampowered.com/app/98300/", "https://store.steampowered.com/app/1446160/", "https://store.steampowered.com/app/262120/"],
+      "members": [
+        {"id":"steam-98300","name":"Toy Soldiers","year":2012,"label":"Original"},
+        {"id":"steam-1446160","name":"Toy Soldiers: HD","year":2021,"label":"HD"}
+      ]
+    },
+    {
+      "key": "yet-another-zombie-defense",
+      "title": "Yet Another Zombie Defense",
+      "primaryId": "steam-674750",
+      "basis": "Awesome Games Studio identifies the HD release as the remaster of its original zombie defense game on Steam.",
+      "sources": ["https://store.steampowered.com/app/270550/", "https://store.steampowered.com/app/674750/", "https://store.steampowered.com/oldnews/?appgroupname=Yet+Another+Zombie+Defense+HD&appids=674750&feed=steam_community_announcements"],
+      "members": [
+        {"id":"steam-270550","name":"Yet Another Zombie Defense","year":2014,"label":"Original release"},
+        {"id":"steam-674750","name":"Yet Another Zombie Defense HD","year":2017,"label":"HD"}
+      ]
+    },
+    {
+      "key": "ys-ix-monstrum-nox",
+      "title": "Ys IX: Monstrum Nox",
+      "primaryId": "steam-1351630",
+      "basis": "Clouded Leopard and NIS America publish separate PC localizations of the same Nihon Falcom adventure about Adol and the prison city of Balduq.",
+      "sources": ["https://store.steampowered.com/app/1732330/", "https://store.steampowered.com/app/1351630/"],
+      "members": [
+        {"id":"steam-1732330","name":"Ys IX -Monstrum NOX-","year":2022,"label":"Clouded Leopard release"},
+        {"id":"steam-1351630","name":"Ys IX: Monstrum Nox","year":2021,"label":"NIS America release"}
+      ]
+    },
+    {
+      "key": "ys-x-nordics",
+      "title": "Ys X: Nordics",
+      "primaryId": "steam-2731870",
+      "basis": "Clouded Leopard and NIS America publish separate PC localizations of the same Nihon Falcom adventure starring Adol and Karja in Obelia Bay.",
+      "sources": ["https://store.steampowered.com/app/2570810/", "https://store.steampowered.com/app/2731870/"],
+      "members": [
+        {"id":"steam-2570810","name":"Ys X: Nordics","year":2024,"label":"Clouded Leopard release"},
+        {"id":"steam-2731870","name":"Ys X: Nordics","year":2024,"label":"NIS America release"}
+      ]
+    },
+    {
+      "key": "doom-3",
+      "title": "DOOM 3",
+      "primaryId": "steam-9050",
+      "basis": "Bethesda identifies the original and BFG remaster as versions of DOOM 3 and sells access to both from a combined listing.",
+      "sources": ["https://bethesda.net/en-US/news/id-software-steam-store-consolidation", "https://store.steampowered.com/app/208200/"],
+      "members": [
+        {"id":"steam-9050","name":"DOOM 3","year":2004,"wikidata":"Q203310","label":"Original"},
+        {"id":"steam-208200","name":"DOOM 3: BFG Edition","year":2012,"label":"BFG Edition"}
+      ]
+    },
+    {
+      "key": "links-awakening",
+      "title": "The Legend of Zelda: Link’s Awakening",
+      "primaryId": "wikidata-Q1060323",
+      "basis": "Nintendo’s Switch release recreates the original Game Boy adventure with new visuals and extra features.",
+      "sources": ["https://www.nintendo.com/en-gb/News/2019/June/Learn-more-about-The-Legend-of-Zelda-Link-s-Awakening-from-series-producer-Eiji-Aonuma--1586913.html"],
+      "members": [
+        {"id":"wikidata-Q1060323","name":"The Legend of Zelda: Link's Awakening","year":1993,"wikidata":"Q1060323","label":"Game Boy"},
+        {"id":"wikidata-Q61745904","name":"The Legend of Zelda: Link's Awakening","year":2019,"wikidata":"Q61745904","label":"Switch"}
+      ]
+    },
+    {
+      "key": "mortal-kombat-3",
+      "title": "Mortal Kombat 3",
+      "primaryId": "wikidata-Q925253",
+      "basis": "Midway’s Ultimate release revises Mortal Kombat 3 with added fighters and updated modes and mechanics.",
+      "sources": ["https://www.arcade-history.com/?id=3018&n=ultimate-mortal-kombat-3&page=detail", "https://www.trmk.org/games/ultimate_mortal_kombat_3/"],
+      "members": [
+        {"id":"wikidata-Q925253","name":"Mortal Kombat 3","year":1995,"wikidata":"Q925253","label":"Original"},
+        {"id":"wikidata-Q1313980","name":"Ultimate Mortal Kombat 3","year":1995,"wikidata":"Q1313980","label":"Ultimate"}
+      ]
+    },
+    {
+      "key": "quake-ii",
+      "title": "Quake II",
+      "primaryId": "steam-2320",
+      "basis": "NVIDIA’s RTX release adds path tracing to Quake II. It includes the shareware levels and can load a copy of the full original campaign.",
+      "sources": ["https://www.nvidia.com/en-gb/geforce/news/quake-ii-rtx-ray-traced-remaster-out-now-for-free/", "https://store.steampowered.com/app/1089130/"],
+      "members": [
+        {"id":"steam-2320","name":"Quake II","year":2007,"wikidata":"Q737103","label":"Standard Edition"},
+        {"id":"steam-1089130","name":"Quake II RTX","year":2019,"label":"RTX"}
+      ]
+    },
+    {
+      "key": "star-wars-dark-forces",
+      "title": "Star Wars: Dark Forces",
+      "primaryId": "steam-2292260",
+      "basis": "Nightdive identifies its remaster as the original Dark Forces campaign with updated audio, controls and graphics.",
+      "sources": ["https://nightdivestudios.com/star-wars-dark-forces-remaster/", "https://store.steampowered.com/app/32400/"],
+      "members": [
+        {"id":"steam-32400","name":"STAR WARS™ Dark Forces (Classic, 1995)","year":2009,"label":"Classic"},
+        {"id":"steam-2292260","name":"STAR WARS™: Dark Forces Remaster","year":2024,"label":"Remaster"}
+      ]
+    },
+    {
+      "key": "street-fighter-ii",
+      "title": "Street Fighter II",
+      "primaryId": "wikidata-Q1133204",
+      "basis": "Capcom’s HD Remix and Ultra releases update the Street Fighter II fighting game lineage with revised characters, audiovisual presentation and gameplay modes.",
+      "sources": ["https://news.capcomusa.com/s-kill/blog/2007/11/19/super_street_fighter_ii_turbo_hd_remix_faq", "https://news.capcomusa.com/lets/browse/ultra-street-fighter-ii-the-final-challengers-is-out-now-on-nintendo-switch"],
+      "members": [
+        {"id":"wikidata-Q1133204","name":"Street Fighter II","year":1991,"wikidata":"Q1133204","label":"Original"},
+        {"id":"wikidata-Q3179278","name":"Super Street Fighter II Turbo HD Remix","year":2008,"wikidata":"Q3179278","label":"Turbo HD Remix"},
+        {"id":"wikidata-Q28325024","name":"Ultra Street Fighter II: The Final Challengers","year":2017,"wikidata":"Q28325024","label":"Ultra"}
+      ]
+    },
+    {
+      "key": "super-mario-64",
+      "title": "Super Mario 64",
+      "primaryId": "wikidata-Q216995",
+      "basis": "Nintendo’s DS release reworks the Nintendo 64 adventure and adds playable characters, courses and minigames.",
+      "sources": ["https://www.nintendo.com/en-gb/Games/Nintendo-DS/Super-Mario-64-DS-273179.html"],
+      "members": [
+        {"id":"wikidata-Q216995","name":"Super Mario 64","year":1996,"wikidata":"Q216995","label":"Nintendo 64"},
+        {"id":"wikidata-Q1142888","name":"Super Mario 64 DS","year":2004,"wikidata":"Q1142888","label":"DS"}
       ]
     }
   ],

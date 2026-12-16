@@ -31,14 +31,15 @@ for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layo
 const rawMap=Float32Array.from(games.flatMap(game=>layout.positions[game.id]));
 const overview=buildOverviewGeometry(rawMap),map=overview.coordinates;
 const registeredManifestPath=path.join(root,'dist/theme-assets/registered/manifest.json');
-const themeNames=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','hallownest'];
+// Galaxy Map and Tsushima draw their own overlays without registered sheets.
+const registeredThemes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim'];
 let registeredBackgrounds;
 if(fs.existsSync(registeredManifestPath)){
   const descriptor=JSON.parse(fs.readFileSync(registeredManifestPath,'utf8'));
   const world=descriptor.world;
   if(descriptor.format!=='checkpoint-theme-backgrounds-v1'||
     !world||![world.x,world.y,world.width,world.height].every(Number.isFinite)||world.width<=0||world.height<=0||
-    !themeNames.every(theme=>descriptor.themes?.[theme]===`./theme-assets/registered/${theme}.webp`)){
+    !registeredThemes.every(theme=>descriptor.themes?.[theme]===`./theme-assets/registered/${theme}.webp`)){
     throw Error('Invalid registered theme backgrounds');
   }
   const mapSha256=crypto.createHash('sha256').update(Buffer.from(map.buffer)).digest('hex');
@@ -46,7 +47,7 @@ if(fs.existsSync(registeredManifestPath)){
   else console.warn('Theme backgrounds are from a different map. Regenerate them with scripts/build-theme-backgrounds.py.');
 }
 const versionHash=crypto.createHash('sha256').update(sourceBytes).update(layoutBytes).update(MODEL_VERSION).update(fs.readFileSync(path.join(root,'dist/similarity.js'))).update(fs.readFileSync(fileURLToPath(import.meta.url)));
-for(const filename of ['server/runtime.js','server/packed-format.js','dist/ranking-policy.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','dist/gameplay-profiles.js','dist/catalog-worker.js','dist/catalog-client.js','dist/layout-geometry.js','dist/dynamic-layout-worker.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
+for(const filename of ['server/runtime.js','server/packed-format.js','dist/ranking-policy.js','dist/search-aliases.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','dist/gameplay-profiles.js','dist/catalog-worker.js','dist/catalog-client.js','dist/layout-geometry.js','dist/dynamic-layout-worker.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
 versionHash.update(embeddingAssets.metadataBytes);
 versionHash.update(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/discovery-descriptions.mjs')));
@@ -55,7 +56,7 @@ for(const file of descriptions.files)versionHash.update(file.name).update('\0').
 for(const filename of fs.readdirSync(path.join(root,'dist/data')).filter(name=>/^(?:dynamic-|preset-)/.test(name)).sort())versionHash.update(filename).update(fs.readFileSync(path.join(root,'dist/data',filename)));
 if(registeredBackgrounds){
   versionHash.update(fs.readFileSync(registeredManifestPath));
-  for(const theme of themeNames)versionHash.update(fs.readFileSync(path.join(root,'dist',registeredBackgrounds.themes[theme])));
+  for(const theme of registeredThemes)versionHash.update(fs.readFileSync(path.join(root,'dist',registeredBackgrounds.themes[theme])));
 }
 const version=versionHash.digest('hex').slice(0,16);
 const base=`/runtime/${version}`;
@@ -64,7 +65,12 @@ fs.mkdirSync(path.join(client,base,'details'),{recursive:true});
 fs.mkdirSync(path.join(client,base,'records'),{recursive:true});
 fs.copyFileSync(path.join(root,'LICENSE'),path.join(client,'LICENSE.txt'));
 for(const entry of fs.readdirSync(path.join(root,'dist'),{withFileTypes:true})) if(entry.isFile() && /\.(?:html|js|css|svg|ico|woff2?)$/.test(entry.name)) fs.copyFileSync(path.join(root,'dist',entry.name),path.join(client,entry.name));
-for(const directory of ['fonts','theme-assets'])fs.cpSync(path.join(root,'dist',directory),path.join(client,directory),{recursive:true});
+fs.cpSync(path.join(root,'dist/fonts'),path.join(client,'fonts'),{recursive:true});
+// Keep retired artwork in the source archive, outside the deployed client.
+fs.cpSync(path.join(root,'dist/theme-assets'),path.join(client,'theme-assets'),{
+  recursive:true,
+  filter:filename=>!/^hallownest[-.]/.test(path.basename(filename)),
+});
 const browserRuntime=fs.readFileSync(path.join(root,'server/runtime.js'),'utf8')
   .replaceAll("from '../dist/", "from './")
   .replace("from './packed-format.js'", "from './packed-format.js?v=2'");
@@ -195,7 +201,7 @@ for(const game of games){
 detailShards.forEach((shard,index)=>fs.writeFileSync(
   path.join(client,base,'details',`${index}.bin`),gzipSync(JSON.stringify(shard))));
 recordShards.forEach((shard,index)=>json(path.join(client,base,'records',`${index}.json`),shard));
-json(path.join(client,base,'server-index.json'),{rows:serverRows,dictionaries,vocabulary,termLabels});
+json(path.join(client,base,'server-index.json'),{rows:serverRows,dictionaries,vocabulary,termLabels,editionGroups:identityReview.editionGroups});
 const metadata=JSON.parse(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json'),'utf8'));
 metadata.discoveryDescriptions=descriptions.coverage;
 metadata.identityReview=identityReview.summary;
@@ -207,7 +213,7 @@ const manifest={version,count:games.length,indexUrl:`${base}/index.json`,mapUrl:
 manifest.embeddingModel=embeddingAssets.metadata.projection;
 if(registeredBackgrounds){
   manifest.registeredBackgrounds={...registeredBackgrounds,themes:Object.fromEntries(
-    themeNames.map(theme=>[theme,`${registeredBackgrounds.themes[theme]}?v=${version}`]),
+    registeredThemes.map(theme=>[theme,`${registeredBackgrounds.themes[theme]}?v=${version}`]),
   )};
 }
 const config={manifest,base,recordBase:`${base}/records`,recordShardCount:shardCount,detailShardCount:shardCount,detailShardEncoding:'gzip',queryFormat:'tuples-v2',schema,featureParts,featureBytes:packed.byteLength,serverIndexUrl:`${base}/server-index.json`,defaults:DEFAULT_WEIGHTS,defaultPopularity:DEFAULT_POPULARITY_WEIGHT,embeddingWeight:DEFAULT_EMBEDDING_WEIGHT};
@@ -217,7 +223,7 @@ json(path.join(root,'server/runtime-config.json'),config);
 // Keep cache rules disjoint: hosts combine values from matching header blocks.
 const revalidated=['/',...fs.readdirSync(client,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>`/${entry.name}`),'/data/*'];
 fs.writeFileSync(path.join(client,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n\nhttps://checkpoint-preview.:subdomain.workers.dev/*\n  X-Robots-Tag: noindex\n\n'+revalidated.map(url=>`${url}\n  Cache-Control: public, max-age=0, must-revalidate\n`).join('\n')+'\n/runtime/*\n  Cache-Control: public, max-age=31536000, immutable\n');
-const fragments=['dist/ranking-policy.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','server/packed-format.js','server/runtime.js','server/worker.js']
+const fragments=['dist/ranking-policy.js','dist/search-aliases.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','server/packed-format.js','server/runtime.js','server/worker.js']
   .map(filename=>fs.readFileSync(path.join(root,filename),'utf8').replace(/^import .*?;\s*$/gm,'').replace(/^export (?!default)/gm,''));
 fs.mkdirSync(path.join(root,'dist/server'),{recursive:true});
 fs.copyFileSync(path.join(root,'LICENSE'),path.join(root,'dist/server/LICENSE.txt'));
