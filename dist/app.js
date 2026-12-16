@@ -1,23 +1,31 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=44';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=62';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=4';
-import {themeText} from './theme-copy.js?v=3';
+import {themeText} from './theme-copy.js?v=8';
+import {installSkywriting, playSkywriting} from './skywriting.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format = (n) => new Intl.NumberFormat('en',{notation:n>=10000?'compact':'standard',maximumFractionDigits:1}).format(n);
-const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland', 'elden-ring':'Elden Ring', sheikah:'Breath of the Wild', skyrim:'Skyrim', hallownest:'Hollow Knight'});
+const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland', 'elden-ring':'Elden Ring', sheikah:'Breath of the Wild', skyrim:'Skyrim', galaxy:'Mass Effect', tsushima:'Tsushima'});
 let saved={}; try{saved=JSON.parse(localStorage.getItem('waypoint-preferences') || '{}');}catch{}
 const savedTheme=saved.theme==='lands-between'?'wasteland':saved.theme;
 const state = {
   games:[],selected:null,recommendations:[],recommendationCount:0,weights:{...DEFAULT_WEIGHTS,...saved.weights},
   popularityWeight:typeof saved.popularityWeight==='number'?saved.popularityWeight:DEFAULT_POPULARITY_WEIGHT,
   filters:{platform:'all',minRating:0,minYear:0},theme:Object.hasOwn(THEMES,savedTheme)?savedTheme:'atlas',
-  preset:saved.preset || 'balanced',meta:null,catalog:null,layoutRequest:0,showMore:false,
+  preset:saved.preset || 'balanced',catalog:null,layoutRequest:0,showMore:false,
 };
 const coarsePointer=globalThis.matchMedia?.('(pointer: coarse)');
-const copy=(key,values={})=>themeText(state.theme,key,key==='mapReady'&&coarsePointer?.matches?{...values,zoomHint:'Pinch to zoom'}:values);
+const flatMapLabel='Interactive game similarity map. Drag to pan. Pinch, scroll, or use plus and minus to zoom. Zoom in to reveal more games. Use search to select any game.';
+const globeMapLabel='Interactive game similarity globe. Drag or use arrow keys to rotate. Pinch, scroll, or use plus and minus to zoom. Use search to select any game.';
+function copy(key,values={}){
+  if(key==='mapReady'&&state.theme==='atlas'&&map?.projectionMode==='globe'){
+    return coarsePointer?.matches?'Drag to rotate · Pinch to zoom':'Drag to rotate · Scroll to zoom';
+  }
+  return themeText(state.theme,key,key==='mapReady'&&coarsePointer?.matches?{...values,zoomHint:'Pinch to reveal more games'}:values);
+}
 function copyAttrs(key,values={}){return `data-theme-copy="${esc(key)}" data-theme-values="${esc(JSON.stringify(values))}"`;}
 function themed(key,values={},tag='span',attributes=''){return `<${tag} ${copyAttrs(key,values)}${attributes?' '+attributes:''}>${esc(copy(key,values))}</${tag}>`;}
 function setCopy(node,key,values={},suffix=''){if(!node)return;node.dataset.themeCopy=key;node.dataset.themeValues=JSON.stringify(values);node.dataset.themeSuffix=suffix;node.textContent=copy(key,values)+suffix;}
@@ -30,7 +38,9 @@ let map, worker, catalogClient, layoutTimer, rankingTimer, toastTimer, searchTim
 let selectionRequest=0,recommendationRequest=0,searchRequest=0,detailsController,recommendationController,searchController;
 const gameById=new Map(),detailCache=new Map(),relatedCache=new Map(),layoutCache=new Map();
 let baseLayout,baseCoordinates,layoutReady;
-let openingPending=false,openingTimer;
+let openingPending=false,openingTimer,openingSelectionId=null;
+let atlasProjection='flat',atlasExitGameId=null,pendingTheme=null;
+let themeFade=null,projectionHintFade=null;
 async function readJson(url,options={}) {
   const response=await fetch(url,options);
   if(!response.ok)throw Error(response.status===404?'This game is not in the current catalog.':copy('connectionError'));
@@ -52,8 +62,8 @@ async function selectGame(game,options={}) {
   if($('recommendation-progress'))$('recommendation-progress').hidden=true;
   state.selected=game;state.recommendations=[];state.recommendationCount=0;state.related=[];map.setSelection(game,[]);
   syncMapNeighborMatches();
-  if(options.focus!==false)map.focusGame(game.id);
   syncDetailPanel();
+  if(options.focus!==false){openingSelectionId=null;map.focusGame(game.id);}
   try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
   if($('mobile-detail-toggle'))$('mobile-detail-toggle').textContent=game.name;
   const cached=detailCache.get(game.id);
@@ -88,7 +98,133 @@ function savePreferences(){try{localStorage.setItem('waypoint-preferences',JSON.
 function toast(message){let el=$('app-toast');if(!el){el=document.createElement('div');el.id='app-toast';el.className='app-toast';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=message;el.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-visible'),3200);}
 function toastCopy(key,values={}){toast(copy(key,values));setCopy($('app-toast'),key,values);}
 function setStatus(key,busy=false,progress){const el=$('layout-status');if(el){setCopy(el,key,{},progress===undefined?'':` · ${progress}%`);el.classList.toggle('is-busy',busy);}document.body.classList.toggle('is-reflowing',busy);}
-function applyTheme(theme,notify=false){state.theme=Object.hasOwn(THEMES,theme)?theme:'atlas';document.body.dataset.theme=state.theme;document.querySelectorAll('[data-theme-choice]').forEach(b=>{const active=b.dataset.themeChoice===state.theme;b.setAttribute('aria-pressed',String(active));b.classList.toggle('is-active',active);});refreshThemeCopy();requestAnimationFrame(()=>map?.updateTheme());savePreferences();if(notify)toastCopy('themeActive',{theme:THEMES[state.theme]});}
+function syncProjectionControls(){
+  const projection=$('map-projection');
+  if(!projection)return;
+  const isAtlas=state.theme==='atlas';
+  const mode=isAtlas&&map?.projectionMode==='globe'?'globe':'flat';
+  projection.hidden=!isAtlas||!document.body.classList.contains('is-loaded');
+  for(const button of projection.querySelectorAll('[data-map-projection]')){
+    button.setAttribute('aria-pressed',String(button.dataset.mapProjection===mode));
+  }
+  $('map-canvas').setAttribute('aria-label',mode==='globe'?globeMapLabel:flatMapLabel);
+  const status=$('layout-status');
+  projectionHintFade?.cancel();
+  projectionHintFade=null;
+  if(status?.dataset.themeCopy!=='mapReady'||pendingTheme)return;
+  // A theme change already blends the whole header and hint. For the Atlas
+  // 2D/3D buttons alone, change the instruction while its text is invisible.
+  if(!themeFade&&map?.projectionTransitioning&&status.animate&&status.textContent!==copy('mapReady')){
+    const fade=projectionHintFade=status.animate([{opacity:0,offset:1}],{duration:240,easing:'ease-in'});
+    fade.onfinish=()=>{
+      if(projectionHintFade!==fade||status.dataset.themeCopy!=='mapReady')return;
+      setCopy(status,'mapReady');
+      projectionHintFade=status.animate([{opacity:0,offset:0}],{duration:400,easing:'ease-out'});
+    };
+  }else setCopy(status,'mapReady');
+}
+function syncThemeChoices(){
+  const choice=pendingTheme?.theme??state.theme;
+  for(const button of document.querySelectorAll('[data-theme-choice]')){
+    const active=button.dataset.themeChoice===choice;
+    button.setAttribute('aria-pressed',String(active));
+    button.classList.toggle('is-active',active);
+  }
+}
+function commitTheme(theme,notify,backgroundFade=null){
+  const restoreGlobe=theme==='atlas'&&state.theme!=='atlas'&&atlasProjection==='globe'&&Boolean(map);
+  if(restoreGlobe&&backgroundFade==='in')backgroundFade='out';
+  state.theme=theme;
+  document.body.dataset.theme=theme;
+  syncThemeChoices();
+  syncProjectionControls();
+  refreshThemeCopy();
+  if(backgroundFade)map?.updateTheme({backgroundFade,openingGlobe:restoreGlobe});
+  else requestAnimationFrame(()=>map?.updateTheme());
+  if(restoreGlobe)map.setProjection('globe',{restoreView:atlasExitGameId===map.selectedId,themeSwitch:true});
+  savePreferences();
+  if(notify)toastCopy('themeActive',{theme:THEMES[theme]});
+}
+function finishThemeSwitch(mode){
+  if(mode!=='flat'||!pendingTheme)return;
+  const {theme,notify}=pendingTheme;
+  pendingTheme=null;
+  // The last globe frame has unfolded. Blend the entire destination theme now.
+  applyTheme(theme,notify);
+}
+function resumeAtlasProjection(){
+  syncThemeChoices();
+  // Reversing the fold should not briefly reveal the flat Atlas labels.
+  const changed=map.setProjection(atlasProjection,{
+    restoreView:atlasExitGameId===map.selectedId,themeSwitch:atlasProjection==='globe',
+  });
+  if(!changed)syncProjectionControls();
+}
+async function fadeThemeControls(update){
+  // Older browsers can fade the foreground around the existing terrain blend.
+  const foreground=()=>[...document.querySelectorAll('.app-header, .app-toast, #map-stage > :not([hidden])')]
+    .filter(node=>node!==map.terrainCanvas&&!node.dataset.terrainFade);
+  const outgoing=foreground().map(node=>node.animate([{opacity:0,offset:1}],{
+    duration:180,easing:'ease-in',fill:'forwards',
+  }));
+  await Promise.allSettled(outgoing.map(animation=>animation.finished));
+  for(const animation of outgoing)animation.cancel();
+  update('in');
+  const incoming=foreground().map(node=>node.animate([{opacity:0,offset:0}],{
+    duration:650,easing:'ease-in-out',
+  }));
+  await Promise.allSettled(incoming.map(animation=>animation.finished));
+}
+async function fadeTheme(theme,notify){
+  // Keep only the latest click, even if it arrives before the first capture.
+  const fade=themeFade={next:{theme,notify}};
+  function update(mode){
+    const choice=fade.next;
+    fade.next=null;
+    if(!choice||choice.theme===state.theme){
+      // Atlas can be reselected after the fold but before the browser captures it.
+      if(state.theme==='atlas'&&map.projectionMode==='flat')resumeAtlasProjection();
+      return;
+    }
+    document.body.classList.add('is-switching-theme');
+    commitTheme(choice.theme,choice.notify,mode);
+  }
+  try{
+    // A single snapshot includes the background, GPU points, canvas labels and DOM.
+    if(document.startViewTransition)await document.startViewTransition(()=>update('view')).finished;
+    else await fadeThemeControls(update);
+  }finally{
+    document.body.classList.remove('is-switching-theme');
+    themeFade=null;
+    if(fade.next&&fade.next.theme!==state.theme)applyTheme(fade.next.theme,fade.next.notify);
+  }
+}
+function applyTheme(theme,notify=false){
+  theme=Object.hasOwn(THEMES,theme)?theme:'atlas';
+  if(themeFade){
+    themeFade.next={theme,notify};
+    return;
+  }
+  if(theme==='atlas'&&pendingTheme){
+    pendingTheme=null;
+    resumeAtlasProjection();
+    return;
+  }
+  if(theme!=='atlas'&&state.theme==='atlas'&&(pendingTheme||map?.projectionMode==='globe'||map?.projectionTransitioning)){
+    if(!pendingTheme)atlasExitGameId=map.selectedId;
+    if(map.projectionMode==='globe')atlasProjection='globe';
+    pendingTheme={theme,notify};
+    syncThemeChoices();
+    map.setProjection('flat',{themeSwitch:true});
+    return;
+  }
+  const backgroundFade=theme===state.theme?null:'in';
+  if(backgroundFade==='in'&&map&&!map.reducedMotion&&(document.startViewTransition||document.body.animate)){
+    fadeTheme(theme,notify);
+    return;
+  }
+  commitTheme(theme,notify,backgroundFade);
+}
 function syncControls(){for(const input of document.querySelectorAll('[data-weight]')){const key=input.dataset.weight;input.value=state.weights[key] ?? 0;const valueText=Number(input.value)===0?'Off':`${input.value} / 100`;const label=document.querySelector(`[data-weight-value="${key}"]`);if(label)label.textContent=valueText;input.setAttribute('aria-valuetext',Number(input.value)===0?'Off':`${input.value} out of 100 relative importance`);input.style.setProperty('--range-fill',`${input.value}%`);}const p=$('popularity-weight');if(p){p.value=Math.round(state.popularityWeight*100);p.style.setProperty('--range-fill',`${p.value}%`);}if($('popularity-value'))$('popularity-value').textContent=`${Math.round(state.popularityWeight*100)}%`;document.querySelectorAll('[data-preset]').forEach(b=>{const active=b.dataset.preset===state.preset;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});}
 function syncDetailPanel(){
   const visible=Boolean(state.selected)&&($('theme-panel')?.hidden??true),panel=$('detail-panel');
@@ -168,15 +304,23 @@ function renderMapNeighbors(games){
   }
 }
 function filtersChanged(){state.filters={platform:$('platform-filter')?.value || 'all',minRating:Number($('reception-filter')?.value || 0),minYear:Number($('year-filter')?.value || 0)};map?.setFilter(g=>matchesFilters(g,state.filters));renderCounts();updateRecommendations();const active=Number(state.filters.platform!=='all')+Number(state.filters.minRating>0)+Number(state.filters.minYear>0);if($('active-filter-count')){$('active-filter-count').hidden=!active;$('active-filter-count').textContent=active;}const count=state.games.filter(g=>matchesFilters(g,state.filters)).length;if(!count)toastCopy('filtersEmpty');}
-function renderCounts(){const visible=state.games.filter(g=>matchesFilters(g,state.filters)).length;for(const id of ['catalog-count'])if($(id))$(id).textContent=state.games.length.toLocaleString();for(const id of ['visible-count','results-count'])if($(id))$(id).textContent=visible.toLocaleString();const label=$('catalog-caption');if(label)setCopy(label,'catalogCaption',{count:state.games.length.toLocaleString()});}
+function renderCounts(){
+  const total=state.games.length.toLocaleString();
+  const visible=state.games.filter(g=>matchesFilters(g,state.filters)).length.toLocaleString();
+  if($('catalog-count'))$('catalog-count').textContent=total+' games';
+  if($('about-count'))$('about-count').textContent=total;
+  for(const id of ['visible-count','results-count'])if($(id))$(id).textContent=visible;
+  const label=$('catalog-caption');if(label)setCopy(label,'catalogCaption',{count:total});
+}
 
 function cover(game,className='',lazy=true){
   const url=game.cover && /^https:\/\//.test(game.cover)?game.cover:'';
   return url?`<img class="${className}" src="${esc(url)}" alt="" ${lazy?'loading="lazy"':''} decoding="async" referrerpolicy="no-referrer">`:`<div class="${className} cover-placeholder" aria-hidden="true">${esc(game.name.slice(0,1))}</div>`;
 }
 function attachImageFallbacks(root){root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.style.opacity='0';img.parentElement?.classList.add('image-unavailable');},{once:true}));}
-function renderSelectedGame(game,{focus=true,announce=true}={}){
+function renderSelectedGame(game,{focus=true,announce=true,focusEdition=false}={}){
   if(!game)return;state.selected=game;state.showMore=false;
+  const editionGroup=game.editionGroup,title=editionGroup?.title||game.name,editionId=game.editionId??game.id;
   const reviews=(game.positive||0)+(game.negative||0),rating=game.rating;
   const generalTags=new Set(['action','adventure','rpg','strategy','simulation','casual','indie','singleplayer','single player','multiplayer','multi player','co op','online co op','local co op','2d','3d','great soundtrack','early access','free to play']);
   const tagKey=tag=>String(tag).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -196,11 +340,12 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
   const metadataSources=[...new Set([...(game.gameplayEnrichment?.evidence||[]),...(game.metadataEnrichment?.platformReviews||[]).flatMap(review=>review.sources||[]),...reviewedSources].flatMap(item=>{let url=item.sourceUrl||item.url;if(typeof url!=='string'||!/^https:\/\//.test(url))return [];const revision=item.sourceRevision||item.revision;if(/^https:\/\/en\.wikipedia\.org\//.test(url)&&Number.isSafeInteger(revision))url+=`${url.includes('?')?'&':'?'}oldid=${revision}`;return [url];}))];
   const summary=game.discoveryDescription||game.steamProductReview?.playEvidence?.summary||game.description;
   $('detail-content').innerHTML=`
-    <div class="game-hero">${cover(game,'game-cover',false)}<div class="game-hero-shade"></div><span class="game-cover-title">${esc(game.name)}</span>${themed('detailEyebrow',{},'span','class="game-hero-kicker"')}</div>
+    <div class="game-hero">${cover(game,'game-cover',false)}<div class="game-hero-shade"></div><span class="game-cover-title">${esc(title)}</span>${themed('detailEyebrow',{},'span','class="game-hero-kicker"')}</div>
     <div class="game-detail-body">
       <div class="game-eyebrow"><span>${game.year || 'Release year unavailable'}</span><span class="game-rating">${rating==null?'Reception unavailable':`${Math.round(rating)}% positive`}</span></div>
-      <h1 class="game-title">${esc(game.name)}</h1>
+      <h1 class="game-title">${esc(title)}</h1>
       <div class="game-meta">${game.developer?esc(game.developer):themed('developerFallback')}${reviews?` <span>·</span> ${format(reviews)} Steam reviews`:''}</div>
+      ${editionGroup?`<div class="game-editions" role="group" aria-label="Edition"><span>Edition</span>${editionGroup.members.map(({id,label})=>`<button type="button" data-edition-id="${esc(id)}" aria-pressed="${id===editionId}">${esc(label)}</button>`).join('')}</div>`:''}
       <div class="availability-list" aria-label="Available platforms">${(game.platforms||[]).map(p=>`<span>${esc(p)}</span>`).join('')}</div>
       <div class="tag-list">${tags.map(t=>`<span class="game-tag">${esc(t)}</span>`).join('')}</div>
       <p class="game-description">${summary?esc(summary):themed('descriptionFallback')}</p>
@@ -216,6 +361,14 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
       <div class="detail-footer">${directSteamListing?`<a href="https://store.steampowered.com/app/${Number(game.steamId)}/" target="_blank" rel="noopener noreferrer">View on Steam <span aria-hidden="true">↗</span></a>`:informationUrl?`<a href="${esc(informationUrl)}" target="_blank" rel="noopener noreferrer">Game information <span aria-hidden="true">↗</span></a>`:''}<button type="button" id="focus-game">${themed('centerGame')} <span aria-hidden="true">⌖</span></button></div>
     </div>`;
   attachImageFallbacks($('detail-content'));
+  for(const button of $('detail-content').querySelectorAll('[data-edition-id]')){
+    const id=button.dataset.editionId;
+    if(id===editionId){
+      if(focusEdition&&document.activeElement===document.body)button.focus();
+      continue;
+    }
+    button.addEventListener('click',()=>selectGame({id,name:title},{focusEdition:document.activeElement===button}));
+  }
   $('description-toggle')?.addEventListener('click',e=>{const desc=$('detail-content').querySelector('.game-description');const expanded=desc.classList.toggle('is-expanded');e.currentTarget.innerHTML=expanded?'Read less <span aria-hidden="true">↙</span>':'Read more <span aria-hidden="true">↗</span>';e.currentTarget.setAttribute('aria-expanded',String(expanded));});
   $('focus-game')?.addEventListener('click',()=>map.focusGame(game.id));
   $('more-matches')?.addEventListener('click',()=>{
@@ -226,9 +379,9 @@ function renderSelectedGame(game,{focus=true,announce=true}={}){
   renderFranchise();updateRecommendations();
   if(focus)map.focusGame(game.id);
   syncDetailPanel();
-  if($('mobile-detail-toggle'))$('mobile-detail-toggle').textContent=game.name;
+  if($('mobile-detail-toggle'))$('mobile-detail-toggle').textContent=title;
   try{history.replaceState(null,'',`${location.pathname}${location.search}#${encodeURIComponent(game.id)}`);}catch{}
-  if(announce&&$('map-announcement'))setCopy($('map-announcement'),'selectionOpened',{name:game.name});
+  if(announce&&$('map-announcement'))setCopy($('map-announcement'),'selectionOpened',{name:title});
 }
 async function updateRecommendations({expanding=false}={}){
   if(!state.selected||!state.games.length)return;
@@ -335,8 +488,11 @@ function search(query){
     searchController=new AbortController();
     try{
       const result=await catalogRequest('search',q,7,{signal:searchController.signal});if(request!==searchRequest)return;
-      searchResults=(result.games||[]).map(g=>hydrate(g));
-      root.innerHTML=searchResults.length?themed('searchCount',{count:searchResults.length},'div','class="search-heading"')+searchResults.map((g,i)=>`<button type="button" class="search-result" role="option" id="search-option-${i}" aria-selected="false" data-result-index="${i}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${g.year||''}${g.genres?.length?' · '+esc(g.genres[0]):''}</small></span><span aria-hidden="true">↗</span></button>`).join(''):themed('searchEmpty',{},'p','class="empty-state"');
+      searchResults=(result.games||[]).map(g=>g.editionGroup?g:hydrate(g));
+      root.innerHTML=searchResults.length?themed('searchCount',{count:searchResults.length},'div','class="search-heading"')+searchResults.map((g,i)=>{
+        const subtitle=g.editionGroup?g.editionGroup.members.map(({label})=>label).join(' · '):[g.year,g.genres?.[0]].filter(Boolean).join(' · ');
+        return `<button type="button" class="search-result" role="option" id="search-option-${i}" aria-selected="false" data-result-index="${i}">${cover(g)}<span><strong>${esc(g.name)}</strong><small>${esc(subtitle)}</small></span><span aria-hidden="true">↗</span></button>`;
+      }).join(''):themed('searchEmpty',{},'p','class="empty-state"');
       root.querySelectorAll('[data-result-index]').forEach(b=>b.addEventListener('click',()=>chooseSearch(Number(b.dataset.resultIndex))));attachImageFallbacks(root);
     }catch(error){if(error.name!=='AbortError'&&request===searchRequest)root.innerHTML=themed('searchFailure',{},'p','class="empty-state"');}
   },140);
@@ -344,19 +500,23 @@ function search(query){
 function chooseSearch(index){
   const game=searchResults[index];
   if(!game)return;
-  selectGame(game);
+  if(innerWidth<1000)setPanel('refine',false);
+  selectGame(game.editionId?{...game,id:game.editionId}:game);
   const input=$('search-input');
   input.value='';
   search(input.value);
   input.blur();
-  if(innerWidth<1000)setPanel('refine',false);
+  input.dispatchEvent?.(new Event('game-chosen'));
 }
 function finishOpening(layout){
   if(!openingPending)return;
   openingPending=false;
   clearTimeout(openingTimer);
   map.startEntrance(layout);
+  if(openingSelectionId&&openingSelectionId===state.selected?.id&&map.viewMode!=='manual')map.focusGame(openingSelectionId);
+  openingSelectionId=null;
   document.body.classList.add('is-loaded');
+  syncProjectionControls();
   $('map-loading')?.remove();
 }
 function applyLayout(layout){
@@ -407,16 +567,6 @@ async function runLayout(){
 }
 function resetAll(){state.weights={...DEFAULT_WEIGHTS};state.preset='balanced';state.popularityWeight=DEFAULT_POPULARITY_WEIGHT;state.filters={platform:'all',minRating:0,minYear:0};for(const id of ['platform-filter','reception-filter','year-filter'])if($(id))$(id).value=id==='platform-filter'?'all':'0';syncControls();filtersChanged();savePreferences();map.setPopularityWeight(DEFAULT_POPULARITY_WEIGHT);requestLayout();toastCopy('resetToast');}
 
-function setupSources(){
-  const dialog=$('sources-dialog');if(!dialog)return;const meta=state.meta||{};const consoleCount=state.games.filter(g=>!g.steamId).length;let content=$('sources-content');
-  if(!content){content=document.createElement('div');content.id='sources-content';dialog.appendChild(content);}
-  content.innerHTML=`<p>Explore <strong>${state.games.length.toLocaleString()} real games</strong>, including ${consoleCount.toLocaleString()} additional console and non-Steam games. Coverage spans home consoles and handhelds across generations.</p><p>Steam titles need at least ${Number(meta.minReviews)||50} reviews in the source snapshot. Console records use known genres and platforms, with sourced gameplay annotations for selected titles. Missing reception stays unrated.</p><p>Your six similarity preferences apply to catalog-wide comparisons. Popularity prioritizes established audiences among relevant matches; games without Steam reviews use a separately identified audience estimate. Related franchise installments appear separately.</p>${themed('distanceNote',{},'p')}<p>Steam snapshot: ${esc(meta.sourceDate||'See provenance')}. Open catalog records retain per-game source links and retrieval dates.</p><p><a href="https://huggingface.co/datasets/FronkonGames/steam-games-dataset" target="_blank" rel="noopener noreferrer">Steam dataset ↗</a> · <a href="https://www.wikidata.org/wiki/Wikidata:Main_Page" target="_blank" rel="noopener noreferrer">Wikidata ↗</a> · <a href="https://en.wikipedia.org/wiki/Wikipedia:About" target="_blank" rel="noopener noreferrer">Wikipedia contributors ↗</a> · <a href="./data/catalog-meta.json" target="_blank" rel="noopener noreferrer">Full provenance ↗</a></p><p>Themes are original interpretations inspired by game map aesthetics. Game titles and artwork belong to their respective owners. Checkpoint is an independent project.</p>`;
-  if(meta.consoleCoverage){const note=document.createElement('p');note.textContent=`${Number(meta.consoleCoverage.reportedConsoleOnlyCount||0).toLocaleString()} games have only console or handheld platforms listed in our sources. Release histories can be incomplete; this count is not a guarantee of exclusivity.`;content.insertBefore(note,content.children[1]||null);}
-  const summaries=meta.discoveryDescriptions||state.catalog?.discoveryDescriptions;
-  if(summaries){const note=document.createElement('p');note.textContent=`Source-linked discovery summaries cover ${Number(summaries.complete||0).toLocaleString()} of ${state.games.length.toLocaleString()} games, focusing on each game's premise and play. Original source descriptions are retained in the catalog.`;content.insertBefore(note,content.children[2]||null);}
-  if(meta.metadataEnrichment){const note=document.createElement('p');note.textContent=`Additional source-backed gameplay metadata enriches ${Number(meta.metadataEnrichment.gameplayEnrichedGames||0).toLocaleString()} games. Platform corrections cover ${Number(meta.metadataEnrichment.platformCorrectedGames||0).toLocaleString()} games. Reviewed records link their gameplay and platform evidence.`;content.appendChild(note);}
-}
-
 async function initialize(){
   applyTheme(state.theme);syncControls();
   const status=document.createElement('div');status.id='layout-status';status.className='layout-status';status.setAttribute('role','status');$('map-stage').appendChild(status);
@@ -437,11 +587,14 @@ async function initialize(){
   });
   const neighborZoom=$('map-neighbor-zoom');
   map=new GameMap($('map-canvas'),{
-    onSelect:game=>selectGame(game),
+    onSelect:game=>{if(!$('walkthrough-dialog')?.open)selectGame(game);},
     onNeighbors:renderMapNeighbors,
     onLayoutAnimation:animating=>{if(neighborZoom)neighborZoom.disabled=animating;},
+    onProjectionChange:syncProjectionControls,
+    onProjectionSettled:finishThemeSwitch,
     onCamera:camera=>{if($('zoom-value'))$('zoom-value').textContent=`${Math.round(camera.zoom*100)}%`;},
   });
+  installSkywriting(document.querySelector('.brand-symbol'), (symbol, drawing) => playSkywriting(symbol, drawing, map));
   $('map-neighbors')?.addEventListener('toggle',event=>{
     if(!event.currentTarget.open)map.setNeighborPreview(null);
     positionMapNeighbors();
@@ -461,14 +614,29 @@ async function initialize(){
       if(element)observer.observe(element);
     }
   }
-  $('map-canvas').setAttribute('aria-label','Interactive game similarity map. Drag to pan. Pinch, scroll, or use plus and minus to zoom. Use search to select any game.');
+  syncProjectionControls();
   $('map-canvas').tabIndex=0;
+  const projection=$('map-projection');
+  for(const button of projection?.querySelectorAll('[data-map-projection]')??[]){
+    button.addEventListener('click',()=>{
+      if(projection.hidden||state.theme!=='atlas')return;
+      if(themeFade)themeFade.next=null;
+      const mode=button.dataset.mapProjection;
+      if(pendingTheme){
+        pendingTheme=null;
+        atlasProjection=mode;
+        resumeAtlasProjection();
+        return;
+      }
+      if(map.setProjection(mode)||map.projectionMode===mode)atlasProjection=mode;
+    });
+  }
   for(const theme of document.querySelectorAll('[data-theme-choice]'))theme.addEventListener('click',()=>applyTheme(theme.dataset.themeChoice,true));
   $('refine-toggle')?.addEventListener('click',()=>setPanel('refine'));
   $('themes-toggle')?.addEventListener('click',()=>setPanel('theme'));
   $('close-refine')?.addEventListener('click',()=>setPanel('refine',false));
   $('close-themes')?.addEventListener('click',()=>setPanel('theme',false));
-  $('zoom-in')?.addEventListener('click',()=>map.zoom(1.4));$('zoom-out')?.addEventListener('click',()=>map.zoom(1/1.4));$('reset-view')?.addEventListener('click',()=>map.resetView());
+  $('zoom-in')?.addEventListener('click',()=>map.zoom(1.4));$('zoom-out')?.addEventListener('click',()=>map.zoom(1/1.4));$('reset-view')?.addEventListener('click',()=>map.resetView(true,true));
   $('reset-filters')?.addEventListener('click',resetAll);
   for(const input of document.querySelectorAll('[data-weight]'))input.addEventListener('input',()=>{state.weights[input.dataset.weight]=Number(input.value);state.preset='custom';syncControls();clearTimeout(rankingTimer);rankingTimer=setTimeout(updateRecommendations,60);savePreferences();requestLayout();});
   $('popularity-weight')?.addEventListener('input',e=>{state.popularityWeight=Number(e.target.value)/100;syncControls();map.setPopularityWeight(state.popularityWeight);clearTimeout(rankingTimer);rankingTimer=setTimeout(updateRecommendations,60);savePreferences();});
@@ -514,7 +682,11 @@ async function initialize(){
   document.addEventListener('click',event=>{
     if(!event.target.closest('.search-wrap')&&!event.target.closest('.search-container')&&!event.target.closest('#search-results')&&event.target!==searchInput)dismissSearchResults();
   });
-  document.addEventListener('keydown',e=>{if($('walkthrough-dialog')?.open)return;if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}});
+  document.addEventListener('keydown',e=>{
+    if($('walkthrough-dialog')?.open||$('sources-dialog')?.open)return;
+    if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}
+    if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}
+  });
   $('sources-button')?.addEventListener('click',()=>{$('sources-dialog')?.showModal();});
   $('close-sources')?.addEventListener('click',()=>$('sources-dialog')?.close());
   $('sources-dialog')?.addEventListener('click',e=>{if(e.target===$('sources-dialog'))$('sources-dialog').close();});
@@ -525,20 +697,23 @@ async function initialize(){
     state.catalog=await readJson('./runtime-manifest.json',{cache:'no-cache'});
     catalogClient=new CatalogClient(state.catalog);
     addEventListener('pagehide',event=>{if(!event.persisted)catalogClient.dispose();});
-    const results=await Promise.allSettled([readJson(state.catalog.indexUrl),fetch(state.catalog.mapUrl).then(r=>{if(!r.ok)throw Error('Map coordinates unavailable');return r.arrayBuffer();}),readJson(state.catalog.metaUrl||'./data/catalog-meta.json')]);
-    if(results[0].status!=='fulfilled')throw results[0].reason;if(results[1].status!=='fulfilled')throw results[1].reason;
-    const index=results[0].value;
+    const [index,coordinates]=await Promise.all([
+      readJson(state.catalog.indexUrl),
+      fetch(state.catalog.mapUrl).then(r=>{if(!r.ok)throw Error('Map coordinates unavailable');return r.arrayBuffer();}),
+    ]);
     state.games=index.rows.map(row=>{const game=Object.fromEntries(index.columns.map((key,i)=>[key,row[i]]));if(!game.cover&&game.steamId)game.cover=`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${game.steamId}/header.jpg`;gameById.set(game.id,game);return game;});
-    baseCoordinates=new Float32Array(results[1].value);
+    baseCoordinates=new Float32Array(coordinates);
     if(state.games.length!==state.catalog.count||baseCoordinates.length!==state.games.length*2||!baseCoordinates.every(Number.isFinite))throw Error('The map and catalog versions do not match. Please reload.');
-    state.meta=results[2].status==='fulfilled'?results[2].value:null;
     baseLayout={positions:positionsFor(baseCoordinates),regions:state.catalog.regions||[],registeredBackgrounds:state.catalog.registeredBackgrounds};
     map.setData(state.games,baseLayout,{opening:true});
     if(state.filters.platform!=='all'||state.filters.minRating>0||state.filters.minYear>0)map.setFilter(g=>matchesFilters(g,state.filters));
-    map.setPopularityWeight(state.popularityWeight);renderCounts();setupSources();
+    map.setPopularityWeight(state.popularityWeight);renderCounts();
     let requestedId='';try{requestedId=decodeURIComponent(location.hash.slice(1));}catch{}
     const initial=gameById.get(requestedId);
-    if(initial)selectGame(initial,{focus:false,announce:false});
+    if(initial){
+      openingSelectionId=initial.id;
+      selectGame(initial,{focus:false,announce:false});
+    }
     clearTimeout(layoutTimer);
     openingPending=true;
     if(weightKey(state.weights)===weightKey(DEFAULT_WEIGHTS)){finishOpening();setStatus('mapReady');}

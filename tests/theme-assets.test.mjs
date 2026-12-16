@@ -5,9 +5,10 @@ import crypto from 'node:crypto';
 import {inflateSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {THEME_COPY} from '../dist/theme-copy.js';
-import {RASTER_THEMES,RASTER_ASSETS,HALLOWNEST_ASSETS,ThemeCartography} from '../dist/theme-cartography.js';
+import {RASTER_THEMES,RASTER_ASSETS,ThemeCartography} from '../dist/theme-cartography.js';
 import {CLASSIC_THEMES,CLASSIC_BACKGROUND_ASSETS,ClassicCartography} from '../dist/classic-cartography.js';
 import {ATLAS_BACKGROUND_ASSET,AtlasBackground} from '../dist/atlas-background.js';
+import {GALAXY_BACKGROUND_ASSET,GalaxyBackground} from '../dist/galaxy-background.js';
 import * as themeIconModule from '../dist/theme-icons.js';
 const {ThemeIcons,THEME_ICON_ASSETS,THEME_ICON_LAYOUTS,THEME_POI_ASSETS={}}=themeIconModule;
 
@@ -72,7 +73,7 @@ for(const theme of Object.keys(THEME_COPY)){
     assert(licensedFamilies.has(family),`${theme} ${variable} must use a bundled licensed family`);
   }
 }
-assert.equal(Object.keys(THEME_COPY).length,8,'All eight map themes need typography');
+assert.equal(Object.keys(THEME_COPY).length,9,'All nine map themes need typography');
 
 // Exercise the actual lazy loader for each theme and verify production assets.
 const requested=[];let loadingTheme;
@@ -83,53 +84,70 @@ for(const theme of RASTER_THEMES){
   loadingTheme=theme;const start=requested.length;terrain.setTheme(theme);
   assert.deepEqual(requested.slice(start).map(asset=>asset.url),[RASTER_ASSETS[theme]],`${theme} must request its own artwork once`);
 }
-loadingTheme='hallownest';terrain.setTheme(loadingTheme);
-const pendingScene={theme:loadingTheme,camera:{x:0,y:0,zoom:1}};
-for(const [width,height] of [[1440,900],[390,844],[320,568],[1874,921],[900,900]]){
-  assert.equal(terrain.drawBackground({}, {...pendingScene,width,height}),false,'Loading background images must not draw');
-  assert.equal(requested.length,6,'Every viewport orientation must reuse the same pair of Hallownest artwork requests');
-}
 const classic=new ClassicCartography({imageFactory});
 classic.setBaseline([{x:-100,y:-100,region:0},{x:100,y:100,region:1}]);
 for(const theme of CLASSIC_THEMES){loadingTheme=theme;classic.setTheme(theme);}
 const atlas=new AtlasBackground({imageFactory});
 loadingTheme='atlas';atlas.loadImage({theme:loadingTheme});
-const backgroundURLs={...RASTER_ASSETS,...CLASSIC_BACKGROUND_ASSETS,atlas:ATLAS_BACKGROUND_ASSET};
-const illustrated=requested.filter(asset=>asset.theme!=='hallownest');
-assert.equal(illustrated.length,7,'Each other theme must request its approved background');
-assert.deepEqual(Object.fromEntries(illustrated.map(({theme,url})=>[theme,url])),backgroundURLs);
-assert.deepEqual(requested.filter(asset=>asset.theme==='hallownest').map(asset=>asset.url),Object.values(HALLOWNEST_ASSETS));
+{
+  const image=imageFactory(),plates=[];
+  let redraws=0;
+  const galaxy=new GalaxyBackground({imageFactory:()=>image,redraw:()=>redraws++});
+  const view={save(){},restore(){},drawImage(){},fillRect(){}};
+  const brush={
+    drawImage(...args){plates.push(args);},
+    createRadialGradient(){return {addColorStop(){}};},
+    scale(){},translate(){},beginPath(){},ellipse(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},
+  };
+  globalThis.document={createElement(){return {getContext:()=>brush};}};
+  const map={theme:'atlas',width:1440,height:900,camera:{x:0,y:0,zoom:1},overviewZoom:1,dpr:2};
+  galaxy.draw(view,map);
+  assert.equal(requested.length,7,'Mass Effect must load only when selected');
+  loadingTheme=map.theme='galaxy';
+  galaxy.draw(view,map);
+  assert.equal(plates.length,0,'The chart must wait for the galaxy image to load');
+  Object.assign(image,{naturalWidth:1586,naturalHeight:992});
+  galaxy.draw(view,map);
+  assert.equal(plates.length,0,'A partially downloaded WebP can have dimensions before it can be painted');
+  image.onload();
+  assert.equal(redraws,1,'Decoding the active chart must trigger a redraw');
+  for(const [width,height] of [[1440,900],[390,844],[320,568],[1874,921],[900,900]]){
+    Object.assign(map,{width,height});
+    const before=plates.length;
+    galaxy.draw(view,map);
+    const [source,x,y,w,h]=plates.at(-1);
+    assert.equal(source,image);
+    assert(x<=0 && y<=0 && x+w>=width-1e-6 && y+h>=height-1e-6,'The galaxy must fill the viewport');
+    assert(Math.abs(w/h-1586/992)<1e-8,'Mass Effect must preserve the original proportions');
+    map.camera.zoom=16;
+    galaxy.draw(view,map);
+    assert.equal(plates.length,before+1,'A zoom must reuse the existing chart');
+    map.camera.zoom=1;
+  }
+  galaxy.destroy();
+  assert.equal(image.onload,null,'Destroy must detach callbacks');
+  assert.equal(image.onerror,null,'Destroy must detach the retry handler');
+  delete globalThis.document;
+}
+const backgroundURLs={...RASTER_ASSETS,...CLASSIC_BACKGROUND_ASSETS,atlas:ATLAS_BACKGROUND_ASSET,galaxy:GALAXY_BACKGROUND_ASSET};
+assert.equal(requested.length,8,'Each illustrated theme must request its background only once');
+assert.deepEqual(Object.fromEntries(requested.map(({theme,url})=>[theme,url])),backgroundURLs);
+assert.deepEqual(Object.keys(THEME_COPY).filter(theme=>!(theme in backgroundURLs)),['tsushima'],'Tsushima paints its landscape on canvas');
 assert.equal(new Set(requested.map(asset=>asset.url)).size,requested.length,'Map images must be distinct local assets');
-const {approved_expansion:{assets},hallownest_generated_map:mapSource}=JSON.parse(copied('theme-assets/prompts.json'));
-for(const {theme,url} of illustrated){
+const {approved_expansion:{assets}}=JSON.parse(copied('theme-assets/prompts.json'));
+for(const {theme,url} of requested){
   const relative=path.relative(source,localPath(source,url)),bytes=copied(relative);
   assert.equal(bytes.toString('ascii',0,4),'RIFF',`${url} container`);
   assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',`${url} opaque WebP image`);
   assert.deepEqual([...bytes.subarray(23,26)],[157,1,42],`${url} frame signature`);
   const dimensions=[bytes.readUInt16LE(26)&0x3fff,bytes.readUInt16LE(28)&0x3fff];
-  assert.deepEqual(dimensions,[1536,1024],`${url} must retain the approved native resolution`);
+  assert.deepEqual(dimensions,theme==='galaxy'?[1586,992]:[1536,1024],`${url} must retain the approved native resolution`);
   assert.deepEqual(assets[theme].dimensions,dimensions);
   assert.equal(assets[theme].file,path.basename(url));
   assert.equal(assets[theme].sha256,sha(bytes),`${url} must match the approved encoding`);
   assert.match(assets[theme].previewSha256,/^[a-f0-9]{64}$/,'Track the exact source preview');
   assert(assets[theme].brief.length>70,`${url} needs a descriptive generation brief`);
 }
-const sceneSource=JSON.parse(copied('theme-assets/hallownest-greenpath-provenance.json'));
-const scene=copied(`theme-assets/${sceneSource.file}`);
-assert.equal(path.basename(HALLOWNEST_ASSETS.scene),sceneSource.file);
-assert.equal(sceneSource.rights_holder,'Team Cherry');
-assert.deepEqual([scene.readUInt32BE(16),scene.readUInt32BE(20)],sceneSource.dimensions);
-assert.equal(sha(scene),sceneSource.sha256,'Greenpath must retain its original screenshot bytes');
-assert.equal(path.basename(HALLOWNEST_ASSETS.regions),mapSource.file);
-assert.equal(mapSource.scene_provenance,'hallownest-greenpath-provenance.json');
-assert(mapSource.brief.length>70,'The generated map needs a descriptive generation brief');
-const mapArt=copied(`theme-assets/${mapSource.file}`),mapPixels=rgbaAlphaInfo(mapArt);
-assert.equal(sha(mapArt),mapSource.sha256,'The local PNG must match its generated artwork record');
-assert.deepEqual([mapPixels.width,mapPixels.height],mapSource.dimensions);
-const mapArea=mapPixels.width*mapPixels.height;
-assert(mapPixels.transparent>mapArea*.1,'The map overlay must leave clear space for Greenpath');
-assert(mapPixels.filled.reduce((total,count)=>total+count,0)>mapArea*.01,'The map overlay must contain visible chambers');
-for(const base of [source,client])for(const file of ['hallownest-regions.svg','hallownest-map.webp','hallownest-backdrop.png','hallownest-scene-landscape.png','hallownest-scene-portrait.png','hallownest-voidheart.png'])assert(!fs.existsSync(path.join(base,`theme-assets/${file}`)),'Retired backgrounds must remain outside the deployment');
 terrain.destroy();classic.destroy();atlas.destroy();
 
 // Decode alpha samples so an opaque PNG cannot pass as transparent artwork.
@@ -212,6 +230,12 @@ for(const theme of Object.keys(THEME_ICON_ASSETS)){
     assert.equal(path.basename(record.output),path.basename(url));assert.deepEqual([record.width,record.height],[info.width,info.height]);
     assert(typeof prompt==='string'&&prompt.length>100,'Retained Atlas sheet must preserve its original generation prompt');
     if(record.sha256)assert.equal(sha(bytes),record.sha256,'Atlas sheet provenance hash');
+  }else if(theme==='galaxy'||theme==='tsushima'){
+    assert.equal(url,`./theme-assets/icons/${theme}.svg`);
+    const artwork=copied(url.slice(2)).toString();
+    assert.match(artwork,/<svg\b[^>]*\bviewBox=/);
+    assert.match(artwork,/<path\b/);
+    assert.doesNotMatch(artwork,/<(?:script|image|foreignObject)\b/i,'Custom emblems should be standalone vectors');
   }else{
     const record=verifyNativeIcon(url,theme,'emblem');
     const manifest=nativeSources.find(manifest=>manifest.primary?.[theme]);
@@ -224,6 +248,7 @@ for(const theme of Object.keys(THEME_ICON_ASSETS)){
 iconLoader.destroy();
 for(const entry of fs.readdirSync(path.join(source,'theme-assets/native-icons'),{withFileTypes:true})){
   assert(entry.isFile(),'Native icon assets should be regular deployment files');
+  if(entry.name.startsWith('hallownest-'))continue;
   copied(`theme-assets/native-icons/${entry.name}`);
 }
 
@@ -245,8 +270,9 @@ assert(fontStyle>classicStyle,'Theme fonts must load after the classic styles to
 assert(styleNames.includes('theme-icons.css'),'The theme picker must load its game icon styles');
 const iconCSS=copied('theme-icons.css').toString(),iconURLs=[...iconCSS.matchAll(/url\(([^)]+)\)/g)].map(([,url])=>url.replace(/^['"]|['"]$/g,''));
 const menuAssets={...THEME_ICON_ASSETS,...menuOverrides};
-assert.deepEqual([...new Set(iconURLs)].sort(),Object.values(menuAssets).sort(),'Picker previews must use the two compact native replacements and preserve the other six theme icons');
-const previewClasses={atlas:'atlas','night-city':'night',frontier:'frontier',wasteland:'wasteland','elden-ring':'elden-ring',sheikah:'sheikah',skyrim:'skyrim',hallownest:'hallownest'};
+assert.deepEqual([...new Set(iconURLs)].sort(),Object.values(menuAssets).sort(),'Picker previews must match each theme emblem or its compact menu replacement');
+const previewClasses={atlas:'atlas','night-city':'night',frontier:'frontier',wasteland:'wasteland','elden-ring':'elden-ring',sheikah:'sheikah',skyrim:'skyrim',galaxy:'galaxy',tsushima:'tsushima'};
+assert.deepEqual([...html.matchAll(/data-theme-choice="([^"]+)"/g)].map(m=>m[1]).sort(),Object.keys(previewClasses).sort(),'The picker must offer all active themes exactly once');
 const iconRules=[...iconCSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
 for(const [theme,className] of Object.entries(previewClasses)){
   const declaration=iconRules.filter(([,selector])=>selector.split(',').some(part=>part.trim()===`.theme-preview-${className}`)).at(-1)?.[2];
@@ -266,8 +292,7 @@ function inspectModule(url,from=source){
 const entry=[...html.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g)];
 assert(entry.length>0,'Production needs a module entry point');
 for(const [,url] of entry)inspectModule(url);
-for(const required of ['theme-copy.js','theme-cartography.js','classic-cartography.js','theme-icons.js','raster-clarity.js','map-bounds.js','registered-background.js'])assert(reachable.has(required),`${required} must be reachable from the production entry point`);
-assert(!reachable.has('hallownest-geometry.js'),'Retired generated-room geometry must not remain in the production module graph');
+for(const required of ['theme-copy.js','theme-cartography.js','classic-cartography.js','theme-icons.js','raster-clarity.js','map-bounds.js','registered-background.js','galaxy-background.js','tsushima-background.js','theme-waypoints.js'])assert(reachable.has(required),`${required} must be reachable from the production entry point`);
 
 const registeredSource=path.join(source,'theme-assets/registered/manifest.json');
 if(fs.existsSync(registeredSource)){
@@ -279,14 +304,15 @@ if(fs.existsSync(registeredSource)){
     assert.deepEqual(manifest.registeredBackgrounds,{...descriptor,themes:Object.fromEntries(
       Object.entries(descriptor.themes).map(([theme,url])=>[theme,`${url}?v=${manifest.version}`]),
     )},'The runtime must attach the theme sheets for the exact packed map');
-    assert.deepEqual(Object.keys(descriptor.themes).sort(),Object.keys(previewClasses).sort());
+    const registeredThemes=Object.keys(previewClasses).filter(theme=>theme!=='galaxy'&&theme!=='tsushima');
+    assert.deepEqual(Object.keys(descriptor.themes).sort(),registeredThemes.sort());
     const artworkHashes=new Set();
     for(const url of Object.values(descriptor.themes)){
       const bytes=copied(url.slice(2));
       assert.equal(bytes.toString('ascii',8,12),'WEBP','Each registered style must have a WebP sheet');
       artworkHashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
     }
-    assert.equal(artworkHashes.size,8,'All eight themes must have distinct registered artwork');
+    assert.equal(artworkHashes.size,registeredThemes.length,'Registered sheets must be distinct');
   }else assert.equal(manifest.registeredBackgrounds,undefined,'A mismatched theme sheet must fall back to the scenic backgrounds');
 }
 
@@ -294,6 +320,7 @@ if(fs.existsSync(registeredSource)){
 let totalBytes=0;
 function countFiles(directory){
   for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+    assert(!/^hallownest[-.]/.test(entry.name),`Retired theme resources must not ship: ${entry.name}`);
     const filename=path.join(directory,entry.name);
     if(entry.isDirectory())countFiles(filename);
     else{assert(entry.isFile(),`Unsupported deployment entry: ${filename}`);totalBytes+=fs.statSync(filename).size;}
@@ -302,4 +329,4 @@ function countFiles(directory){
 countFiles(client);countFiles(path.join(source,'.openai'));
 totalBytes+=fs.statSync(path.join(root,'.openai/hosting.json')).size;
 assert(totalBytes<=256*1024*1024,`Expanded deployment exceeds the 256 MiB hosting limit: ${totalBytes} bytes`);
-console.log(`Theme asset checks passed: 8 licensed font mappings, ${listedFonts.size} font files, ${requested.length} map images, 7 original game emblems, 2 compact native menu replacements and the retained Atlas sheet with provenance, production module/CSS integration, and ${(totalBytes/1024/1024).toFixed(2)} MiB expanded deployment.`);
+console.log(`Theme asset checks passed: 9 licensed font mappings, ${listedFonts.size} font files, ${requested.length} map images, 6 native game emblems, 2 custom vector emblems, 2 compact native menu replacements and the retained Atlas sheet with provenance, production module/CSS integration, and ${(totalBytes/1024/1024).toFixed(2)} MiB expanded deployment.`);

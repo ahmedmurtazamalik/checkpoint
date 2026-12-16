@@ -11,12 +11,11 @@ import numpy as np
 from PIL import Image, ImageColor, ImageDraw
 from scipy import ndimage
 from scipy.sparse.csgraph import minimum_spanning_tree
-from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
 
 THEMES = ('atlas', 'night-city', 'frontier', 'wasteland', 'elden-ring',
-          'sheikah', 'skyrim', 'hallownest')
+          'sheikah', 'skyrim')
 ROOT = Path(__file__).resolve().parents[1]
 FIELD_PIXELS = 480
 SHEET_PIXELS = 1920
@@ -67,7 +66,6 @@ class Chart:
                 if len(points) >= 40:
                     break
         self.districts = self.to_pixels(np.asarray(points))
-        self.games = self.to_pixels(coordinates)
         self.connections = self.links(self.districts)
 
     @property
@@ -118,70 +116,6 @@ def night_city(chart):
     return image
 
 
-def hallownest(chart):
-    neighborhoods = cKDTree(chart.games).query_ball_point(chart.districts, 86)
-    # Nearby rooms share a palette. These anchors assign color without moving any geometry.
-    palette = (
-        ((.34, .28), '#498f7c', '#9adcb1'),
-        ((.69, .16), '#467e9d', '#8fd7ee'),
-        ((.60, .43), '#7656a2', '#c8a7ec'),
-        ((.84, .61), '#a25877', '#e8a8c8'),
-        ((.22, .71), '#a06a42', '#e8bc84'),
-        ((.58, .85), '#737f45', '#d1da96'),
-    )
-    palette_sites = [site for site, _, _ in palette]
-    zones = np.argmin(cdist(chart.districts / chart.size, palette_sites), axis=1) + 1
-    floor_colors = np.array([ImageColor.getrgb(floor) for _, floor, _ in palette], dtype=np.uint8)
-    wall_colors = np.array([ImageColor.getrgb(wall) for _, _, wall in palette], dtype=np.uint8)
-    plan = Image.new('L', chart.size)
-    topology = ImageDraw.Draw(plan)
-    for index, (i, j) in enumerate(chart.connections):
-        x, y = chart.districts[i]
-        ex, ey = chart.districts[j]
-        if index % 2:
-            bend = round((x+ex) / 2 / 4) * 4
-            route = [(x, y), (bend, y), (bend, ey), (ex, ey)]
-        else:
-            bend = round((y+ey) / 2 / 4) * 4
-            route = [(x, y), (x, bend), (ex, bend), (ex, ey)]
-        width = 13 if min(len(neighborhoods[i]), len(neighborhoods[j])) >= 120 else 9
-        topology.line(route, width=width, fill=int(zones[j]))
-    rooms = Image.new('1', chart.size)
-    room_mask = ImageDraw.Draw(rooms)
-    rng = np.random.default_rng(7429)
-    for center, neighbors, zone in zip(chart.districts, neighborhoods, zones, strict=True):
-        x, y = center.astype(int)
-        # The local game footprint determines how far the galleries extend.
-        # Quantiles give crowded neighborhoods space without chasing their outliers.
-        extent = np.ptp(np.quantile(chart.games[neighbors], [.14, .86], axis=0), axis=0) if neighbors else (0, 0)
-        density = min(1, np.log1p(len(neighbors)) / np.log1p(750))
-        rx = int(np.clip(extent[0] * .51 + 25 * density, 34, 87))
-        ry = int(np.clip(extent[1] * .42 + 15 * density, 20, 54))
-        tower = int(rng.integers(rx // 5, rx // 2 + 1))
-        room = [(x-rx, y-ry//2), (x-rx*3//4, y-ry//2), (x-rx*3//4, y-ry*3//4),
-                (x-tower, y-ry*3//4), (x-tower, y-ry), (x+rx//3, y-ry), (x+rx//3, y-ry//2),
-                (x+rx, y-ry//2), (x+rx, y+ry//3), (x+rx*3//4, y+ry//3), (x+rx*3//4, y+ry*2//3),
-                (x+rx//4, y+ry*2//3), (x+rx//4, y+ry), (x-rx//2, y+ry), (x-rx//2, y+ry//2), (x-rx, y+ry//2)]
-        topology.polygon(room, fill=int(zone))
-        room_mask.polygon(room, fill=1)
-
-    zone_pixels = np.asarray(plan)
-    interior = zone_pixels > 0
-    pixels = np.zeros((*zone_pixels.shape, 4), dtype=np.uint8)
-    pixels[interior, :3] = floor_colors[zone_pixels[interior] - 1]
-    pixels[interior, 3] = np.where(np.asarray(rooms)[interior], 91, 61)
-
-    # Stroke the connected footprint so corridors open into rooms without a wall at the doorway.
-    shadow = ndimage.binary_dilation(interior, iterations=7) & ~interior
-    pixels[shadow] = (17, 22, 34, 182)
-    walls = ndimage.binary_dilation(interior, iterations=5) & ~interior
-    nearest_y, nearest_x = ndimage.distance_transform_edt(~interior, return_distances=False, return_indices=True)
-    wall_zones = zone_pixels[nearest_y[walls], nearest_x[walls]]
-    pixels[walls, :3] = wall_colors[wall_zones - 1]
-    pixels[walls, 3] = 217
-    return Image.fromarray(pixels)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client', type=Path, default=ROOT / 'dist/client')
@@ -194,11 +128,10 @@ def main():
         raise ValueError('Expected finite coordinates for every game in the packed map')
     chart = Chart(coordinates, packed['regions'])
     args.output.mkdir(parents=True, exist_ok=True)
-    custom_artwork = {'night-city': night_city, 'hallownest': hallownest}
     routes = {}
     for theme in THEMES:
         file = args.output / f'{theme}.webp'
-        artwork = custom_artwork[theme](chart) if theme in custom_artwork else chart.routes(*TRAIL_STYLES[theme])
+        artwork = night_city(chart) if theme == 'night-city' else chart.routes(*TRAIL_STYLES[theme])
         encoded = BytesIO()
         artwork.save(encoded, 'WEBP', lossless=True, method=4)
         publish(file, encoded.getbuffer())

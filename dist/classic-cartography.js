@@ -1,6 +1,6 @@
 // Registered map illustrations and vector details for the three classic themes.
 // This layer is decorative: it never moves games or participates in matching.
-import {baselineBounds,clippedImageRect} from './theme-cartography.js?v=16';
+import {baselineBounds,clippedImageRect,decorativeBaselineBounds} from './theme-cartography.js?v=17';
 import {rasterDetailOpacity} from './raster-clarity.js?v=2';
 import {mapNavigationBounds} from './map-bounds.js?v=2';
 const TAU=Math.PI*2;
@@ -45,13 +45,16 @@ export function nightCityDetailOpacity(zoom,referenceZoom){
   return 1-t*t*(3-2*t);
 }
 
-function expandCityWorld(previous,required,aspect){
-  if(!previous)return required;
+function expandCityWorld(previous,required,aspect,centerX){
   const epsilon=1e-8;
-  if(required.x>=previous.x-epsilon&&required.y>=previous.y-epsilon&&required.x+required.width<=previous.x+previous.width+epsilon&&required.y+required.height<=previous.y+previous.height+epsilon)return previous;
-  const minX=Math.min(previous.x,required.x),minY=Math.min(previous.y,required.y),maxX=Math.max(previous.x+previous.width,required.x+required.width),maxY=Math.max(previous.y+previous.height,required.y+required.height);
-  const height=Math.max(maxY-minY,(maxX-minX)/aspect),width=height*aspect;
-  return {x:(minX+maxX-width)/2,y:(minY+maxY-height)/2,width,height};
+  if(previous&&required.x>=previous.x-epsilon&&required.y>=previous.y-epsilon&&required.x+required.width<=previous.x+previous.width+epsilon&&required.y+required.height<=previous.y+previous.height+epsilon)return previous;
+  // Panel changes can require more scenery on one side. Expand both sides
+  // equally so the order in which panels open cannot move the artwork.
+  const halfWidth=Math.max(centerX-required.x,required.x+required.width-centerX,(previous?.width??0)/2);
+  const minY=Math.min(previous?.y??Infinity,required.y);
+  const maxY=Math.max(previous?previous.y+previous.height:-Infinity,required.y+required.height);
+  const height=Math.max(maxY-minY,2*halfWidth/aspect),width=height*aspect;
+  return {x:centerX-width/2,y:(minY+maxY-height)/2,width,height};
 }
 
 const elevation=(u,v)=>Math.sin(u*8.1+v*1.7)*.32+Math.cos(v*11.2-u*2.5)*.25+Math.sin(u*19+v*13)*.10+Math.cos(u*31-v*23)*.035;
@@ -95,7 +98,9 @@ function strokeFeatures(ctx,map,features,view){ctx.beginPath();for(const shape o
 
 export class ClassicCartography{
   constructor({redraw=()=>{},imageFactory=()=>typeof Image==='function'?new Image():null}={}){this.theme='atlas';this.bounds=null;this.cache=new Map();this.redraw=redraw;this.imageFactory=imageFactory;this.images=new Map();this.destroyed=false;}
-  setBaseline(nodes){this.bounds=baselineBounds(nodes);this.cache.clear();this.ensureGeometry();}
+  setBaseline(nodes,centerX=decorativeBaselineBounds(nodes)?.x){
+    this.bounds=baselineBounds(nodes);this.centerX=centerX;this.cache.clear();this.ensureGeometry();
+  }
   setTheme(theme){this.theme=theme;if(CLASSIC_BACKGROUND_ASSETS[theme])this.ensureImage(theme);this.ensureGeometry();}
   ensureGeometry(){if(!this.bounds||this.cache.has(this.theme))return;if(this.theme==='night-city')this.cache.set(this.theme,{kind:'bitmap',bounds:this.bounds,frame:frameFor(this.bounds)});else if(this.theme==='wasteland')this.cache.set(this.theme,buildWastelandGeometry(this.bounds));}
   ensureImage(theme){
@@ -131,14 +136,14 @@ export class ClassicCartography{
     if(map.navigationBounds&&map.minimumZoom&&map.availableRect){
       const minimum=map.minimumZoom(),navigation=map.navigationBounds(),rect=map.availableRect(),required=nightCityNavigationWorldBounds(navigation,rect,map.width,map.height,minimum,aspect);
       if(required){
-        g.world=expandCityWorld(g.world,required,aspect);
+        g.world=expandCityWorld(g.world,required,aspect,this.centerX);
         // A smaller final layout can center a previously scrollable axis.
         // Reserve that final canvas view at animation start to avoid a jump
         // in the artwork when the starting positions are released.
         if(map.layoutAnimating){
           if(g.animationNavigation!==navigation){g.animationNavigation=navigation;g.finalNavigation=mapNavigationBounds(map.nodes||[]);}
           const final=nightCityNavigationWorldBounds(g.finalNavigation,rect,map.width,map.height,minimum,aspect);
-          if(final)g.world=expandCityWorld(g.world,final,aspect);
+          if(final)g.world=expandCityWorld(g.world,final,aspect,this.centerX);
         }
         world=g.world;referenceZoom=map.zoomOutBounds&&map.overviewCamera?map.overviewCamera(map.zoomOutBounds).zoom:minimum;
       }

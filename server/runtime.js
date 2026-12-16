@@ -1,9 +1,43 @@
 import {hasEditionQualifier} from '../dist/ranking-policy.js';
+import {searchAliases} from '../dist/search-aliases.js';
 import {decodeFeatures,FACTOR_NAMES,normalize,shardFor} from './packed-format.js';
 import {similarityEvidence,similarityReasonTerm,similarityConfidence,similarityEvidenceSupport,similarityRankingScore} from '../dist/similarity-scoring.js';
 import {DEFAULT_EMBEDDING_WEIGHT,createEmbeddingIndex,embeddingSimilarity,blendSimilarity} from '../dist/similarity-embeddings.js';
 
 const normalizeSearch=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+
+function normalizeSearchTitle(value) {
+  return normalizeSearch(value
+    .replace(/[™®©]/g,'')
+    .replace(/(?<=\p{L})['’](?=\p{L})/gu,'')
+    .replace(/(?<![\p{L}\p{N}])(?:\p{L}\.\s*)+\p{L}(?![\p{L}\p{N}])/gu,initials=>initials.replace(/[.\s]/g,'')));
+}
+
+function findSearchAlias(query) {
+  for(let end=query.length;end>0;end=query.lastIndexOf(' ',end-1)){
+    const prefix=query.slice(0,end);
+    const titles=searchAliases.get(prefix.replaceAll(' ',''));
+    if(titles)return {prefix,titles};
+  }
+  return null;
+}
+
+const EXACT_TITLE_SCORE=100;
+
+function createTitleMatcher(query,aliasTitle) {
+  // The expansion is a complete phrase, even if a suffix is still being typed.
+  const aliasPattern=aliasTitle&&new RegExp(`(?:^| )${aliasTitle}(?: |$)`);
+  const words=query.split(' ').map(word=>` ${word}`);
+  return name=>{
+    if(aliasPattern&&!aliasPattern.test(name))return 0;
+    if(name===query)return EXACT_TITLE_SCORE;
+    if(name.startsWith(query))return 60;
+    if(name.includes(query))return 35;
+    const title=` ${name}`;
+    return words.every(word=>title.includes(word))?20:0;
+  };
+}
+
 export class ApiError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const finite=(value,name,min,max)=>{if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)throw new ApiError(`${name} must be between ${min} and ${max}`);return value;};
 const list=value=>Array.isArray(value)?value:value?[value]:[];
@@ -76,7 +110,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   }
   const scoringParts=config.featureParts.filter(part=>part.scoring);
   await readParts(config.featureParts.filter(part=>!part.scoring));
-  const {rows,dictionaries,vocabulary,termLabels}=await serverIndexPromise;
+  const {rows,dictionaries,vocabulary,termLabels,editionGroups:reviewedEditionGroups={}}=await serverIndexPromise;
   if(!Array.isArray(rows)||rows.length!==config.schema.count||rows.length!==config.manifest.count
     ||!rows.every(row=>Array.isArray(row)&&typeof row[0]==='string'&&typeof row[1]==='string'&&row[1].length)
     ||!Array.isArray(vocabulary)||!vocabulary.every(key=>typeof key==='string')
@@ -97,7 +131,23 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
   }
   const byId=new Map(rows.map((row,index)=>[row[0],index]));
   if(byId.size!==rows.length)throw Error('Duplicate catalog index identity');
-  const names=rows.map(row=>normalizeSearch(row[1]));
+  const editionGroups=new Map(),editionNames=new Map(),editionTargets=new Map();
+  for(const [key,group] of Object.entries(reviewedEditionGroups)){
+    const {aliases={},...display}=group;
+    const {title,primaryId,members}=display;
+    if(typeof title!=='string'||!title.trim()||!Array.isArray(members)||members.length<2
+      ||!members.some(member=>member.id===primaryId)
+      ||members.some(({id,label})=>rows[byId.get(id)]?.[7]!==key||typeof label!=='string'||!label.trim()))throw Error('Invalid catalog edition group');
+    editionGroups.set(key,{display,primaryIndex:byId.get(primaryId),name:normalizeSearchTitle(title)});
+    for(const {id,label} of members)editionNames.set(byId.get(id),normalizeSearchTitle(`${title} ${label}`));
+    for(const [alias,id] of Object.entries(aliases)){
+      const index=byId.get(alias),target=byId.get(id);
+      if(rows[index]?.[7]!==key||members.some(member=>member.id===alias)||!members.some(member=>member.id===id))throw Error('Invalid catalog edition alias');
+      editionTargets.set(index,target);
+      editionNames.set(index,editionNames.get(target));
+    }
+  }
+  const names=rows.map(row=>normalizeSearchTitle(row[1]));
   const franchises=rows.map(row=>normalize(row[2]));
   // Discovery keeps one representative per series: a source franchise or a
   // series inferred from titles offline. Indexes built before those sections
@@ -346,7 +396,9 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     return {query,ranked,eligible};
   }
   async function game(id,{signal}={}) {
-    const {game}=await detail(id,signal),franchise=franchises[byId.get(id)];
+    const {game}=await detail(id,signal),index=byId.get(id),franchise=franchises[index];
+    const editionGroup=editionGroups.get(rows[index][7])?.display;
+    const editionTarget=editionTargets.get(index);
     const identity=index=>{
       // Reviewed edition groups are carried in the compact index. They can
       // join alternate titles/years without changing the source records.
@@ -356,7 +408,7 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
       // An unknown release year does not establish an identical edition.
       return year?`${title}\u0000${year}`:`unknown:${rows[index][0]}`;
     };
-    const selectedIdentity=identity(byId.get(id)),representatives=new Map();
+    const selectedIdentity=identity(index),representatives=new Map();
     if(franchise)for(let index=0;index<rows.length;index++){
       if(rows[index][0]===id||franchises[index]!==franchise)continue;
       const key=identity(index);if(key===selectedIdentity)continue;
@@ -366,29 +418,55 @@ export async function createRuntime(config,readAsset,{yieldControl}={}) {
     const indices=[...representatives.values()];
     indices.sort((a,b)=>features.years[a]-features.years[b]||names[a].localeCompare(names[b])||String(rows[a][0]).localeCompare(String(rows[b][0])));
     // Related installments use light records; selecting one fetches its detail.
-    return {game,related:indices.map(light),version:config.manifest.version};
+    return {game:editionGroup?{...game,editionGroup,...(editionTarget!==undefined?{editionId:rows[editionTarget][0]}:{})}:game,
+      related:indices.map(light),version:config.manifest.version};
   }
   function search(query,limit=7) {
     if(typeof query!=='string'||query.length>160)throw new ApiError('Search query must be at most 160 characters');
     if(!Number.isInteger(limit)||limit<1||limit>30)throw new ApiError('Search limit must be between 1 and 30');
-    const q=normalizeSearch(query);if(!q)return {games:[],version:config.manifest.version};
-    const words=q.split(/\s+/),ranked=[],matchingTags=new Set();
+    const literalQuery=normalizeSearchTitle(query);if(!literalQuery)return {games:[],version:config.manifest.version};
+    const alias=findSearchAlias(literalQuery);
+    const literalMatch=createTitleMatcher(literalQuery,alias?.prefix);
+    const titleQueries=alias?.titles.map(title=>({title,query:title+literalQuery.slice(alias.prefix.length)}))??[];
+    const expandedMatchers=titleQueries.map(({title,query})=>createTitleMatcher(query,title));
+    const scoreTitle=alias?name=>{
+      let score=literalMatch(name);
+      for(const match of expandedMatchers)score=Math.max(score,match(name));
+      return score;
+    }:literalMatch;
+    const ranked=[],matchingTags=new Set();
+    const groupScores=new Map([...editionGroups].map(([key,group])=>[key,scoreTitle(group.name)]));
     const compareSearch=(a,b)=>b.rank-a.rank||names[a.index].localeCompare(names[b.index])||String(rows[a.index][0]).localeCompare(String(rows[b.index][0]));
-    dictionaries.tags.forEach((tag,index)=>{if(tag.includes(q))matchingTags.add(index);});
+    const tagQueries=alias?titleQueries.map(({query})=>query):[literalQuery];
+    dictionaries.tags.forEach((tag,index)=>{
+      if(tagQueries.some(query=>tag.includes(query)))matchingTags.add(index);
+    });
     for(let index=0;index<rows.length;index++){
-      const name=names[index],exact=name===q?100:name.startsWith(q)?60:name.includes(q)?35:words.every(word=>name.includes(word))?20:0;
+      const editionKey=rows[index][7],editionName=editionNames.get(index);
+      const editionScore=editionName?scoreTitle(editionName):0;
+      // A reviewed edition label takes precedence if two store records use the same title.
+      const titleScore=Math.max(scoreTitle(names[index]),editionScore===EXACT_TITLE_SCORE?editionScore+10:editionScore);
+      const groupScore=groupScores.get(editionKey)||0;
+      const exact=Math.max(titleScore,groupScore);
+      const matchedIndex=groupScore&&groupScore>=titleScore?editionGroups.get(editionKey).primaryIndex:editionTargets.get(index)??index;
       let tagMatch=false;
       if(!exact&&matchingTags.size)for(let offset=features.tagsOffsets[index];offset<features.tagsOffsets[index+1];offset++)if(matchingTags.has(features.tagsValues[offset])){tagMatch=true;break;}
-      const rank=exact+features.popularities[index]*8+(tagMatch?3:0);
+      const rank=exact+features.popularities[matchedIndex]*8+(tagMatch?3:0);
       if(rank<=8)continue;
-      const result={index,rank},editionKey=rows[index][7];
+      const result={index:matchedIndex,rank};
       if(typeof editionKey==='string'&&editionKey){
         const previous=ranked.findIndex(item=>rows[item.index][7]===editionKey);
         if(previous>=0){if(compareSearch(result,ranked[previous])>=0)continue;ranked.splice(previous,1);}
       }
       ranked.push(result);ranked.sort(compareSearch);if(ranked.length>limit)ranked.pop();
     }
-    return {games:ranked.map(result=>light(result.index)),version:config.manifest.version};
+    const games=ranked.map(({index})=>{
+      const group=editionGroups.get(rows[index][7]);
+      if(!group)return light(index);
+      return {...light(group.primaryIndex),name:group.display.title,editionGroup:group.display,
+        ...(index!==group.primaryIndex?{editionId:rows[index][0]}:{})};
+    });
+    return {games,version:config.manifest.version};
   }
   return {recommendations,game,search,stats:{count:rows.length,featureBytes:featureBuffer.byteLength,nonzeros:config.schema.nonzeros},filterFor};
 }

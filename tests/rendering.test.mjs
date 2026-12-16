@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {GameMap,MAP_CATEGORIES,overviewBounds} from '../dist/map-engine.js';
 import {ENTRANCE_FLIGHT_SPAN} from '../dist/gpu-points.js';
-import {SpatialIndex,worldToScreen,screenToWorld,viewportBounds,pointRadius} from '../dist/spatial-index.js';
+import {SpatialIndex,worldToScreen,screenToWorld,viewportBounds,pointRadius,pointRevealOpacity,updatePointRevealZooms} from '../dist/spatial-index.js';
 
 let seed=42;
 const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -33,6 +33,19 @@ const all={minX:-1e7,minY:-1e7,maxX:1e7,maxY:1e7};
 const landmarks=index.queryLandmarks(all,{perCell:2,limit:320});
 assert(landmarks.length<=320,'Label candidates must stay bounded for the entire catalog');
 assert(landmarks.every((n,i)=>!i||points[landmarks[i-1]].popularity>=points[n].popularity),'Landmarks must prioritize popularity');
+const crowded=[0,1,9,80].map((x,index)=>({index,x,y:0,targetX:x,targetY:0,popularity:1-index*.1,visible:true}));
+updatePointRevealZooms(crowded);
+const readable=zoom=>crowded.filter(node=>node.visible&&pointRevealOpacity(node.revealZoom,zoom)>=.12).map(node=>node.index);
+assert.deepEqual(readable(.1),[0,3],'The wide view shows landmarks from populated parts of the map');
+assert.deepEqual(readable(.65),[0,2,3],'Zooming reveals finer-grained markers and keeps the previous landmarks');
+assert.deepEqual(readable(5),[0,1,2,3],'Detail zoom reveals every matching game');
+assert(pointRevealOpacity(crowded[1].revealZoom,4.5)>0&&pointRevealOpacity(crowded[1].revealZoom,4.5)<1,'Markers fade in as they become visible');
+crowded[0].visible=false;
+updatePointRevealZooms(crowded);
+assert.deepEqual(readable(.1),[1,3],'Filtering promotes a matching game in the same neighborhood');
+crowded[2].targetX=150;
+updatePointRevealZooms(crowded);
+assert.deepEqual(readable(.1),[1,2,3],'Map reflows recalculate which markers occupy each grid cell');
 assert(pointRadius(1,.5,.8)>pointRadius(.1,.5,.8),'Popular landmarks must remain prominent');
 assert(pointRadius(.2,.5,.8,2)>pointRadius(.2,.5,.8),'Selected games must remain prominent');
 for(const popularity of [0,.1,1])for(const weight of [0,.58,1]){
@@ -55,6 +68,17 @@ picking.gpu.available=false;picking.cpuVisibleIndices=new Set();
 assert.equal(picking.hitTest(500,400),null,'Canvas must not pick points omitted from its rendered layer');
 picking.nodes[0].visible=false;picking.spatialIndex.rebuild(picking.nodes);picking.gpu.available=true;
 assert.equal(picking.hitTest(500,400),null,'Hidden games must remain unpickable');
+Object.assign(picking.nodes[0],{visible:true,revealZoom:5});
+picking.spatialIndex.rebuild(picking.nodes);
+picking.cpuVisibleIndices=null;
+for(const available of [true,false]){
+  picking.gpu.available=available;picking.camera.zoom=.5;
+  assert.equal(picking.hitTest(500,400),null,'A game omitted at wide zoom cannot be picked');
+  picking.neighborIds=['game'];
+  assert.equal(picking.hitTest(500,400)?.id,'game','A highlighted map neighbor remains pickable at wide zoom');
+  picking.neighborIds=[];picking.camera.zoom=5;
+  assert.equal(picking.hitTest(500,400)?.id,'game','The same game is pickable once zoom reveals it');
+}
 index.rebuild(points.map(p=>({...p,visible:false})));
 assert.equal(index.nearest(0,0,100),-1);assert.equal(index.queryRect(all).length,0);
 const map=Object.create(GameMap.prototype);
@@ -215,6 +239,8 @@ for(const zoomOut of [
 for(const factor of [0,-1,NaN,Infinity]){const previous={...controls.targetCamera};controls.zoom(factor);assert.deepEqual(controls.targetCamera,previous,'Invalid zoom factors must not corrupt the camera');}
 
 const selections=[],capturedPointers=[];
+const gestures=[];
+controls.canvas.dispatchEvent=event=>gestures.push(event.type);
 controls.camera={x:0,y:0,zoom:1};controls.targetCamera={...controls.camera};
 controls.tooltip={hidden:true};
 controls.canvas.style={};
@@ -247,13 +273,18 @@ touch('pointerdown',3,500,420);
 for(let i=1;i<=9;i++)touch('pointermove',3,500+i,420);
 touch('pointerup',3,509,420);
 assert.deepEqual(selections,[],'Many small movements must still count as a drag');
+assert.deepEqual(gestures,['map-pan','map-pan'],'A pan counts once on release, including a drag after a pinch');
 touch('pointerdown',4,510,420);
+touch('pointermove',4,535,420);
 touch('pointercancel',4,510,420);
 touch('pointerup',4,510,420);
 assert.deepEqual(selections,[],'An interrupted touch must not select a game');
 touch('pointerdown',5,510,420);
 touch('pointerup',5,512,421);
 assert.deepEqual(selections,['tapped game'],'A tap with touch jitter must still select its game');
+assert.equal(gestures.length,2,'Taps and canceled drags must not complete the pan step');
+events.keydown({key:'ArrowLeft',preventDefault(){}});
+assert.deepEqual(gestures,['map-pan','map-pan','map-pan'],'Keyboard panning must complete the same action as dragging');
 
 const pendingFrames=[];
 let framePaints=0;
@@ -387,7 +418,14 @@ try{
   const element=(rect,extra={})=>({hidden:false,getBoundingClientRect:()=>({...rect,width:rect.right-rect.left,height:rect.bottom-rect.top}),...extra});
   const header=element({left:0,top:0,right:1440,bottom:100}),navigation=element({left:20,top:790,right:600,bottom:870});
   const refine=element({left:24,top:240,right:350,bottom:760}),detail=element({left:1080,top:130,right:1416,bottom:870});
-  globalThis.document={querySelector:selector=>selector==='.app-header'?header:navigation,getElementById:id=>id==='refine-panel'?refine:detail};
+  const picker=element({left:1040,top:116,right:1416,bottom:792});
+  const panels={'refine-panel':refine,'detail-panel':detail,'theme-panel':picker};
+  globalThis.document={querySelector:selector=>selector==='.app-header'?header:navigation,getElementById:id=>panels[id]};
+  responsive.width=1440;responsive.height=900;responsive.selectedId=null;
+  assert.equal(responsive.availableRect().right,1016,'The overview must leave room for the Themes panel');
+  picker.hidden=true;
+  assert.equal(responsive.availableRect().right,1408.5,'Closing Themes must reclaim the full right margin');
+  picker.hidden=false;
   responsive.width=1440;responsive.height=900;responsive.selectedId='overview-200';
   const unobscured=responsive.availableRect();
   assert.equal(unobscured.left,374);assert.equal(unobscured.right,1056);assert(unobscured.top>100);assert.equal(unobscured.bottom,774,'The overview must clear a wrapped navigation toolbar');
@@ -563,6 +601,27 @@ try{
     assert.deepEqual(rebuilds,initialRebuilds,'The opening must reuse its settled spatial data');
     assert.deepEqual(layoutEvents,[true,false],'Each opening must start and settle once');
   }
+
+  // On a first visit the tour closes Refine between planning the paths and
+  // painting the first frame. The right-hand stream still has to enter from outside.
+  const {map:tour}=openingMap();
+  const rect=tour.availableRect();
+  tour.availableRect=()=>rect;
+  delete tour.resetView;
+  delete tour.constrainZoom;
+  const rightStream=tour.nodes[2];
+  Object.assign(rightStream,{visible:true,region:3});
+  tour.startEntrance();
+  rect.left=40;
+  tour.constrainZoom({reframeOverview:true});
+  tour.tick(1000);
+  assert(tour.screenNode(rightStream).x>tour.width+30,'Closing Refine must keep the waiting stream and its glow offscreen');
+  tour.width=1600;
+  rect.right=1560;
+  tour.tick(1000+tour.animationDuration*rightStream.flight.delay);
+  assert(tour.screenNode(rightStream).x>tour.width+30,'Resizing during a delay must keep the launch outside the new viewport');
+  tour.tick(1000+tour.animationDuration*(rightStream.flight.delay+.001));
+  assert(tour.screenNode(rightStream).x>tour.width,'The first movement must start outside the screen');
 
   const entropy=globalThis.crypto;
   const originalRandom=Object.getOwnPropertyDescriptor(entropy,'getRandomValues');

@@ -29,9 +29,9 @@ export class SpatialIndex {
     return found;
   }
   /** A bounded, geographically distributed label shortlist; most popular landmarks come first. */
-  queryLandmarks(rect, {perCell=2, limit=320} = {}) {
+  queryLandmarks(rect, {perCell=2, limit=320, predicate} = {}) {
     const candidates=[];
-    for(const cell of this.cells(rect)){let count=0;for(const i of cell.indices){const p=this.points[i];if(p.x<rect.minX||p.x>rect.maxX||p.y<rect.minY||p.y>rect.maxY)continue;candidates.push(i);if(++count>=perCell)break;}}
+    for(const cell of this.cells(rect)){let count=0;for(const i of cell.indices){const p=this.points[i];if(p.x<rect.minX||p.x>rect.maxX||p.y<rect.minY||p.y>rect.maxY||(predicate&&!predicate(p)))continue;candidates.push(i);if(++count>=perCell)break;}}
     candidates.sort((a,b)=>(this.points[b].popularity||0)-(this.points[a].popularity||0)||a-b);
     return candidates.slice(0,limit);
   }
@@ -42,6 +42,35 @@ export class SpatialIndex {
     }
     return best;
   }
+}
+
+const POINT_DETAIL_ZOOM = 5;
+export const POINT_REVEAL_FADE_START = .8;
+
+// Each coarser grid keeps a subset of the finer grid's representatives.
+// Anchor the grid in world space so pan and theme changes keep the same dots.
+export function updatePointRevealZooms(nodes) {
+  let representatives=nodes.filter(node=>node.visible&&Number.isFinite(node.targetX)&&Number.isFinite(node.targetY));
+  representatives.sort((a,b)=>b.popularity-a.popularity||a.index-b.index);
+  for(const node of representatives)node.revealZoom=POINT_DETAIL_ZOOM;
+  for(let size=2;size<=1024&&representatives.length>1;size*=2){
+    const occupied=new Set(),revealZoom=POINT_DETAIL_ZOOM/size;
+    representatives=representatives.filter(node=>{
+      const cell=`${Math.floor(node.targetX/size)},${Math.floor(node.targetY/size)}`;
+      if(occupied.has(cell))return false;
+      occupied.add(cell);
+      node.revealZoom=revealZoom;
+      return true;
+    });
+  }
+  for(const node of representatives)node.revealZoom=0;
+}
+
+export function pointRevealOpacity(revealZoom,zoom) {
+  if(!revealZoom)return 1;
+  const start=revealZoom*POINT_REVEAL_FADE_START;
+  const t=Math.max(0,Math.min(1,(zoom-start)/(revealZoom-start)));
+  return t*t*(3-2*t);
 }
 
 export function worldToScreen(x,y,camera,width,height) {return {x:(x-camera.x)*camera.zoom+width/2,y:(y-camera.y)*camera.zoom+height/2};}

@@ -20,7 +20,11 @@ Fallback fonts cover scripts and symbols outside those subsets.
 | Elden Ring | EB Garamond | Cinzel | Licensed visual matches for bookish map labels and carved capitals; neither is an original game font. |
 | Sheikah | Fira Sans | Fira Sans | Licensed visual match for the clear, softly geometric map UI; not Nintendo's original font or a fan font. |
 | Skyrim | Jost | Jost | Licensed geometric visual match; not Futura Condensed. |
-| Hallownest | Cormorant Garamond | Cormorant Garamond | Licensed visual match for the delicate serif map labels; not Perpetua. |
+| Mass Effect | Jost | Jost | Share Tech Mono adds instrument-style counts to the star chart. |
+| Tsushima | Jost | Cinzel | EB Garamond labels the ink landscape inspired by Ghost of Tsushima. |
+
+The bundled Cormorant Garamond files retain their source and license records.
+They are available for use but no active theme requests them.
 
 These are game-inspired map interfaces. Except for the noted Rajdhani match,
 the typography must not be described as the exact fonts from the games.

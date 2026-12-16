@@ -2,15 +2,10 @@
 // and the GPU point layer never depend on this module.
 import {rasterDetailOpacity} from './raster-clarity.js?v=2';
 import {centralMapBounds} from './map-bounds.js?v=1';
-import {sampleHallownestRooms,buildHallownestPassages,drawHallownestPassages} from './hallownest-passages.js?v=1';
 const TAU=Math.PI*2;
-export const CARTOGRAPHIC_THEMES=Object.freeze(['elden-ring','sheikah','skyrim','hallownest']);
-export const RASTER_THEMES=Object.freeze(['elden-ring','sheikah','skyrim','frontier']);
+export const CARTOGRAPHIC_THEMES=Object.freeze(['elden-ring','sheikah','skyrim']);
+export const RASTER_THEMES=Object.freeze([...CARTOGRAPHIC_THEMES,'frontier']);
 export const RASTER_ASSETS=Object.freeze(Object.fromEntries(RASTER_THEMES.map(theme=>[theme,`./theme-assets/${theme}-terrain.webp`])));
-export const HALLOWNEST_ASSETS=Object.freeze({
-  scene:'./theme-assets/hallownest-greenpath.png',
-  regions:'./theme-assets/hallownest-map.png',
-});
 const isTheme=theme=>CARTOGRAPHIC_THEMES.includes(theme);
 
 export function coverImageRect(imageWidth,imageHeight,width,height){
@@ -42,10 +37,6 @@ export function imageWorldBounds(bounds,aspect=1.5,padding=2.1){
   let width=bounds.width*padding,height=bounds.height*padding;
   if(width/height<aspect)width=height*aspect;else height=width/aspect;
   return {x:bounds.x-width/2,y:bounds.y-height/2,width,height};
-}
-
-export function hallownestImageWorldBounds(bounds,aspect=1.5){
-  return imageWorldBounds(bounds,aspect,1.2);
 }
 
 export function clippedImageRect(world,camera,width,height,imageWidth,imageHeight){
@@ -93,17 +84,14 @@ export function reflectedImageTiles(world,camera,width,height,imageWidth,imageHe
 
 export class ThemeCartography{
   constructor({redraw=()=>{},imageFactory=()=>new Image()}={}){this.redraw=redraw;this.imageFactory=imageFactory;this.images=new Map();this.theme=null;this.bounds=null;this.decorativeBounds=null;this.destroyed=false;}
-  setBaseline(nodes){this.bounds=baselineBounds(nodes);this.decorativeBounds=decorativeBaselineBounds(nodes);this.hallownestPassages=null;}
+  setBaseline(nodes){this.bounds=baselineBounds(nodes);this.decorativeBounds=decorativeBaselineBounds(nodes);}
   setTheme(theme){
     this.theme=theme;
-    if(theme==='hallownest'){
-      this.load('hallownest-scene',HALLOWNEST_ASSETS.scene,theme);
-      this.load('hallownest-regions',HALLOWNEST_ASSETS.regions,theme);
-    }else if(RASTER_THEMES.includes(theme))this.load(theme,RASTER_ASSETS[theme]);
+    if(RASTER_THEMES.includes(theme))this.load(theme,RASTER_ASSETS[theme]);
   }
-  load(key,url,theme=key){
-    if(this.destroyed||this.images.has(key))return;
-    const image=this.imageFactory(),entry={image,status:'loading'};this.images.set(key,entry);
+  load(theme,url){
+    if(this.destroyed||this.images.has(theme))return;
+    const image=this.imageFactory(),entry={image,status:'loading'};this.images.set(theme,entry);
     image.decoding='async';
     image.onload=()=>{
       if(this.destroyed)return;
@@ -113,47 +101,7 @@ export class ThemeCartography{
     image.onerror=()=>{if(this.destroyed)return;entry.status='failed';if(this.theme===theme)this.redraw();};
     image.src=url;
   }
-  passagesFor(map,image,world){
-    if((map.layoutAnimating&&!map.entranceAnimating)||!map.nodes?.length)return [];
-    const layout=map.terrainRegions??map.nodes;
-    if(this.hallownestPassages?.layout!==layout){
-      this.hallownestRoomSamples??=sampleHallownestRooms(image);
-      const landmarks=[...(map.semanticRegions??[]),...(map.fullCategoryAnchors??[])];
-      this.hallownestPassages={layout,geometry:buildHallownestPassages(map.nodes,world,this.hallownestRoomSamples,landmarks)};
-    }
-    return this.hallownestPassages.geometry;
-  }
-  drawHallownest(ctx,map,registeredRooms){
-    const scene=this.images.get('hallownest-scene'),regions=this.images.get('hallownest-regions');
-    const {width,height,camera}=map;
-    const cover=scene?.status==='ready'?coverImageRect(scene.image.naturalWidth,scene.image.naturalHeight,width,height):null;
-    const regionImage=!registeredRooms&&regions?.status==='ready'?regions.image:null;
-    const world=regionImage?hallownestImageWorldBounds(this.decorativeBounds,regionImage.naturalWidth/regionImage.naturalHeight):null;
-    const alpha=regionImage?rasterDetailOpacity(world,regionImage,camera,map.overviewZoom):0;
-    const crop=alpha?clippedImageRect(world,camera,width,height,regionImage.naturalWidth,regionImage.naturalHeight):null;
-    if(!cover&&!crop)return false;
-    ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    if(cover){
-      const {sx,sy,sw,sh}=cover;
-      ctx.drawImage(scene.image,sx,sy,sw,sh,0,0,width,height);
-      const cx=width/2,cy=height/2;
-      const matte=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(cx,cy));
-      matte.addColorStop(0,'rgba(3,9,18,.54)');
-      matte.addColorStop(.5,'rgba(3,9,18,.50)');
-      matte.addColorStop(1,'rgba(3,9,18,.24)');
-      ctx.fillStyle=matte;ctx.fillRect(0,0,width,height);
-    }
-    if(alpha)drawHallownestPassages(ctx,map,this.passagesFor(map,regionImage,world),alpha);
-    if(crop){
-      const {sx,sy,sw,sh,x,y,width,height}=crop;
-      ctx.globalAlpha=alpha*.8;
-      ctx.drawImage(regionImage,sx,sy,sw,sh,x,y,width,height);
-    }
-    ctx.restore();
-    return true;
-  }
-  drawBackground(ctx,map,{registeredRooms=false}={}){
-    if(map.theme==='hallownest')return this.drawHallownest(ctx,map,registeredRooms);
+  drawBackground(ctx,map){
     const entry=this.images.get(map.theme);if(entry?.status!=='ready'||!this.bounds)return false;
     const image=entry.image,world=imageWorldBounds(this.decorativeBounds,image.naturalWidth/image.naturalHeight);
     const alpha=rasterDetailOpacity(world,image,map.camera,map.overviewZoom);if(alpha===0)return true;
@@ -170,12 +118,12 @@ export class ThemeCartography{
     for(const r of map.regions){if((r.purity??1)<.6)continue;const p=map.toScreen(r.x,r.y);if(p.x<0||p.x>map.width||p.y<80||p.y>map.height-40)continue;drawMapPin(ctx,map.theme,p.x,p.y-25,7,map.palette,false,r.i);}
     ctx.restore();
   }
-  destroy(){this.destroyed=true;for(const {image} of this.images.values()){image.onload=null;image.onerror=null;}this.images.clear();this.bounds=null;this.decorativeBounds=null;this.hallownestPassages=null;this.hallownestRoomSamples=null;}
+  destroy(){this.destroyed=true;for(const {image} of this.images.values()){image.onload=null;image.onerror=null;}this.images.clear();this.bounds=null;this.decorativeBounds=null;}
 }
 
 export function drawMapPin(ctx,theme,x,y,size,palette,selected=false,variant=0){
   if(!isTheme(theme))return;
-  ctx.save();ctx.translate(x,y);ctx.strokeStyle=selected?palette.selection:theme==='skyrim'?'#e5e9e5':theme==='hallownest'?'#f2ead1':theme==='sheikah'?'#68dfff':'#dfbf6a';ctx.fillStyle=theme==='skyrim'?'#172024':theme==='hallownest'?'#e9e7ce':theme==='sheikah'?'#032f4c':'#292618';ctx.lineWidth=selected?2:1.35;
+  ctx.save();ctx.translate(x,y);ctx.strokeStyle=selected?palette.selection:theme==='skyrim'?'#e5e9e5':theme==='sheikah'?'#68dfff':'#dfbf6a';ctx.fillStyle=theme==='skyrim'?'#172024':theme==='sheikah'?'#032f4c':'#292618';ctx.lineWidth=selected?2:1.35;
   if(theme==='elden-ring'){
     ctx.beginPath();ctx.arc(0,0,size,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(0,0,size*.65,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(0,0,size*.24,0,TAU);ctx.fillStyle=ctx.strokeStyle;ctx.fill();
     if(selected){ctx.beginPath();ctx.moveTo(0,-size-7);ctx.lineTo(0,-size-2);ctx.moveTo(0,size+2);ctx.lineTo(0,size+7);ctx.moveTo(-size-7,0);ctx.lineTo(-size-2,0);ctx.moveTo(size+2,0);ctx.lineTo(size+7,0);ctx.stroke();}
@@ -186,9 +134,6 @@ export function drawMapPin(ctx,theme,x,y,size,palette,selected=false,variant=0){
     if(selected||variant%3===0){ctx.beginPath();ctx.moveTo(0,size*1.6);ctx.lineTo(-size*.7,-size*.25);ctx.lineTo(-size*.6,-size);ctx.lineTo(size*.6,-size);ctx.lineTo(size*.7,-size*.25);ctx.closePath();ctx.fill();ctx.strokeStyle='#152026';ctx.stroke();ctx.beginPath();ctx.moveTo(0,-size*.65);ctx.lineTo(-size*.25,0);ctx.lineTo(0,size*.5);ctx.lineTo(size*.25,0);ctx.closePath();ctx.fillStyle='#1c2b31';ctx.fill();}
     else if(variant%3===1){ctx.beginPath();ctx.moveTo(-size,-size);ctx.lineTo(-size,-size*1.6);ctx.lineTo(-size*.4,-size*1.6);ctx.lineTo(-size*.4,-size);ctx.lineTo(size*.3,-size);ctx.lineTo(size*.3,-size*1.6);ctx.lineTo(size,-size*1.6);ctx.lineTo(size,size*.7);ctx.lineTo(0,size*1.3);ctx.lineTo(-size,size*.7);ctx.closePath();ctx.fill();ctx.strokeStyle='#17252b';ctx.stroke();}
     else{ctx.beginPath();ctx.moveTo(-size,size*.7);ctx.lineTo(-size,-size*.1);ctx.lineTo(0,-size*1.2);ctx.lineTo(size,-size*.1);ctx.lineTo(size,size*.7);ctx.closePath();ctx.fill();ctx.fillStyle='#17252b';ctx.fillRect(-size*.18,0,size*.36,size*.7);}
-  }else{
-    ctx.beginPath();ctx.moveTo(0,size*1.7);ctx.bezierCurveTo(-size*.25,size*.4,-size*.7,-size*.1,-size*.6,-size*.65);ctx.bezierCurveTo(-size*.5,-size*1.5,size*.5,-size*1.5,size*.6,-size*.65);ctx.bezierCurveTo(size*.7,-size*.1,size*.25,size*.4,0,size*1.7);ctx.closePath();ctx.fill();ctx.fillStyle='#101b20';ctx.beginPath();ctx.arc(0,-size*.55,size*.23,0,TAU);ctx.fill();
-    if(selected){ctx.strokeStyle='#f5f0d9';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-size*.45,-size);ctx.quadraticCurveTo(-size*.8,-size*2,-size*.2,-size*2.2);ctx.moveTo(size*.45,-size);ctx.quadraticCurveTo(size*.8,-size*2,size*.2,-size*2.2);ctx.stroke();}
   }
   ctx.restore();
 }
@@ -196,9 +141,9 @@ export function drawMapPin(ctx,theme,x,y,size,palette,selected=false,variant=0){
 export function drawThemeLabelPlate(ctx,theme,x,y,width,height,palette){
   if(!isTheme(theme))return;
   const left=x-width/2,top=y-height/2;
-  ctx.save();ctx.globalAlpha=theme==='hallownest'?.6:.85;ctx.fillStyle=theme==='sheikah'?'#102a2b':theme==='elden-ring'?'#2a271e':theme==='skyrim'?'#182326':'#050b11';ctx.strokeStyle=theme==='sheikah'?'#a4c6bb':theme==='elden-ring'?'#b59f6e':theme==='skyrim'?'#c5cecb':palette.muted;ctx.lineWidth=.7;
+  ctx.save();ctx.globalAlpha=.85;ctx.fillStyle=theme==='sheikah'?'#102a2b':theme==='elden-ring'?'#2a271e':theme==='skyrim'?'#182326':'#050b11';ctx.strokeStyle=theme==='sheikah'?'#a4c6bb':theme==='elden-ring'?'#b59f6e':theme==='skyrim'?'#c5cecb':palette.muted;ctx.lineWidth=.7;
   ctx.beginPath();
   if(theme==='skyrim'){ctx.moveTo(left-3,y);ctx.lineTo(left+3,top);ctx.lineTo(left+width-3,top);ctx.lineTo(left+width+3,y);ctx.lineTo(left+width-3,top+height);ctx.lineTo(left+3,top+height);ctx.closePath();}
-  else ctx.roundRect(left,top,width,height,theme==='hallownest'?height/2:theme==='elden-ring'?7:3);
-  ctx.fill();if(theme!=='hallownest')ctx.stroke();ctx.restore();
+  else ctx.roundRect(left,top,width,height,theme==='elden-ring'?7:3);
+  ctx.fill();ctx.stroke();ctx.restore();
 }

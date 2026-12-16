@@ -7,7 +7,8 @@ export const THEME_ICON_ASSETS=Object.freeze({
   'elden-ring':'./theme-assets/native-icons/elden-ring-rune.png',
   sheikah:'./theme-assets/native-icons/sheikah-eye.png',
   skyrim:'./theme-assets/native-icons/skyrim-imperial-dragon.png',
-  hallownest:'./theme-assets/native-icons/hallownest-knight-map-pin.png',
+  galaxy:'./theme-assets/icons/galaxy.svg',
+  tsushima:'./theme-assets/icons/tsushima.svg',
 });
 export const THEME_ICON_LAYOUTS=Object.freeze(Object.fromEntries(Object.keys(THEME_ICON_ASSETS).map(theme=>[theme,theme==='atlas'?'sheet':'single'])));
 export const THEME_POI_ASSETS=Object.freeze({skyrim:'./theme-assets/native-icons/skyrim-dragon-lair.png'});

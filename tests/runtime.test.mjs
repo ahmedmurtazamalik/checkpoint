@@ -7,6 +7,7 @@ import {readCatalog} from '../scripts/catalog-source.mjs';
 import {applyIdentityReview,readIdentityReview} from '../scripts/identity-review.mjs';
 import {loadGameEmbeddings} from '../scripts/game-embeddings.mjs';
 import {prepareGames,getRecommendations,DEFAULT_WEIGHTS,FACTORS,PRESETS,matchesFilters,getFranchise,audienceScore} from '../dist/similarity.js';
+import {searchAliases} from '../dist/search-aliases.js';
 import {createRuntime,validateOptions,ApiError} from '../server/runtime.js';
 import {shardFor} from '../server/packed-format.js';
 import {createHandler} from '../server/worker.js';
@@ -19,7 +20,8 @@ const asset=async pathname=>{assetReads++;const detail=pathname.includes('/detai
 const env={ASSETS:{fetch:request=>asset(new URL(request.url).pathname)}};
 const runtime=await createRuntime(config,asset);
 const source=readCatalog();
-const catalog=applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview()).games;
+const identityReview=applyIdentityReview(Array.isArray(source)?source:source.games,readIdentityReview());
+const catalog=identityReview.games;
 const embeddingAsset=loadGameEmbeddings(catalog);
 assert.equal(Boolean(config.schema.sections.embeddings),Boolean(embeddingAsset),'Build packed features from the current catalog embedding assets');
 if(embeddingAsset){
@@ -87,6 +89,67 @@ assert.equal((await runtime.game('steam-33220')).game.name,"Tom Clancy's Splinte
 assert.equal((await runtime.game('steam-203650')).game.franchise,'Sonic the Hedgehog 4');
 assert.equal(runtime.search('OpenTTD',30).games.filter(game=>['steam-1536610','wikidata-Q725120'].includes(game.id)).length,1);
 assert.equal(runtime.search('Dwarf Fortress',30).games.filter(game=>['steam-975370','wikidata-Q248810'].includes(game.id)).length,1);
+const gtaLegacy='steam-271590',gtaEnhanced='steam-3240220';
+const gtaEditions={
+  title:'Grand Theft Auto V',
+  primaryId:gtaLegacy,
+  members:[{id:gtaLegacy,label:'Legacy'},{id:gtaEnhanced,label:'Enhanced'}],
+};
+for(const [query,editionId] of [
+  ['Grand Theft Auto V',gtaLegacy],
+  ['GTA 5',gtaLegacy],
+  ['GTA V Legacy',gtaLegacy],
+  ['GTA V Enhanced',gtaEnhanced],
+  ['Grand Theft Auto V Enhanced',gtaEnhanced],
+]){
+  const {games:matches}=runtime.search(query,30);
+  const [first]=matches;
+  assert.equal(first.id,gtaLegacy,`Stable search entry for ${query}`);
+  assert.equal(first.name,gtaEditions.title);
+  assert.deepEqual(first.editionGroup,gtaEditions);
+  assert.equal(first.editionId??first.id,editionId,`Opening edition for ${query}`);
+  assert.equal(matches.filter(game=>[gtaLegacy,gtaEnhanced].includes(game.id)).length,1);
+}
+for(const [id,platform,other] of [[gtaLegacy,'PlayStation 3',gtaEnhanced],[gtaEnhanced,'PlayStation 5',gtaLegacy]]){
+  const {game,related}=await runtime.game(id);
+  assert.equal(game.id,id);
+  assert.deepEqual(game.editionGroup,gtaEditions);
+  assert.ok(game.platforms.includes(platform),`Details preserve platforms for ${id}`);
+  assert.ok(!related.some(game=>game.id===other),'The other edition is represented by the edition group');
+}
+for(const {title,primaryId,members,aliases={}} of Object.values(identityReview.editionGroups)){
+  const ids=new Set([...members.map(member=>member.id),...Object.keys(aliases)]);
+  const editions=runtime.search(title,30).games.filter(game=>ids.has(game.id));
+  assert.deepEqual(editions.map(game=>game.id),[primaryId],`One entry for ${title}`);
+  assert.equal(editions[0].editionId,undefined,`Default edition for ${title}`);
+  assert.deepEqual(editions[0].editionGroup.members,members);
+  for(const {id,label} of members){
+    const query=`${title} ${label}`;
+    const matches=runtime.search(query,30).games.filter(game=>ids.has(game.id));
+    assert.deepEqual(matches.map(game=>game.id),[primaryId],`One entry for ${query}`);
+    assert.equal(matches[0].editionId??primaryId,id,`Opening edition for ${query}`);
+  }
+  for(const [alias,id] of Object.entries(aliases)){
+    const {game}=await runtime.game(alias);
+    assert.equal(game.editionId,id,`Old link preselects its edition for ${alias}`);
+    assert.deepEqual(game.editionGroup.members,members);
+  }
+}
+assert.ok(runtime.search('System Shock',30).games.some(game=>game.id==='steam-482400'),'The System Shock remake remains a separate result');
+for(const [query,primaryId,editionId] of [
+  ['OoT3D','wikidata-Q213911','wikidata-Q642526'],
+  ['P5R','wikidata-Q15225985','steam-1687950'],
+  ['TESV VR','steam-72850','steam-611670'],
+  ['DOOM3BFG','steam-9050','steam-208200'],
+  ['Q2RTX','steam-2320','steam-1089130'],
+  ['LOZLA Switch','wikidata-Q1060323','wikidata-Q61745904'],
+  ['USF2','wikidata-Q1133204','wikidata-Q28325024'],
+]){
+  const [game]=runtime.search(query).games;
+  assert.equal(game?.id,primaryId,`Canonical match for ${query}`);
+  assert.equal(game?.editionId,editionId,`Opening edition for ${query}`);
+}
+console.log('PASS every reviewed edition group, label, default and alternate link');
 const batman=games.find(game=>game.id==='steam-208650');
 if(batman){
   const identity=game=>`${String(game.name).replace(/[™®©]/g,'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}\u0000${game.year}`;
@@ -109,6 +172,60 @@ if(international)assert.ok(runtime.search(international.name,30).games.some(game
 const accented=games.find(game=>game.name.length<=150&&/[éÉöÖ]/.test(game.name));
 if(accented){const folded=accented.name.normalize('NFKD').replace(/\p{M}/gu,'');assert.ok(runtime.search(folded,30).games.some(game=>game.id===accented.id),'Title search must fold accents');}
 if(international||accented)console.log('PASS Unicode and accent-aware title search');
+for(const [search,id] of [
+  ['gta sa','steam-1547000'],
+  ['rdr2','steam-1174180'],
+  ['RDR 2','steam-1174180'],
+  ['cod black ops 6','steam-2933620'],
+  ['nfs underground 2','wikidata-Q726190'],
+  ['IGI','wikidata-Q2323444'],
+  ['Project IGI','wikidata-Q2323444'],
+  ['I.G.I.','wikidata-Q2323444'],
+  ['stalker 2','steam-1643320'],
+  ['LOL: Never Party Alone!','wikidata-Q6459522'],
+  ['CS:GO','steam-730'],
+  ['BF2042','steam-1517290'],
+  ['BG3','steam-1086940'],
+  ['Civ VI','steam-289070'],
+  ['AOE 2 DE','steam-813780'],
+  ['HoI 4','steam-394360'],
+  ['EU4','steam-236850'],
+  ['KOTOR','steam-32370'],
+  ['MCC','steam-976730'],
+  ['FH5','steam-1551360'],
+  ['GT7','wikidata-Q18345763'],
+  ['HFW','steam-2420110'],
+  ['FF7R','wikidata-Q20155152'],
+  ['ACNH','wikidata-Q64566657'],
+  ['SSBU','wikidata-Q54093632'],
+  ['SM64','wikidata-Q216995'],
+  ['MK8DX','wikidata-Q13427106'],
+  ['TT YD','wikidata-Q1075255'],
+  ['FE3H','wikidata-Q54960673'],
+  ['ALttP','wikidata-Q370055'],
+  ['OoT','wikidata-Q213911'],
+  ['RBY','wikidata-Q637137'],
+  ['GSC','wikidata-Q837346'],
+  ['RSE','wikidata-Q721822'],
+  ['DPPt','wikidata-Q645494'],
+])assert.equal(runtime.search(search).games[0]?.id,id,`Expected a leading match for ${search}`);
+for(const [search,ids] of [
+  ['AC6',['steam-1888160','wikidata-Q481741']],
+  ['CS2',['steam-730','steam-949230']],
+  ['TF2',['steam-440','steam-1237970']],
+  ['PoE2',['steam-2694490','steam-560130']],
+]){
+  const resultIds=runtime.search(search).games.map(game=>game.id);
+  assert.ok(ids.every(id=>resultIds.includes(id)),`Expected established matches for ${search}`);
+}
+assert.ok(['wikidata-Q868389','steam-39210'].includes(runtime.search('FF XIV').games[0]?.id));
+for(const [search,franchise] of [['gta','Grand Theft Auto'],['cod','Call of Duty'],['nfs','Need for Speed']]){
+  assert.equal(runtime.search(search).games[0]?.franchise,franchise,`Expected a leading series match for ${search}`);
+}
+assert.ok(!runtime.search('gta5',30).games.some(game=>game.id==='wikidata-Q23648408'),'GTA 5 should not expand to Grand Theft Auto VI');
+assert.deepEqual(runtime.search('edce',30).games,[],'An arbitrary acronym must not match a catalog title');
+for(const alias of searchAliases.keys())assert.ok(runtime.search(alias,1).games.length,`Catalog match for ${alias}`);
+console.log('PASS curated abbreviations and dotted game titles');
 await assert.rejects(()=>runtime.game('does-not-exist'),error=>error.status===404);
 const cancelled=new AbortController();cancelled.abort();const beforeCancelled=assetReads;
 await assert.rejects(()=>runtime.recommendations({id:query.id},{signal:cancelled.signal}),error=>error.status===499);

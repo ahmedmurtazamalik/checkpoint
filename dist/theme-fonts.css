@@ -195,9 +195,15 @@ body[data-theme="skyrim"], .theme-option[data-theme-choice="skyrim"] {
   --font-ui: 'Jost', 'Arial Narrow', sans-serif;
   --font-display: 'Jost', 'Arial Narrow', sans-serif;
 }
-body[data-theme="hallownest"], .theme-option[data-theme-choice="hallownest"] {
-  --font-ui: 'Cormorant Garamond', Garamond, Georgia, serif;
-  --font-display: 'Cormorant Garamond', Garamond, Georgia, serif;
+body[data-theme="galaxy"], .theme-option[data-theme-choice="galaxy"] {
+  --font-ui: 'Jost', Arial, sans-serif;
+  --font-display: 'Jost', Arial, sans-serif;
+  --font-readout: 'Share Tech Mono', Consolas, monospace;
+}
+body[data-theme="tsushima"], .theme-option[data-theme-choice="tsushima"] {
+  --font-ui: 'Jost', Arial, sans-serif;
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-map: 'EB Garamond', Georgia, serif;
 }
 /* Include the theme context so legacy per-theme Georgia/monospace rules do not
    override the dedicated faces. Keep sizes and weights in the layout styles. */
@@ -209,7 +215,6 @@ body[data-theme] .game-cover-title,
 body[data-theme] .section-heading h2,
 body[data-theme] .section-heading h3,
 body[data-theme] .detail-loading h1,
-body[data-theme] .dialog-mark,
 body[data-theme] .sources-dialog h2,
 body[data-theme] .sources-dialog h3,
 body[data-theme] .theme-option strong,

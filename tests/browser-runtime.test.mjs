@@ -123,6 +123,27 @@ const sampleIndex=JSON.parse(await fs.readFile(assetPath(config.serverIndexUrl),
 const sample=sampleIndex.rows.find(row=>row[1]==='Hollow Knight')||sampleIndex.rows[0];
 const selectedId=sample[0],selectedName=sample[1];
 
+test('the static homepage includes a share card with a packaged preview image',async()=>{
+  const html=await fs.readFile(assetPath('/index.html'),'utf8');
+  const head=html.split('</head>')[0];
+  const tags=Object.fromEntries([...head.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)"/g)]
+    .map(([,key,value])=>[key,value]));
+  assert.equal(tags['og:url'],'https://findmynextgame.app/');
+  assert.equal(tags['og:type'],'website');
+  assert.equal(tags['twitter:card'],'summary_large_image');
+  for(const field of ['title','description','image','image:alt']){
+    assert.ok(tags['og:'+field],field);
+    assert.equal(tags['twitter:'+field],tags['og:'+field]);
+  }
+  const image=new URL(tags['og:image']);
+  assert.equal(image.origin,new URL(tags['og:url']).origin);
+  const png=await fs.readFile(assetPath(image.href));
+  assert.equal(tags['og:image:type'],'image/png');
+  assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),Number(tags['og:image:width']));
+  assert.equal(png.readUInt32BE(20),Number(tags['og:image:height']));
+});
+
 test('real worker cold reads, exact ranking, persistent warm cache and bounded version cleanup',async()=>{
   const rankingLimit=24;
   const caches=new MemoryCaches();await caches.open('waypoint-catalog-obsolete');await caches.open('another-application');

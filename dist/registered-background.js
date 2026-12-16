@@ -1,4 +1,4 @@
-import {clippedImageRect} from './theme-cartography.js?v=16';
+import {clippedImageRect} from './theme-cartography.js?v=17';
 import {rasterDetailOpacity} from './raster-clarity.js?v=2';
 
 const CACHE_SIZE = 3;
@@ -65,11 +65,6 @@ export class RegisteredBackground {
 
   readyFor(theme) {
     return this.theme === theme && this.active?.status === 'ready';
-  }
-
-  replacesLegacyFor(theme) {
-    const status = this.active?.status;
-    return this.theme === theme && (status === 'loading' || status === 'ready');
   }
 
   draw(ctx, map) {

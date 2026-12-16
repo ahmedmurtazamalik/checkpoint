@@ -1,4 +1,4 @@
-import {coverImageRect} from './theme-cartography.js?v=16';
+import {coverImageRect} from './theme-cartography.js?v=17';
 
 const TAU = Math.PI * 2;
 const MARGIN = 32;

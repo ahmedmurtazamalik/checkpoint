@@ -6,8 +6,8 @@ import {worldToScreen,screenToWorld} from '../dist/spatial-index.js';
 import {rasterDetailOpacity} from '../dist/raster-clarity.js';
 
 assert.deepEqual(CLASSIC_THEMES,['night-city','frontier','wasteland']);
-assert.deepEqual(CARTOGRAPHIC_THEMES,['elden-ring','sheikah','skyrim','hallownest'],'The new four theme semantics must stay unchanged');
-assert.deepEqual(RASTER_THEMES,[...CARTOGRAPHIC_THEMES.filter(theme=>theme!=='hallownest'),'frontier'],'Hallownest loads its scene and vector separately from the terrain sheets');
+assert.deepEqual(CARTOGRAPHIC_THEMES,['elden-ring','sheikah','skyrim']);
+assert.deepEqual(RASTER_THEMES,[...CARTOGRAPHIC_THEMES,'frontier'],'Only the illustrated terrain themes should load reflected sheets');
 const requested=[],raster=new ThemeCartography({imageFactory:()=>({set src(url){requested.push(url);}})});
 for(const theme of CLASSIC_THEMES)raster.setTheme(theme);
 assert.deepEqual(requested,['./theme-assets/frontier-terrain.webp'],'The terrain loader must leave Night City imagery to its dedicated renderer');
