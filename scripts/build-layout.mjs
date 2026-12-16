@@ -3,8 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import {readCatalog} from './catalog-source.mjs';
+import {extendOverview} from './incremental-layout.mjs';
 import { prepareGames, DEFAULT_WEIGHTS, FACTORS, MODEL_VERSION } from '../dist/similarity.js';
 import { generateLayout } from '../dist/layout-worker.js';
+const preserveOverview=process.argv.includes('--preserve-overview');
+const incremental=process.argv.includes('--incremental');
+const forceGraph=process.argv.includes('--force-graph');
+if([preserveOverview,incremental,forceGraph].filter(Boolean).length>1)
+  throw Error('Choose only one of --incremental, --preserve-overview or --force-graph');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const source=readCatalog();
 const games=Array.isArray(source)?source:source.games;
@@ -12,9 +18,7 @@ prepareGames(games);
 const started=Date.now();
 const python=path.join(root,'.venv/bin/python');
 const overviewPath=path.join(root,'dist/data/layout.json');
-const preserveOverview=process.argv.includes('--preserve-overview');
-if(preserveOverview&&process.argv.includes('--force-graph'))throw Error('Choose either the existing overview or a graph refit');
-if(preserveOverview || fs.existsSync(python) && !process.argv.includes('--force-graph')) {
+if(incremental || preserveOverview || fs.existsSync(python) && !forceGraph) {
   let size=1;
   for(const game of games)for(const factor of FACTORS)for(const key of game._vectors[factor].keys)size=Math.max(size,key+1);
   const total=Object.values(DEFAULT_WEIGHTS).reduce((a,b)=>a+b,0);
@@ -29,6 +33,14 @@ if(preserveOverview || fs.existsSync(python) && !process.argv.includes('--force-
   fs.mkdirSync(path.join(root,'.cache'),{recursive:true});
   const featurePath=path.join(root,'.cache/layout-features.json');
   fs.writeFileSync(featurePath,JSON.stringify({rows,dimensions:size*FACTORS.length,weights:DEFAULT_WEIGHTS,modelVersion:MODEL_VERSION}));
+  if(incremental){
+    const previous=JSON.parse(fs.readFileSync(overviewPath,'utf8'));
+    const updated=extendOverview(previous,rows,MODEL_VERSION);
+    if(updated!==previous)fs.writeFileSync(overviewPath,JSON.stringify(updated));
+    const retained=Object.keys(previous.positions).length;
+    console.log(`Exported model features, retained ${retained} positions and placed ${games.length-retained} additions`);
+    process.exit(0);
+  }
   if(preserveOverview){
     const previous=JSON.parse(fs.readFileSync(overviewPath,'utf8'));
     if(!previous.positions||Object.keys(previous.positions).length!==games.length||

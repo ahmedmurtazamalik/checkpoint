@@ -4,6 +4,7 @@ import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=4';
 import {themeText} from './theme-copy.js?v=8';
 import {installSkywriting, playSkywriting} from './skywriting.js?v=3';
+import {installUpdates} from './updates.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -683,13 +684,19 @@ async function initialize(){
     if(!event.target.closest('.search-wrap')&&!event.target.closest('.search-container')&&!event.target.closest('#search-results')&&event.target!==searchInput)dismissSearchResults();
   });
   document.addEventListener('keydown',e=>{
-    if($('walkthrough-dialog')?.open||$('sources-dialog')?.open)return;
+    if($('walkthrough-dialog')?.open||$('sources-dialog')?.open||$('updates-dialog')?.open)return;
     if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))){e.preventDefault();$('search-input').focus();}
     if(e.key==='Escape'){setPanel('theme',false);if(innerWidth<1000)setPanel('refine',false);}
   });
   $('sources-button')?.addEventListener('click',()=>{$('sources-dialog')?.showModal();});
   $('close-sources')?.addEventListener('click',()=>$('sources-dialog')?.close());
   $('sources-dialog')?.addEventListener('click',e=>{if(e.target===$('sources-dialog'))$('sources-dialog').close();});
+  installUpdates(id=>{
+    const game=gameById.get(id);
+    if(game)selectGame(game);
+    else if(state.games.length)notifyCatalogUpdate();
+    else history.replaceState(null,'',`#${encodeURIComponent(id)}`); // Read once the map loads.
+  });
   $('mobile-detail-toggle')?.addEventListener('click',()=>{const expanded=$('detail-panel')?.classList.toggle('is-expanded');$('mobile-detail-toggle').setAttribute('aria-expanded',String(expanded));});
   $('close-detail')?.addEventListener('click',clearSelection);
   setStatus('mapLoading',true);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import {buildOverviewGeometry,compactIslands} from '../dist/layout-geometry.js';
+import {packOverview} from '../scripts/incremental-layout.mjs';
 import {readDynamicGraph,generateDynamicLayout} from '../dist/dynamic-layout-worker.js';
 import {findCategoryAnchors} from '../dist/category-anchors.js';
 import {GameMap,overviewBounds} from '../dist/map-engine.js';
@@ -11,8 +11,7 @@ const root=new URL('../dist/client/',import.meta.url),read=name=>fs.readFileSync
 const manifest=JSON.parse(read('runtime-manifest.json'));
 const mapBytes=read(manifest.mapUrl.slice(1)),coordinates=new Float32Array(mapBytes.buffer.slice(mapBytes.byteOffset,mapBytes.byteOffset+mapBytes.byteLength));
 const index=JSON.parse(read(manifest.indexUrl.slice(1))),layout=JSON.parse(fs.readFileSync(new URL('../dist/data/layout.json',import.meta.url)));
-const raw=Float32Array.from(index.rows.flatMap(row=>layout.positions[row[0]]));
-const compacted=compactIslands(raw).coordinates,overview=buildOverviewGeometry(raw);
+const overview=packOverview(layout,index.rows.map(row=>row[0])),compacted=overview.compacted;
 assert.deepEqual(coordinates,overview.coordinates,'The packaged overview must compact island gaps and space crowded points');
 assert.deepEqual(manifest.regions,overview.transformRegions(layout.regions),'Labels must follow the arranged islands');
 

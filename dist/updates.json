@@ -1,0 +1,386 @@
+{
+  "version": 1,
+  "catalogSha256": "8c2f02cc5d0d5d64020cb95ad2ffe6f590f03a16cddef1f67f826263b9b797cb",
+  "days": [
+    {
+      "date": "2026-12-16",
+      "counts": {
+        "next": 39,
+        "upcoming": 62,
+        "pending": 3,
+        "added": 0
+      },
+      "next": [
+        {
+          "name": "ARC Raiders",
+          "id": "steam-1808500",
+          "url": "https://store.steampowered.com/app/1808500/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/11ddff01a57313a3cc3fa0b74dc78a13b3a3fce1/header_alt_assets_11.jpg?t=1796894673",
+          "releaseDate": "2025-10-30"
+        },
+        {
+          "name": "PEAK",
+          "id": "steam-3527290",
+          "url": "https://store.steampowered.com/app/3527290/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3527290/31bac6b2eccf09b368f5e95ce510bae2baf3cfcd/header.jpg?t=1797261619",
+          "releaseDate": "2025-06-16"
+        },
+        {
+          "name": "Phantom Blade Zero",
+          "id": "steam-4115450",
+          "url": "https://store.steampowered.com/app/4115450/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/7f882f889630270d3d3fb93825ac6f55b55e7a6c/header.jpg?t=1793261976",
+          "releaseDate": "2026-10-28"
+        },
+        {
+          "name": "Slay the Spire 2",
+          "id": "steam-2868840",
+          "url": "https://store.steampowered.com/app/2868840/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2868840/b0958d387dc366211e0f353443710cfcf9fdb020/header.jpg?t=1787169309",
+          "releaseDate": "2026-03-05"
+        },
+        {
+          "name": "WARDOGS",
+          "id": "steam-1867240",
+          "url": "https://store.steampowered.com/app/1867240/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1867240/59d4daf753bd5d982e6675f7eee363bc817c574e/header.jpg?t=1794488577",
+          "releaseDate": "2026-09-10"
+        },
+        {
+          "name": "Resident Evil Requiem",
+          "id": "steam-3764200",
+          "url": "https://store.steampowered.com/app/3764200/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/ce5437442768e38eb575f205ab9397d0264017b0/header.jpg?t=1779840172",
+          "releaseDate": "2026-02-26"
+        },
+        {
+          "name": "Crimson Desert Enhanced",
+          "id": "steam-3321460",
+          "url": "https://store.steampowered.com/app/3321460/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3321460/236f3814be7a97d86831800691b6096d449222a8/header.jpg?t=1795743151",
+          "releaseDate": "2026-03-19"
+        },
+        {
+          "name": "ROB RUN",
+          "id": "steam-4262460",
+          "url": "https://store.steampowered.com/app/4262460/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/db8e0cf43c9475b96fb9446b4908de79fcb9f619/header.jpg?t=1795595062",
+          "releaseDate": "2026-11-04"
+        },
+        {
+          "name": "Subnautica 2",
+          "id": "steam-1962700",
+          "url": "https://store.steampowered.com/app/1962700/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1962700/header.jpg?t=1797241299",
+          "releaseDate": "2026-05-14"
+        },
+        {
+          "name": "Where Winds Meet",
+          "id": "steam-3564740",
+          "url": "https://store.steampowered.com/app/3564740/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3564740/0247f0fd5d9007ac397fbed65c62f6ed14e0341f/header_alt_assets_11.jpg?t=1794552485",
+          "releaseDate": "2025-11-14"
+        },
+        {
+          "name": "Forza Horizon 6",
+          "id": "steam-2483190",
+          "url": "https://store.steampowered.com/app/2483190/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/4b9a052f98890bffe6af6ae6b60eab8e382a49b5/header_alt_assets_7.jpg?t=1797379308",
+          "releaseDate": "2026-05-18"
+        },
+        {
+          "name": "How to Fish",
+          "id": "steam-4001890",
+          "url": "https://store.steampowered.com/app/4001890/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4001890/45c4ddff4901e32c4b8b643e1b97d0d01898d299/header.jpg?t=1792508550",
+          "releaseDate": "2026-08-20"
+        },
+        {
+          "name": "Arena Breakout: Infinite",
+          "id": "steam-2073620",
+          "url": "https://store.steampowered.com/app/2073620/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2073620/eccc13f9398a6af599a78ec7a437d6540f43a3c5/header.jpg?t=1791983571",
+          "releaseDate": "2025-09-15"
+        },
+        {
+          "name": "Dune: Awakening",
+          "id": "steam-1172710",
+          "url": "https://store.steampowered.com/app/1172710/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1172710/c74fb3793fe59a5f11f71aeb3776c20875c8f1a5/header.jpg?t=1796810456",
+          "releaseDate": "2025-06-10"
+        },
+        {
+          "name": "Dying Light: The Beast",
+          "id": "steam-3008130",
+          "url": "https://store.steampowered.com/app/3008130/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3008130/474a86847984d68aa1485734e450c0a86ada03b3/header.jpg?t=1794831213",
+          "releaseDate": "2025-09-18"
+        },
+        {
+          "name": "Mewgenics",
+          "id": "steam-686060",
+          "url": "https://store.steampowered.com/app/686060/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/686060/aa8075d11165fef4d4d0d09c156f0da0623b5da1/header.jpg?t=1788661023",
+          "releaseDate": "2026-02-10"
+        },
+        {
+          "name": "Marathon",
+          "id": "steam-3065800",
+          "url": "https://store.steampowered.com/app/3065800/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3065800/7d0276cce495f4f3b661c2d61eab2aecd7c5626f/header.jpg?t=1797357696",
+          "releaseDate": "2026-03-05"
+        },
+        {
+          "name": "Big Walk",
+          "id": "steam-1478500",
+          "url": "https://store.steampowered.com/app/1478500/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/62eeee1507dbac905e128a62f2ce690550238db0/header.jpg?t=1785911674",
+          "releaseDate": "2026-08-04"
+        },
+        {
+          "name": "Umamusume: Pretty Derby",
+          "id": "steam-3224770",
+          "url": "https://store.steampowered.com/app/3224770/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3224770/4c813a42cc79c64901f2e1fa3dce196366844613/header.jpg?t=1796027695",
+          "releaseDate": "2025-06-24"
+        },
+        {
+          "name": "PRAGMATA",
+          "id": "steam-3357650",
+          "url": "https://store.steampowered.com/app/3357650/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3357650/e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg?t=1791454600",
+          "releaseDate": "2026-04-16"
+        },
+        {
+          "name": "007 First Light",
+          "id": "steam-3768760",
+          "url": "https://store.steampowered.com/app/3768760/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3768760/02b4d5a10e71ab41ed0258064800f9414852e90d/header_alt_assets_6.jpg?t=1796919836",
+          "releaseDate": "2026-05-26"
+        },
+        {
+          "name": "AION 2",
+          "id": "steam-3393110",
+          "url": "https://store.steampowered.com/app/3393110/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3393110/027b2394776a86e6a089bfc6acf7ea9e538cfdca/header.jpg?t=1797007685",
+          "releaseDate": "2026-10-05"
+        },
+        {
+          "name": "Probably Stolen - Cyberpunk Shopkeeper Sim",
+          "id": "steam-4348910",
+          "url": "https://store.steampowered.com/app/4348910/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4348910/8e4007011f88fe325fc27b05f676420682c8c6fd/header_alt_assets_3.jpg?t=1797226482",
+          "releaseDate": "2026-10-28"
+        },
+        {
+          "name": "Drunken Goddess Reflux",
+          "id": "steam-4150720",
+          "url": "https://store.steampowered.com/app/4150720/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/7d4ab50bd6073a912094cb2b17d0617415e002d3/header.jpg?t=1796777147",
+          "releaseDate": "2026-12-08"
+        },
+        {
+          "name": "Far Far West",
+          "id": "steam-3124540",
+          "url": "https://store.steampowered.com/app/3124540/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3124540/3d16cdbe9779e103635fe500acebc1cca9239773/header_alt_assets_6.jpg?t=1796730226",
+          "releaseDate": "2026-04-28"
+        },
+        {
+          "name": "Dressmaker",
+          "id": "steam-4019220",
+          "url": "https://store.steampowered.com/app/4019220/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4019220/f1cd08127872e60e4c47a4bc3e40d682d94741bf/header.jpg?t=1796732691",
+          "releaseDate": "2026-09-21"
+        },
+        {
+          "name": "The Blood of Dawnwalker",
+          "id": "steam-3751260",
+          "url": "https://store.steampowered.com/app/3751260/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3751260/a7062f3b59d491c2678e3fd7ce2672858e480641/header.jpg?t=1797358418",
+          "releaseDate": "2026-09-02"
+        },
+        {
+          "name": "Aniimo",
+          "id": "steam-4126040",
+          "url": "https://store.steampowered.com/app/4126040/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4126040/f2b4f7746305a58ed8025206aea05f4ab61aad97/header.jpg?t=1796994190",
+          "releaseDate": "2026-09-15"
+        },
+        {
+          "name": "Onimusha: Way of the Sword",
+          "id": "steam-2638890",
+          "url": "https://store.steampowered.com/app/2638890/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/ce31174fea86d0bafa21b26e853dcd0b7326e36f/header.jpg?t=1797296491",
+          "releaseDate": "2026-09-03"
+        },
+        {
+          "name": "ACE COMBAT 8: WINGS OF THEVE",
+          "id": "steam-2288340",
+          "url": "https://store.steampowered.com/app/2288340/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2288340/13dea8084135fd130605b78189c82e39bf944c35/header.jpg?t=1796699261",
+          "releaseDate": "2026-10-01"
+        },
+        {
+          "name": "Assassin's Creed Black Flag Resynced",
+          "id": "steam-3751950",
+          "url": "https://store.steampowered.com/app/3751950/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3751950/9b046115b1663a4be2b252712328e4f6c162da68/header.jpg?t=1795534981",
+          "releaseDate": "2026-07-09"
+        },
+        {
+          "name": "Zenless Zone Zero",
+          "id": "steam-4162040",
+          "url": "https://store.steampowered.com/app/4162040/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4162040/7fbfc23ba3a4d9600cc9ad13a62e1e1c4d46e879/header_alt_assets_4.jpg?t=1796162924",
+          "releaseDate": "2026-06-16"
+        },
+        {
+          "name": "REANIMAL",
+          "id": "steam-2129530",
+          "url": "https://store.steampowered.com/app/2129530/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2129530/4cdda917a0155258a2e7909d7869f35d8f980f96/header.jpg?t=1797343008",
+          "releaseDate": "2026-02-13"
+        },
+        {
+          "name": "CONTROL Resonant",
+          "id": "steam-3669870",
+          "url": "https://store.steampowered.com/app/3669870/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3669870/dea88cff595dbbf2bf6eb2a306dca9b80c6871ee/header_alt_assets_0.jpg?t=1796909401",
+          "releaseDate": "2026-09-24"
+        },
+        {
+          "name": "Moon Sweepers",
+          "id": "steam-5335510",
+          "url": "https://store.steampowered.com/app/5335510/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5335510/41e1e802dfc069cc245b91043e451a2f9ffa80e3/header.jpg?t=1797106016",
+          "releaseDate": "2026-10-23"
+        },
+        {
+          "name": "Queen's Domain",
+          "id": "steam-1799840",
+          "url": "https://store.steampowered.com/app/1799840/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1799840/1a209734951f53b019ec9fa03f835def14f2a968/header.jpg?t=1796296483",
+          "releaseDate": "2026-10-30"
+        },
+        {
+          "name": "Call of Duty®: Modern Warfare® 4",
+          "id": "steam-4435490",
+          "url": "https://store.steampowered.com/app/4435490/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4435490/0c492be3204835d71e8b454b6eb1817f8ff68c0d/header.jpg?t=1797360964",
+          "releaseDate": "2026-10-22"
+        },
+        {
+          "name": "Jurassic World Evolution 3",
+          "id": "steam-2958130",
+          "url": "https://store.steampowered.com/app/2958130/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2958130/e2ee818c1321037457a44e4868e16c0841be7e5e/header_alt_assets_1.jpg?t=1796728966",
+          "releaseDate": "2025-10-21"
+        },
+        {
+          "name": "STAR WARS: Galactic Racer™",
+          "id": "steam-4078430",
+          "url": "https://store.steampowered.com/app/4078430/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/e1017a02f2a3747c9059d255136fa1331e189b16/header_alt_assets_0.jpg?t=1796991076",
+          "releaseDate": "2026-10-06"
+        }
+      ],
+      "upcoming": [
+        {
+          "name": "Ant Mill Inc",
+          "id": "steam-3399660",
+          "url": "https://store.steampowered.com/app/3399660/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Galaxy Unwritten",
+          "id": "steam-5489350",
+          "url": "https://store.steampowered.com/app/5489350/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "The Divided",
+          "id": "steam-4735330",
+          "url": "https://store.steampowered.com/app/4735330/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "OneShot: The Pancake Episode",
+          "id": "steam-5628110",
+          "url": "https://store.steampowered.com/app/5628110/?l=english&cc=us",
+          "releaseDate": "2026-12-22"
+        },
+        {
+          "name": "ANANTA",
+          "id": "steam-4814120",
+          "url": "https://store.steampowered.com/app/4814120/?l=english&cc=us",
+          "releaseDate": "2027-01-14"
+        },
+        {
+          "name": "TankRat",
+          "id": "steam-1637460",
+          "url": "https://store.steampowered.com/app/1637460/?l=english&cc=us",
+          "releaseDate": "2027-01-15"
+        },
+        {
+          "name": "METRO 2039",
+          "id": "steam-2590240",
+          "url": "https://store.steampowered.com/app/2590240/?l=english&cc=us",
+          "releaseDate": "2027-02-04"
+        },
+        {
+          "name": "100 PET LOVE",
+          "id": "steam-5512630",
+          "url": "https://store.steampowered.com/app/5512630/",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "50 Trillion Grains Of Sand",
+          "id": "steam-5589520",
+          "url": "https://store.steampowered.com/app/5589520/",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "Antopolis: The Ant Colony Simulator",
+          "id": "steam-4910350",
+          "url": "https://store.steampowered.com/app/4910350/",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "BombCase",
+          "id": "steam-5385740",
+          "url": "https://store.steampowered.com/app/5385740/",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "Car Showroom Rush: Tidy Up Together",
+          "id": "steam-5590910",
+          "url": "https://store.steampowered.com/app/5590910/",
+          "releaseDate": "2026-12-16"
+        }
+      ],
+      "pending": [
+        {
+          "name": "Warhammer 40,000: Dawn of War IV",
+          "id": "steam-2272360",
+          "url": "https://store.steampowered.com/app/2272360/?l=english&cc=us",
+          "releaseDate": "2026-12-03"
+        },
+        {
+          "name": "Escape from Tarkov",
+          "id": "steam-3932890",
+          "url": "https://store.steampowered.com/app/3932890/?l=english&cc=us",
+          "releaseDate": "2025-11-15"
+        },
+        {
+          "name": "Digimon Story Time Stranger",
+          "id": "steam-1984270",
+          "url": "https://store.steampowered.com/app/1984270/?l=english&cc=us",
+          "releaseDate": "2025-10-02"
+        }
+      ],
+      "added": [],
+      "summary": "ARC Raiders and PEAK are in line for the next catalog review."
+    }
+  ]
+}

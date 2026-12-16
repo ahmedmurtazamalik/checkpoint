@@ -1,0 +1,149 @@
+/* Leave space for all four map tools even in the widest theme typefaces. */
+@media (min-width:1001px) and (max-width:1480px) {
+  .app-header .search-wrap {position:relative;left:auto;transform:none;flex:1;min-width:0;max-width:350px;margin-inline:auto}
+  .app-header .header-actions {margin-left:0}
+}
+@media (max-width:570px) {
+  .app-header .brand-wordmark {display:none}
+  .app-header .brand-symbol {margin:0}
+}
+@media (max-width:360px) {
+  .app-header {padding-inline:7px;gap:4px}
+  .app-header .search-wrap .search-icon {display:none}
+  .app-header .search-wrap #search-input {padding-inline:7px}
+}
+
+#updates-button .icon {color:var(--accent);width:18px;height:18px}
+#updates-dialog {
+  --gutter:clamp(18px,5vw,30px);
+  width:min(550px,calc(100vw - 24px));
+  max-width:none;
+  max-height:min(750px,calc(100dvh - 40px));
+  padding:0;
+  overflow:hidden;
+  border:1px solid var(--line-strong);
+  border-radius:var(--panel-radius);
+  background:var(--surface-solid);
+  color:var(--ink);
+  box-shadow:0 24px 110px #0008;
+}
+#updates-dialog[open] {display:flex;flex-direction:column}
+#updates-dialog::backdrop {background:#02070cb3;backdrop-filter:blur(5px)}
+.updates-header {
+  padding:20px var(--gutter) 14px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(112deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 80%);
+}
+.updates-header h2 {
+  margin:0;
+  font:700 26px/1.3 var(--font-display);
+  letter-spacing:-.8px;
+  color:var(--ink-strong);
+}
+.updates-archive {display:flex;align-items:center;gap:9px;margin-top:8px;color:var(--accent);font-weight:600}
+.updates-archive>.icon {width:16px;height:16px}
+.updates-archive select {min-width:0;padding:4px 0;color:inherit;background:transparent;border:0;cursor:pointer}
+.updates-archive option {color:var(--ink);background:var(--surface-solid)}
+.updates-paging {display:flex;align-items:center;gap:4px;margin-inline-start:auto}
+.updates-paging .icon-button {border:1px solid var(--line-strong);color:var(--ink)}
+.updates-paging .icon {width:15px;height:15px}
+#updates-older .icon {transform:rotate(180deg)}
+#updates-content {
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:18px var(--gutter) 24px;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line-strong) transparent;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+#updates-content:focus-visible {outline:1px solid var(--accent);outline-offset:-3px}
+#updates-content p {margin:0}
+#updates-content button {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#updates-content .updates-summary {font-size:14px;text-wrap:pretty}
+.updates-group {--marker:var(--accent)}
+.updates-added {--marker:var(--map-cluster-4)}
+.updates-upcoming {--marker:var(--map-cluster-1)}
+.updates-pending {--marker:var(--map-cluster-2)}
+.updates-group+.updates-group,.updates-summary+.updates-group {margin-top:23px}
+.updates-group h3 {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:0 0 3px;
+  color:var(--ink-strong);
+  font:700 16px/1.4 var(--font-display);
+}
+.updates-group h3::before {
+  content:'';
+  width:7px;height:7px;border-radius:50%;
+  background:var(--marker);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--marker) 12%,transparent);
+  flex:none;
+}
+.updates-group h3 span {
+  color:var(--muted);
+  white-space:nowrap;
+  font:500 12px var(--font-ui);
+  font-variant-numeric:tabular-nums;
+}
+.updates-group p {color:var(--muted);font-size:12px}
+.updates-group ul {list-style:none;margin:8px 0 0;padding:0}
+.updates-group li {border-bottom:1px solid var(--line)}
+.updates-group li>:is(a,div) {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:7px 8px;
+  margin-inline:-8px;
+  border-radius:6px;
+  text-decoration:none;
+}
+.updates-group li a:hover {color:var(--accent);background:var(--surface-hover)}
+.updates-group li img {width:58px;height:32px;border-radius:4px;object-fit:cover;flex:none}
+.updates-name {margin-right:auto;font-size:14px;font-weight:550;line-height:1.35}
+.updates-launch,.updates-open {color:var(--muted);font-size:12px;text-align:right;max-width:38%;flex:none}
+.updates-open {color:var(--accent)}
+.updates-group li .icon {width:14px;height:14px;color:var(--muted)}
+.updates-group li a:hover .icon,.updates-added li .icon {color:var(--accent)}
+.updates-group summary {
+  display:flex;
+  gap:5px;
+  align-items:center;
+  min-height:40px;
+  list-style:none;
+  cursor:pointer;
+  font-size:12px;
+  font-weight:600;
+  color:var(--accent);
+}
+.updates-group summary::-webkit-details-marker {display:none}
+.updates-group summary .icon {width:14px;height:14px;transform:rotate(90deg)}
+.updates-group details[open] summary .updates-expand,.updates-group details:not([open]) summary .updates-collapse {display:none}
+.updates-group details[open] summary .icon {transform:rotate(-90deg)}
+.updates-group details ul {margin:0}
+@media (pointer:coarse) {
+  .updates-archive .icon-button,.updates-group summary {min-height:44px;min-width:44px}
+  .updates-archive select {min-height:40px}
+}
+@media (max-width:480px) {
+  #updates-dialog {max-height:calc(100dvh - 24px)}
+  .updates-header {padding-top:12px;padding-bottom:10px}
+  .updates-header h2 {font-size:23px}
+  .updates-archive {gap:5px;margin-top:2px}
+  .updates-group li>:is(a,div) {gap:7px}
+  .updates-group h3 {font-size:15px}
+  .updates-group li img {width:43px;height:32px}
+  .updates-launch {font-size:11px}
+  .updates-open {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (max-width:380px) {
+  .updates-archive>.icon {display:none}
+  .updates-upcoming li img {display:none}
+}
+@media (max-height:440px) {
+  .updates-header {padding-block:4px}
+  .updates-header h2 {font-size:19px}
+  .updates-archive {margin:0}
+}

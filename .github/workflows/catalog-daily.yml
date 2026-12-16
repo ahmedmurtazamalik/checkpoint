@@ -1,0 +1,86 @@
+name: Daily Checkpoint report
+on:
+  schedule:
+    # 04:00 in Karachi, including Mondays before the 10:00 local handoff.
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+    inputs:
+      reseed:
+        type: boolean
+        default: false
+        description: Start a new scan if the previous discovery artifact expired
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/catalog-daily.yml'
+      - 'dist/data/games.json.gz'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: checkpoint-daily
+  cancel-in-progress: false
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Restore the last successful queue and daily archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESEED: ${{ inputs.reseed }}
+        run: bash scripts/daily-catalog.sh restore
+      - name: Check launches, continue the historical scan and prepare input
+        env:
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: bash scripts/daily-catalog.sh collect
+      - uses: actions/upload-artifact@v7
+        with:
+          include-hidden-files: true
+          name: discovery-${{ github.run_attempt }}
+          path: |
+            .cache/releases/queue.json
+            .cache/releases/input.jsonl
+            .cache/releases/batch-meta.json
+            .cache/releases/previous.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 9
+      - name: Publish only the public report and batch reference
+        run: bash scripts/daily-catalog.sh publish
+  audit:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    permissions:
+      contents: read
+    steps:
+      - id: quarter
+        run: |
+          case "$(TZ=Asia/Karachi date +%m%d)" in
+            0101|0401|0701|1001) echo "due=true" >> "$GITHUB_OUTPUT";;
+          esac
+      - if: steps.quarter.outputs.due == 'true'
+        uses: actions/checkout@v7
+      - if: steps.quarter.outputs.due == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - if: steps.quarter.outputs.due == 'true'
+        name: Audit ranking, duplicate editions and map geometry
+        run: |
+          npm run build:production
+          npm run test:map
+          node scripts/evaluate-similarity.mjs --lists --out quarterly.txt
+      - if: steps.quarter.outputs.due == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: quarterly-evaluation
+          path: quarterly.txt
+          retention-days: 90
