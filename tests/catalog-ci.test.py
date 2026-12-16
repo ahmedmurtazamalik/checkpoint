@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import call, patch
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -55,8 +56,8 @@ class SitePushTests(unittest.TestCase):
             deploy.assert_not_called()
 
     def test_old_preview_cannot_pass_even_when_catalog_and_feed_match(self):
-        def fetch(url, **kwargs):
-            return BytesIO(previous[urlsplit(url).path.lstrip("/")])
+        def fetch(request, **kwargs):
+            return BytesIO(previous[urlsplit(request.full_url).path.lstrip("/")])
 
         previous = {path.name: path.read_bytes() for path in ci.CLIENT.iterdir()}
         previous["deployment.json"] = json.dumps({"revision": "old", "sha256": ci.fingerprint(ci.CLIENT)}).encode()
@@ -70,6 +71,20 @@ class SitePushTests(unittest.TestCase):
             new = json.loads((ci.CLIENT / "deployment.json").read_text())
             self.assertEqual(new["revision"], ci.SHA)
             self.assertNotEqual(new["sha256"], json.loads(previous["deployment.json"])["sha256"])
+
+    def test_public_checks_identify_the_caller_and_report_http_errors(self):
+        origin = "https://checkpoint-preview.owner.workers.dev"
+        files = {"updates.json": b"[]"}
+        denied = HTTPError(origin, 403, "Forbidden", {}, None)
+        with patch.object(ci, "urlopen", side_effect=denied) as fetch, patch.object(ci.time, "sleep"):
+            with self.assertRaisesRegex(SystemExit, "updates.json: HTTP 403"):
+                ci.verify_files(origin, ci.SHA, files)
+            request = fetch.call_args.args[0]
+            self.assertEqual(request.full_url, f"{origin}/updates.json?release={ci.SHA}")
+            self.assertEqual(request.get_header("User-agent"), "Checkpoint-Deploy/1.0 (+https://github.com/owner/checkpoint)")
+            self.assertEqual(set(request.headers), {"User-agent", "Accept"})
+        with patch.object(ci, "urlopen", side_effect=[denied, BytesIO(b"[]")]), patch.object(ci.time, "sleep"):
+            ci.verify_files(origin, ci.SHA, files)
 
 
 class ReleaseApprovalTests(unittest.TestCase):

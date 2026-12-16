@@ -8,8 +8,8 @@ import shutil
 import subprocess
 import sys
 import time
-from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 SHA = os.environ["GITHUB_SHA"]
@@ -127,18 +127,31 @@ def deploy(target):
     else:
         origin = "https://findmynextgame.app"
         print(run(*WRANGLER, "deployments", "list", "--config", config))
-    for name, expected in expected_files.items():
-        for _ in range(8):
-            try:
-                with urlopen(f"{origin}/{name}?release={revision}", timeout=15) as response:
-                    if response.read() == expected:
-                        break
-            except URLError:
-                pass
-            time.sleep(4)
-        else:
-            raise SystemExit(f"Live {name} did not match the tested package")
+    verify_files(origin, revision, expected_files)
     return origin
+
+
+def verify_files(origin, revision, expected_files):
+    # The default Python-urllib client receives HTTP 403 on the preview Worker.
+    # Identify the actual caller and send no deployment credentials to the site.
+    headers = {"User-Agent": f"Checkpoint-Deploy/1.0 (+https://github.com/{REPO})", "Accept": "application/json"}
+    for name, expected in expected_files.items():
+        request = Request(f"{origin}/{name}?release={revision}", headers=headers)
+        for attempt in range(8):
+            try:
+                with urlopen(request, timeout=15) as response:
+                    actual = response.read()
+                    if actual == expected:
+                        break
+                    reason = f"expected {sha256(expected).hexdigest()}, received {sha256(actual).hexdigest()}"
+            except HTTPError as error:
+                reason = f"HTTP {error.code}"
+            except (URLError, TimeoutError) as error:
+                reason = str(error)
+            if attempt < 7:
+                time.sleep(4)
+        else:
+            raise SystemExit(f"Could not verify {origin}/{name}: {reason}")
 
 
 def require_current_main():
