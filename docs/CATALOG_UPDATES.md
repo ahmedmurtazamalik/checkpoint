@@ -105,9 +105,9 @@ A network failure never authorizes a deletion.
   `igdb-<id>` with `evidence` set to the independent URL and `sha256` set to
   the hex SHA-256 of `release_catalog.encode(entry["game"])`. A changed
   candidate needs renewed review. Steam-linked games follow the Steam checks.
-- The initial Updates PR runs the site checks. Owner merge into main activates
-  the schedule. **Check the Updates site** can publish the verified site on that
-  merge commit once the token is present. It checks a preview first.
+- [Deploy Checkpoint](DEPLOYMENT.md) handles every push to main. Pull requests
+  run the site checks. Daily reports publish to their own data branch and do
+  not trigger a site deployment.
 - Weekly releases append a reviewed ledger and a description shard, rebuild
   embeddings and interactive geometry, place new games near similar ones
   and redraw the registered themes. Existing positions stay fixed. A no-change

@@ -1,14 +1,33 @@
 # Deploying Checkpoint
 
 [Checkpoint](https://findmynextgame.app/) runs on Cloudflare Workers Static Assets.
-The preview and production Workers both serve `dist/client/`. The
-[catalog workflow](CATALOG_UPDATES.md) deploys verified releases after owner
-review and merge. For other changes, use the manual process below.
+[Deploy Checkpoint](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/deploy.yml)
+runs on **every push to main**, including merged pull requests. Pull requests
+run the checks without deploying. The daily report branch updates independently.
 
-## Prepare a release
+1. For a regular push, Actions builds and tests the site, then downloads the
+   checked `dist/client/` artifact on a clean runner. It verifies the Cloudflare
+   preview before publishing the same files to production.
+2. When a push changes `scripts/catalog-releases.json`, Actions requires the
+   [approved weekly release](CATALOG_UPDATES.md#configuration-and-publication).
+   It deploys the previously tested preview after verifying the PR head, merged
+   tree and artifact checksum. Missing approval or a missing artifact stops the run.
+3. The workflow serializes deployments and checks the latest main commit before
+   publishing. It verifies the deployed build marker, runtime manifest and Updates
+   feed against the local files. The [build marker](https://findmynextgame.app/deployment.json)
+   identifies the commit used for preview. For weekly builds this is the approved
+   release branch head, which can differ from the merge commit.
 
-Run the following commands from the repository root with the [test environment](../README.md#validation)
-set up and Wrangler authenticated to the configured Cloudflare account.
+The repository secret `CLOUDFLARE_API_TOKEN` grants access to both Workers.
+The account ID is in the Wrangler configurations. If a transient error stops
+deployment, open the **push** run for the latest main commit and choose **Re-run
+all jobs**. For a rollback, revert the change through a reviewed PR. A change to
+the catalog ledger requires a new verified release.
+
+## Reproduce the checks locally
+
+Run the following commands from the repository root with the
+[test environment](../README.md#validation) set up.
 
 ```sh
 npm run build:production
@@ -23,11 +42,7 @@ the same files.
 
 ## Check the preview
 
-```sh
-npx --yes wrangler@4.173.1 deploy --config wrangler.preview.json
-```
-
-Open the `checkpoint-preview` URL printed by Wrangler. The [preview configuration](../wrangler.preview.json)
+Open the `checkpoint-preview` URL in the Actions log. The [preview configuration](../wrangler.preview.json)
 uses a separate `workers.dev` address. Check these interactions there and repeat
 them on the public site after deployment.
 
@@ -36,15 +51,7 @@ them on the public site after deployment.
 3. Pan and zoom, select a neighbor, then switch between the 2D map and 3D globe in Atlas.
 4. Try another theme and click the **Checkpoint** wordmark to return home.
 
-## Publish and verify
-
-From the same checkout, deploy the tested files and confirm the active version.
-
-```sh
-npx --yes wrangler@4.173.1 deploy --config wrangler.production.json \
-  --message "Checkpoint release $(git rev-parse HEAD)"
-npx --yes wrangler@4.173.1 deployments list --config wrangler.production.json
-```
+## Verify production
 
 The [production configuration](../wrangler.production.json) binds the `checkpoint`
 Worker to [findmynextgame.app](https://findmynextgame.app/) and disables preview
