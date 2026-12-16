@@ -70,6 +70,8 @@ jobs:
       - name: Rebuild the map, run tests and evaluate recommendations
         if: steps.batch.outputs.changed == 'true'
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng
           python3 -m venv .venv
           .venv/bin/python -m pip install -r scripts/layout-requirements.txt -r scripts/description-requirements.txt
           bash scripts/rebuild-release.sh
