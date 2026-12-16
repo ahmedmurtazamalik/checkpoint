@@ -1,4 +1,4 @@
-"""Provenance checks for the GitHub catalog release and deploy workflows."""
+"""Select, verify and deploy Checkpoint builds from GitHub Actions."""
 from hashlib import sha256
 import json
 import os
@@ -64,6 +64,18 @@ def discovery():
     output(ready="true")
 
 
+def select():
+    # Use the whole push instead of the tip commit or GitHub's limited path
+    # filters. A changed ledger must never fall back to a regular site build.
+    before = os.environ["BEFORE"]
+    require(re.fullmatch(r"[0-9a-f]{40}", before), "Invalid push base")
+    ledger = "scripts/catalog-releases.json"
+    changed = (run("git", "ls-files", "--", ledger) if before == "0" * 40 else
+               run("git", "diff", "--name-only", before, SHA, "--", ledger))
+    if changed:
+        merge()
+
+
 def merge():
     for match in api(f"commits/{SHA}/pulls"):
         source = BRANCH.fullmatch(match["head"]["ref"])
@@ -83,7 +95,7 @@ def merge():
         verify_run(run_id, attempt, "catalog-release", {"workflow_dispatch"})
         output(run_id=run_id, attempt=attempt, head=head)
         return
-    print("::notice::No matching merged release PR. Skipping deployment.")
+    raise SystemExit("Catalog ledger changed without a matching merged release PR")
 
 
 def fingerprint(directory):
@@ -99,6 +111,13 @@ def fingerprint(directory):
 def deploy(target):
     config = f"wrangler.{target}.json"
     revision = run("git", "rev-parse", "HEAD")
+    # Frontend-only changes can leave both the catalog manifest and feed unchanged.
+    # Stamp once in preview so the identical file travels to production.
+    if target == "preview":
+        marker = {"revision": revision, "sha256": fingerprint(CLIENT)}
+        (CLIENT / "deployment.json").write_text(json.dumps(marker) + "\n")
+    files = ["deployment.json", "runtime-manifest.json", "updates.json"]
+    expected_files = {name: (CLIENT / name).read_bytes() for name in files}
     log = run(*WRANGLER, "deploy", "--config", config, "--message", f"Checkpoint release {revision}")
     print(log)
     if target == "preview":
@@ -108,8 +127,7 @@ def deploy(target):
     else:
         origin = "https://findmynextgame.app"
         print(run(*WRANGLER, "deployments", "list", "--config", config))
-    for name in ["runtime-manifest.json", "updates.json"]:
-        expected = (CLIENT / name).read_bytes()
+    for name, expected in expected_files.items():
         for _ in range(8):
             try:
                 with urlopen(f"{origin}/{name}?release={revision}", timeout=15) as response:
@@ -121,6 +139,20 @@ def deploy(target):
         else:
             raise SystemExit(f"Live {name} did not match the tested package")
     return origin
+
+
+def require_current_main():
+    require(api("commits/main")["sha"] == SHA, "Refusing to deploy an outdated main commit")
+
+
+def site():
+    """Publish the tested artifact from this push, with no rebuild between Workers."""
+    require(os.environ.get("CLOUDFLARE_API_TOKEN"), "Missing CLOUDFLARE_API_TOKEN")
+    require((CLIENT / "index.html").is_file(), "Missing tested site artifact")
+    require_current_main()
+    deploy("preview")
+    require_current_main()
+    deploy("production")
 
 
 def preview():
@@ -145,7 +177,7 @@ def publish():
     require(record["head"] == os.environ["RELEASE_HEAD"], "The reviewed PR head changed after preview")
     require(record["tree"] == run("git", "rev-parse", "HEAD^{tree}"), "Merged files differ from preview. Rebuild first.")
     require(record["sha256"] == fingerprint(PACKAGE / "client"), "Downloaded site differs from the tested files")
-    require(api("commits/main")["sha"] == SHA, "Refusing to deploy an outdated main commit")
+    require_current_main()
     require(os.environ.get("CLOUDFLARE_API_TOKEN"), "Missing CLOUDFLARE_API_TOKEN")
     require(not CLIENT.exists(), "Expected a clean checkout")
     shutil.move(PACKAGE / "client", CLIENT)
@@ -153,4 +185,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"discovery": discovery, "merge": merge, "preview": preview, "publish": publish}[sys.argv[1]]()
+    {"discovery": discovery, "select": select, "preview": preview, "publish": publish, "site": site}[sys.argv[1]]()
