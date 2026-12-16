@@ -10,7 +10,7 @@ import {loadGameEmbeddings} from './game-embeddings.mjs';
 import {prepareGames,getFranchise,audienceScore,receptionScore,FACTORS,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,MODEL_VERSION,EMBEDDING_TEXT_VERSION} from '../dist/similarity.js';
 import {DEFAULT_EMBEDDING_WEIGHT} from '../dist/similarity-embeddings.js';
 import {MAGIC,FORMAT_VERSION,align4,normalize,shardFor} from '../server/packed-format.js';
-import {buildOverviewGeometry} from '../dist/layout-geometry.js';
+import {packOverview} from './incremental-layout.mjs';
 import {readDynamicGraph} from '../dist/dynamic-layout-worker.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -27,9 +27,7 @@ const layout=JSON.parse(layoutBytes);
 if(!games.length || new Set(games.map(game=>game.id)).size!==games.length) throw Error('Catalog must contain unique game IDs');
 if(!embeddingAssets || embeddingAssets.metadata.sourceTextModel!==EMBEDDING_TEXT_VERSION)throw Error('Rebuild the embeddings using the factor text and projection commands in scripts/LAYOUT.md');
 if(layout.modelVersion!==MODEL_VERSION)throw Error('Rebuild the overview for the current similarity model with node scripts/build-layout.mjs');
-for(const game of games) if(!Array.isArray(layout.positions?.[game.id]) || !layout.positions[game.id].every(Number.isFinite)) throw Error(`Missing finite map position: ${game.id}`);
-const rawMap=Float32Array.from(games.flatMap(game=>layout.positions[game.id]));
-const overview=buildOverviewGeometry(rawMap),map=overview.coordinates;
+const overview=packOverview(layout,games.map(game=>game.id)),map=overview.coordinates;
 const registeredManifestPath=path.join(root,'dist/theme-assets/registered/manifest.json');
 // Galaxy Map and Tsushima draw their own overlays without registered sheets.
 const registeredThemes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim'];
@@ -49,6 +47,7 @@ if(fs.existsSync(registeredManifestPath)){
 const versionHash=crypto.createHash('sha256').update(sourceBytes).update(layoutBytes).update(MODEL_VERSION).update(fs.readFileSync(path.join(root,'dist/similarity.js'))).update(fs.readFileSync(fileURLToPath(import.meta.url)));
 for(const filename of ['server/runtime.js','server/packed-format.js','dist/ranking-policy.js','dist/search-aliases.js','dist/similarity-scoring.js','dist/similarity-embeddings.js','dist/gameplay-profiles.js','dist/catalog-worker.js','dist/catalog-client.js','dist/layout-geometry.js','dist/dynamic-layout-worker.js'])versionHash.update(filename).update('\0').update(fs.readFileSync(path.join(root,filename))).update('\0');
 versionHash.update(embeddingAssets.metadataBytes);
+versionHash.update(fs.readFileSync(path.join(root,'scripts/incremental-layout.mjs')));
 versionHash.update(fs.readFileSync(path.join(root,'dist/data/catalog-meta.json')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/discovery-descriptions.mjs')));
 versionHash.update(fs.readFileSync(path.join(root,'scripts/identity-review.mjs'))).update(fs.readFileSync(IDENTITY_REVIEW_PATH));
@@ -64,6 +63,8 @@ fs.rmSync(client,{recursive:true,force:true});
 fs.mkdirSync(path.join(client,base,'details'),{recursive:true});
 fs.mkdirSync(path.join(client,base,'records'),{recursive:true});
 fs.copyFileSync(path.join(root,'LICENSE'),path.join(client,'LICENSE.txt'));
+// The daily release feed revalidates separately from the versioned map files.
+fs.copyFileSync(path.join(root,'dist/updates.json'),path.join(client,'updates.json'));
 for(const entry of fs.readdirSync(path.join(root,'dist'),{withFileTypes:true})) if(entry.isFile() && /\.(?:html|js|css|svg|ico|woff2?)$/.test(entry.name)) fs.copyFileSync(path.join(root,'dist',entry.name),path.join(client,entry.name));
 fs.cpSync(path.join(root,'dist/fonts'),path.join(client,'fonts'),{recursive:true});
 // Keep retired artwork in the source archive, outside the deployed client.

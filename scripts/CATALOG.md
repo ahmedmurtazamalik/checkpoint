@@ -1,5 +1,8 @@
 # Game catalog
 
+For ongoing additions, see the [daily scan and weekly handoff](../docs/CATALOG_UPDATES.md).
+The counts below describe the original catalog before those batches.
+
 The source snapshot contains 35,977 games: 30,209 eligible Steam games plus
 5,768 separately attributed console and non-Steam games. The latest expansion
 adds 2,428 complete-metadata console/handheld records while preserving all

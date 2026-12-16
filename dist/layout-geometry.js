@@ -99,7 +99,7 @@ export function compactIslands(input,{cellSize,maxGap=110,clearance}={}){
   return {coordinates,transformPoint,transformRegions,cellSize,componentCount:length,movedComponents};
 }
 
-const POINT_SPACING = 1.8;
+export const POINT_SPACING = 1.8;
 const MAX_POINT_OFFSET = 2.5;
 const SPACING_PASSES = 10;
 const FORWARD_CELLS = [[1,0],[-1,1],[0,1],[1,1]];
@@ -190,5 +190,5 @@ export function buildOverviewGeometry(input){
     }
     return totalWeight ? {...region,x:region.x+shiftX/totalWeight,y:region.y+shiftY/totalWeight} : region;
   });
-  return {coordinates,transformRegions};
+  return {coordinates,transformRegions,compacted:baseline};
 }

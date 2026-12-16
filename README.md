@@ -25,6 +25,9 @@ or [Portal 2](https://findmynextgame.app/#steam-620), press `/` to search, or pi
   your selection. **Also similar** marks neighbors that made the ranked list.
 - **Change the view.** Drag to pan, scroll or pinch to zoom, and use **Categories**
   to jump to a region. Choose from nine themes or switch to **3D** in Atlas.
+- **Follow [Updates](https://findmynextgame.app/#updates).** Check which games
+  are being considered, see announced launch dates, or jump to a recent addition.
+  A game enters the map after its release, source checks and catalog review.
 
 <details>
 <summary>See the Atlas globe</summary>
@@ -104,6 +107,7 @@ The OCR tests skip automatically when `tesseract` or `pdftoppm` is unavailable.
 | Work on themes | [Map backgrounds](scripts/LAYOUT.md#theme-backgrounds) · [Fonts](dist/fonts/README.md) |
 | Inspect the browser data or compare scores | [Catalog runtime and reference API](server/README.md) |
 | Publish a release | [Preview and production deployment](docs/DEPLOYMENT.md) |
+| Run the weekly Codex handoff or recover a daily report | [Catalog updates](docs/CATALOG_UPDATES.md#weekly-handoff) |
 
 ## Contributing
 

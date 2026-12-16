@@ -126,6 +126,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
     terminate(){}
   }
   const context={document,GameMap:MockMap,CatalogClient:MockCatalog,Worker:MockWorker,Float32Array,MAP_CATEGORIES,DEFAULT_WEIGHTS,DEFAULT_POPULARITY_WEIGHT,PRESETS,matchesFilters,getFranchise,themeText,describeSimilarity,
+    installUpdates(onSelect){context.openUpdateGame=onSelect;},
     installSkywriting(symbol){
       assert.equal(symbol,document.querySelector('.brand-symbol'));
       assert.equal(symbol.tagName,'BUTTON');
@@ -145,13 +146,19 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   await context.app.initialize();
   assert.equal(errors.length,0,'Startup must not fail on empty, unknown, or malformed link fragments');
   assert.equal(document.body.classList.contains('is-loaded'),!expectPendingOpening,'The overview must finish loading when an opening layout is available');
-  return {...context.app,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons,flushTimeouts,workers};
+  return {...context.app,openUpdateGame:context.openUpdateGame,document,elements,details,detailRequests,recommendationRequests,historyUpdates,legend,categoryMenu,categoryButtons,flushTimeouts,workers};
 }
 
 {
   const app=await startup('');
   const actions=app.document.querySelector('.header-actions');
-  assert.deepEqual(actions.querySelectorAll('button').map(button=>button.id),['sources-button','refine-toggle','themes-toggle']);
+  assert.deepEqual(actions.querySelectorAll('button').map(button=>button.id),['updates-button','sources-button','refine-toggle','themes-toggle']);
+  const updates=app.elements.get('updates-button');
+  assert.equal(updates.getAttribute('aria-haspopup'),'dialog');
+  assert.equal(app.elements.get(updates.getAttribute('aria-controls')).id,'updates-dialog');
+  app.openUpdateGame('steam:367520');
+  assert.equal(app.state.selected.name,'Hollow Knight');
+  assert.deepEqual(app.map.gameFocusCalls,['steam:367520']);
   const about=app.elements.get('sources-button');
   assert.equal(about.getAttribute('aria-haspopup'),'dialog');
   const dialog=app.elements.get(about.getAttribute('aria-controls'));

@@ -1,0 +1,122 @@
+name: Prepare catalog release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful catalog-daily.yml run on main
+        type: string
+        required: true
+      attempt:
+        description: Discovery run attempt
+        type: string
+        required: true
+      summaries:
+        description: Reviewed summaries from the desktop handoff (gzip + base64)
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: checkpoint-catalog-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify discovery and check for a pending release
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCOVERY_ID: ${{ inputs.run_id }}
+          DISCOVERY_ATTEMPT: ${{ inputs.attempt }}
+        run: python3 scripts/catalog_ci.py discovery
+      - uses: actions/download-artifact@v8
+        if: steps.source.outputs.ready == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          name: discovery-${{ inputs.attempt }}
+          path: .cache/releases/
+      - uses: actions/setup-node@v7
+        if: steps.source.outputs.ready == 'true'
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@v7
+        if: steps.source.outputs.ready == 'true'
+        with:
+          python-version: '3.12'
+      - name: Validate the desktop handoff and apply eligible games
+        id: batch
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          python3 scripts/weekly_handoff.py receive
+          python3 scripts/release_catalog.py apply --limit 80
+          if jq -e '(.added | length) == 0 and .refreshed == 0' .cache/releases/batch.json; then
+            echo 'No eligible additions or changed reviews.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 scripts/release_catalog.py report --previous .cache/releases/previous.json
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Rebuild the map, run tests and evaluate recommendations
+        if: steps.batch.outputs.changed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r scripts/layout-requirements.txt -r scripts/description-requirements.txt
+          bash scripts/rebuild-release.sh
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/data dist/theme-assets/registered dist/updates.json scripts/catalog-releases.json scripts/discovery-descriptions
+          git commit -m "Refresh Checkpoint catalog from release run $GITHUB_RUN_ID"
+      - name: Publish and verify the Cloudflare preview
+        id: preview
+        if: steps.batch.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/catalog_ci.py preview
+      - uses: actions/upload-artifact@v7
+        id: assets
+        if: steps.batch.outputs.changed == 'true'
+        with:
+          name: catalog-${{ github.run_attempt }}
+          path: .cache/catalog-artifact/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+      - name: Request owner review
+        if: steps.batch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW: ${{ steps.preview.outputs.url }}
+          ARTIFACT: ${{ steps.assets.outputs.artifact-url }}
+        run: |
+          branch="catalog/release-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          git push origin "HEAD:refs/heads/$branch"
+          {
+            jq -r '"Games added: \(.added | length) · Reviews refreshed: \(.refreshed) · Awaiting summaries: \(.awaitingSummaries)"' .cache/releases/batch.json
+            echo
+            echo "[Tested files]($ARTIFACT) · [Build and evaluation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo
+            if [[ -n "$PREVIEW" ]]; then
+              echo "[Open preview]($PREVIEW) and check Updates, game details, recommendations and both map views before approving."
+            else
+              echo "**Production blocked.** Configure CLOUDFLARE_API_TOKEN, close this PR and submit another batch for preview."
+            fi
+          } | tee "$RUNNER_TEMP/review.md" >> "$GITHUB_STEP_SUMMARY"
+          if ! gh pr create --base main --head "$branch" --title 'Refresh the Checkpoint catalog' --body-file "$RUNNER_TEMP/review.md"; then
+            compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+            echo "::warning::Automatic PR creation unavailable. Open $compare"
+            echo "[Open the pull request manually]($compare)" >> "$GITHUB_STEP_SUMMARY"
+          fi

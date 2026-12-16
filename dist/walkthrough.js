@@ -320,7 +320,7 @@ replay.addEventListener('click', () => {
 
 function ready() {
   replay.disabled = false;
-  if (seen || dialog.open) return;
+  if (seen || dialog.open || $('#updates-dialog').open) return;
   if (about.open) about.addEventListener('close', ready, {once: true});
   else openTour();
 }

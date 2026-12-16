@@ -1,8 +1,9 @@
 # Deploying Checkpoint
 
 [Checkpoint](https://findmynextgame.app/) runs on Cloudflare Workers Static Assets.
-The preview and production Workers both serve `dist/client/`. Pushing to GitHub
-does not deploy either Worker.
+The preview and production Workers both serve `dist/client/`. The
+[catalog workflow](CATALOG_UPDATES.md) deploys verified releases after owner
+review and merge. For other changes, use the manual process below.
 
 ## Prepare a release
 

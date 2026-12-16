@@ -22,6 +22,18 @@ Known same-franchise games are excluded from discovery and shown as related inst
 
 When the catalog IDs are unchanged, run `node scripts/build-layout.mjs --preserve-overview` to export current features and retain the authored overview coordinates. Then rebuild the interactive graph. The terrain sheets register to the resulting baseline geometry.
 
+### Adding games to the existing map
+
+For a batch of new IDs, use `node scripts/build-layout.mjs --incremental` in place of the overview fit in the [rebuild sequence](#rebuild). Run it after finalizing the catalog and embeddings. It exports the same feature file for the interactive graph. If the game IDs are unchanged it leaves the layout file untouched.
+
+Each new title takes its closest existing match by cosine distance over the six weighted feature blocks. The builder searches outward from that match for an open spot on the displayed map. It saves the raw coordinates and an entry in `layout.json` under `incrementalAnchors`. Each anchor links directly to a game in the original UMAP fit, even when the closest match joined in a previous batch.
+
+The packager compacts and spaces the original games in their original fit order, then applies each anchor's displacement to its additions. This preserves previous coordinates and annotation positions even when the catalog order changes. Keep the order of the `positions` object intact. The new games participate in ranking, category labels and interactive remapping.
+
+Incremental placement stops on removed IDs, a changed scoring model, missing shared evidence or a neighborhood with no free position within 48 map units. Check the affected game's evidence first. Use the full overview fit for intentional geography changes or major catalog revisions. It replaces the incremental anchors.
+
+After adding games, rebuild the interactive graph and [theme backgrounds](#theme-backgrounds) before publishing. Run `node tests/incremental-layout.test.mjs` to check placement across consecutive batches and `node tests/layout-packaging.test.mjs` after packaging to verify the displayed coordinates and Balanced reset.
+
 The broader neighborhood preserves bridges between genres. The Metroidvania concept previously dominated multiple feature blocks and made that cohort almost disconnected. Lower concept weights and shared mechanics now provide bridges before projection. Acceptance tests check popular Hollow Knight recommendations across the full catalog. A fixed original 5,000-game candidate cohort and 153 Metroidvania queries guard cross-genre nearest-neighbor links using full-catalog feature statistics; keeping this cohort fixed prevents increased subgenre density from changing the benchmark itself.
 
 ## Interactive remapping

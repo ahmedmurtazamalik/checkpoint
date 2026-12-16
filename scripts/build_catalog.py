@@ -463,11 +463,6 @@ def main() -> None:
     console_metadata_stats = apply_console_metadata_reviews(catalog, allow_missing=partial_catalog)
     apply_steam_product_reviews(catalog, allow_missing=partial_catalog)
     args.output.mkdir(parents=True, exist_ok=True)
-    catalog_bytes = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-    (args.output / "games.json").write_bytes(catalog_bytes)
-    # The source host limits each Git object to 32 MiB. Keep the plain JSON for
-    # local development and publish a reproducible compressed source snapshot.
-    (args.output / "games.json.gz").write_bytes(gzip.compress(catalog_bytes, compresslevel=9, mtime=0))
     found = {game["steamId"] for game in catalog if game.get("steamId")}
     meta = {
         "source": "Fronkon Games Steam Games Dataset (Steam Store + SteamSpy)",
@@ -508,6 +503,14 @@ def main() -> None:
             "Store artwork is linked from Steam's CDN and retains its respective owners' rights. Dataset licensing does not grant ownership of artwork.",
         ],
     }
+    # Keep the accepted additions when rebuilding from the pinned CSV. A
+    # source refresh can collide with these IDs and must be reconciled first.
+    from release_catalog import LEDGER, replay
+    if LEDGER.exists() and not partial_catalog:
+        replay(catalog, meta, json.loads(LEDGER.read_text()))
+    catalog_bytes = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    (args.output / "games.json").write_bytes(catalog_bytes)
+    (args.output / "games.json.gz").write_bytes(gzip.compress(catalog_bytes, compresslevel=9, mtime=0))
     (args.output / "catalog-meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
     print(f"Exported {len(catalog):,} real games: {len(catalog)-multiplatform_stats['addedNonSteamGames']:,} Steam + {multiplatform_stats['addedNonSteamGames']:,} non-Steam; {multiplatform_stats['enrichedSteamGames']:,} Steam entries enriched with release platforms. {imported:,} imported.")
     if meta["missingAnchorSteamIds"]:
