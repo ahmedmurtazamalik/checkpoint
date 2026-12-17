@@ -58,10 +58,13 @@ state = Path(".cache/releases")
 report = json.loads((state/"updates.json").read_text())["days"][0]
 queue = json.loads((state/"queue.json").read_text())
 print("## Daily catalog report", report["date"])
+print("- Discovery status —", queue["lastRun"]["status"])
 for key, count in report["counts"].items():
     print(f"- {key.capitalize()} — {count}")
 print("- Batch size —", len((state/"input.jsonl").read_text().splitlines()))
 print("- Historical scan —", queue["cursors"].get("recent", {}))
+for error in queue["lastRun"]["errors"]:
+    print("- Historical scan warning —", error)
 print("- Review holds —", sum(r["status"]=="held" for r in queue["entries"].values()))
 PY
     ;;
