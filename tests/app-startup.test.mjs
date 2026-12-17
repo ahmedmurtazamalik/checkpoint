@@ -161,8 +161,18 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   assert.deepEqual(app.map.gameFocusCalls,['steam:367520']);
   const about=app.elements.get('sources-button');
   assert.equal(about.getAttribute('aria-haspopup'),'dialog');
+  for(const [button,label] of [[updates,'Updates'],[about,'About Checkpoint']]){
+    assert.equal(button.getAttribute('aria-label'),label);
+    assert.equal(button.getAttribute('title'),label);
+  }
   const dialog=app.elements.get(about.getAttribute('aria-controls'));
   assert.equal(dialog.id,'sources-dialog');
+  const sources=dialog.querySelector('details');
+  assert.equal(sources.querySelector('summary').textContent.trim(),'Game sources');
+  assert.deepEqual(sources.querySelectorAll('a').map(link=>link.textContent.trim()),
+    ['Steam Store & SteamSpy','Wikidata','Wikipedia','Source details']);
+  const aboutActions=dialog.querySelector('.about-actions');
+  assert.equal(aboutActions.querySelector('button').id,'replay-walkthrough');
   const owner='https://github.com/ahmedmurtazamalik';
   const links=Object.fromEntries(dialog.querySelectorAll('a').map(link=>[link.textContent.trim(),link.getAttribute('href')]));
   assert.equal(links.Joey,owner);
@@ -171,7 +181,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   assert.match(dialog.textContent,/Made by Joey/);
   const support=actions.querySelector('[id="support-button"]');
   assert.match(support.getAttribute('aria-label'),/Support Checkpoint/,'Icon-only toolbar link needs an accessible name');
-  for(const link of [support,dialog.querySelector('[id="about-support"]')]){
+  for(const link of [support,aboutActions.querySelector('[id="about-support"]')]){
     assert.equal(link.tagName,'A');
     assert.match(link.textContent,/Support/);
     assert.equal(link.getAttribute('href'),'https://ahmed-murtaza-malik-shop.fourthwall.com/');

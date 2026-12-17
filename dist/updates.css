@@ -1,4 +1,3 @@
-#updates-button .icon {color:var(--accent);width:18px;height:18px}
 #updates-dialog {
   --gutter:clamp(18px,5vw,30px);
   width:min(550px,calc(100vw - 24px));
