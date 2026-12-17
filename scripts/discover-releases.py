@@ -32,6 +32,10 @@ class SourceError(Exception):
     """A missing source never counts as evidence of zero reviews or a delisting."""
 
 
+class RateLimited(SourceError):
+    """The source is still throttling requests after bounded retries."""
+
+
 def url(base, **params):
     return base + '?' + urllib.parse.urlencode(params)
 
@@ -40,7 +44,7 @@ def service_url(method, **params):
     return url(f'{API}/{method}/v1/', input_json=json.dumps(params, separators=(',', ':')))
 
 
-def fetch(address, *, headers=None, body=None):
+def fetch(address, *, headers=None, body=None, interval=0.65):
     """Never print response bodies, headers or authentication exceptions."""
     request = urllib.request.Request(address, data=body,
         headers={'User-Agent': 'CheckpointCatalog/1.0 (+https://findmynextgame.app/)'})
@@ -48,13 +52,17 @@ def fetch(address, *, headers=None, body=None):
         request.add_unredirected_header(field, value)
     for attempt in range(3):
         delay = 2 ** attempt
-        time.sleep(0.65)
+        time.sleep(interval)
         try:
             with urllib.request.urlopen(request, timeout=25) as response:
                 data = response.read().decode('utf-8')
             return json.loads(data)
         except urllib.error.HTTPError as exc:
-            error = 'HTTP ' + str(exc.code)
+            if exc.code == 429:
+                error = RateLimited('HTTP 429')
+                delay *= 15
+            else:
+                error = SourceError(f'HTTP {exc.code}')
             if exc.code not in (408, 429, 500, 502, 503, 504):
                 break
             retry = exc.headers.get('Retry-After', '')
@@ -63,10 +71,10 @@ def fetch(address, *, headers=None, body=None):
             if delay > 60:
                 break
         except (ValueError, OSError) as exc:
-            error = type(exc).__name__
+            error = SourceError(type(exc).__name__)
         if attempt < 2:
             time.sleep(delay)
-    raise SourceError(error)
+    raise error
 
 
 def steam_day(value):
@@ -84,7 +92,8 @@ def search_page(offset, kind):
         params['filter'] = kind
     if kind in ('recent', 'popularnew'):
         params['sort_by'] = 'Released_DESC'
-    data = fetch(url(STORE + '/search/results/', **params))
+    # Space out page requests during long scans without slowing individual game checks.
+    data = fetch(url(STORE + '/search/results/', **params), interval=2.5)
     if not isinstance(data, dict) or data.get('success') != 1 or data.get('start') != offset:
         raise SourceError('Steam search page mismatch')
     rows = []
@@ -478,13 +487,25 @@ class Discovery:
             jobs.append(('recent', lambda: self.listings('recent', self.args.pages)))
             if os.environ.get('IGDB_CLIENT_ID') or os.environ.get('TWITCH_CLIENT_ID'):
                 jobs.append(('igdb', self.igdb_releases))
+        failed = False
+        history_feeds = ('topsellers', 'recent') if self.args.mode == 'backfill' else ()
+        search_paused = False
         for name, job in jobs:
+            if search_paused and name in history_feeds:
+                continue
             try:
                 job()
             except (SourceError, RuntimeError, ValueError, TypeError, AttributeError, KeyError, OSError) as exc:
                 errors.append(f'{name}: {exc if isinstance(exc, SourceError) else type(exc).__name__}')
+                if name in history_feeds and isinstance(exc, RateLimited):
+                    # Both feeds share one endpoint. Keep completed pages and resume
+                    # at the first unread offset, but never pass a total outage.
+                    search_paused = True
+                    if not any(self.run['feeds'].get(feed) for feed in history_feeds):
+                        failed = True
+                else:
+                    failed = True
             save_queue(self.args.queue, self.queue)
-        failed = bool(errors)
         consecutive = 0
         monthly = None
         for index, identity in enumerate(self.candidates()):

@@ -64,9 +64,12 @@ products are excluded. Title matches are held for investigation.
 
 The historical scan starts at recent releases and works back to June 1, 2025.
 Each run checks up to 40 date-sorted pages plus bestseller listings, and verifies
-up to 120 queued Steam records in addition to the 100 daily checks. Cursors
-resume the scan. This is a gradual backfill. A store listing alone cannot
-establish that the catalog covers every release.
+up to 120 queued Steam records in addition to the 100 daily checks. If Steam
+keeps rate-limiting the historical search after it has returned some listings,
+the report flags partial coverage and the next run resumes at the first unread
+page. A rate limit before any historical listings arrive, a failed daily feed
+or an invalid search page still stops publication. A store listing alone
+cannot establish that the catalog covers every release.
 
 The first successful scan each month rotates through up to 500 existing Steam
 titles to verify identity and review totals. The weekly application can update

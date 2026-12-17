@@ -1,6 +1,7 @@
 """Offline checks for the release staging queue and public-source adapters."""
 from datetime import datetime, date, timezone
 import importlib.util
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
 
 
@@ -132,6 +134,56 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual([c.args for c in search.call_args_list], [(0, 'topsellers'), (0, 'recent'), (50, 'recent')])
         self.assertTrue(job.cursors['recent']['complete'])
         self.assertEqual(set(job.entries), {'steam-123'})
+
+    def test_throttled_backfill_keeps_verified_games_and_retries_the_missing_page(self):
+        self.args.mode = 'backfill'
+        self.args.pages = 2
+        html = '<a data-ds-appid="123"><span class="title">Orbit</span></a>'
+
+        def page(start, total):
+            return BytesIO(json.dumps(dict(success=1, start=start, total_count=total, results_html=html)).encode())
+
+        limited = HTTPError('https://example.com', 429, 'Too Many Requests', {'Retry-After': '35'}, None)
+        replies = [page(0, 1), page(0, 100), limited, limited, limited]
+        replies.extend(BytesIO(json.dumps(data).encode()) for data in responses())
+        with patch.object(discovery.urllib.request, 'urlopen', side_effect=replies), \
+                patch.object(discovery.time, 'sleep') as sleep:
+            run = discovery.Discovery(self.args, [], NOW).execute()
+        self.assertEqual(run['status'], 'partial')
+        self.assertEqual(run['errors'], ['recent: HTTP 429'])
+        self.assertEqual(run['counts'], {'ready': 1})
+        sleep.assert_any_call(35)
+        resumed = discovery.Discovery(self.args, [], NOW)
+        self.assertEqual(resumed.cursors['recent']['offset'], 50)
+        self.assertFalse(resumed.cursors['recent'].get('complete'))
+        with patch.object(discovery.urllib.request, 'urlopen', return_value=page(50, 100)) as get, \
+                patch.object(discovery.time, 'sleep'):
+            self.assertEqual(resumed.execute()['status'], 'ok')
+        self.assertEqual(get.call_count, 1)
+        self.assertEqual(parse_qs(urlparse(get.call_args.args[0].full_url).query)['start'], ['50'])
+        self.assertTrue(resumed.cursors['recent']['complete'])
+
+    def test_throttled_backfill_without_progress_fails_and_stops_searching(self):
+        self.args.mode = 'backfill'
+        limited = HTTPError('https://example.com', 429, 'Too Many Requests', {'Retry-After': '120'}, None)
+        with patch.object(discovery.urllib.request, 'urlopen', side_effect=limited) as get, \
+                patch.object(discovery.time, 'sleep'):
+            self.assertEqual(discovery.Discovery(self.args, [], NOW).execute()['status'], 'failed')
+        self.assertEqual(get.call_count, 1)
+
+    def test_progress_cannot_mask_invalid_backfill_pages(self):
+        self.args.mode = 'backfill'
+        self.args.pages = 2
+        first = [(123, 'Orbit', NOW.date(), 100)]
+        pages = [(first, 1), (first, 100), discovery.SourceError('Steam search page mismatch')]
+        with patch.object(discovery, 'search_page', side_effect=pages), patch.object(discovery, 'fetch', side_effect=responses()):
+            self.assertEqual(discovery.Discovery(self.args, [], NOW).execute()['status'], 'failed')
+
+    def test_throttled_daily_feed_still_fails_after_progress(self):
+        page = ([(123, 'Orbit', NOW.date(), 100)], 1)
+        pages = [page, page, discovery.RateLimited('HTTP 429')]
+        with patch.object(discovery, 'search_page', side_effect=pages), patch.object(discovery, 'fetch', side_effect=responses()):
+            self.assertEqual(discovery.Discovery(self.args, [], NOW).execute()['status'], 'failed')
 
     def test_monthly_rotation_and_strict_identity(self):
         self.args.mode = 'monthly'
