@@ -168,7 +168,17 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   assert.equal(links.Joey,owner);
   assert.equal(links['View on GitHub'],owner+'/checkpoint');
   assert.equal(links['Help improve this site'],owner+'/checkpoint/blob/main/CONTRIBUTING.md');
-  assert.match(dialog.textContent,/Made by Joey ♡/);
+  assert.match(dialog.textContent,/Made by Joey/);
+  const support=actions.querySelector('[id="support-button"]');
+  assert.match(support.getAttribute('aria-label'),/Support Checkpoint/,'Icon-only toolbar link needs an accessible name');
+  for(const link of [support,dialog.querySelector('[id="about-support"]')]){
+    assert.equal(link.tagName,'A');
+    assert.match(link.textContent,/Support/);
+    assert.equal(link.getAttribute('href'),'https://ahmed-murtaza-malik-shop.fourthwall.com/');
+    assert.equal(link.getAttribute('target'),'_blank');
+    assert.match(link.getAttribute('rel'),/\bnoopener\b/);
+    assert.match(link.getAttribute('rel'),/\bnoreferrer\b/);
+  }
 }
 
 {
