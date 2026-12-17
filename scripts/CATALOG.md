@@ -1,103 +1,143 @@
 # Game catalog
 
-For ongoing additions, see the [daily scan and weekly handoff](../docs/CATALOG_UPDATES.md).
-The counts below describe the original catalog before those batches.
+Every dot on the map has a stable ID. Use that ID to follow a game from its
+original listing through corrections, scoring and the summary you see on its
+card. Two releases can share a name and still be different games.
 
-The source snapshot contains 35,977 games: 30,209 eligible Steam games plus
-5,768 separately attributed console and non-Steam games. The latest expansion
-adds 2,428 complete-metadata console/handheld records while preserving all
-33,549 pre-expansion identities and original source prose. Current coverage is
-5,257 source-reported console-only records, including 5,249 metadata-ready
-records. Review of the other eight is complete with the available evidence.
-All new additions have complete,
-source-linked authored summaries. Exact guarded corrections cover release
-hardware, names, years, credits, modes, genres and artwork. Summary identity or
-hardware-scope corrections require explicit reviews and original-record hashes. Official playable PC collections and
-faithful remasters exclude their original cores from the console-only count.
-This is researched coverage rather than an exhaustive historical release list.
+| What do you want to do? | Start here |
+| --- | --- |
+| Look up one game without rebuilding anything | [Inspect a game](#inspect-a-game) |
+| Correct a tag, port, credit or edition | [Maintained metadata](#maintained-metadata) · [Steam corrections and franchises](#steam-corrections-and-franchises) |
+| Explain a missing review score | [Audience and reception fields](#audience-and-reception-fields) |
+| Add a recent release or change the text on a card | [Weekly handoff](../docs/CATALOG_UPDATES.md#weekly-handoff) · [Discovery descriptions](DESCRIPTIONS.md) |
+| Research an older console game | [Console and handheld expansion](CONSOLE_EXPANSION.md) |
+| Recreate the original import | [Build and expand](#build-and-expand) |
 
-The follow-up review completes 274 previously pending legacy profiles, raising
-metadata-ready coverage from 4,726 to 5,000 and passing the 5,000-record milestone.
-It adds no new identities and preserves the existing 2,428-record cohort and its
-authored summaries. It left 261 console profiles in the review queue.
-Vixen 357 remains in the catalog with a confirmed Windows release, reducing
-console-only coverage from 5,262 to 5,261. The full independent evidence and
-preservation audit passed with zero errors. Accepted sidecars feed the normal
-catalog/runtime build. Deployment is outside this metadata pass.
+## Inspect a game
 
-The November 19 expansion previously added 2,500 source-checked console/handheld
-records in two batches while preserving all 31,049 earlier records. Two
-first-batch records received publisher-backed PC platform corrections.
-The initial source import
-links 738 Steam records to cross-platform metadata; 628 of those have at least
-one reported platform outside the three Steam desktop operating systems. The
-maintained review layer then updates 2,698 platform records across the catalog.
-`dist/data/catalog-meta.json` is the authoritative count and provenance
-record; console coverage is meaningful but not exhaustive.
+Run this from the repository root with Node.js. It reads the compressed
+catalog already in the checkout. Try replacing the ID with `steam-367520`
+for *Hollow Knight*.
+
+```sh
+node --input-type=module <<'JS'
+import {readCatalog} from './scripts/catalog-source.mjs'
+const game = readCatalog().find(g => g.id === 'wikidata-Q3561681')
+console.log(game.name, game.id)
+console.log('Imported platforms', game.metadataEnrichment?.originalPlatforms)
+console.log('Listed platforms', game.platforms)
+console.log('Added tags', game.gameplayEnrichment?.addedTags)
+console.log('Steam reviews', game.reviewCount, game.rating)
+JS
+```
+
+For *Vixen 357*, the original list includes Sega Genesis, Nintendo Switch
+and PlayStation 5. The reviewed list also includes Windows. Its
+[Windows release](https://store.steampowered.com/app/4365560/) changes which
+platform filters find it and takes it out of the console-only count. The
+record keeps its Wikidata ID and its Steam review fields stay `null`.
+
+The optional fields above appear when a review added evidence. To see the
+sources, inspect `game.metadataEnrichment` and `game.gameplayEnrichment`.
+To follow the next step into recommendations, run
+`node scripts/build-gameplay-profiles.mjs --game wikidata-Q3561681`.
+
+## What is in the snapshot?
+
+[Catalog metadata](../dist/data/catalog-meta.json) records the counts, source
+revisions and selection rules. The snapshot before [ongoing additions](../docs/CATALOG_UPDATES.md)
+contains **35,977 games**, including **30,209 Steam** and **5,768 other records**.
+
+| Stage | What changed |
+| --- | --- |
+| November 17 baseline | 31,049 games. Cross-platform sources enriched 738 Steam entries, 628 with at least one platform outside Steam’s three desktop operating systems. |
+| November 19 | Two batches added 2,500 console and handheld records. Publisher evidence corrected PC releases for two games in the first batch. |
+| November 20 | A further 2,428 additions brought the total from 33,549 to 35,977. Earlier IDs and original descriptions stayed intact. |
+| Later reviews | 5,257 games qualify as console-only on the available evidence. Of those, 5,249 have complete metadata. The remaining eight have [documented gaps](#profile-review-status). |
+
+A platform means a source documents a release. Check current availability
+for your region and storefront separately.
 
 ## Maintained metadata
 
-Source imports are inputs to the maintained catalog, rather than the final word
-on gameplay or platform coverage. The November 20 enrichment workflow applies
-exact-identity reviews after the imports and the existing publisher corrections:
+[The importer](build_catalog.py) starts with Steam, merges other sources by
+exact identifiers, then applies corrections and reviewed facts. Change the
+supporting record when fixing a mistake. Editing the exported JSON alone
+would lose the fix on the next rebuild.
 
-- `gameplay-enrichment.json` contains reproducible, conservative extraction from
-  original source descriptions and identity-checked Wikipedia introductions,
-  gameplay sections and explicit game modes.
-- `gameplay-reviews.json` contains separately researched gameplay annotations
-  for weak records whose mechanics need more specific evidence.
-- `release-platform-enrichment.json` records release hardware from dated,
-  identity-checked article revisions. Structured Wikidata platform claims alone
-  do not establish a release. Unknown hardware, ambiguous products, edition
-  mismatches and unresolved release dates remain in its audit queue.
-- `platform-reviews.json` supplies publisher/developer/platform-holder reviews
-  for missing ports and corrections, taking precedence over automatic reviews.
+| Evidence file under `scripts/` | What it contributes |
+| --- | --- |
+| `gameplay-enrichment.json` | Mechanics, styles and play modes from original descriptions or the right Wikipedia article’s introduction, gameplay section and mode fields. |
+| `gameplay-reviews.json` | Researched annotations for games with little gameplay evidence. |
+| `release-platform-enrichment.json` | Dated, edition-specific hardware evidence. Ambiguous products, unknown hardware and uncertain release dates stay in the review queue. |
+| `platform-reviews.json` | Publisher, developer and platform-holder corrections that take precedence over automatic reviews. |
+| `steam-product-reviews.json` | Exact AppIDs where a package or parent product obscured the individual listing. |
 
-The completed pass changes 8,108 distinct games: 6,476 receive 9,597 gameplay
-annotations, including 6,007 play-mode tags and 3,590 mechanic/style tags;
-2,698 receive platform updates with 7,901 added and 81 removed claims, including
-source-confirmed alias normalization. Platform research examined 9,639 exact
-identity candidates and accepted release evidence for 6,724 of them. All 33,549
-records were checked for enrichment candidates. This combines conservative
-extraction with 30 curated gameplay reviews and 42 curated platform reviews;
-it is not exhaustive manual verification of every record.
+[The validation code](catalog_enrichment.py) checks identity, a fingerprint
+of the original description, public references and supporting evidence for
+each claim. It preserves the imported values in `gameplayEnrichment.originalTags`
+and `metadataEnrichment.originalPlatforms`. It also keeps the stable ID,
+original text and measured review and audience data available for inspection.
 
-`catalog_enrichment.py` validates identity, original description fingerprints,
-public source references and evidence coverage before applying any changes.
-Each game retains `gameplayEnrichment.originalTags` and/or
-`metadataEnrichment.originalPlatforms`, together with the added facts and review
-sources. Stable IDs, source descriptions, authored discovery summaries, measured
-review counts, reception and audience data remain inspectable. Steam desktop OS
-support uses the imported storefront snapshot and records later native Linux or macOS additions
-when the exact Steam listing, native executable, and public depot agree. A later console release
-does not imply a native release on every backwards-compatible machine.
-Automatic reviews preserve earlier hardware claims when an article omits them;
-absence from an infobox does not retract a release. Those retained claims stay
-in a separate review queue and are not presented as newly verified facts.
-Source-confirmed aliases can be normalized, and known distribution channels,
-peripherals and processor architectures are excluded from hardware lists.
+### How to judge a correction
 
-`steam-product-reviews.json` records exact Steam AppIDs whose imports returned a
-parent product or shared package. Archived Valve AppInfo and publisher manuals
-identify the RailWorks Class 20 DLC and the two independently playable games in
-the Ben and Dan double pack. Imported reception figures stay in the review
-provenance. Search, ranking, and details use each game's reviewed fields and
-manual-backed gameplay summary.
+- **Ports.** Look for evidence that the exact game shipped on the named
+  hardware. Wikidata claims alone are insufficient. Steam desktop support
+  starts with the storefront snapshot. Later native Linux or macOS additions
+  require agreement between the listing, native executable and public depot.
+  Backwards compatibility alone does not establish a new release.
+- **Missing platforms.** Automatic checks keep earlier claims when an article
+  leaves them out and queue them for review. Remove a claim only with
+  supporting evidence. Normalize confirmed aliases and keep distribution
+  channels, peripherals and processor architectures out of hardware lists.
+- **Packages.** Archived Valve AppInfo and publisher manuals identify the
+  RailWorks Class 20 DLC and both playable games in the Ben and Dan double
+  pack. Search, ranking and details use the reviewed fields. The review
+  history keeps the original reception figures.
+- **Gameplay.** Cite the actions the player can take. A sparse tag list can
+  guide research. It never justifies guessing at mechanics. Spelling variants
+  such as `Rogue-like` and `Roguelike`, or `Rogue-lite` and `Roguelite`, each
+  count once in scoring even if both source labels remain visible.
+- **Other products.** For software tools, physical board-game companions and
+  linear VR films, `gameplay-product-role-reviews.json` can establish
+  `no-standalone-gameplay`. Release platforms still need their own evidence.
+
+<details>
+<summary>Results of the November 20 metadata review</summary>
+
+The review considered all 33,549 games then in the catalog and changed
+8,108 distinct records. It added 9,597 gameplay annotations to 6,476 games
+(6,007 play modes and 3,590 mechanics or styles). It also updated 2,698
+platform lists with 7,901 additions and 81 removals, including confirmed
+aliases. Researchers examined 9,639 possible identities and accepted release
+evidence for 6,724. The work combined automatic checks with 30 curated
+gameplay reviews and 42 curated platform reviews.
+
+</details>
 
 ### Profile review status
 
-`metadata-review-backlog.json` records the starting 7,488 profiles by stable ID,
-with the reasons and platform claims that were open at the start. A profile
-counts as reviewed once every claim recorded for it has an exact source receipt.
-The report also counts reviews completed with accepted gaps as completed work.
-A gameplay receipt records what the player does and cites the evidence for the
-reviewed labels. A release receipt covers each listed platform and cites any
-retracted claim. Console profiles use the complete-metadata audit.
+`metadata-review-backlog.json` lists the original 7,488 profiles and the open
+questions for each stable ID. A review receipt records the claim, its
+evidence and the result. A gameplay receipt explains what the player does.
+A platform receipt covers each listed or retracted release. Console profiles
+also go through the [complete metadata audit](CONSOLE_EXPANSION.md#complete-metadata-cohort).
 
-Source receipts verify 7,484 profiles. The report counts all 7,488 profiles as
-complete and preserves unresolved claims under `acceptedGaps`. This includes
-the eight-record legacy console review and the gameplay and release-platform
-claims for *Snake*.
+The report counts 7,484 profiles as verified and all 7,488 as complete.
+Completion allows an explicitly recorded gap when the available evidence
+runs out. Look under `acceptedGaps` to see what remains uncertain. The
+review notes cover eight legacy console games and *Snake*.
+
+After rebuilding the catalog, write the current report with the
+[project Python environment](../README.md#validation).
+
+```sh
+.venv/bin/python scripts/catalog_review_queue.py \
+  --output .cache/metadata-review/progress.json
+```
+
+<details>
+<summary>Examples of conflicting or incomplete sources</summary>
 
 The December 2, 2026 review of *Snake* (Q1130125) found conflicting identity
 details in the imported Wikidata item. Its English description says 1978, its
@@ -154,304 +194,270 @@ and edition-specific modes for *Mario & Sonic at the Olympic Winter Games*, and
 the distinct home-console and DS development credits for *The Legend of Spyro:
 Dawn of the Dragon*. The five records retain their existing platform decisions.
 
-`gameplay-product-role-reviews.json` records exact Steam products whose published
-purpose is a software tool, a physical board-game companion, or a linear VR
-film. A verified entry resolves the gameplay claim as `no-standalone-gameplay`.
-Any release-platform claim still needs its own source receipt.
+</details>
 
-After rebuilding the catalog, run the queue report to write the verified counts
-and the current status of every profile.
+### Research a missing claim
 
-```sh
-.venv/bin/python scripts/catalog_review_queue.py \
-  --output .cache/metadata-review/progress.json
-```
-
-`review-non-console-gameplay.py` stages exact Steam AppIDs from the pinned CSV
-and exact article revisions for non-Steam records. The source-only gameplay
-runner accepts those inputs with `--prompt scripts/gameplay-source-review-prompt.md`.
-`review-gameplay-proof.py` checks the proposed claims independently, and
+`review-non-console-gameplay.py` prepares Steam AppIDs from the pinned CSV
+and exact article revisions for other games. Use
+`--prompt scripts/gameplay-source-review-prompt.md` for a source-only review.
+`review-gameplay-proof.py` checks the claims independently.
 `import-gameplay-source-review.py` replays both archived reviews before
-updating the ledger with `--apply`.
+`--apply` updates the ledger.
 
-Spelling aliases such as `Rogue-like`/`Roguelike` and `Rogue-lite`/`Roguelite`
-resolve to the same scoring evidence. Original source labels remain visible;
-equivalent labels are not independent corroboration.
-
-The research outputs are versioned, so ordinary catalog and runtime builds remain
-offline and do not require the research caches. To research or refresh evidence,
-use the project Python environment with `description-requirements.txt` installed:
+The repository includes the accepted evidence. Run the following only to
+research new facts or refresh the evidence. The first command contacts public
+services and caches responses. Both can update tracked research files.
 
 ```sh
-# Explicit, cached public-source acquisition; resumes from saved responses.
 .venv/bin/python scripts/enrich-release-platforms.py --acquire --discover-steam
 .venv/bin/python scripts/enrich-gameplay-metadata.py
-
-# Apply the maintained facts, then rebuild both geometry representations.
-python3 scripts/build_catalog.py
-node scripts/build-layout.mjs
-NUMBA_NUM_THREADS=2 NUMBA_CACHE_DIR=.cache/numba .venv/bin/python scripts/build-dynamic-layout.py
-npm run build:production
-PATH="$PWD/.venv/bin:$PATH" npm test
 ```
 
-Public APIs can throttle or fail; incomplete acquisition is not evidence that a
-port or mechanic does not exist. Frozen, supported facts remain the build inputs.
-Wikipedia evidence retains its revision, attribution and CC BY-SA license where
-source excerpts are used; publisher statements are recorded as factual
-paraphrases with links. Authored discovery copy never supplies gameplay facts.
+A failed or rate-limited request tells you nothing about whether a port or
+mechanic exists. Keep the previously supported facts until you can check.
+Retain Wikipedia revision links, attribution and the CC BY-SA license for
+excerpts. Paraphrase publisher statements and link to them.
 
-Before changing a published catalog, save its compressed source as an audit
-baseline. `audit-metadata-enrichment.py --baseline PATH` compares every record
-with the evidence-backed overlays and writes
-`dist/data/metadata-enrichment-audit.json`, including the actual changes and a
-priority queue for remaining sparse records. A low tag count is a research
-signal, not a reason to invent tags or a claim that every simple game needs the
-same metadata density.
+### Audit a metadata change
 
-Authored discovery summaries are a separate source-linked layer, documented in
-[DESCRIPTIONS.md](DESCRIPTIONS.md). Original descriptions stay intact as model
-inputs; finished summaries appear in rich game details after vector preparation.
-Generated deployment metadata reports actual authored coverage. The production
-coverage gate rejects an incomplete rewrite instead of representing excerpts or
-generic fallback text as finished descriptions.
+Save the compressed catalog *before* applying the changes. For an update
+limited to gameplay and platform enrichment, rebuild and run
+`python3 scripts/audit-metadata-enrichment.py --baseline PATH`, replacing
+`PATH` with your saved catalog. The audit replays those changes, compares
+every record, and writes the differences and review queue to
+`dist/data/metadata-enrichment-audit.json`. Changes to the set of game IDs
+require a separate expansion or release audit.
 
-The tracked catalog snapshot is `dist/data/games.json.gz`, a deterministic
-zero-timestamp gzip of the complete UTF-8 JSON. The uncompressed JSON exceeds
-the source host’s per-object Git limit and is a local, ignored development
-artifact. `build_catalog.py` writes both forms from identical bytes. Catalog
-readers support a gzip-only checkout, so a fresh clone does not require the
-401 MB upstream download or an untracked JSON file. `refresh_metadata.py`
-also reads either form and only sends Steam records to Steam's metadata API.
+[Discovery summaries](DESCRIPTIONS.md) have their own review process.
+Ranking uses the underlying evidence. The build attaches the summaries
+after it prepares the vectors, and production requires full coverage.
 
 ## Build and expand
 
-Run from the `game-atlas` directory:
+**For a local preview, use [the quick start](../README.md#run-and-rebuild).**
+It reads the tracked `dist/data/games.json.gz` directly. The importer writes
+the same UTF-8 bytes as plain JSON and deterministic gzip with a zero
+timestamp. Only the compressed file fits the source host’s per-file limit.
+The uncompressed file is ignored.
+
+### Recreate the Steam import
+
+Run from the repository root. A first import downloads the roughly 401 MB
+[Fronkon Games Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset).
+The pinned revision is `6c21457b9ebf0a6a7f5b91e11281d65d456ea30e`
+(November 8, 2026). The dataset card lists MIT and credits the Steam Store
+and SteamSpy. Counts, tags and availability reflect that date. Linked
+artwork retains its owners’ rights.
+
+For a first look, direct the output to a scratch directory. The limit applies
+to the Steam selection. Console supplements come afterward.
+
+```sh
+python3 scripts/build_catalog.py --limit 5000 --output .cache/catalog-sample
+```
+
+The importer resumes `.cache/*.part` downloads and saves normalized rows in
+`.cache/games.sqlite`. Changing the export size reuses those rows.
+`--source /path/to/games.csv` uses an existing CSV offline.
+
+| Option | Effect |
+| --- | --- |
+| `--limit 0` (default) | Include every Steam game with at least 50 reviews. Use `--min-reviews` to change the cutoff. |
+| A positive `--limit` | Start with popular games and reserve places for genre coverage and benchmarks. These choices affect inclusion only. |
+| `--refresh --limit 0` | Resolve the latest upstream revision and cache it separately. Check for changed records before adopting it. |
+
+The parser repairs the joined `DiscountDLC count` header and excludes
+software, demos, playtests, soundtracks, servers and records missing names or
+tags. Of 125,855 distinct app records, 81,899 survived normalization and
+30,208 met the threshold. The separately sourced *Silksong* record brought
+the Steam total to 30,209.
+
+### Rebuild the published files
+
+Set up the [Python environment and build tools](LAYOUT.md#rebuild) first.
+The following commands replace the catalog and derived files in your checkout.
+Save a baseline before you start. The full import reconstructs the original
+sources. For later additions, use the
+[weekly release workflow](../docs/CATALOG_UPDATES.md#weekly-handoff).
 
 ```sh
 python3 scripts/build_catalog.py
-python3 scripts/build_catalog.py --limit 5000
-python3 scripts/build_catalog.py --refresh --limit 0
-python3 scripts/refresh_wikidata.py
-python3 scripts/build_catalog.py
+scripts/rebuild-release.sh --refit
 ```
 
-`--limit 0` (the default) exports all Steam records with at least 50 reviews.
-`--min-reviews` changes that threshold. A positive limit selects a popularity
-core with genre coverage and explicit benchmark anchors; those anchors control
-inclusion only, never scores. Open-data console supplements are added after
-Steam selection and are not subject to a nonexistent Steam review count.
-
-The first Steam import downloads the roughly 401 MB public CSV. It resumes
-`.cache/*.part` downloads and checkpoints normalized records in
-`.cache/games.sqlite`. Changing export size reuses this cache without network
-access. `--refresh` resolves the newest upstream revision; a new revision gets
-its own cached file. `--source /path/to/games.csv` supports offline imports.
-
-The original source is the
-[Fronkon Games Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset),
-pinned to `6c21457b9ebf0a6a7f5b91e11281d65d456ea30e` (November 8, 2026).
-The dataset card labels it MIT and attributes Steam Store and SteamSpy.
-Review counts, tags, and release availability are a dated snapshot. Artwork is
-linked and remains subject to its respective owners' rights.
-
-The parser excludes software, demos, playtests, soundtracks, servers, and
-nameless or untagged records. It repairs the upstream joined
-`DiscountDLC count` header. The initial CSV has 125,855 distinct app records,
-81,899 survive normalization, and 30,208 meet the review threshold. One
-separately sourced Steam supplement currently adds Silksong.
+The [rebuild script](rebuild-release.sh) checks summary coverage, regenerates
+the embeddings, refits the overview, builds the interactive graph, redraws
+the backgrounds and packages the site. It runs the tests and ranking evaluation
+locally. See [layout rebuild steps](LAYOUT.md#rebuild) for the individual
+commands, including `node scripts/build-layout.mjs`,
+`build-dynamic-layout.py` and `npm run build:production`.
 
 ## Console and other storefronts
 
-`refresh_wikidata.py` uses public, credential-free
-[Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Data_access)
-under CC0. It selects prominent video-game entities by actual Wikimedia
-sitelink counts, then requires known release platforms and mapped gameplay
-genres. API results are cached and rate-limit responses are retried with
-backoff. A failed request does not create replacement data. The generated
-`scripts/wikidata-catalog.json` is committed as a reproducible input; ordinary
-catalog builds use it offline.
+To refresh the original [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access)
+import, run `python3 scripts/refresh_wikidata.py` and then
+`python3 scripts/build_catalog.py`. The importer uses public CC0 structured
+data, caches responses and backs off after rate limits. It selects games by
+Wikimedia sitelink count and requires known platforms and mapped genres.
+A failed request leaves a gap. The checked-in `wikidata-catalog.json` lets
+later imports reuse the results offline.
 
-The supplement preserves entity IDs, source URLs, any available revision, original genre labels,
-release year, platforms, developer, series, official URL, and external Steam
-and IGDB IDs when supplied. Tags are explicit translations of P136 genre
-claims into the vocabulary also used by Steam. They are thinner than Steam's
-community annotations and are not AI-generated game facts. Short descriptions
-are Wikidata CC0 descriptions. `console-annotations.json` separately improves
-32 benchmark games with explicit source-linked editorial descriptions and
-shared gameplay tags, with release-year guards to distinguish originals from
-remakes. These annotations never set ratings, review counts, or ranking boosts.
-`refresh_console_art.py` obtains external Wikipedia thumbnail URLs for those
-benchmarks, storing article/file attribution and copyright notes in
-`console-art.json`; it does not download image bytes. Wikimedia images, when present, are linked;
-each Commons file has its own copyright and licensing information.
+Records retain entity IDs, URLs, available revisions, original genre labels,
+year, platforms, developer, series, official site and any Steam or IGDB IDs.
+Wikidata P136 genre claims map into the same vocabulary as Steam tags.
+These claims tend to be less detailed than community tags. The short source
+descriptions come from Wikidata.
 
-Exact Steam external IDs enrich existing Steam points with console release
-platforms. These initial source claims are subsequently reviewed by the maintained
-metadata layer described above. Steam remains authoritative for its desktop operating systems:
-external Windows, macOS, and Linux claims never add OS support to an existing
-Steam record. This prevents cancelled or historical ports from becoming current
-Steam OS recommendations. The same rule applies to exact Wikidata/IGDB identity
-merges. Standalone non-Steam records retain their own reported platforms. Records known to have a Steam ID but failing the current Steam
-eligibility threshold are not reimported under a second identity. Independent
-non-Steam entries use stable `wikidata-Q…` IDs. Remakes and separately modeled
-versions keep their own entity IDs. No fuzzy title match collapses games.
-Historical platform claims are not a guarantee of current availability in a
-specific region or storefront.
+`console-annotations.json` adds linked editorial descriptions and gameplay
+tags for 32 benchmark games. Year checks distinguish remakes and originals.
+These annotations leave ratings, review counts and ranking weights alone.
+`refresh_console_art.py` saves external Wikipedia thumbnail URLs, attribution
+and rights notes in `console-art.json`. Each linked image has its own terms.
+
+### When two sources describe the same game
+
+- An exact Steam ID can add a console release to an existing point. Steam
+  remains authoritative for its desktop operating systems. The importer
+  ignores external Windows, macOS and Linux claims for Steam listings,
+  including exact Wikidata and IGDB merges.
+- A Steam game below the eligibility threshold stays out even when another
+  source knows its Steam ID.
+- Independent Wikidata entries use stable `wikidata-Q…` IDs. Remakes and
+  distinct versions keep their own identities. Similar titles alone never
+  trigger a merge.
 
 ## Additive console and handheld expansion
 
-`console-expansion.json` and `console-expansion-3.json` add reviewed records without modifying the earlier
-catalog inputs. [CONSOLE_EXPANSION.md](CONSOLE_EXPANSION.md) describes acquisition,
-the acceptance gates, description authoring and the baseline-preservation audit.
-Each addition requires exact Wikidata/Wikipedia identity, a past release,
-console/handheld platform evidence, a substantive source narrative and linked
-artwork. Known PC releases, compilations, conflicting identities and uncertain
-Steam title/edition collisions are withheld. Collision checks use all 81,899
-normalized Steam records, including games below the published review threshold.
+[The expansion guide](CONSOLE_EXPANSION.md) covers the two frozen inputs,
+`console-expansion.json` and `console-expansion-3.json`. Each addition needs
+an exact Wikidata and Wikipedia match, evidence of a past console or handheld
+release, a substantive account of the game and linked artwork. The importer
+checks for possible collisions against all 81,899 normalized Steam games,
+including those below the review cutoff. It holds uncertain editions,
+compilations, conflicting identities and known PC releases for review.
 
-The new source retains both structured claims and the article's platform field,
-revision and conservative PC/mobile-port checks. Its extra gameplay tags come
-from narrow phrases in the introduction or gameplay sections, with source
-excerpts retained. They never come from a title or from generated descriptions.
-Wikipedia narrative is attributed separately under CC BY-SA 4.0; Wikidata's CC0
-license applies only to its structured claims. Per-game details link the article,
-its license and the artwork file page.
+Each record preserves the article revision and platform field alongside the
+structured claims. Gameplay tags rely on quoted introduction or gameplay
+passages. Game details link the article, its CC BY-SA 4.0 license and the
+artwork file page. Wikidata’s CC0 terms apply only to the structured claims.
 
-`catalog-meta.json.consoleCoverage` counts distinct non-Steam records by all
-supplied platform claims. Its `reportedConsoleOnlyCount` is source-reported
-coverage, not a guarantee that historical release lists are complete. Earlier
-records retain original data in guarded correction history. Explicit released
-playable PC counterparts exclude an original from the console-only count even
-when the PC remaster has a separate identity. `metadataReadyConsoleCount` is the
-stricter current milestone: a matching compact quality reference and complete
-source-bound associated/gameplay proof are required. The coverage report lists
-legacy records with incomplete evidence separately, including records whose
-editorial review is complete with accepted gaps.
-The current accepted cohort, full quality sidecar and guarded old-record
-corrections are `console-expansion-3.json`, `console-metadata-quality.json.gz`
-and `console-metadata-reviews.json`. The independent release audit checks every
-ready record, prior-field preservation, guarded authored corrections,
-actual release dates, selected-product scope and supplemental source artifacts.
-Missing Steam reviews and reception remain null. Existing cross-source overlap
-calibrates the new encyclopedia audience proxy without changing old records.
+In `catalog-meta.json`, look under `consoleCoverage` for two distinct counts.
 
-Existing-record maintenance keeps a complete 2,834-row legacy quality sidecar,
-including explicit holds, and composes it with the unchanged 2,428-row cohort
-sidecar. All 5,262 quality identities remain, including Vixen 357; that evidence
-history is distinct from the 5,261-record console-only classification.
-The guarded legacy review ledger applies only to existing identities;
-re-running the expansion finalizer with a smaller target must never truncate
-the accepted cohort. Publication preserves all baseline IDs, original source
-prose, measured reviews and audience values. Only separately reviewed authored
-identity or hardware-scope corrections may change discovery summaries.
+- `reportedConsoleOnlyCount` includes games whose available release evidence
+  supports that classification. A released playable PC collection or
+  faithful remaster can exclude an original even when the PC record has a
+  separate ID.
+- `metadataReadyConsoleCount` also requires a matching quality reference and
+  complete supporting evidence for the selected product and gameplay.
+  Earlier games with unresolved evidence remain in the catalog.
+
+The full evidence lives in `console-metadata-quality.json.gz` and the
+corrections in `console-metadata-reviews.json`. The audit checks dates,
+product identity, supporting material and preservation of earlier records.
+Only reviewed corrections to identity or hardware scope can change earlier
+summaries.
 
 ## IGDB ingestion
 
-A resumable importer is ready for richer all-platform metadata when credentials
-are configured. It follows the [official IGDB API](https://api-docs.igdb.com/)
-and reads secrets only from the ingestion environment. Credentials are never
-written to catalog JSON, static files, source, command arguments, or logs.
+The [IGDB importer](import_igdb.py) is optional. To fetch live data from the
+[IGDB API](https://api-docs.igdb.com/), supply `TWITCH_CLIENT_ID` and
+`TWITCH_CLIENT_SECRET` or `IGDB_CLIENT_ID` and `IGDB_ACCESS_TOKEN` through
+your environment or secret manager. Keep credentials out of command
+arguments, files and logs. Check the IGDB terms before commercial use.
 
-Set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, or `IGDB_CLIENT_ID` and
-`IGDB_ACCESS_TOKEN`, through your normal environment/secret manager, then run:
+Choose one import command. Inspect its output before rebuilding the catalog
+with `python3 scripts/build_catalog.py`.
 
 ```sh
+# Import a sample
 python3 scripts/import_igdb.py --limit 5000
+
+# Resume a full import using cached pages
 python3 scripts/import_igdb.py --limit 0
+
+# Start a fresh dated cache to pick up changed metadata
 python3 scripts/import_igdb.py --refresh --limit 0
-python3 scripts/build_catalog.py
+
+# Normalize an existing array of expanded records offline
+python3 scripts/import_igdb.py --from-json /path/to/export.json
 ```
 
-Successful expanded pages are cached in `.cache/igdb/`; rerunning resumes by
-reusing them. `--refresh` starts a dated cache generation so older IDs can be
-revisited for new releases and changed metadata. The importer requests at most
-one page per 0.3 seconds, backs off on transient errors/429s, and saves no partial
-page as complete. `--from-json /path/to/export.json` normalizes an existing array
-of expanded API records offline without credentials.
+The importer saves complete pages in `.cache/igdb/`, waits at least 0.3 seconds
+between requests and backs off on temporary errors or rate limits. Main games,
+remakes and remasters keep separate IDs. It excludes editions, bundles, DLC,
+mods, episodes and seasons when the source identifies them.
 
-Main games, remakes, and remasters retain separate IDs. Editions, bundles,
-DLC, mods, episodes, and seasons are excluded where identified by the source.
-Exact external Steam IDs merge storefront listings. IGDB slugs recorded by
-Wikidata connect those sources without a fuzzy title match. IGDB records
-preserve source descriptions, mapped genres/themes/keywords, franchises,
-platforms, artwork, and remake/remaster/port relationships. IGDB API usage is
-subject to its terms; commercial use needs the appropriate agreement. No live
-IGDB import is claimed when credentials are absent.
+Exact Steam IDs link storefront listings. IGDB slugs connect to Wikidata.
+Records keep source descriptions, mapped genres, themes, keywords, franchises,
+platforms, artwork and relationships between remakes, remasters and ports.
 
 ## Audience and reception fields
 
-Steam `reviewCount`, `positive`, `negative`, and `rating` retain their source
-meaning. `rating` is `100 * positive / (positive + negative)`, a raw positive
-review percentage. `popularity` is a log-normalized review-volume proxy, not
-sales or players. All four review/reception fields are `null` for a console
-record without Steam reviews.
+A game can be well known and have no Steam rating. **A missing rating means
+we have no measurement.** Keep that value separate from zero.
 
-A non-Steam `audience` object has `source`, `count`, `definition`, `confidence`,
-and a calibrated `score` in 0–1 when enough overlap exists. Wikidata's raw count
-is the number of Wikimedia project sitelinks: encyclopedia coverage, not
-reviews, sales, owners, or current players. IGDB uses its separate user-rating
-count. With at least 15 overlap games, the builder fits monotonic medians of log source counts against
-`1 - exp(-Steam reviews / 25000)` for games present in both sources. Calibration
-knots and overlap sample counts appear in provenance. A second monotonic fit maps
-source counts onto the Steam map-prominence scale, giving console points fair
-label/search/landmark visibility without fabricated reviews. With insufficient
-overlap or no measured count, both signals use an explicitly documented neutral
-0.5 prior with low confidence. This puts distinct
-proxies on a useful comparable scale while retaining uncertainty and source;
-it does not turn those proxies into invented Steam reviews.
+| Field | What it measures |
+| --- | --- |
+| `positive`, `negative`, `reviewCount` | Steam review totals. All three are `null` without Steam reviews. |
+| `rating` | The percentage of positive Steam reviews, `100 × positive / (positive + negative)`. Also `null` without reviews. |
+| `popularity` | On Steam, log review volume scaled to the most reviewed eligible game. This helps decide which points stand out on the map. |
+| `audience` | An estimate for other sources. Wikidata counts Wikimedia project links. IGDB counts user ratings. Each retains its source, definition, count, confidence and score. |
+| `crossPlatformAudience` | Extra coverage data for Steam games. Their review-based signal still takes priority. |
+| `reception` | IGDB’s rating with its own source and sample size, kept separate from Steam’s positive percentage. |
 
-Steam keeps its review-based audience signal even when another source supplies
-coverage. Such enrichment is stored as `crossPlatformAudience`. IGDB reception
-is stored separately as `reception`, with its source and sample size, and never
-substituted for a Steam positive-review percentage. Missing reception must not
-be silently treated as zero or as poor reception.
+### How the estimates work
+
+When at least 15 games appear in both sources, the importer compares their
+log source counts with `1 - exp(-Steam reviews / 25000)`. It groups similar
+counts and fits a curve through their medians that can only rise or stay
+flat. That gives other games from the same source an audience score from
+0 to 1. A second curve estimates how prominently a game should appear in
+labels, search and map landmarks.
+
+You can inspect the sample counts and points on each curve in
+`additionalSources[].audienceCalibration` in the catalog metadata. When
+there is too little overlap or no measured count, both estimates default
+to 0.5 with low confidence. Neither estimate measures sales or active players.
 
 ## Steam corrections and franchises
 
-`catalog-supplements.json` fills the upstream Silksong row's missing tags and
-review totals using official Steam app details, store tags, and global review
-statistics. Its URLs, timestamp, fields, and reason are retained. Refresh it
-with `python3 scripts/refresh_supplements.py --appid 1030300`.
-
-`metadata-patches.json` fills missing descriptions/artwork from official Steam
-app details. Run `python3 scripts/refresh_metadata.py`, or add `--anchors` to
-replace benchmark games' marketing-preface descriptions with official short
-descriptions. `--appid 367520` refreshes a specific game. These replacements are
-explicit in `replaceFields` and `sourceFields`.
-
-Steam franchise groups are editorial app-ID mappings in
-`franchise_overrides.json`; Wikidata P179 and IGDB franchises/collections add
-source-based groups. Existing explicit Steam groups win over supplemental
-groups. Absent membership means unclassified. Franchise coverage and edition
-deduplication are incomplete; title prefixes alone never establish membership.
+- **Missing tags or reviews.** `catalog-supplements.json` fills gaps in the
+  *Silksong* row with official app details, store tags and global review
+  totals. It records the URLs, timestamp, fields and reason. Refresh it with
+  `python3 scripts/refresh_supplements.py --appid 1030300`.
+- **Missing descriptions or artwork.** `python3 scripts/refresh_metadata.py`
+  reads either catalog format and queries Steam listings only. Add
+  `--anchors` to prefer official short descriptions for benchmark games or
+  `--appid 367520` to do so for *Hollow Knight*. The script still checks other
+  missing fields. Inspect `replaceFields` and `sourceFields` in
+  `metadata-patches.json` for replacements.
+- **Series membership.** AppID mappings in `franchise_overrides.json` take
+  priority over Wikidata P179 and IGDB franchises and collections. A blank
+  means unclassified. A shared title prefix alone cannot establish membership.
 
 ## Current validation and known identity gaps
 
-The November 17 baseline export passed checks for 31,049 unique stable IDs, unchanged
-Steam source tags/review totals/reception, null Steam-review fields on all 840
-non-Steam entries, finite bounded audience/map signals, and correct benchmark
-mechanics/platforms/art. The source supplement contains 1,726 eligible structured
-records; 735 overlapping games calibrate both audience and landmark prominence.
-31 console benchmarks receive richer editorial metadata and artwork. The
-Pokémon Red/Blue entity represents the international 1998 release, so its 1996
-annotation guard intentionally does not apply to this export. Correcting that
-guard requires a coordinated catalog/layout rebuild.
+**Duplicate editions.** [The identity review](identity-review.json) links six
+pairs across *Arkham City*, *Company of Heroes*, *Operation Flashpoint/ARMA*,
+*Splinter Cell Conviction*, *OpenTTD* and *Dwarf Fortress*. The runtime groups
+them in search and related results while keeping the original records and map
+points. The review also fills missing Sonic franchise assignments. Other
+remakes and ambiguous series still need individual checks.
 
-Exact IDs avoid unsafe merges but do not guarantee complete deduplication.
-The source-backed `identity-review.json` maps six known edition pairs, including
-Arkham City, Company of Heroes, Operation Flashpoint/ARMA, Splinter Cell
-Conviction, OpenTTD and Dwarf Fortress. The production runtime uses these exact
-relationships to collapse duplicates in search and related-game results while
-retaining each separately sourced catalog record and map point. It also fills
-reviewed missing Sonic franchise assignments. Other remakes and ambiguous
-series still need exact identity review; console metadata and artwork coverage
-remain partial. `catalog-corrections.json` records the later Windows release of
-two Goemon games in Konami's released Steam collection. Only their platforms
-and correction provenance change; their original descriptions stay intact.
+**Platform corrections.** `catalog-corrections.json` adds Windows to two
+Goemon games in Konami’s Steam collection and records the sources. Their
+descriptions stay intact. A separate audit removed externally supplied
+desktop OS claims from 153 Steam records while preserving native support,
+IDs, tags, descriptions, model inputs, ratings and audience data. For
+example, *Batman: Arkham Knight* lists Windows, PlayStation 4 and Xbox One.
+The cancelled macOS and Linux ports stay out of desktop filters.
 
-The final platform audit corrected 153 enriched Steam records by removing only
-externally supplied desktop-OS claims. Steam-native OS values, all game IDs,
-tags, descriptions, vector inputs, ratings, and audience signals remain
-unchanged. Batman: Arkham Knight correctly lists Windows, PlayStation 4, and
-Xbox One; the cancelled macOS/Linux ports do not enter desktop filters.
+**Baseline checks.** The November 17 export passed checks for 31,049 unique
+IDs, preserved Steam tags and review figures, null Steam fields on the 840
+other entries, bounded audience and map scores, and benchmark mechanics,
+platforms and artwork. The supplement had 1,726 eligible records, with 735
+overlapping games for calibration. Of 32 benchmarks, 31 received richer
+metadata and art. The *Pokémon Red/Blue* entry represents the 1998
+international release, so its 1996 annotation did not apply. Changing that
+year check requires rebuilding the catalog and layout together.

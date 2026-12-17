@@ -1,16 +1,18 @@
 # Development history
 
-The first ten commits retain the original November 17–19, 2026 development
-history. The previously uncommitted November 20 and 23 work was imported as
-focused commits on November 23, 2026.
+If you're tracing a change with `git blame`, a few early dates need context.
 
-For those imported commits, author and committer dates use the latest recorded
-file modification time within each change, in Asia/Karachi (`+05:00`). These
-timestamps were captured before the import and checked against dated research
-metadata where available. Each commit records its file timestamps in
-`Source-Modified` trailers. They are the best recoverable final-edit times;
-earlier versions of files edited over multiple days were not available, so the
-history does not claim to reconstruct every intermediate implementation.
+- **November 17–19, 2026.** The first ten commits preserve the original
+  development history.
+- **November 20 and 23.** Work from these days was still uncommitted when
+  it was imported on November 23. The import grouped related changes into
+  separate commits.
+- **During the import.** The Checkpoint rename, repository housekeeping
+  and a validation fixture fix use their actual commit times.
 
-The Checkpoint rename, repository housekeeping, and validation fixture fix
-were performed during the import and use their actual new commit times.
+Try `git show -s c9e8738` to see an imported commit. Look for the
+`Source-Modified` lines. They record file timestamps captured before the
+import and checked against dated research notes where possible. The latest
+edit in each group supplied both Git timestamps in Karachi time (UTC+05:00).
+Only the final version of each file was available, so earlier edits to the
+same file may be missing from the history.

@@ -1,77 +1,244 @@
 # Similarity and map layout
 
-`dist/similarity.js` scores gameplay, combat, exploration, story, atmosphere, and challenge separately. Each slider weights a sparse feature block and a semantic embedding. A zero weight removes that factor from the comparison.
+Open [Hollow Knight](https://findmynextgame.app/#steam-367520) on the flat
+map. Choose **Balanced**, clear the filters and set
+**Popularity influence** to 58%. In the 35,977-game catalog, the closest dot
+is *Somber Echoes*. The first recommendation is *Ender Lilies*.
+
+Why do they differ? **Map neighbors** measures distance on a map that fits
+thousands of games into two dimensions. **Similar Games** compares your
+selection directly with games across the catalog. That comparison can use
+details that disappear when the games are drawn as dots.
+
+| What you change | What happens to the list | What happens to the map |
+| --- | --- | --- |
+| A factor slider or preset | The worker compares the games again with your new priorities. | A second worker moves the points. Balanced restores their original positions. |
+| Popularity influence | Audience size can change the order of close matches. | Popular games become more or less prominent. Positions stay fixed. |
+| Platform, year or reception | Only games that pass the filters can appear. | The map hides games outside the filters and updates its labels and neighbors. |
+
+[Follow a recommendation](#recommendation-ranking) · [Explore the map algorithm](#overview) · [Rebuild the data](#rebuild) · [Evaluate a change](#evaluation)
 
 ## Term weighting and factor evidence
 
-The sparse blocks use ordered catalog tags, reviewed gameplay metadata, and core facts extracted from original source evidence. Earlier specific tags carry more weight. The profile extractor records evidence for each fact and distinguishes core play from secondary modes and incidental activities. Separately authored discovery summaries are display copy.
+The six sliders control gameplay, combat, exploration, story, atmosphere and
+challenge. Each slider sets a **relative weight**. A weight of 80 gives a
+factor twice the influence of 40. Zero switches a factor off. With all six
+off, Checkpoint pauses comparisons.
 
-Term weights use bounded inverse document frequency. Factor blocks are scaled by the amount and specificity of their evidence. The strongest overlapping contribution in each evidence family counts once across active factors. Generated concepts add no separate confidence. The confidence multiplier ranges from 0.25 to 1, with full weight at three units of support.
+The build prepares two kinds of evidence for each factor.
+
+- **Specific terms** come from ordered tags, genres, reviewed metadata and
+  facts about the game’s core activities. A *sparse vector* stores just the
+  terms present in a game and their weights.
+- **Text patterns** come from up to nine terms and two relevant passages of
+  original source text per factor. The [exporter](export-embedding-features.mjs)
+  selects the text. An [offline Python script](build-similarity-embeddings.py)
+  weights words and word pairs with TF-IDF and compresses their patterns
+  with truncated SVD. The resulting *embedding* is a list of 32 signed bytes
+  per factor. Games with similar language can match even when their exact
+  terms differ.
+
+The [discovery summaries](DESCRIPTIONS.md) shown on the cards are written
+separately. Editing a summary leaves both kinds of evidence unchanged.
+
+### Trace a term to its source
+
+Run this from the repository root to inspect the gameplay profile for
+Hollow Knight. The game ID is the part after `#` in its URL.
+
+```sh
+node scripts/build-gameplay-profiles.mjs --game steam-367520
+```
+
+In `examples[0].features`, look for “revisiting areas with new abilities.”
+The [profile extractor](../dist/gameplay-profiles.js) derives it from the
+Metroidvania tag and records the source URL. It contributes to both exploration
+and gameplay. The model uses profile entries marked `core` so a brief side
+activity has less influence on the result.
+
+Early, specific tags carry more weight. Inverse document frequency gives
+uncommon terms extra weight, with a cap so a rare tag cannot dominate the
+comparison. A factor with little evidence also carries less weight.
+
+For confidence, the model groups related terms into families. Metroidvania,
+interconnected regions and revisiting areas with new abilities all belong to
+one family. Only its strongest overlap counts toward confidence across the
+active factors. Generated concepts add no independent support. The confidence
+multiplier starts at 0.25 and reaches 1 at three units of support.
 
 ## Recommendation ranking
 
-Each of the six semantic vectors contains 32 signed-byte dimensions. The build derives the vectors offline from catalog feature terms and selected clauses from original source text using TF-IDF and truncated SVD. When two games share an active embedding factor, the similarity score blends 60% weighted embedding similarity with 40% confidence-adjusted sparse similarity. Pairs without a shared active embedding factor use the sparse score.
+The [browser worker](../server/README.md#exact-comparisons) and the
+[reference model](../dist/similarity.js) follow the same scoring rules.
 
-The packed worker evaluates the full catalog under the active filters. Tests compare its scores and ordering with the reference model. Steam audience evidence uses `1 - exp(-reviewCount / 25000)`. Other audience proxies retain their source and confidence. The popularity slider starts at 58 and gives its largest boost to games with both high similarity and high measured audience. Reception contributes a smaller adjustment.
+1. **Measure overlap.** For each active factor, multiply the weights of
+   matching terms and add them up. Combine the factors using the sliders,
+   normalize for the factors known about each game and apply the confidence
+   multiplier.
+2. **Compare the text vectors.** Cosine similarity measures how closely the
+   two vectors point in the same direction. Combine those similarities using
+   the same slider weights. When both games have text vectors for at least one
+   shared active factor, the [blend](../dist/similarity-embeddings.js) is
+   `60% text similarity + 40% confidence-adjusted term overlap`. Otherwise
+   the term overlap supplies the whole similarity.
+3. **Check eligibility.** Apply the filters and exclude the selected game,
+   known editions of it and games from its franchise. A candidate needs
+   similarity above 0.075. Related installments appear separately.
+4. **Order the results.** The [ranking function](../dist/similarity-scoring.js)
+   adjusts for audience size and reception. The list keeps the highest-ranked
+   representative of each other series.
 
-Known same-franchise games are excluded from discovery and shown as related installments. Discovery keeps one representative per other series. Source franchises take priority. The catalog can also infer series from numbered sequels, editions, and a small number of subtitled entries. A bare title identifies the same release when the release year and substantial original source description also match. Discovery excludes reviewed editions of the selected game and matching title keys with edition wording such as “Definitive Edition” or “HD.” Title keys retain letters and digits from all scripts.
+To see which terms contributed, inspect `reasons` in the
+[API response](../server/README.md#api). It lists up to three strong
+overlaps. The app shows a discovery summary on each card and uses those
+reasons for a short explanation only when the summary is missing.
+
+### Why popularity changes the order
+
+With the Balanced settings above, *Ender Lilies* and *Hollow Knight* have
+a similarity of about 0.903. Try turning **Popularity influence** down to zero.
+Here’s what the [reference API](../server/README.md#api) returns for *Ender Lilies*
+in this snapshot, rounded to three decimals.
+
+| Popularity influence | Similarity | Final score | Rank |
+| --- | ---: | ---: | ---: |
+| 58% | 0.903 | 0.813 | 1 |
+| 0% | 0.903 | 0.882 | 2 |
+
+Scores depend on the settings for the whole list. *Ender Lilies* gets a higher
+score in the second run, but *WarriOrb: Prologue* moves ahead of it. A score
+is useful for sorting a single list. It does not predict the chance that
+you’ll like a game.
+
+The audience adjustment starts above 0.43 similarity and reaches full strength
+at 0.70. Steam review counts become an audience estimate using
+`1 - exp(-reviewCount / 25000)`. For other games the catalog can supply a
+[coverage estimate](CATALOG.md#audience-and-reception-fields). Reception has a smaller effect and still
+counts when popularity is zero.
+
+<details>
+<summary>How Checkpoint recognizes franchises and editions</summary>
+
+A known franchise takes priority when grouping a series. The model also
+recognizes numbered sequels and small groups of subtitled entries. It keeps
+letters and digits from all scripts when comparing titles.
+
+The [edition rules](../dist/ranking-policy.js) recognize wording such as
+“Definitive Edition” or “HD.” Two identical bare titles need corroboration
+from the same year and at least 120 characters of identical source text. A
+[reviewed identity](identity-review.mjs) can also group releases that use
+different names or dates.
+
+</details>
 
 ## Overview
 
-`node scripts/build-layout.mjs` exports the six sparse reference blocks to `.cache/layout-features.json`, then fits cosine UMAP using the local Python environment. The semantic vectors are used only for recommendation scoring. Parameters: 50 neighbors, minimum distance 0.15, spread 1.2, 400 epochs, seed 42. HDBSCAN over the resulting coordinates locates readable annotation groups. These spatial annotations do not determine recommendations or claim definitive genre boundaries.
+The opening map is computed offline. [The layout exporter](build-layout.mjs)
+combines the six sparse vectors using the Balanced weights and writes them to
+`.cache/layout-features.json`. The text embeddings used for recommendations
+stay out of this step.
 
-When the catalog IDs are unchanged, run `node scripts/build-layout.mjs --preserve-overview` to export current features and retain the authored overview coordinates. Then rebuild the interactive graph. The terrain sheets register to the resulting baseline geometry.
+[UMAP](build_umap.py) turns those vectors into pairs of coordinates while
+trying to keep similar games close together. It uses cosine distance,
+50 neighbors, a minimum distance of 0.15, a spread of 1.2, 400 training
+epochs and a random seed of 42. HDBSCAN finds dense groups of points, then
+the script looks for distinctive shared tags to label them. It saves the
+coordinates and labels in `dist/data/layout.json`.
+
+During packaging, [the geometry code](../dist/layout-geometry.js) closes
+large gaps between groups and separates crowded dots. The labels move with
+their games. Both the opening map and the interactive graph start from these
+same adjusted coordinates, so choosing Balanced can restore the exact view.
 
 ### Adding games to the existing map
 
-For a batch of new IDs, use `node scripts/build-layout.mjs --incremental` in place of the overview fit in the [rebuild sequence](#rebuild). Run it after finalizing the catalog and embeddings. It exports the same feature file for the interactive graph. If the game IDs are unchanged it leaves the layout file untouched.
+Use `--incremental` in [step 3](#rebuild) when adding games under the same
+scoring model. The [placement code](incremental-layout.mjs) finds each new
+game’s closest existing match by cosine distance, then searches outward for
+a free spot. Previous games keep their positions. With no new IDs, the layout
+file stays untouched.
 
-Each new title takes its closest existing match by cosine distance over the six weighted feature blocks. The builder searches outward from that match for an open spot on the displayed map. It saves the raw coordinates and an entry in `layout.json` under `incrementalAnchors`. Each anchor links directly to a game in the original UMAP fit, even when the closest match joined in a previous batch.
+The `incrementalAnchors` entries in `layout.json` link each addition to a game
+from the original UMAP fit. The build moves each addition by the same amount
+as its anchor when it spaces the dots. Preserve the order of the `positions`
+object so that spacing remains reproducible even if catalog order changes.
 
-The packager compacts and spaces the original games in their original fit order, then applies each anchor's displacement to its additions. This preserves previous coordinates and annotation positions even when the catalog order changes. Keep the order of the `positions` object intact. The new games participate in ranking, category labels and interactive remapping.
-
-Incremental placement stops on removed IDs, a changed scoring model, missing shared evidence or a neighborhood with no free position within 48 map units. Check the affected game's evidence first. Use the full overview fit for intentional geography changes or major catalog revisions. It replaces the incremental anchors.
-
-After adding games, rebuild the interactive graph and [theme backgrounds](#theme-backgrounds) before publishing. Run `node tests/incremental-layout.test.mjs` to check placement across consecutive batches and `node tests/layout-packaging.test.mjs` after packaging to verify the displayed coordinates and Balanced reset.
-
-The broader neighborhood preserves bridges between genres. The Metroidvania concept previously dominated multiple feature blocks and made that cohort almost disconnected. Lower concept weights and shared mechanics now provide bridges before projection. Acceptance tests check popular Hollow Knight recommendations across the full catalog. A fixed original 5,000-game candidate cohort and 153 Metroidvania queries guard cross-genre nearest-neighbor links using full-catalog feature statistics; keeping this cohort fixed prevents increased subgenre density from changing the benchmark itself.
+If placement fails, check for missing evidence or a crowded neighborhood
+with no free spot within 48 map units. Removing an ID or changing the model
+also stops incremental placement. A full fit recalculates all positions and
+replaces the old anchors.
 
 ## Interactive remapping
 
-`.venv/bin/python scripts/build-dynamic-layout.py` finds approximate cosine neighbors for each factor and the default blend. It reranks each factor’s shortlist by evidence-weighted dot product. Their union lets custom weights expose relationships beyond the default shortlist. The graph stores six evidence-weighted edge contributions as bytes. Aligned factor SVD projections provide data-derived global anchors.
+When you change a slider, the browser can reuse work done offline.
 
-At runtime packaging, `dist/layout-geometry.js` identifies disconnected islands through occupied spatial cells and translates them closer along their nearest links. Collision checks keep islands apart. A bounded local spacing pass separates crowded dots while preserving each island’s footprint. Annotations follow nearby games, and the interactive graph uses the same overview coordinates so Balanced restores the displayed overview exactly. The raw UMAP projection remains available as a rebuild input.
+1. [The graph builder](build-dynamic-layout.py) finds approximate neighbors
+   for each of the six factors and the Balanced blend. It reranks each
+   factor’s candidates by evidence-weighted dot product, keeps up to four
+   per factor and adds up to eight from the blend. It merges duplicate links
+   and stores six one-byte strengths for each remaining link.
+2. The first time you use a different blend, the [layout worker](../dist/dynamic-layout-worker.js)
+   loads the graph in chunks of up to 8 MiB. It checks sizes and, when the
+   browser supports Web Crypto, SHA-256 checksums and the game ID order.
+3. The worker adjusts each link like a spring. A pair that becomes more
+   similar pulls closer together. Each spring starts from its length in the
+   opening map. Aligned projections of the individual factors also guide
+   larger movements. The worker takes 28 short passes by default and cancels
+   stale requests when you move the sliders again.
 
-The persistent `dist/dynamic-layout-worker.js` downloads this graph on the first custom-weight change. The graph is served as a versioned manifest and chunks of at most 8 MiB, with size and digest validation. It changes weighted edge strengths, applies known-block normalization, and relaxes all points using bounded sparse graph passes. Each spring starts with its existing overview length; only a change in similarity changes that preferred length. Smooth radial bounds on anchor offsets and movement avoid axis-aligned clipping. No grid-cell repulsion alters the scatter, and arbitrarily small weight changes produce arbitrarily small deformations. The worker yields regularly and cancels obsolete requests.
-
-Interactive geometry is approximate: its candidate graph is bounded, projection loses information, and edge weights are quantized. Exact recommendation rankings remain independent. Recent custom and preset results are cached for quick transitions. Annotation labels follow their original game cohorts when the landscape moves. Decorative terrain contours are illustration, not cluster boundaries.
-
-Broad category titles use `dist/category-anchors.js` to find locally representative neighborhoods among visible games. Occupied spatial cells shortlist dense category pockets; exact nearest-neighbor checks select an actual member as each anchor. Titles are centered on that member without the old category-wide median or upward world-space offset. A title is hidden if fewer than 60% of its nearest visible neighbors share the category, or if the text would overlap another label or control. Categories remain listed in the key. Anchors are recalculated after layout changes and filtering; this labeling step never moves games or changes recommendations.
+This graph approximates the relationships that shape the map. The ranker
+still searches the full catalog. The browser caches the five most recent
+custom layouts so you can switch between settings quickly.
 
 ## Rendering
 
-WebGL renders point glyphs from typed buffers and interpolates between positions on the GPU. Separate Canvas layers draw terrain, paths, and a bounded set of readable labels. A spatial index handles viewport queries and hover/click picking. Popular landmarks receive labels before the long tail; selections remain prominent. Devices without WebGL receive a Canvas fallback.
+[The map engine](../dist/map-engine.js) draws points with WebGL and falls
+back to Canvas when needed. Canvas layers add terrain, paths and labels.
+A spatial index helps locate the dot under your pointer. **Map neighbors**
+shows up to four nearby games within eight map units in 2D. The globe uses
+angular distance. **Also similar** marks neighbors in the visible match list.
 
-## Theme backgrounds
-
-After rebuilding the map, package the overview, generate the seven transparent WebP linework sheets from those exact coordinates, then package again to include the new art. Run the generator with a Python environment that has NumPy, SciPy, and Pillow.
-
-```sh
-npm run build:production
-python3 scripts/build-theme-backgrounds.py
-npm run build:production
-```
-
-`dist/theme-assets/registered/manifest.json` records the shared world bounds and a checksum of the packed positions. If the map changes before the sheets are regenerated, the build uses the existing scenic backgrounds until new sheets are available.
+[Category labels](../dist/category-anchors.js) follow a representative game
+among the visible points. A label needs at least 60% of its local neighborhood
+to share the category, and enough room to avoid nearby labels and controls.
+The category still appears in the key if the map hides its label.
 
 ## Rebuild
 
-The repository includes the verified embedding pack. Regenerate it after refreshing the catalog or changing the factor text pipeline.
+For frontend work, use [the quick start](../README.md#run-and-rebuild).
+The repository already includes the catalog, embeddings and map. If you
+changed the data or model, run the commands below from the repository root.
+
+### 1. Prepare the tools and catalog
+
+Use Node.js 22 and a Python 3.12 virtual environment at `.venv`. The layout
+exporter looks for `.venv/bin/python` to run UMAP.
 
 ```sh
-uv venv .venv
-uv pip install --python .venv/bin/python -r scripts/layout-requirements.txt
-python3 scripts/build_catalog.py --limit 0
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r scripts/layout-requirements.txt -r scripts/description-requirements.txt
+```
+
+If you changed the [catalog inputs](CATALOG.md), first run
+`.venv/bin/python scripts/build_catalog.py --limit 0`. This can download the
+pinned Steam snapshot on a fresh checkout. You can use the included
+`dist/data/games.json.gz` directly for model work.
+
+**Want to rebuild everything in one go?** With the reviewed catalog in
+place, run `bash scripts/rebuild-release.sh`. It handles the remaining steps,
+including theme artwork, tests and evaluation. By default it keeps existing
+positions. Add `--refit` to recalculate the whole map. Find the logs under
+`.cache/releases/`. The [script](rebuild-release.sh) runs locally and leaves
+[publication](../docs/CATALOG_UPDATES.md#configuration-and-publication)
+as a separate step.
+
+### 2. Refresh the embeddings
+
+Run this step when the catalog or factor text changes. Update
+`EMBEDDING_TEXT_VERSION` in [similarity.js](../dist/similarity.js) when you
+change how the text is assembled. The generator needs fresh output paths.
+
+```sh
 embedding_build=$(mktemp -d)
 node scripts/export-embedding-features.mjs --output "$embedding_build/features.json"
 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \
@@ -80,22 +247,97 @@ OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \
   --binary "$embedding_build/similarity-embeddings.bin" \
   --descriptor "$embedding_build/similarity-embeddings.json"
 cp "$embedding_build/similarity-embeddings.bin" "$embedding_build/similarity-embeddings.json" dist/data/
-node scripts/build-layout.mjs
-NUMBA_NUM_THREADS=2 NUMBA_CACHE_DIR=.cache/numba .venv/bin/python scripts/build-dynamic-layout.py
-npm run build:production
-PATH="$PWD/.venv/bin:$PATH" npm test
 ```
 
-The descriptor records the catalog digest, ordered game IDs, factor order, factor text version, and binary digest. The build checks them before packaging. Update `EMBEDDING_TEXT_VERSION` in `dist/similarity.js` when the factor text pipeline changes.
+The build checks the catalog digest, game ID order, factor order, text
+version and binary digest against the descriptor. If one of these checks
+fails, make sure the binary and descriptor came from the same export.
+
+### 3. Choose one overview command
+
+| Goal | Command |
+| --- | --- |
+| Keep the existing map with the same game IDs | `node scripts/build-layout.mjs --preserve-overview` |
+| Add games while keeping existing positions | `node scripts/build-layout.mjs --incremental` |
+| Refit the whole map, for example after removing games | `node scripts/build-layout.mjs` |
+
+Each command exports the features needed in the next step.
+
+### 4. Rebuild the graph and package the site
+
+```sh
+NUMBA_NUM_THREADS=2 NUMBA_CACHE_DIR=.cache/numba .venv/bin/python scripts/build-dynamic-layout.py
+npm run build:production
+```
+
+The graph builder checks the model version against the exported features.
+Packaging checks the graph against the catalog order and requires a finite
+position and a discovery summary for every game. If the map changed, continue
+with [theme backgrounds](#theme-backgrounds) before testing.
+
+## Theme backgrounds
+
+Seven themes use transparent WebP artwork aligned to the opening map.
+The generator reads the **packaged** coordinates, so run it after step 4.
+The second build includes the new artwork.
+
+```sh
+.venv/bin/python scripts/build-theme-backgrounds.py
+npm run build:production
+```
+
+The generated `dist/theme-assets/registered/manifest.json` stores the map
+bounds and a checksum of the coordinates. If the checksum no longer matches,
+the build warns you and the app uses the scenic backgrounds until you
+regenerate the artwork.
 
 ## Evaluation
 
-`node scripts/evaluate-similarity.mjs` runs the reference model over the catalog and prints a deterministic report: hand-written expected neighbours for 22 well-known games (11 used while tuning, 11 held out), tag-overlap, low-evidence, duplicate-edition and repeated-series rates over the 400 most-reviewed Steam games and the 150 most-covered non-Steam games, and how the lists respond to each slider alone or switched off. `--quick` reads only the tuned seeds and a smaller sample; `--lists` prints the result titles; `--out FILE` saves the report. `docs/similarity-eval/before.txt` and `after.txt` record model `2026-11-20.1` and `2026-11-28.1`. Rerun it before and after a model change and compare the reports.
+After packaging, check new placements, the Balanced reset and scoring with
+the following commands.
 
-The v4.1 model adds source-backed cues for Souls-like combat, dark fantasy, survival horror, kart racing, choice-led RPGs, and open-world driving. At the default settings, v4.1 retrieves 46 of the 150 expected titles in the first 12 results and 65 by result 24 across 11 tuning queries. The v4 baseline retrieves 40 and 58, respectively. Across 11 held-out queries, v4.1 retrieves 40 of 162 expected titles in the first 12 and 51 by result 24, compared with 40 and 50 in v4 and 37 and 58 in v3.2. Bloodborne gains four expected titles at result 24. Slay the Spire loses one. Regression tests cover the first 24 recommendations for Bully in both the packed worker and reference model.
+```sh
+node tests/incremental-layout.test.mjs
+node tests/layout-packaging.test.mjs
+npm run evaluate -- --quick --lists
+```
 
-`node scripts/build-gameplay-profiles.mjs --game GAME-ID` shows which source evidence contributed to a game’s features. `--out PATH` writes one JSONL record per game.
+For a full comparison, run `npm run evaluate -- --out before.txt` before
+changing the model and repeat with `--out after.txt` afterward. Run
+`PATH="$PWD/.venv/bin:$PATH" npm test` for the [full test suite](../README.md#validation).
 
-`node scripts/evaluate-judged-similarity.mjs --responses PATH --pool PATH` measures a fixed candidate pool from separate local inputs. Run with `--help` for options. The offline `experiment-similarity-embeddings` scripts use this pool to compare alternative embeddings. The Python tool has additional dependencies for the optional BGE model.
+The [evaluator](evaluate-similarity.mjs) checks how many expected matches
+appear in the top 12 and 24 results for 22 starting games. The quick run
+uses only the 11 tuning games, leaving 11 unseen for final evaluation.
+The full report also checks tag overlap, weak evidence, duplicate editions,
+repeated series and slider behavior across 400 frequently reviewed Steam
+games and 150 widely covered non-Steam games.
 
-Finalize the source metadata and scoring rules before exporting layout features. Runtime packaging checks that the feature export and interactive graph use the current model and every catalog game has a finite map position. The graph manifest records the model version. The browser checks asset versions and offers a reload when the catalog changes.
+<details>
+<summary>Past benchmarks and additional tools</summary>
+
+The archived [before](../docs/similarity-eval/before.txt) and
+[after](../docs/similarity-eval/after.txt) reports cover models
+`2026-11-20.1` and `2026-11-28.1`. A later v4.1 evaluation recorded the
+following results at the default popularity setting.
+
+| Queries | Expected matches | v4 at 12 | v4.1 at 12 | v4 at 24 | v4.1 at 24 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 11 tuning games | 150 | 40 | 46 | 58 | 65 |
+| 11 held-out games | 162 | 40 | 40 | 50 | 51 |
+
+The [Metroidvania test](../tests/similarity.test.mjs) uses a fixed set of
+5,000 candidates and 153 queries to check that games can still match across
+genre boundaries as the catalog grows. The [model tests](../tests/similarity-model.test.mjs)
+also compare the first 24 results for Bully in the packed and reference
+implementations.
+
+- `node scripts/build-gameplay-profiles.mjs --out profiles.jsonl` writes one
+  record per game. Choose a new output filename for each run.
+- `node scripts/evaluate-judged-similarity.mjs --responses PATH --pool PATH`
+  scores a fixed pool using local judgments. Use `--help` for options.
+- The `experiment-similarity-embeddings` scripts compare alternative
+  embeddings against that pool. The optional BGE model has additional
+  Python dependencies.
+
+</details>

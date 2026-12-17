@@ -1,242 +1,288 @@
 # Discovery descriptions
 
-Discovery copy is authored separately from the original catalog descriptions.
-The target is 70–90 words explaining the game's premise, the player's role,
-what the player does, and distinctive mechanics or setting. The copy should
-avoid major spoilers, awards, notices, edition marketing, invented story
-details, and generic genre templates. Games without a story should describe
-their actual objectives and play rather than acquiring an invented narrative.
-Shorter factual descriptions are preferable to unsupported padding.
+A discovery description is the paragraph you read when you select a game.
+It answers a player’s first question, *What will I actually do in this game?*
+Checkpoint keeps this text separate from the original description used for
+[recommendations and map layout](LAYOUT.md).
 
-Store complete records in bounded, deterministically named UTF-8 JSON Lines
-shards under `scripts/discovery-descriptions/`. Each nonempty line is one record:
+| Your task | Where to start |
+| --- | --- |
+| Write a summary for a new release | [Writing guide](#writing-guide) and [weekly handoff](../docs/CATALOG_UPDATES.md#weekly-handoff) |
+| Check the summaries already in the repository | [Check and build](#check-and-build) |
+| Revisit an existing game or prepare a larger batch | [Authoring and resume](#authoring-and-resume) |
+| Trace the text from a file to a game card | [Runtime behavior](#runtime-behavior) |
 
-```json
-{
-  "id": "steam-356190",
-  "name": "EXACT name from the canonical catalog",
-  "sourceDescriptionSha256": "SHA-256 of the exact original UTF-8 description",
-  "discoveryDescription": "A separately authored factual summary…",
-  "sources": ["https://store.steampowered.com/app/356190/"],
-  "status": "complete",
-  "authoredAt": "2026-11-18T00:00:00Z",
-  "generation": {"method": "optional generation provenance"}
-}
+## Writing guide
+
+Aim for **70–90 words** in one plain-text paragraph. Give the premise, the
+player’s role and one or two concrete actions that distinguish the game.
+For a puzzle or sports game, start with the objective. Leave out major spoilers,
+awards, purchase prompts, service notices and edition marketing.
+
+For example, “Explore a mysterious world” could describe hundreds of games.
+For *Hollow Knight*, tell the reader how learning to move in new ways opens
+paths through Hallownest, or how equipping Charms changes combat. Check each
+claim against the exact game and edition. Credit the public pages you used.
+If the sources are thin, write a shorter factual account or flag the game
+for research. The [writing brief](description-rewrite-prompt.md) gives more
+examples and constraints.
+
+### What belongs in a record?
+
+The files in [`scripts/discovery-descriptions/`](discovery-descriptions/) use
+UTF-8 JSON Lines, one object per line. To read a real example, run this
+from the repository root. It prints the saved *Hollow Knight* record.
+
+```sh
+grep -h '"id":"steam-367520"' scripts/discovery-descriptions/*.jsonl
 ```
 
-`sources` must contain the real factual sources used for that game. A source
-URL is evidence attribution, not proof that every generated statement is
-correct: factual review remains necessary. Preserve generation provenance
-when automation assists authoring, without secrets or raw execution logs.
+| Field | What to supply |
+| --- | --- |
+| `id`, `name` | Copy both exactly from the catalog or weekly input, including punctuation. |
+| `sourceDescriptionSha256` | Copy the fingerprint of the original description. It binds your summary to the text you reviewed. |
+| `discoveryDescription` | Your own plain-text account. The validator accepts 40–120 words and up to 2,400 characters for a regular game. |
+| `sources` | Public HTTP or HTTPS URLs you used, without credentials. A weekly submission must include the first URL supplied with that game. |
+| `status`, `authoredAt` | For a finished record, use `complete` and the actual ISO date and time of writing. |
+| `generation` | Keep the method and review details when automation assists. Exclude secrets and raw logs. |
 
-The source fingerprint hashes `String(game.description || '')` exactly, with
-no trimming, HTML removal, case folding or newline normalization. Use
-`sourceDescriptionSha256(game)` from `discovery-descriptions.mjs`. Names and
-IDs also match exactly, so a changed source or a different edition requires
-review rather than silently inheriting a description.
+Use [`sourceDescriptionSha256(game)`](discovery-descriptions.mjs) to compute
+the fingerprint yourself. It hashes the exact UTF-8 bytes of
+`String(game.description || '')`. Even a changed newline, capitalization or
+HTML tag can change the hash. If it differs, review the current source and
+edition before reusing any earlier text.
 
-Non-complete tracking records, such as `status: "needs-evidence"`, may contain
-only an ID, exact name and status. They are excluded from display copy and
-reported as pending. A `needs_research` correction in resumable input must also
-carry the exact current source fingerprint, a valid `authoredAt`, an empty
-`discoveryDescription`, and a valid `sources` array (which may be empty). A
-newer valid research correction withdraws earlier completed prose until a newer
-valid rewrite arrives. Missing records are never manufactured from a generic fallback.
-Duplicate complete records, unknown IDs, changed source fingerprints, invalid
-URLs and malformed JSON are errors. Complete records must be plain text and
-within the 40–120-word validation envelope around the intended 70–90-word
-style; the envelope allows a concise factual account without padding.
+### What if a claim needs more research?
 
-A verified resource pack may instead use a 20–39-word editorial identity brief
-when its supported facts do not justify a full game/story summary. This narrow
-exception requires `generation.provider: "codex-agent"` and
-`generation.shortFormReview` with `kind: "resource-pack"`, a nonempty
-`actualName`, the exact numeric `steamId`, a positive different `parentSteamId`,
-a public `identitySourceUrl` also included in `sources`, a review `reason`, and
-a valid `reviewedAt` date. Source evidence and independent editorial review
-must establish the supplementary product and its scope; these fields cannot
-prove the facts by themselves. The normal CLI response schema cannot set this
-editorial provenance, and ordinary generated game summaries retain the
-40-word minimum. The prose auditor calls the shared publication policy for
-both word counting and exception qualification, and the compiler preserves
-the review metadata. Do not invent story, item quantities or effects to make
-a small add-on read like a full game.
+For a weekly submission, follow the [handoff instructions](../docs/CATALOG_UPDATES.md#weekly-handoff)
+for deferring a game. The full catalog authoring log distinguishes two cases.
+
+- A pending status such as `needs-evidence` can carry just the ID, exact name
+  and status. The reader counts it as pending and hides it from game cards.
+- Use `needs_research` to withdraw an earlier summary. Include the exact ID,
+  name, current fingerprint, valid `authoredAt`, an empty string for
+  `discoveryDescription` and a valid `sources` array, which can be empty. A
+  newer valid correction withdraws the old text until a later valid rewrite.
+
+<details>
+<summary>Short summaries for reviewed resource packs</summary>
+
+A verified resource pack can use 20–39 words when the evidence supports
+only a brief account of what the pack contains. Establish the product and
+its parent through independent editorial review. Avoid inventing item
+counts, effects or a storyline.
+
+The record needs `generation.provider` set to `codex-agent` and a
+`generation.shortFormReview` object with all of the following.
+
+- `kind` set to `resource-pack`, a nonempty `actualName` and the exact numeric
+  `steamId`.
+- A positive `parentSteamId` different from the pack’s own ID.
+- A public `identitySourceUrl` also listed in `sources`, a review `reason`
+  and a valid `reviewedAt` date.
+
+The normal CLI response cannot set this exception. The prose auditor and
+publication validator share the word-count rules, and the compiler preserves
+the review details.
+
+</details>
 
 ## Authoring and resume
 
-Prepare a source snapshot from the canonical catalog, the pinned Steam CSV,
-official refreshes, and source-linked console annotations:
+These steps cover the **original catalog and bulk corrections**. The
+[weekly workflow](../docs/CATALOG_UPDATES.md#weekly-handoff) supplies its own
+inputs and submission command. You can skip this section for a weekly batch.
+
+### 1. Prepare the source material
+
+For Steam games the preparer reads the [pinned CSV](CATALOG.md#recreate-the-steam-import)
+at `.cache/steam-games-6c21457b.csv`. It combines those rows with the checked-in
+catalog, official refreshes and console annotations. Use `--steam-csv PATH`
+if you keep the same CSV elsewhere. To work on just a few games, pass
+`--ids-file PATH` with one exact ID per line.
 
 ```sh
+# Write the base input and manifest to .cache/description-rewrite/
 python3 scripts/prepare-description-corpus.py
 
-# Add public-source research caches and write a separate enriched snapshot.
+# Optionally gather more evidence and save it as a separate snapshot
 python3 scripts/prepare-description-corpus.py \
   --enrich-wikipedia --fetch-missing-steam \
   --output .cache/description-rewrite/input-enriched.jsonl \
   --manifest .cache/description-rewrite/manifest-enriched.json
 ```
 
-Keep the chosen input immutable while a run is active. The base snapshot is
-`input.jsonl`; additional evidence belongs in a separately named enriched
-snapshot. A reviewed `--manual-evidence FILE` overlay may produce a separate
-`input-final.jsonl`; use that final snapshot when it contains the vetted
-evidence for otherwise unresolved games. Every record retains the exact canonical-description fingerprint
-and its source evidence. Sparse records require research; missing facts never
-become a fabricated fallback paragraph.
+Keep the chosen input unchanged while the runner works. The examples below
+use `input.jsonl`. If you prepared `input-enriched.jsonl` or added reviewed
+sources with `--manual-evidence FILE` and saved `input-final.jsonl`, substitute
+that path consistently.
 
-Generation uses the installed, normally authenticated, supported Codex CLI.
-The runner delegates login and authentication handling to that CLI. Check its
-status, then start or resume a run:
+### 2. Check the plan and start small
+
+The [runner](rewrite-descriptions.py) uses your authenticated Codex CLI.
+Without `--run` it only prints a plan. The first example previews one batch,
+then the second starts it. Use `--search` when the input flags missing facts.
 
 ```sh
 codex login status
+python3 scripts/rewrite-descriptions.py --search --batch-size 24 --limit 24
+
 python3 scripts/rewrite-descriptions.py \
-  --input .cache/description-rewrite/input-final.jsonl \
+  --input .cache/description-rewrite/input.jsonl \
   --output .cache/description-rewrite/descriptions.jsonl \
-  --search --batch-size 24 --workers 16 --limit 384 \
+  --search --batch-size 24 --limit 24 \
   --stop-file .cache/description-rewrite/STOP --run
 ```
 
-Every worker explicitly passes `--config 'service_tier="default"'`, selecting
-Standard even when user or project configuration prefers Fast. The configured
-model and reasoning level remain inherited. There is no runner option to enable
-Fast. The plan, job statistics, `request-settings.json`, and each record's
-generation provenance record `serviceTier: "default"`, `speedMode: "standard"`,
-and `serviceTierScope: "request"`. These fields audit the requested configuration;
-they do not assert a separately verified server response or billing tier.
-The [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
-documents the service-tier override, and the
-[Codex App Server documentation](https://learn.chatgpt.com/docs/app-server)
-identifies `default` as Standard speed. Existing completed descriptions are
-still skipped by the normal identity and source-hash resume checks.
+Repeat the bounded command to work through the next incomplete records.
+The runner skips completed games when the original description and full
+source input hashes still match. Check for rate limits and service errors
+before scaling up.
 
-Omit `--run` to inspect the plan without inference. Native web search remains
-available for evidence gaps. Workers may range from 1–16; the default is 1.
-The recommended batch size is 24: its keyed response schema has 97 object
-properties in total. The CLI accepts batches up to 50 when the configured
-provider supports that larger schema. The example is a bounded throughput
-trial of one 16-job window. Inspect actual
-service errors and rate limits before increasing work; normal CLI backoff is
-preserved. Remove `--limit 384` for a full run once that concurrency is suitable,
-or repeat the bounded command to process the next incomplete records.
-Each generation session is ephemeral and uses
-the read-only sandbox. The runner retains full evidence in each job's
-`input.json`, hashes that full input for resume, and saves a smaller
-`model-input.json` containing the same distinct source prose without repeated
-representations. It never truncates source text or distinct canonical prose.
-Each job freezes its exact generated `schema.json` and response version in
-`format.json`. Responses use a `records` object with every exact input ID as a
-required key; values contain only description, sources, and status. The runner
-attaches the canonical name and trusted fingerprint from that key's frozen
-input. Unknown or duplicate JSON keys, extra identity fields, and malformed
-values fail before any writes. Older array-response validators remain available
-for auditing existing jobs.
+- The default is one worker and five games per batch. A batch of 24 uses
+  97 properties in the response schema. The runner accepts up to 50 games
+  when the provider supports that schema size.
+- To try one full window of 16 workers, use
+  `--batch-size 24 --workers 16 --limit 384`. The runner keeps CLI backoff.
+  Removing `--limit` processes the remaining games.
 
-To stop between batches, create the configured marker with
-`touch .cache/description-rewrite/STOP`. In-flight jobs finish and persist
-their records; no further jobs launch. Remove that marker and repeat the same
-command to resume. Completed records with unchanged full input hashes are
-skipped. Authentication, execution, malformed response/schema, and identity
-failures also stop new launches while retaining other in-flight results.
-On POSIX, each CLI invocation owns a separate process group. A timed-out job
-receives group-wide termination, a bounded five-second grace, then a forced
-group kill if necessary, so a wrapper timeout cannot leave its inference
-client running as an active orphan. This cleanup signals only that invocation.
-An individually invalid length, source URL, or plain-text draft is retained in
-the job's `rejected-drafts.jsonl` audit and becomes an explicit empty
-`needs_research` tracking record with its validation error. Valid siblings are
-saved normally. Quarantined prose never enters display copy or counts as a
-completed description; the full-coverage publication gate remains unchanged.
-A single absent response slot in a multi-game batch can likewise become an
-empty, explicitly audited tracking record after all returned slots validate;
-two or more omissions remain fatal.
+### 3. Pause, resume or correct a game
 
-For an explicitly reviewed correction, select its exact ID and use `--force`:
+With the stop file configured above, run
+`touch .cache/description-rewrite/STOP`. Jobs already running save their
+results. The runner launches no new batches. Remove that marker and rerun
+the same command to resume.
+
+For a reviewed correction, specify the exact ID and add `--force`. This
+appends a new record and preserves the earlier response for review.
 
 ```sh
 python3 scripts/rewrite-descriptions.py \
-  --input .cache/description-rewrite/input-final.jsonl \
+  --input .cache/description-rewrite/input.jsonl \
   --output .cache/description-rewrite/descriptions.jsonl \
   --ids steam-356190 --force --batch-size 1 --search \
   --stop-file .cache/description-rewrite/STOP --run
 ```
 
-Corrections append provenance-bearing records; they do not edit earlier raw
-responses. A newer `needs_research` correction withdraws earlier copy. Compile
-the append-only log before publication so only the selected current record
-for each game enters the publication shards. Source snapshots, research
-caches, progress logs, prompts, schemas, and job outputs stay under ignored
-`.cache/description-rewrite/`; the compiled authored shards are versioned.
+### If a job stops or a draft fails
+
+| Symptom | What happened |
+| --- | --- |
+| No further jobs start | Authentication, execution, invalid responses, schema or identity errors stop new work. Other jobs already running can finish. |
+| A draft appears in `rejected-drafts.jsonl` | Length, URL or plain-text validation failed. The runner records an empty `needs_research` entry with the error and saves the other valid drafts. |
+| One game is missing from a batch | If every returned entry validates, a single missing response in a multi-game batch can become an audited empty record. Two or more omissions stop the batch. |
+| A job times out | On POSIX, the runner asks that job’s process group to stop. After a five-second grace period it terminates any remaining processes in that group. |
+
+<details>
+<summary>How to inspect a job’s inputs, settings and identity checks</summary>
+
+The runner keeps source snapshots, research caches, progress logs, prompts,
+schemas and job outputs under the ignored `.cache/description-rewrite/`.
+Only the compiled files belong in the published description directory.
+
+Each job runs in an ephemeral, read-only session. `input.json` holds the
+full evidence used for the resume hash. `model-input.json` removes repeated
+representations while retaining each distinct passage and the full original
+description. `schema.json` and `format.json` record the expected response.
+
+The `records` object uses exact input IDs as keys. Each value contains only
+the description, sources and status. The runner restores the name and hash
+from the frozen input. Unknown or duplicate keys, extra identity fields and
+malformed values fail before writing. Legacy array validators remain
+available for checking older jobs.
+
+Each worker requests Standard speed via `--config 'service_tier="default"'`
+and inherits the configured model and reasoning level. The runner has no
+Fast option. The plan, statistics, `request-settings.json` and generation
+metadata record `serviceTier` as `default`, `speedMode` as `standard` and
+`serviceTierScope` as `request`. These describe the request. They cannot
+verify server handling or billing. See the
+[Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+and [App Server documentation](https://learn.chatgpt.com/docs/app-server).
+
+</details>
 
 ## Check and build
 
+### Check the published summaries
+
+From a fresh checkout, the first command reports complete, pending and
+missing records. The second also fails if any game lacks a valid summary.
+
 ```sh
-# Inspect honest completion counts, including during resumable authoring.
 node scripts/discovery-descriptions.mjs
-
-# Compile resumable generation output into deterministic publication shards.
-node scripts/import-discovery-descriptions.mjs \
-  --input .cache/description-rewrite/descriptions.jsonl --require-complete
-
-# Require a finished valid record for every catalog game.
 node scripts/discovery-descriptions.mjs --require-complete
-
-# Production packaging must use the full-coverage gate.
-node scripts/build-runtime.mjs --require-description-coverage
-# Equivalent package command:
-npm run build:production
-
-# Targeted identity, coverage, provenance and ranking-preservation tests.
-node tests/discovery-descriptions.test.mjs
-
-# Offline authoring, evidence projection, identity, resume and stop guarantees.
-python3 tests/description-generation.test.py
 ```
 
-Ordinary `node scripts/build-runtime.mjs` intentionally permits partial local
-QA. That output must not be published as the requested full-corpus rewrite.
-The coverage definition distinguishes finished records passing automated
-format checks from independently reviewed factual accuracy.
+These commands recalculate coverage from the published files. Use their
+results for the current word counts and fingerprint. The saved `coverage.json`
+describes the last import and can fall behind individual corrections.
+A local draft appears here only after import. Passing the checks confirms
+identity, source fingerprints, format and coverage. You still need to
+verify the facts against the cited sources.
 
-`import-discovery-descriptions.mjs` can read repeated `--input` paths. It chooses
-the latest valid complete record per exact current ID and source fingerprint,
-ordered by `authoredAt` and then input line order. A newer valid `needs_research`
-correction revokes earlier copy; failed or malformed records cannot revoke it.
-Bad candidates are excluded and recorded
-in `.cache/description-rewrite/import-report.json`. The shared validator rejects
-obvious marketing, service notices and placeholder language in addition to the
-format checks; it cannot prove factual correctness.
+### Import a correction or finished batch
 
-The compiler writes ID-sorted shards of at most 4 MiB plus `coverage.json`,
-stages and validates them, then replaces the publication directory. The
-directory is compiler-owned; unexpected files cause an error rather than being
-removed. `--require-complete` rejects incomplete output before replacing any
-existing publication shards. The generated coverage manifest does not contain
-every source's raw prose or authoring logs.
+The [compiler](import-discovery-descriptions.mjs) **replaces the publication
+directory** with the records selected from its inputs. For a partial update,
+include the existing files as well as the new log. The following example
+keeps every current summary eligible and requires full coverage.
+
+```sh
+set --
+for file in scripts/discovery-descriptions/*.jsonl; do
+  set -- "$@" --input "$file"
+done
+node scripts/import-discovery-descriptions.mjs "$@" \
+  --input .cache/description-rewrite/descriptions.jsonl --require-complete
+```
+
+For a log containing the entire catalog, a single `--input` is enough.
+Review `.cache/description-rewrite/import-report.json` for rejected records,
+even after a successful import.
+
+1. For each exact ID, name and source fingerprint, the compiler selects the
+   latest valid complete record by `authoredAt`. Later input wins a tie.
+   A newer valid `needs_research` entry can revoke earlier text. Malformed
+   records cannot.
+2. The compiler sorts by ID and splits the results into files of up to
+   4 MiB each, called shards. It writes a `coverage.json` manifest alongside
+   them and validates the staged directory before replacing published files.
+   `--require-complete` stops an incomplete replacement.
+3. Keep unrelated files out of the publication directory. The compiler
+   refuses to remove them. The published reader rejects duplicate completed
+   IDs, unknown IDs, stale fingerprints, invalid URLs and malformed JSON.
+   It also catches obvious placeholders, marketing and service notices.
+
+### Verify the change
+
+```sh
+node tests/discovery-descriptions.test.mjs
+python3 tests/description-generation.test.py
+npm run build:production
+```
+
+The JavaScript tests cover identity, sources, coverage and ranking. The
+offline Python tests check evidence selection, resume and stop behavior.
+`npm run build:production` runs
+`node scripts/build-runtime.mjs --require-description-coverage`. The
+ordinary `npm run build` allows partial local previews.
 
 ## Runtime behavior
 
-The build reads the canonical `dist/data/games.json.gz` unchanged, prepares the
-semantic vectors from the original `description`, and only then adds
-`discoveryDescription` and `discoveryDescriptionSource` to rich game details.
-Map coordinates, similarity inputs and scores are unaffected. A later catalog
-refresh retains the authored shards and requires source changes to be reviewed.
+1. The build reads `dist/data/games.json.gz` and prepares the ranking vectors
+   from the original `description`. It then attaches `discoveryDescription`
+   and `discoveryDescriptionSource` to the details. Changing a summary alone
+   leaves scores and coordinates unchanged.
+2. The browser starts with titles, filters and points. It fetches text with
+   cards and details on demand. The runtime version includes the summary
+   files and loader code, so updated copy gets a new cache key.
+3. The game panel shows the authored summary. **Similar Games** cards show
+   up to four lines. Screen readers have the full paragraph, and opening a
+   card shows the detail view. In partial previews the panel can fall back
+   to reviewed gameplay text or the original description.
 
-Authored shard bytes and loader code enter the runtime version hash, preventing
-old and new detail caches from mixing. The title/filter index and point layer
-do not contain description prose; selection and recommendation responses carry
-the rich records already fetched on demand. The original `description` remains
-available in those records.
-
-The main game panel displays authored discovery text where present. Similar
-game cards reuse it with a four-line visual clamp; the complete paragraph
-remains the button's accessible description, and selecting the card opens the
-game's detail view. Partial local builds preserve existing behavior for records
-without authored copy.
-
-The generated API catalog manifest, `data/catalog-meta.json`, and
-`data/discovery-description-coverage.json` report total, complete, missing and
-pending counts, completion percentage, word-count range, and corpus fingerprint.
-These are generated deployment files; the authored shards remain the durable
-source of the discovery text.
+For the packaged site, check `dist/client/data/catalog-meta.json`,
+`dist/client/data/discovery-description-coverage.json` or the API catalog
+manifest for coverage, word counts and the collection fingerprint.
+The versioned JSON Lines files remain the source for future builds.

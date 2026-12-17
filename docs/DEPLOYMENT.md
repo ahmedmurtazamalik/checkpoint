@@ -1,33 +1,23 @@
 # Deploying Checkpoint
 
-[Checkpoint](https://findmynextgame.app/) runs on Cloudflare Workers Static Assets.
-[Deploy Checkpoint](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/deploy.yml)
-runs on **every push to main**, including merged pull requests. Pull requests
-run the checks without deploying. The daily report branch updates independently.
+[Checkpoint](https://findmynextgame.app/) serves static files from a Cloudflare
+Worker. For a normal site change, the repository owner can push directly to
+`main`. [Deploy Checkpoint](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/deploy.yml)
+builds, tests, previews and publishes the site automatically. You can follow
+the run for your commit in GitHub Actions.
 
-1. For a regular push, Actions builds and tests the site, then downloads the
-   checked `dist/client/` artifact on a clean runner. It verifies the Cloudflare
-   preview before publishing the same files to production.
-2. When a push changes `scripts/catalog-releases.json`, Actions requires the
-   [approved weekly release](CATALOG_UPDATES.md#configuration-and-publication).
-   It deploys the previously tested preview after verifying the PR head, merged
-   tree and artifact checksum. Missing approval or a missing artifact stops the run.
-3. The workflow serializes deployments and checks the latest main commit before
-   publishing. It verifies the deployed build marker, runtime manifest and Updates
-   feed against the local files. The [build marker](https://findmynextgame.app/deployment.json)
-   identifies the commit used for preview. For weekly builds this is the approved
-   release branch head, which can differ from the merge commit.
-
-The repository secret `CLOUDFLARE_API_TOKEN` grants access to both Workers.
-The account ID is in the Wrangler configurations. If a transient error stops
-deployment, open the **push** run for the latest main commit and choose **Re-run
-all jobs**. For a rollback, revert the change through a reviewed PR. A change to
-the catalog ledger requires a new verified release.
+| What changed? | What to expect |
+| --- | --- |
+| Site code or assets on `main` | Actions tests the build and sends the same files to preview and production. |
+| A pull request targeting `main` | Actions checks the proposed site. Production stays as it is. |
+| Documentation only, with `[skip ci]` in the commit message | The push skips the deployment workflow. |
+| The daily [Updates report](CATALOG_UPDATES.md#daily-scan-and-history) | The public site reads the report from `checkpoint-updates` without rebuilding. |
+| The release ledger at `scripts/catalog-releases.json` | Follow the [weekly release process](CATALOG_UPDATES.md#configuration-and-publication). Deployment needs the tested files from a merged release PR. |
 
 ## Reproduce the checks locally
 
-Run the following commands from the repository root with the
-[test environment](../README.md#validation) set up.
+Set up the [test environment](../README.md#validation) and run these from
+the repository root.
 
 ```sh
 npm run build:production
@@ -35,37 +25,68 @@ npm run check
 PATH="$PWD/.venv/bin:$PATH" npm test
 ```
 
-The production build checks that every game has a valid discovery description.
-The runtime manifest ties each build to its catalog, map and recommendation data.
-Keep the generated directory intact through preview and production so both serve
-the same files.
+The production build checks that every game has a valid summary. It packages
+the browser app in `dist/client/`. Run `npm start` to try it at
+[127.0.0.1:4173](http://127.0.0.1:4173/).
 
 ## Check the preview
 
-Open the `checkpoint-preview` URL in the Actions log. The [preview configuration](../wrangler.preview.json)
-uses a separate `workers.dev` address. Check these interactions there and repeat
-them on the public site after deployment.
+For a site push, look for the `checkpoint-preview` URL in the deployment log.
+For a weekly release, use the preview link in the PR before merging. The
+[preview Worker](../wrangler.preview.json) uses a separate `workers.dev` address.
 
-1. Search for **Hollow Knight** and open its details. Reload the page to check that the link restores the selection.
-2. Change a preset in **Refine map** and confirm that **Similar Games** updates.
-3. Pan and zoom, select a neighbor, then switch between the 2D map and 3D globe in Atlas.
-4. Try another theme and click the **Checkpoint** wordmark to return home.
+1. Search for **Hollow Knight**. Open the game and reload the page. The same
+   game should open again.
+2. In **Refine map**, switch from **Gameplay** to **Mood**. Check that
+   **Similar Games** changes.
+3. Pan, zoom and open a game from **Map neighbors**. In **Atlas**, switch to
+   the 3D globe and back. Try a second theme, then click the **Checkpoint**
+   wordmark to return home.
+4. If the release adds games, open **Updates** and try a title under
+   **Added to the map**. Check its summary, sources and position.
 
 ## Verify production
 
-The [production configuration](../wrangler.production.json) binds the `checkpoint`
-Worker to [findmynextgame.app](https://findmynextgame.app/) and disables preview
-and `workers.dev` URLs. Compare the live [runtime manifest](https://findmynextgame.app/runtime-manifest.json)
-with `dist/client/runtime-manifest.json` and repeat the preview checks. The manifest
-identifies the catalog build, so check frontend changes in the browser too.
+The [production Worker](../wrangler.production.json) serves
+[findmynextgame.app](https://findmynextgame.app/) on its custom domain.
+Repeat the preview checks there. To see which build is live, open
+[deployment.json](https://findmynextgame.app/deployment.json) and look at
+`revision`.
+
+- For a regular push, expect the commit on `main` that triggered the deployment.
+  A later documentation commit with `[skip ci]` leaves that revision in place.
+- For a weekly release, expect the commit you previewed on the release branch.
+  The merge commit can have a different ID.
+
+A frontend change can leave the [runtime manifest](https://findmynextgame.app/runtime-manifest.json)
+unchanged. The manifest identifies the catalog, map and recommendation data.
+The build marker identifies the site revision. [The deployment script](../scripts/catalog_ci.py)
+compares both files and the bundled [updates.json](https://findmynextgame.app/updates.json)
+byte for byte against the build after each upload.
+
+## If a deployment stops
+
+- **A newer commit reached `main`.** Check the latest push run. The workflow
+  queues deployments and checks `main` again before publishing, so an older
+  build can stop even after passing preview.
+- **Cloudflare timed out or returned an error.** Check which URL failed in
+  the log. For a temporary failure, open the latest `main` push run and choose
+  **Re-run all jobs**. For an authorization error, check the Actions secret
+  `CLOUDFLARE_API_TOKEN` and its access to both Workers and the custom domain.
+- **The ledger changed.** The workflow compares the whole push. It checks the
+  release PR, owner review or owner merge, preview commit, merged files and
+  downloaded build checksum. If those no longer match, prepare a
+  [fresh release](CATALOG_UPDATES.md#if-a-run-stalls).
+- **A change needs to be rolled back.** Revert the site change on `main` and
+  verify the new deployment. A ledger correction needs a new verified release.
 
 ## Other targets
 
-- **Reference API** — Run `node scripts/dev-server.mjs --reference-api` to compare
-  the browser runtime with the [reference implementation](../server/README.md).
-  Its generated Worker configuration lives in `dist/server/wrangler.json`.
-- **Existing Sites project** — Run `node scripts/prepare-deployment.mjs` after the
-  build. Pass the returned `projectRoot` to the Sites `package-site.mjs` helper.
-  The staging directory includes the static client and [hosting metadata](../.openai/hosting.json).
-  Packaging all of `dist/` would include the source catalog and graph inputs,
-  exceeding the 256 MiB expanded archive limit.
+- To compare browser results with the [reference API](../server/README.md),
+  run `node scripts/dev-server.mjs --reference-api`. The build writes the
+  reference Worker's configuration to `dist/server/wrangler.json`.
+- To package the existing Sites project, run `node scripts/prepare-deployment.mjs`
+  after building. Give its `projectRoot` to the Sites `package-site.mjs` helper.
+  This stages the browser files and [hosting metadata](../.openai/hosting.json).
+  The full `dist/` directory includes the source catalog and graph inputs,
+  which would exceed the 256 MiB expanded archive limit.
