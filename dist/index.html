@@ -24,14 +24,14 @@
   <meta name="twitter:image:alt" content="Checkpoint’s mint compass and wordmark surrounded by colorful dots on the game map.">
   <link rel="icon" href="./favicon.ico?v=2" sizes="16x16 32x32" type="image/x-icon">
   <link rel="icon" href="./favicon.svg?v=2" sizes="any" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=29">
+  <link rel="stylesheet" href="./styles.css?v=30">
   <link rel="stylesheet" href="./game-themes.css?v=10">
   <link rel="stylesheet" href="./classic-game-themes.css?v=5">
   <link rel="stylesheet" href="./theme-fonts.css?v=2">
   <link rel="stylesheet" href="./theme-icons.css?v=5">
   <link rel="stylesheet" href="./similarity-progress.css?v=1">
   <link rel="stylesheet" href="./walkthrough.css?v=2">
-  <link rel="stylesheet" href="./updates.css?v=1">
+  <link rel="stylesheet" href="./updates.css?v=2">
 </head>
 <body data-theme="atlas">
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -66,6 +66,9 @@
       <div id="search-results" class="search-results" role="listbox" aria-label="Matching games" hidden></div>
     </div>
     <nav class="header-actions" aria-label="Map tools">
+      <a id="support-button" class="toolbar-button" href="https://ahmed-murtaza-malik-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer" aria-label="Support Checkpoint on Fourthwall" title="Support Checkpoint on Fourthwall (opens in a new tab)">
+        <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Support</span>
+      </a>
       <button id="updates-button" type="button" class="toolbar-button" aria-label="Updates" title="Updates" aria-haspopup="dialog" aria-controls="updates-dialog">
         <svg class="icon" aria-hidden="true"><use href="#i-updates"/></svg><span>Updates</span>
       </button>
@@ -189,7 +192,8 @@
       <button id="close-sources" class="icon-button" aria-label="Close about dialog"><svg class="icon"><use href="#i-close"/></svg></button>
     </div>
     <div class="about-byline">
-      <span>Made by <a href="https://github.com/ahmedmurtazamalik" target="_blank" rel="noopener noreferrer">Joey</a> <span class="about-heart" aria-hidden="true">♡</span></span>
+      <span>Made by <a href="https://github.com/ahmedmurtazamalik" target="_blank" rel="noopener noreferrer">Joey</a></span>
+      <a id="about-support" href="https://ahmed-murtaza-malik-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer" title="Send a one-time tip on Fourthwall (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg> Support Checkpoint</a>
       <a href="https://github.com/ahmedmurtazamalik/checkpoint" target="_blank" rel="noopener noreferrer">View on GitHub <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
     </div>
     <p>Checkpoint is an interactive map of <strong><span id="about-count"></span> video games</strong>. Similar games cluster together.</p>

@@ -1,18 +1,3 @@
-/* Leave space for all four map tools even in the widest theme typefaces. */
-@media (min-width:1001px) and (max-width:1480px) {
-  .app-header .search-wrap {position:relative;left:auto;transform:none;flex:1;min-width:0;max-width:350px;margin-inline:auto}
-  .app-header .header-actions {margin-left:0}
-}
-@media (max-width:570px) {
-  .app-header .brand-wordmark {display:none}
-  .app-header .brand-symbol {margin:0}
-}
-@media (max-width:360px) {
-  .app-header {padding-inline:7px;gap:4px}
-  .app-header .search-wrap .search-icon {display:none}
-  .app-header .search-wrap #search-input {padding-inline:7px}
-}
-
 #updates-button .icon {color:var(--accent);width:18px;height:18px}
 #updates-dialog {
   --gutter:clamp(18px,5vw,30px);
