@@ -184,7 +184,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
   for(const link of [support,aboutActions.querySelector('[id="about-support"]')]){
     assert.equal(link.tagName,'A');
     assert.match(link.textContent,/Support/);
-    assert.equal(link.getAttribute('href'),'https://ahmed-murtaza-malik-shop.fourthwall.com/');
+    assert.equal(link.getAttribute('href'),'https://checkpoint-shop.fourthwall.com/');
     assert.equal(link.getAttribute('target'),'_blank');
     assert.match(link.getAttribute('rel'),/\bnoopener\b/);
     assert.match(link.getAttribute('rel'),/\bnoreferrer\b/);
