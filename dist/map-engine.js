@@ -12,7 +12,7 @@ import {hasWaypoints,waypointCamera,drawWaypoints} from './theme-waypoints.js?v=
 import {RegisteredBackground} from './registered-background.js?v=3';
 import {getPointStyle,drawPointGlyph} from './point-style.js?v=7';
 import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=10';
-import {PlainTerrainView} from './plain-terrain-view.js?v=10';
+import {PlainTerrainView} from './plain-terrain-view.js?v=11';
 
 // Themes with a 3D view, and the view each one opens.
 export const PROJECTION_THEMES=Object.freeze({atlas:'atlas',plain:'plain'});

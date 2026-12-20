@@ -19,7 +19,7 @@ const OPEN_ZOOM_FLOOR=1.5;
 const EYE=2.4;
 const NEAR=.06;
 // Only the better-known games stand up; the rest stay as dots on the ground.
-const PILLAR_LIMIT=420,PILLAR_POPULARITY=.4;
+const PILLAR_LIMIT=800,PILLAR_POPULARITY=.3;
 // Grid crossings glow a pale blue against the violet grid lines.
 const NODE_COLOR='#a8c4ff';
 const FOG_LEVELS=8;
@@ -405,8 +405,8 @@ export class PlainTerrainView {
     const {ctx}=this,{palette,width,height}=map;
     // Pick a grid step that lands near 90px at the focus point.
     let step=1/8;
-    while(step*camera.base*this.zoom>260&&step>1/256)step/=2;
-    while(step*camera.base*this.zoom<120&&step<1)step*=2;
+    while(step*camera.base*this.zoom>220&&step>1/256)step/=2;
+    while(step*camera.base*this.zoom<95&&step<1)step*=2;
     // The grid runs well past the catalog and fades out before its own edge.
     const reach=Math.min(56*step,Math.max(3,14/this.zoom));
     const fade=(u,v)=>clamp((reach-Math.hypot(u-this.tu,v-this.tv))/(reach*.4),0,1);
@@ -431,7 +431,7 @@ export class PlainTerrainView {
     ctx.lineWidth=1;ctx.strokeStyle=palette.grid;
     levels.forEach((segments,level)=>{
       if(!segments.length)return;
-      ctx.globalAlpha=.6*level/(FOG_LEVELS-1);
+      ctx.globalAlpha=.8*level/(FOG_LEVELS-1);
       ctx.beginPath();
       for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
       ctx.stroke();
@@ -449,7 +449,7 @@ export class PlainTerrainView {
       core.push([point.x,point.y,near?2:1.5,strength]);
     }
     for(const [x,y,size,strength] of glow){ctx.globalAlpha=.1*strength*camera.open;ctx.fillRect(x-size/2,y-size/2,size,size);}
-    for(const [x,y,size,strength] of core){ctx.globalAlpha=(.2+.45*camera.open)*strength;ctx.fillRect(x-size/2,y-size/2,size,size);}
+    for(const [x,y,size,strength] of core){ctx.globalAlpha=(.25+.55*camera.open)*strength;ctx.fillRect(x-size/2,y-size/2,size,size);}
     ctx.restore();
   }
 
@@ -460,7 +460,14 @@ export class PlainTerrainView {
     ctx.lineWidth=1;
     for(const {region,hull} of this.ensureFootprints(map)){
       ctx.strokeStyle=palette.clusters[region.i]||palette.accent;
-      ctx.globalAlpha=.2;ctx.beginPath();
+      // A whisper of fill gives each category some ground to stand on.
+      const floor=hull.map(point=>camera.project(point.u,point.v,0));
+      if(floor.every(Boolean)){
+        ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=.04*camera.open;ctx.beginPath();
+        floor.forEach((point,index)=>index?ctx.lineTo(point.x,point.y):ctx.moveTo(point.x,point.y));
+        ctx.closePath();ctx.fill();
+      }
+      ctx.globalAlpha=.32;ctx.beginPath();
       for(let i=0;i<hull.length;i++){
         const a=hull[i],b=hull[(i+1)%hull.length];
         const edge=projectSegment(camera,{u:a.u,v:a.v,h:0},{u:b.u,v:b.v,h:0});
@@ -473,7 +480,7 @@ export class PlainTerrainView {
 
   projectMarkers(map,camera) {
     const {width,height,layoutProgress,layoutAnimating}=map;
-    const density=width<520?6:5.5;
+    const density=width<520?5:4.5;
     const columns=Math.ceil(width/density)+1;
     const cells=new Uint8Array(columns*(Math.ceil(height/density)+1));
     const neighbors=new Set(map.neighborIds||[]);
@@ -542,10 +549,10 @@ export class PlainTerrainView {
       }
       ctx.fill();
       // Games that stay on the ground are quiet dots.
-      ctx.globalAlpha=alpha*.5;ctx.beginPath();
+      ctx.globalAlpha=alpha*.75;ctx.beginPath();
       for(const marker of items){
         if(marker.tall)continue;
-        const s=Math.max(1,Math.round(marker.size*.55));
+        const s=Math.max(1.5,Math.round(marker.size*.7));
         ctx.rect(Math.round(marker.x-s/2),Math.round(marker.y-s/2),s,s);
       }
       ctx.fill();
@@ -631,10 +638,10 @@ export class PlainTerrainView {
     }
     // Game names: selected, hovered, previewed, then the best known in view.
     const picked=markers.filter(marker=>marker.selected||marker.hovered||marker.node.id===map.neighborPreviewId||marker.match);
-    if(!map.selectedId&&!map.hovered)picked.push(...markers.filter(marker=>marker.tall&&marker.depth<camera.distance*1.4&&marker.node.popularity>.6).slice(0,12));
+    if(!map.selectedId&&!map.hovered)picked.push(...markers.filter(marker=>marker.tall&&marker.depth<camera.distance*1.5&&marker.node.popularity>.55).slice(0,18));
     if('letterSpacing' in ctx)ctx.letterSpacing='0px';
     ctx.font=`500 11px ${font}`;
-    const limit=map.width<520?3:8;
+    const limit=map.width<520?4:12;
     let placed=0;
     for(const marker of picked){
       if(placed>=limit)break;
