@@ -1,15 +1,15 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=62';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=63';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=4';
-import {themeText} from './theme-copy.js?v=8';
+import {themeText} from './theme-copy.js?v=9';
 import {installSkywriting, playSkywriting} from './skywriting.js?v=3';
 import {installUpdates} from './updates.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const format = (n) => new Intl.NumberFormat('en',{notation:n>=10000?'compact':'standard',maximumFractionDigits:1}).format(n);
-const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland', 'elden-ring':'Elden Ring', sheikah:'Breath of the Wild', skyrim:'Skyrim', galaxy:'Mass Effect', tsushima:'Tsushima'});
+const THEMES = Object.freeze({atlas:'Atlas', 'night-city':'Night City', frontier:'Frontier', wasteland:'Wasteland', 'elden-ring':'Elden Ring', sheikah:'Breath of the Wild', skyrim:'Skyrim', galaxy:'Mass Effect', tsushima:'Tsushima', plain:'Plain'});
 let saved={}; try{saved=JSON.parse(localStorage.getItem('waypoint-preferences') || '{}');}catch{}
 const savedTheme=saved.theme==='lands-between'?'wasteland':saved.theme;
 const state = {

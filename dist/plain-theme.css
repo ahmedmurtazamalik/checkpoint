@@ -1,0 +1,142 @@
+/* Plain. A black sheet, white text and one mint accent. Every control is a
+   1px square box, labels read like an index, and the map is the only
+   decoration. No gradients, shadows, blur or rounded corners. */
+body[data-theme=plain]{
+  --panel-radius:0px;
+  --map-bg:#000;--map-grid:#262626;--map-text:#fff;--map-muted:#6f6f6f;
+  --map-accent:#8ff0c8;--map-selection:#8ff0c8;--map-link:#8ff0c8;
+  --map-cluster-0:#ff6f4f;--map-cluster-1:#9a86ff;--map-cluster-2:#ffd35c;--map-cluster-3:#53dcae;
+  --map-cluster-4:#5fb6ff;--map-cluster-5:#c3d873;--map-cluster-6:#ff86c8;--map-cluster-7:#bdbdbd;
+  --surface-solid:#000;--surface:#000;--surface-hover:#151515;--surface-subtle:#0c0c0c;
+  --ink:#fff;--ink-strong:#fff;--muted:#c4c4c4;--subtle:#9a9a9a;
+  --line:#ffffff38;--line-strong:#8ff0c8;--accent:#8ff0c8;--accent-bg:#8ff0c8;--accent-ink:#000;
+}
+body[data-theme=plain] *{border-radius:0!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body[data-theme=plain] ::selection{background:var(--accent);color:#000}
+
+/* Header: one rule underneath, no fill beyond black. */
+body[data-theme=plain] .app-header{background:#000;border-bottom:1px solid var(--line)}
+body[data-theme=plain] .brand-symbol{filter:none}
+body[data-theme=plain] .brand-symbol svg path{stroke:var(--accent);fill:none}
+body[data-theme=plain] .brand-wordmark{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#fff}
+body[data-theme=plain] .brand-dot{color:var(--accent)}
+body[data-theme=plain] .brand-divider{background:var(--line)}
+body[data-theme=plain] .brand-descriptor{color:var(--subtle);letter-spacing:.6px;font-family:var(--font-readout)}
+body[data-theme=plain] .search-wrap input{background:#000;border:1px solid var(--line);color:#fff;font-family:var(--font-ui)}
+body[data-theme=plain] .search-wrap input:focus{border-color:var(--accent);outline:none}
+body[data-theme=plain] .search-shortcut{border:1px solid var(--accent);color:var(--accent);background:#000;font-family:var(--font-readout)}
+body[data-theme=plain] .search-icon{color:var(--subtle)}
+body[data-theme=plain] .toolbar-button{border:1px solid var(--line);background:#000;color:#fff;font-family:var(--font-ui);font-size:12px;letter-spacing:.2px;text-transform:lowercase}
+body[data-theme=plain] .toolbar-button:hover{border-color:var(--accent)}
+body[data-theme=plain] .toolbar-button.is-active{background:var(--accent);border-color:var(--accent);color:#000}
+body[data-theme=plain] .toolbar-button.is-active .icon{color:#000}
+body[data-theme=plain] :is(.header-links,.header-actions) .icon-button{border:1px solid transparent}
+body[data-theme=plain] :is(.header-links,.header-actions) .icon-button:hover{border-color:var(--accent);background:#000}
+
+/* Map chrome. */
+body[data-theme=plain] .map-vignette{display:none}
+body[data-theme=plain] .map-status,body[data-theme=plain] #layout-status{font-family:var(--font-readout);font-size:12px;color:var(--subtle);letter-spacing:.2px}
+body[data-theme=plain] .map-loading{font-family:var(--font-readout);color:#fff}
+body[data-theme=plain] .loading-orbit{border-color:var(--accent) transparent}
+body[data-theme=plain] .map-intro .eyebrow{color:var(--accent);font-family:var(--font-readout);text-transform:none;letter-spacing:0;font-size:12px}
+body[data-theme=plain] .map-intro h1{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.2px}
+body[data-theme=plain] .map-intro p{font-family:var(--font-readout);color:var(--muted)}
+body[data-theme=plain] .live-dot{background:var(--accent)}
+body[data-theme=plain] :is(.zoom-control,.map-nav-button,.map-legend,.projection-control){background:#000;border:1px solid var(--accent);color:#fff}
+body[data-theme=plain] :is(.map-nav-button,.zoom-control button,.projection-control button):hover{background:var(--accent);color:#000}
+body[data-theme=plain] :is(.map-nav-button,.zoom-control button,.projection-control button):hover .icon{color:#000}
+body[data-theme=plain] .map-navigation .icon{color:var(--accent)}
+body[data-theme=plain] .map-navigation :is(.surprise-button,.legend-label){font-family:var(--font-ui);font-size:12px;font-weight:400;letter-spacing:.2px;text-transform:lowercase}
+body[data-theme=plain] .nav-rule{background:var(--accent)}
+body[data-theme=plain] .category-count{font-family:var(--font-readout);color:var(--accent)}
+body[data-theme=plain] .category-list i{box-shadow:none;outline:1px solid #000}
+body[data-theme=plain] .map-tooltip{background:#000;border:1px solid var(--accent);color:#fff;font-family:var(--font-readout);font-size:12px;text-transform:uppercase}
+body[data-theme=plain] .map-neighbors{background:#000;border:1px solid var(--accent)}
+body[data-theme=plain] .map-neighbor-ring{border-color:var(--accent)}
+
+/* Panels: black boxes with a 1px rule. Headings read as index labels. */
+body[data-theme=plain] .floating-panel{background:#000;border:1px solid var(--line);border-top:1px solid var(--accent)}
+body[data-theme=plain] .panel-heading .eyebrow,body[data-theme=plain] .eyebrow{color:var(--accent);font-family:var(--font-readout);font-size:12px;letter-spacing:0;text-transform:none}
+body[data-theme=plain] .panel-heading h2{font-family:var(--font-display);font-weight:800;font-size:19px;text-transform:uppercase;letter-spacing:.2px}
+body[data-theme=plain] .panel-close,body[data-theme=plain] .detail-close{border:1px solid var(--line);background:#000;color:#fff}
+body[data-theme=plain] :is(.panel-close,.detail-close):hover{background:var(--accent);border-color:var(--accent);color:#000}
+body[data-theme=plain] .control-hint,body[data-theme=plain] .refine-panel #similarity-weight-hint{font-size:12px;line-height:1.45;color:var(--muted)}
+body[data-theme=plain] .preset-tabs{background:#000;border:1px solid var(--line);gap:0;padding:0}
+body[data-theme=plain] .preset-tabs button{font-family:var(--font-ui);font-size:12px;text-transform:lowercase;border-right:1px solid var(--line);color:#fff}
+body[data-theme=plain] .preset-tabs button:last-child{border-right:0}
+body[data-theme=plain] .preset-tabs button.is-active{background:var(--accent);color:#000}
+body[data-theme=plain] .weight-label{font-size:12px;font-weight:400;text-transform:lowercase}
+body[data-theme=plain] .weight-label output{font-family:var(--font-readout);font-size:12px;color:var(--accent)}
+/* Range: a hairline track with a solid square fill and a square thumb. */
+body[data-theme=plain] input[type=range]{height:6px;border:1px solid var(--line);background:linear-gradient(to right,var(--accent) var(--range-fill,50%),#000 var(--range-fill,50%))}
+body[data-theme=plain] input[type=range]::-webkit-slider-thumb{width:8px;height:14px;background:#fff;border:1px solid #000}
+body[data-theme=plain] input[type=range]::-moz-range-thumb{width:8px;height:14px;background:#fff;border:1px solid #000}
+body[data-theme=plain] .range-labels{font-family:var(--font-readout);color:var(--subtle)}
+body[data-theme=plain] .filter-details summary{font-family:var(--font-readout);color:var(--accent)}
+body[data-theme=plain] .filter-fields select{background:#000;border:1px solid var(--line);color:#fff;font-family:var(--font-ui)}
+body[data-theme=plain] .filter-count{background:var(--accent);color:#000}
+body[data-theme=plain] .refine-footer{font-family:var(--font-readout);font-size:12px;border-top:1px solid var(--line)}
+body[data-theme=plain] .refine-footer strong{color:var(--accent)}
+body[data-theme=plain] .text-button{color:#fff;font-family:var(--font-ui)}
+body[data-theme=plain] .text-button:hover{color:var(--accent)}
+
+/* Theme picker. */
+body[data-theme=plain] .theme-option{border:1px solid transparent}
+body[data-theme=plain] .theme-option:hover{border-color:var(--line)}
+body[data-theme=plain] .theme-option.is-active{border-color:var(--accent);background:#000}
+body[data-theme=plain] .theme-check{background:var(--accent);color:#000}
+body[data-theme=plain] .theme-copy small{font-family:var(--font-readout);color:var(--subtle)}
+
+/* Selected game: a tagged header strip, square cover, key/value meta. */
+body[data-theme=plain] .detail-panel{border-top:1px solid var(--accent)}
+body[data-theme=plain] .game-eyebrow{background:var(--accent);color:#000;font-family:var(--font-readout);font-size:12px;letter-spacing:0;text-transform:none;padding:6px 10px}
+body[data-theme=plain] .game-eyebrow .icon{color:#000}
+body[data-theme=plain] .game-hero{border-bottom:1px solid var(--line)}
+body[data-theme=plain] .game-hero{background:#000}
+body[data-theme=plain] .game-hero-shade{background:linear-gradient(#0000 40%,#000)}
+/* Missing artwork shows the map's own grid, not a color wash. */
+body[data-theme=plain] :is(.cover-placeholder,.placeholder-cover,.game-cover.cover-placeholder,.recommendation-image.cover-placeholder){color:var(--accent);opacity:1;background:#000 linear-gradient(#262626 1px,transparent 1px) -1px -1px/14px 14px,#000 linear-gradient(90deg,#262626 1px,transparent 1px) -1px -1px/14px 14px}
+body[data-theme=plain] :is(.game-title,.game-cover-title){font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.1px}
+body[data-theme=plain] .game-meta{font-family:var(--font-readout);color:var(--muted)}
+body[data-theme=plain] :is(.game-rating,.rating-badge){background:#000;color:var(--accent);border:1px solid var(--accent);font-family:var(--font-readout)}
+body[data-theme=plain] .game-year{font-family:var(--font-readout);color:#fff;border:1px solid var(--line);padding:0 5px}
+body[data-theme=plain] .game-tag{background:#000;border:1px solid var(--line);color:#fff;font-family:var(--font-readout);font-size:11px}
+body[data-theme=plain] .game-tag:hover{border-color:var(--accent)}
+body[data-theme=plain] .game-description{font-size:12.5px;line-height:1.55;color:#e6e6e6}
+body[data-theme=plain] :is(.section-heading,.franchise-heading,.search-heading){font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.2px}
+body[data-theme=plain] .section-label{font-family:var(--font-readout);color:var(--accent);text-transform:none;letter-spacing:0}
+body[data-theme=plain] .map-distance-note{font-size:12px;color:var(--muted);border-left:1px solid var(--accent);padding-left:10px}
+body[data-theme=plain] :is(.recommendation-card,.franchise-card){background:#000;border:1px solid var(--line)}
+body[data-theme=plain] :is(.recommendation-card,.franchise-card):hover{border-color:var(--accent);background:#000}
+body[data-theme=plain] .recommendation-name{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:13px}
+body[data-theme=plain] :is(.recommendation-rank,.recommendation-score){font-family:var(--font-readout);color:var(--accent)}
+body[data-theme=plain] .recommendation-reason{font-family:var(--font-readout);color:var(--subtle)}
+body[data-theme=plain] .more-matches{background:#000;border:1px solid var(--accent);color:var(--accent);font-family:var(--font-ui);text-transform:lowercase}
+body[data-theme=plain] .more-matches:hover{background:var(--accent);color:#000}
+body[data-theme=plain] .detail-footer{border-top:1px solid var(--line);font-family:var(--font-readout)}
+
+/* Search results. */
+body[data-theme=plain] .search-results{background:#000;border:1px solid var(--accent)}
+body[data-theme=plain] :is(.search-result,.search-result-item)[aria-selected=true],
+body[data-theme=plain] :is(.search-result,.search-result-item):hover{background:var(--accent);color:#000}
+body[data-theme=plain] :is(.search-result,.search-result-item):is([aria-selected=true],:hover) *{color:#000}
+
+/* Dialogs and toasts. */
+body[data-theme=plain] :is(.sources-dialog,dialog){background:#000;border:1px solid var(--accent);color:#fff}
+body[data-theme=plain] .app-toast{background:#000;border:1px solid var(--accent);color:#fff;font-family:var(--font-readout)}
+
+@media(max-width:1000px){
+  body[data-theme=plain] .toolbar-button{border-color:transparent}
+  body[data-theme=plain] .toolbar-button.is-active{border-color:var(--accent)}
+  body[data-theme=plain] .search-wrap input{font-size:16px}
+  body[data-theme=plain] .search-wrap input::placeholder{font-size:13px}
+  body[data-theme=plain] #detail-panel:not([hidden])~.map-status,
+  body[data-theme=plain]:has(.app-toast.is-visible) .map-status{visibility:hidden}
+  body[data-theme=plain] #detail-panel:not([hidden])~#layout-status:not(.is-busy){visibility:hidden}
+  body[data-theme=plain] #detail-panel:not(.is-expanded) .game-eyebrow{padding-inline-end:46px}
+  /* Touch: taller tap rows. */
+  body[data-theme=plain] :is(.map-nav-button,.zoom-control button){min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-theme=plain] *{transition:none!important}
+}

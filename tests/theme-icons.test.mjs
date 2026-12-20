@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {ThemeIcons,THEME_ICON_ASSETS,THEME_ICON_LAYOUTS,THEME_POI_ASSETS,THEME_PIN_OFFSET,placeThemeIcons,intersectsIcon} from '../dist/theme-icons.js';
 
-const themes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','galaxy','tsushima'];
+const themes=['atlas','night-city','frontier','wasteland','elden-ring','sheikah','skyrim','galaxy','tsushima','plain'];
 assert.deepEqual(Object.keys(THEME_ICON_ASSETS).sort(),[...themes].sort());
 assert.deepEqual(THEME_ICON_LAYOUTS,Object.fromEntries(themes.map(theme=>[theme,theme==='atlas'?'sheet':'single'])));
 const requests=[],images=[],redraws=[];
@@ -62,7 +62,7 @@ for(const theme of themes.filter(theme=>theme!=='atlas')){
     assert.equal(calls[0][0],primary.image,'The selected game uses its native emblem or player pin');
   }
 }
-assert.equal(nativeRequests.length,9,'Eight theme emblems and the Skyrim POI load once');
+assert.equal(nativeRequests.length,10,'Nine theme emblems and the Skyrim POI load once');
 native.destroy();
 
 const rasters=[];

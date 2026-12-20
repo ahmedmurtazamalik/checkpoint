@@ -1,16 +1,16 @@
-import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=13';
+import {GPUPoints,ENTRANCE_FLIGHT_SPAN} from './gpu-points.js?v=14';
 import {SpatialIndex, viewportBounds, worldToScreen, screenToWorld, pointRadius, pointRadiusBounds, pointRevealOpacity, updatePointRevealZooms} from './spatial-index.js?v=5';
 import {findCategoryAnchors} from './category-anchors.js?v=1';
 import {centralMapBounds,gameFocusZoom,mapNavigationBounds,horizontalOverviewFit} from './map-bounds.js?v=4';
 import {ThemeCartography,CARTOGRAPHIC_THEMES,drawThemeLabelPlate} from './theme-cartography.js?v=17';
 import {ClassicCartography,CLASSIC_THEMES,drawClassicLabelPlate} from './classic-cartography.js?v=10';
-import {ThemeIcons,placeThemeIcons,THEME_PIN_OFFSET} from './theme-icons.js?v=6';
+import {ThemeIcons,placeThemeIcons,THEME_PIN_OFFSET} from './theme-icons.js?v=7';
 import {AtlasBackground} from './atlas-background.js?v=6';
 import {GalaxyBackground} from './galaxy-background.js?v=2';
 import {TsushimaBackground} from './tsushima-background.js?v=1';
 import {hasWaypoints,waypointCamera,drawWaypoints} from './theme-waypoints.js?v=2';
 import {RegisteredBackground} from './registered-background.js?v=3';
-import {getPointStyle,drawPointGlyph} from './point-style.js?v=6';
+import {getPointStyle,drawPointGlyph} from './point-style.js?v=7';
 import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=9';
 import {createFocusMotion,stepFocusMotion} from './focus-motion.js?v=2';
 const TAU = Math.PI * 2;
@@ -995,14 +995,19 @@ export class GameMap {
   drawGrid(ctx) {
     if(hasWaypoints(this.theme)||CLASSIC_THEMES.includes(this.theme))return;
     if(CARTOGRAPHIC_THEMES.includes(this.theme)&&this.theme!=='sheikah')return;
-    const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='atlas'?.09:this.theme==='night-city'?.28:.55;ctx.lineWidth=.65;
+    const p=this.palette,z=this.camera.zoom;ctx.strokeStyle=p.grid;ctx.globalAlpha=this.theme==='atlas'?.09:this.theme==='night-city'?.28:this.theme==='plain'?.7:.55;ctx.lineWidth=.65;
     if(this.theme==='sheikah')ctx.globalAlpha=.15;
-    let spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:200;
+    let spacing=this.theme==='night-city'?150:this.theme==='wasteland'?175:this.theme==='plain'?120:200;
     // Keep distant overviews cheap and legible across the full zoom range.
     while(spacing*z<60)spacing*=2;
     const tl=this.toWorld(0,0),br=this.toWorld(this.width,this.height);
     for(let x=Math.floor(tl.x/spacing)*spacing;x<br.x;x+=spacing){const px=this.toScreen(x,0).x;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,this.height);ctx.stroke();}
     for(let y=Math.floor(tl.y/spacing)*spacing;y<br.y;y+=spacing){const py=this.toScreen(0,y).y;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(this.width,py);ctx.stroke();}
+    if(this.theme==='plain'){
+      // Square nodes where grid lines cross. A plain sheet keeps one quiet mark.
+      ctx.fillStyle=p.muted;ctx.globalAlpha=.55;
+      for(let x=Math.floor(tl.x/spacing)*spacing;x<br.x;x+=spacing)for(let y=Math.floor(tl.y/spacing)*spacing;y<br.y;y+=spacing){const pt=this.toScreen(x,y);ctx.fillRect(Math.round(pt.x)-1.5,Math.round(pt.y)-1.5,3,3);}
+    }
     if(this.theme==='wasteland'){
       ctx.strokeStyle=p.accent;ctx.globalAlpha=.22;
       for(let x=Math.floor(tl.x/(spacing*2))*spacing*2;x<br.x;x+=spacing*2)for(let y=Math.floor(tl.y/(spacing*2))*spacing*2;y<br.y;y+=spacing*2){const pt=this.toScreen(x,y);ctx.beginPath();ctx.moveTo(pt.x-3,pt.y);ctx.lineTo(pt.x+3,pt.y);ctx.moveTo(pt.x,pt.y-3);ctx.lineTo(pt.x,pt.y+3);ctx.stroke();}
@@ -1316,7 +1321,7 @@ export class GameMap {
       const opacity=reveal(n);if(!opacity)continue;
       const active=activeIds.has(n.id),sel=n.id===this.selectedId,hover=n.id===this.hovered?.id,preview=n.id===this.neighborPreviewId;
       const size=pointRadius(n.popularity,this.camera.zoom,this.popularityWeight??.58,sel?2:hover?3:active?1:0);
-      if(!gpuDrawn)drawPointGlyph(ctx,{x:pt.x,y:pt.y,radius:size,color:sel?p.selection:p.clusters[n.region],style:pointStyle,square:this.theme==='night-city'||this.theme==='wasteland',dimmed:!!selected&&!active&&!sel&&!hover,opacity});
+      if(!gpuDrawn)drawPointGlyph(ctx,{x:pt.x,y:pt.y,radius:size,color:sel?p.selection:p.clusters[n.region],style:pointStyle,square:this.theme==='night-city'||this.theme==='wasteland'||this.theme==='plain',dimmed:!!selected&&!active&&!sel&&!hover,opacity});
       if(this.skipAtlasLabels)continue;
       if(active||hover){ctx.globalAlpha=.95;ctx.strokeStyle=p.clusters[n.region];ctx.lineWidth=1;ctx.beginPath();ctx.arc(pt.x,pt.y,size+3,0,TAU);ctx.stroke();}
       if(sel){ctx.globalAlpha=1;ctx.strokeStyle=p.selection;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,size+6,0,TAU);ctx.stroke();

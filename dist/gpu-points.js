@@ -1,5 +1,5 @@
 import {pointRadiusBounds,POINT_REVEAL_FADE_START} from './spatial-index.js?v=5';
-import {getPointStyle,MAX_GLOW_WIDTH} from './point-style.js?v=6';
+import {getPointStyle,MAX_GLOW_WIDTH} from './point-style.js?v=7';
 export const ENTRANCE_FLIGHT_SPAN=.66;
 const DEFAULT_ENTRANCE_PATTERN=[1,0];
 const IDENTITY_LAUNCH_TRANSFORM=[1,1,0,0];
@@ -177,7 +177,7 @@ export class GPUPoints {
     const style=getPointStyle(theme);
     gl.uniform1f(u.radiusBoost,style.radiusBoost);gl.uniform3f(u.glow,style.glowWidth,style.glowOpacity,style.glowScale);
     gl.uniform3fv(u.outline,colorRGB(style.outline));gl.uniform1f(u.outlineWidth,style.outlineWidth);gl.uniform2f(u.opacity,style.opacity,style.dimmedOpacity);
-    gl.uniform3fv(u.colors,palette.clusters.flatMap(colorRGB));gl.uniform3fv(u.selection,colorRGB(palette.selection));gl.uniform1f(u.square,theme==='night-city'||theme==='wasteland'?1:0);
+    gl.uniform3fv(u.colors,palette.clusters.flatMap(colorRGB));gl.uniform3fv(u.selection,colorRGB(palette.selection));gl.uniform1f(u.square,theme==='night-city'||theme==='wasteland'||theme==='plain'?1:0);
     gl.drawArrays(gl.POINTS,0,this.count);return true;
   }
   destroy(){

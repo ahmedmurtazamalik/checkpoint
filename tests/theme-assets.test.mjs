@@ -73,7 +73,7 @@ for(const theme of Object.keys(THEME_COPY)){
     assert(licensedFamilies.has(family),`${theme} ${variable} must use a bundled licensed family`);
   }
 }
-assert.equal(Object.keys(THEME_COPY).length,9,'All nine map themes need typography');
+assert.equal(Object.keys(THEME_COPY).length,10,'All ten map themes need typography');
 
 // Exercise the actual lazy loader for each theme and verify production assets.
 const requested=[];let loadingTheme;
@@ -132,7 +132,7 @@ loadingTheme='atlas';atlas.loadImage({theme:loadingTheme});
 const backgroundURLs={...RASTER_ASSETS,...CLASSIC_BACKGROUND_ASSETS,atlas:ATLAS_BACKGROUND_ASSET,galaxy:GALAXY_BACKGROUND_ASSET};
 assert.equal(requested.length,8,'Each illustrated theme must request its background only once');
 assert.deepEqual(Object.fromEntries(requested.map(({theme,url})=>[theme,url])),backgroundURLs);
-assert.deepEqual(Object.keys(THEME_COPY).filter(theme=>!(theme in backgroundURLs)),['tsushima'],'Tsushima paints its landscape on canvas');
+assert.deepEqual(Object.keys(THEME_COPY).filter(theme=>!(theme in backgroundURLs)),['tsushima','plain'],'Tsushima paints its landscape on canvas and Plain draws only a grid');
 assert.equal(new Set(requested.map(asset=>asset.url)).size,requested.length,'Map images must be distinct local assets');
 const {approved_expansion:{assets}}=JSON.parse(copied('theme-assets/prompts.json'));
 for(const {theme,url} of requested){
@@ -230,7 +230,7 @@ for(const theme of Object.keys(THEME_ICON_ASSETS)){
     assert.equal(path.basename(record.output),path.basename(url));assert.deepEqual([record.width,record.height],[info.width,info.height]);
     assert(typeof prompt==='string'&&prompt.length>100,'Retained Atlas sheet must preserve its original generation prompt');
     if(record.sha256)assert.equal(sha(bytes),record.sha256,'Atlas sheet provenance hash');
-  }else if(theme==='galaxy'||theme==='tsushima'){
+  }else if(theme==='galaxy'||theme==='tsushima'||theme==='plain'){
     assert.equal(url,`./theme-assets/icons/${theme}.svg`);
     const artwork=copied(url.slice(2)).toString();
     assert.match(artwork,/<svg\b[^>]*\bviewBox=/);
@@ -271,7 +271,7 @@ assert(styleNames.includes('theme-icons.css'),'The theme picker must load its ga
 const iconCSS=copied('theme-icons.css').toString(),iconURLs=[...iconCSS.matchAll(/url\(([^)]+)\)/g)].map(([,url])=>url.replace(/^['"]|['"]$/g,''));
 const menuAssets={...THEME_ICON_ASSETS,...menuOverrides};
 assert.deepEqual([...new Set(iconURLs)].sort(),Object.values(menuAssets).sort(),'Picker previews must match each theme emblem or its compact menu replacement');
-const previewClasses={atlas:'atlas','night-city':'night',frontier:'frontier',wasteland:'wasteland','elden-ring':'elden-ring',sheikah:'sheikah',skyrim:'skyrim',galaxy:'galaxy',tsushima:'tsushima'};
+const previewClasses={atlas:'atlas','night-city':'night',frontier:'frontier',wasteland:'wasteland','elden-ring':'elden-ring',sheikah:'sheikah',skyrim:'skyrim',galaxy:'galaxy',tsushima:'tsushima',plain:'plain'};
 assert.deepEqual([...html.matchAll(/data-theme-choice="([^"]+)"/g)].map(m=>m[1]).sort(),Object.keys(previewClasses).sort(),'The picker must offer all active themes exactly once');
 const iconRules=[...iconCSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
 for(const [theme,className] of Object.entries(previewClasses)){
@@ -304,7 +304,7 @@ if(fs.existsSync(registeredSource)){
     assert.deepEqual(manifest.registeredBackgrounds,{...descriptor,themes:Object.fromEntries(
       Object.entries(descriptor.themes).map(([theme,url])=>[theme,`${url}?v=${manifest.version}`]),
     )},'The runtime must attach the theme sheets for the exact packed map');
-    const registeredThemes=Object.keys(previewClasses).filter(theme=>theme!=='galaxy'&&theme!=='tsushima');
+    const registeredThemes=Object.keys(previewClasses).filter(theme=>theme!=='galaxy'&&theme!=='tsushima'&&theme!=='plain');
     assert.deepEqual(Object.keys(descriptor.themes).sort(),registeredThemes.sort());
     const artworkHashes=new Set();
     for(const url of Object.values(descriptor.themes)){

@@ -16,6 +16,7 @@ const POINT_STYLES=Object.freeze({
   'elden-ring':outlined('#131a17',.65),
   galaxy:Object.freeze({...DEFAULT_POINT_STYLE,opacity:1,dimmedOpacity:.7,radiusBoost:.22,glowWidth:2.5,glowScale:2.1,glowOpacity:.66}),
   tsushima:outlined('#fffbec',.55,{radiusBoost:.47}),
+  plain:outlined('#000000',.8,{radiusBoost:.3,dimmedOpacity:.5}),
 });
 
 export function getPointStyle(theme){return POINT_STYLES[theme]||DEFAULT_POINT_STYLE;}

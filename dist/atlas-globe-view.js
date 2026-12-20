@@ -2,7 +2,7 @@ import {AtlasGlobeArt} from './atlas-globe-art.js?v=1';
 import {createGlobeProjection,globeAngles,globeView,projectGlobePoint} from './globe-projection.js?v=1';
 import {gameFocusZoom} from './map-bounds.js?v=3';
 import {pointRadius,pointRevealOpacity} from './spatial-index.js?v=5';
-import {getPointStyle,pointGlowWidth} from './point-style.js?v=6';
+import {getPointStyle,pointGlowWidth} from './point-style.js?v=7';
 import {createFocusMotion,stepFocusMotion} from './focus-motion.js?v=2';
 
 const TAU=Math.PI*2;

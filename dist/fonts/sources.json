@@ -194,5 +194,25 @@
         "sha256": "d80df8ff5aecd299a61549f9e29ab1ed0b9b05f4ea71d50fe978e07d5240b235"
       }
     ]
+  },
+  {
+    "family": "IBM Plex Mono",
+    "license": "SIL Open Font License 1.1",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt",
+    "stylesheet_source": "https://fonts.googleapis.com/css2?family=IBM%20Plex%20Mono:wght@400;600&display=swap",
+    "assets": [
+      {
+        "file": "ibmplexmono-latin-400.woff2",
+        "source": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1i8q131nj-o.woff2",
+        "bytes": 10016,
+        "sha256": "52de70091213c9eab340e2a7ac59e7b6b2b94e089bf69ef38479b22cfde4274c"
+      },
+      {
+        "file": "ibmplexmono-latin-600.woff2",
+        "source": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3vAOwlBFgsAXHNk.woff2",
+        "bytes": 10108,
+        "sha256": "5b7716398b823c97f0553b4d0d45bdba9b8a6efe73c429d3fc1cbceadd64adb0"
+      }
+    ]
   }
 ]

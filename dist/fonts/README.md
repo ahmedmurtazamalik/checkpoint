@@ -17,6 +17,7 @@ headings. Tsushima also has a map face, and Mass Effect has a readout face.
 | Skyrim | Jost | Jost | Geometric labels and headings |
 | Mass Effect (`galaxy`) | Jost | Jost | Share Tech Mono for instrument readouts |
 | Tsushima | Jost | Cinzel | EB Garamond for map labels |
+| Plain | IBM Plex Mono | Manrope | Index-style labels, readouts and map labels |
 
 These are interpretations of the games' typography. The notes below explain
 which faces we could identify. Cormorant Garamond is also in the bundle with

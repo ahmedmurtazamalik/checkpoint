@@ -15,6 +15,9 @@
 .theme-option .theme-preview-galaxy{background:radial-gradient(ellipse at center,#194368,#031323);border-color:#5894c3}
 .theme-option .theme-preview-tsushima{background-color:#efebdf;border-color:#bcad94}
 .theme-option .theme-preview-tsushima>.theme-sprite{width:36px;height:36px;filter:none}
+.theme-preview-plain{--theme-icons:url('./theme-assets/icons/plain.svg')}
+.theme-option .theme-preview-plain{background-color:#000;border-color:#8ff0c8;background-image:linear-gradient(#262626 1px,transparent 1px),linear-gradient(90deg,#262626 1px,transparent 1px);background-size:11px 11px;background-position:-1px -1px}
+.theme-option .theme-preview-plain>.theme-sprite{width:30px;height:30px;filter:none}
 .theme-option .theme-preview-frontier{background-color:#e6ddc8}
 .theme-option .theme-preview-wasteland{background-color:#071b0d}
 .theme-option .theme-preview-elden-ring{background-color:#15170e}
