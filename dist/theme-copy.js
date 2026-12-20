@@ -400,7 +400,9 @@ export const THEME_COPY = Object.freeze({
 export function themeText(theme, key, values = {}) {
   const copy = THEME_COPY[Object.hasOwn(THEME_COPY, theme) ? theme : 'atlas'];
   if (!Object.hasOwn(copy, key)) throw new Error(`Unknown theme copy key: ${String(key)}`);
-  const substitutions = key === 'mapReady' ? {zoomHint: 'Scroll to reveal more games', ...values} : values;
+  // Plain keeps its index voice in lower case.
+  const zoomHint = theme === 'plain' ? 'scroll to reveal more' : 'Scroll to reveal more games';
+  const substitutions = key === 'mapReady' ? {zoomHint, ...values} : values;
   return copy[key].replace(/\{(\w+)\}/g, (placeholder, name) =>
     Object.hasOwn(substitutions, name) ? String(substitutions[name]) : placeholder,
   );

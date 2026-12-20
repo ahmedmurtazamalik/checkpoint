@@ -1,8 +1,8 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=63';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=65';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=4';
-import {themeText} from './theme-copy.js?v=9';
+import {themeText} from './theme-copy.js?v=10';
 import {installSkywriting, playSkywriting} from './skywriting.js?v=3';
 import {installUpdates} from './updates.js?v=1';
 
@@ -21,11 +21,18 @@ const state = {
 const coarsePointer=globalThis.matchMedia?.('(pointer: coarse)');
 const flatMapLabel='Interactive game similarity map. Drag to pan. Pinch, scroll, or use plus and minus to zoom. Zoom in to reveal more games. Use search to select any game.';
 const globeMapLabel='Interactive game similarity globe. Drag or use arrow keys to rotate. Pinch, scroll, or use plus and minus to zoom. Use search to select any game.';
+const terrainMapLabel='Interactive 3D game similarity map. Drag to pan. Shift-drag, twist with two fingers, or use the left and right arrow keys to turn, and the up and down arrow keys to tilt. Pinch, scroll, or use plus and minus to zoom. Taller pillars are better-known games. Use search to select any game.';
+// Themes that offer a 2D/3D switch. Atlas folds into a globe; Plain tilts into a 3D map.
+const PROJECTION_THEMES=new Set(['atlas','plain']);
 function copy(key,values={}){
   if(key==='mapReady'&&state.theme==='atlas'&&map?.projectionMode==='globe'){
     return coarsePointer?.matches?'Drag to rotate · Pinch to zoom':'Drag to rotate · Scroll to zoom';
   }
-  return themeText(state.theme,key,key==='mapReady'&&coarsePointer?.matches?{...values,zoomHint:'Pinch to reveal more games'}:values);
+  if(key==='mapReady'&&state.theme==='plain'&&map?.projectionMode==='globe'){
+    return coarsePointer?.matches?'drag to pan · twist to turn · pinch to zoom':'drag to pan · shift-drag to orbit · scroll to zoom';
+  }
+  const pinchHint=state.theme==='plain'?'pinch to reveal more':'Pinch to reveal more games';
+  return themeText(state.theme,key,key==='mapReady'&&coarsePointer?.matches?{...values,zoomHint:pinchHint}:values);
 }
 function copyAttrs(key,values={}){return `data-theme-copy="${esc(key)}" data-theme-values="${esc(JSON.stringify(values))}"`;}
 function themed(key,values={},tag='span',attributes=''){return `<${tag} ${copyAttrs(key,values)}${attributes?' '+attributes:''}>${esc(copy(key,values))}</${tag}>`;}
@@ -102,13 +109,15 @@ function setStatus(key,busy=false,progress){const el=$('layout-status');if(el){s
 function syncProjectionControls(){
   const projection=$('map-projection');
   if(!projection)return;
-  const isAtlas=state.theme==='atlas';
-  const mode=isAtlas&&map?.projectionMode==='globe'?'globe':'flat';
-  projection.hidden=!isAtlas||!document.body.classList.contains('is-loaded');
+  const supported=PROJECTION_THEMES.has(state.theme),plain=state.theme==='plain';
+  const mode=supported&&map?.projectionMode==='globe'?'globe':'flat';
+  projection.hidden=!supported||!document.body.classList.contains('is-loaded');
+  projection.setAttribute('aria-label',plain?'Map view':'Atlas map view');
   for(const button of projection.querySelectorAll('[data-map-projection]')){
     button.setAttribute('aria-pressed',String(button.dataset.mapProjection===mode));
+    if(button.dataset.mapProjection==='globe')button.setAttribute('aria-label',plain?'3D map':'3D globe');
   }
-  $('map-canvas').setAttribute('aria-label',mode==='globe'?globeMapLabel:flatMapLabel);
+  $('map-canvas').setAttribute('aria-label',mode==='globe'?(plain?terrainMapLabel:globeMapLabel):flatMapLabel);
   const status=$('layout-status');
   projectionHintFade?.cancel();
   projectionHintFade=null;
@@ -620,9 +629,13 @@ async function initialize(){
   const projection=$('map-projection');
   for(const button of projection?.querySelectorAll('[data-map-projection]')??[]){
     button.addEventListener('click',()=>{
-      if(projection.hidden||state.theme!=='atlas')return;
-      if(themeFade)themeFade.next=null;
+      if(projection.hidden||!PROJECTION_THEMES.has(state.theme))return;
       const mode=button.dataset.mapProjection;
+      if(state.theme==='plain'){
+        map.setProjection(mode);
+        return;
+      }
+      if(themeFade)themeFade.next=null;
       if(pendingTheme){
         pendingTheme=null;
         atlasProjection=mode;

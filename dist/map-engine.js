@@ -11,7 +11,13 @@ import {TsushimaBackground} from './tsushima-background.js?v=1';
 import {hasWaypoints,waypointCamera,drawWaypoints} from './theme-waypoints.js?v=2';
 import {RegisteredBackground} from './registered-background.js?v=3';
 import {getPointStyle,drawPointGlyph} from './point-style.js?v=7';
-import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=9';
+import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=10';
+import {PlainTerrainView} from './plain-terrain-view.js?v=2';
+
+// Themes with a 3D view, and the view each one opens.
+export const PROJECTION_THEMES=Object.freeze({atlas:'atlas',plain:'plain'});
+const projectionView=(theme,map)=>theme==='plain'?new PlainTerrainView(map):new AtlasGlobeView(map);
+const projectionKind=view=>view?.kind??'atlas';
 import {createFocusMotion,stepFocusMotion} from './focus-motion.js?v=2';
 const TAU = Math.PI * 2;
 const MIN_ZOOM = .005, MAX_ZOOM = 256;
@@ -204,7 +210,11 @@ export class GameMap {
     this.readoutFont=get('--font-readout','"Share Tech Mono",monospace');
     this.fontUI=get('--font-ui',DEFAULT_UI_FONT);this.fontDisplay=get('--font-display',this.fontUI);
     this.theme=theme;this.cartography?.setTheme(theme);this.classicCartography?.setTheme(theme);this.themeIcons?.setTheme(theme);this.registeredBackground?.setTheme(theme);
-    if(this.theme!=='atlas')this.setProjection('flat',{immediate:true});
+    if(!PROJECTION_THEMES[this.theme])this.setProjection('flat',{immediate:true});
+    if(this.atlasGlobe&&PROJECTION_THEMES[this.theme]!==projectionKind(this.atlasGlobe)){
+      this.setProjection('flat',{immediate:true});
+      this.hideGlobe();this.atlasGlobe.destroy();this.atlasGlobe=null;
+    }
     this.invalidateTerrain();
     // A view transition captures the new DOM before the next animation frame.
     if(backgroundFade==='view')this.tick(performance.now());
@@ -261,7 +271,7 @@ export class GameMap {
     if(mode!=='flat'&&mode!=='globe')return false;
     const open=mode==='globe';
     const theme=globalThis.document?.body?.dataset?.theme||this.theme;
-    if(open&&(theme!=='atlas'||!this.nodes.length||this.entrancePending))return false;
+    if(open&&(!PROJECTION_THEMES[theme]||!this.nodes.length||this.entrancePending))return false;
     // Flat Atlas is only a geometric intermediate when crossing themes.
     // Its labels must never flash between the source and destination labels.
     if(mode!=='globe'||mode!==this.projectionMode){
@@ -272,8 +282,11 @@ export class GameMap {
     if(open){
       if(this.theme!==theme)this.updateTheme();
       if(this.entranceAnimating){this.finishLayoutAnimation();this.draw(performance.now());}
+      if(this.atlasGlobe&&projectionKind(this.atlasGlobe)!==PROJECTION_THEMES[theme]){
+        this.hideGlobe();this.atlasGlobe.destroy();this.atlasGlobe=null;
+      }
       const existingGlobe=Boolean(this.atlasGlobe);
-      this.atlasGlobe??=new AtlasGlobeView(this);
+      this.atlasGlobe??=projectionView(theme,this);
       if(this.atlasGlobe.layoutDirty)this.atlasGlobe.updateLayout(this.nodes,this.layoutAnimating);
       if(this.atlasGlobe.amount===0&&!(restoreView&&existingGlobe)){
         const selected=this.nodeById.get(this.selectedId),rect=this.availableRect();
@@ -803,17 +816,17 @@ export class GameMap {
   }
   installEvents() {
     const c=this.canvas,pointers=new Map();
-    let origin,gestureRect,touch,moved,dragged,minimum;
+    let origin,gestureRect,touch,moved,dragged,minimum,orbit=false;
     const point=e=>({x:e.clientX-origin.left,y:e.clientY-origin.top});
     const farEnough=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)>=(touch?6:3);
     const pinch=()=>{
       const [a,b]=pointers.values();
-      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),angle:Math.atan2(b.y-a.y,b.x-a.x)};
     };
     const moveCamera=(from,to,zoom=this.camera.zoom)=>{
       if(from.x===to.x&&from.y===to.y&&zoom===this.camera.zoom)return;
       if(this.projectionMode==='globe'){
-        this.atlasGlobe.rotate(to.x-from.x,to.y-from.y,gestureRect);
+        this.atlasGlobe.rotate(to.x-from.x,to.y-from.y,gestureRect,orbit);
         this.pointerMoving=true;this.needsDraw=true;
         return;
       }
@@ -839,6 +852,8 @@ export class GameMap {
         touch=isTouch;
         moved=false;
         dragged=false;
+        // In Plain's 3D view, Shift or Alt turns a drag into an orbit.
+        orbit=e.shiftKey||e.altKey;
         clearHover();
         c.style.cursor='grabbing';
       }
@@ -862,6 +877,8 @@ export class GameMap {
         const to=pinch();
         if(this.projectionMode==='globe'){
           this.atlasGlobe.scale(to.distance/from.distance,true);
+          // A two-finger twist turns Plain's 3D view.
+          this.atlasGlobe.twist?.(-(to.angle-from.angle));
           moveCamera(from,to);this.needsDraw=true;
           return;
         }
