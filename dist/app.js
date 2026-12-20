@@ -1,4 +1,4 @@
-import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=65';
+import {GameMap, gameRegion, MAP_CATEGORIES} from './map-engine.js?v=69';
 import {getFranchise, matchesFilters, DEFAULT_WEIGHTS, DEFAULT_POPULARITY_WEIGHT, PRESETS} from './similarity.js?v=6';
 import {describeSimilarity} from './recommendation-explanations.js?v=2';
 import {CatalogClient} from './catalog-client.js?v=4';
@@ -581,7 +581,8 @@ async function initialize(){
   applyTheme(state.theme);syncControls();
   const status=document.createElement('div');status.id='layout-status';status.className='layout-status';status.setAttribute('role','status');$('map-stage').appendChild(status);
   const mobileToggle=document.createElement('button');mobileToggle.id='mobile-detail-toggle';mobileToggle.className='mobile-detail-toggle';mobileToggle.type='button';mobileToggle.hidden=true;mobileToggle.textContent='Selected game';mobileToggle.setAttribute('aria-label','Expand or collapse selected game details');(document.querySelector('.map-navigation')||$('map-stage')).appendChild(mobileToggle);
-  setPanel('refine',innerWidth>1100);
+  // Plain opens on the whole map; the refine panel is one click away.
+  setPanel('refine',innerWidth>1100&&state.theme!=='plain');
   const legend=document.querySelector('.category-list');
   if(legend){
     legend.innerHTML=MAP_CATEGORIES.map((label,i)=>`<button type="button" data-category="${i}" aria-label="Zoom to ${esc(label)}"><i style="--legend-color:var(--map-cluster-${i})" aria-hidden="true"></i>${esc(label)}</button>`).join('');

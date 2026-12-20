@@ -3,7 +3,7 @@
    decoration. No gradients, shadows, blur or rounded corners. */
 body[data-theme=plain]{
   --panel-radius:0px;
-  --map-bg:#000;--map-grid:#262626;--map-text:#fff;--map-muted:#6f6f6f;
+  --map-bg:#000;--map-grid:#2c2a5c;--map-text:#fff;--map-muted:#6f6f6f;
   --map-accent:#8ff0c8;--map-selection:#8ff0c8;--map-link:#8ff0c8;
   --map-cluster-0:#ff6f4f;--map-cluster-1:#9a86ff;--map-cluster-2:#ffd35c;--map-cluster-3:#53dcae;
   --map-cluster-4:#5fb6ff;--map-cluster-5:#c3d873;--map-cluster-6:#ff86c8;--map-cluster-7:#bdbdbd;
@@ -14,19 +14,25 @@ body[data-theme=plain]{
 body[data-theme=plain] *{border-radius:0!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body[data-theme=plain] ::selection{background:var(--accent);color:#000}
 
-/* Header: one rule underneath, no fill beyond black. */
-body[data-theme=plain] .app-header{background:#000;border-bottom:1px solid var(--line)}
+/* Header: no bar. The brand, search and tools float over the map as boxes,
+   so the map runs to every edge of the screen. */
+body[data-theme=plain]{--plain-glass:#000000d9;--plain-inset:24px}
+body[data-theme=plain] .app-header{background:transparent;border-bottom:0;pointer-events:none;padding-inline:var(--plain-inset)}
+body[data-theme=plain] .app-header>*{pointer-events:auto}
+body[data-theme=plain] .brand{height:40px;padding:0 14px 0 10px;background:var(--plain-glass);border:1px solid var(--line)}
+body[data-theme=plain] .brand-symbol{width:22px;height:26px;margin-right:9px}
+body[data-theme=plain] .brand-wordmark{font-size:20px}
 body[data-theme=plain] .brand-symbol{filter:none}
 body[data-theme=plain] .brand-symbol svg path{stroke:var(--accent);fill:none}
 body[data-theme=plain] .brand-wordmark{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#fff}
 body[data-theme=plain] .brand-dot{color:var(--accent)}
 body[data-theme=plain] .brand-divider{background:var(--line)}
 body[data-theme=plain] .brand-descriptor{color:var(--subtle);letter-spacing:.6px;font-family:var(--font-readout)}
-body[data-theme=plain] .search-wrap input{background:#000;border:1px solid var(--line);color:#fff;font-family:var(--font-ui)}
+body[data-theme=plain] .search-wrap input{background:var(--plain-glass);border:1px solid var(--line);color:#fff;font-family:var(--font-ui)}
 body[data-theme=plain] .search-wrap input:focus{border-color:var(--accent);outline:none}
 body[data-theme=plain] .search-shortcut{border:1px solid var(--accent);color:var(--accent);background:#000;font-family:var(--font-readout)}
 body[data-theme=plain] .search-icon{color:var(--subtle)}
-body[data-theme=plain] .toolbar-button{border:1px solid var(--line);background:#000;color:#fff;font-family:var(--font-ui);font-size:12px;letter-spacing:.2px;text-transform:lowercase}
+body[data-theme=plain] .toolbar-button{border:1px solid var(--line);background:var(--plain-glass);color:#fff;font-family:var(--font-ui);font-size:12px;letter-spacing:.2px;text-transform:lowercase}
 body[data-theme=plain] .toolbar-button:hover{border-color:var(--accent)}
 body[data-theme=plain] .toolbar-button.is-active{background:var(--accent);border-color:var(--accent);color:#000}
 body[data-theme=plain] .toolbar-button.is-active .icon{color:#000}
@@ -42,7 +48,7 @@ body[data-theme=plain] .map-intro .eyebrow{color:var(--accent);font-family:var(-
 body[data-theme=plain] .map-intro h1{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.2px}
 body[data-theme=plain] .map-intro p{font-family:var(--font-readout);color:var(--muted)}
 body[data-theme=plain] .live-dot{background:var(--accent)}
-body[data-theme=plain] :is(.zoom-control,.map-nav-button,.map-legend,.projection-control){background:#000;border:1px solid var(--accent);color:#fff}
+body[data-theme=plain] :is(.zoom-control,.map-nav-button,.map-legend,.projection-control){background:var(--plain-glass);border:1px solid var(--accent);color:#fff}
 body[data-theme=plain] :is(.map-nav-button,.zoom-control button,.projection-control button):hover{background:var(--accent);color:#000}
 body[data-theme=plain] :is(.map-nav-button,.zoom-control button,.projection-control button):hover .icon{color:#000}
 body[data-theme=plain] .map-navigation .icon{color:var(--accent)}
@@ -50,12 +56,14 @@ body[data-theme=plain] .map-navigation :is(.surprise-button,.legend-label){font-
 body[data-theme=plain] .nav-rule{background:var(--accent)}
 body[data-theme=plain] .category-count{font-family:var(--font-readout);color:var(--accent)}
 body[data-theme=plain] .category-list i{box-shadow:none;outline:1px solid #000}
-body[data-theme=plain] .map-tooltip{background:#000;border:1px solid var(--accent);color:#fff;font-family:var(--font-readout);font-size:12px;text-transform:uppercase}
+body[data-theme=plain] .map-tooltip{background:var(--plain-glass);border:1px solid var(--accent);color:#fff;font-family:var(--font-readout);font-size:12px;padding:8px 10px}
+body[data-theme=plain] .map-tooltip strong{font-family:var(--font-display);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.2px}
+body[data-theme=plain] .map-tooltip span{display:block;margin-top:3px;color:var(--accent);font-size:11px}
 body[data-theme=plain] .map-neighbors{background:#000;border:1px solid var(--accent)}
 body[data-theme=plain] .map-neighbor-ring{border-color:var(--accent)}
 
 /* Panels: black boxes with a 1px rule. Headings read as index labels. */
-body[data-theme=plain] .floating-panel{background:#000;border:1px solid var(--line);border-top:1px solid var(--accent)}
+body[data-theme=plain] .floating-panel{background:var(--plain-glass);border:1px solid var(--line);border-top:1px solid var(--accent)}
 body[data-theme=plain] .panel-heading .eyebrow,body[data-theme=plain] .eyebrow{color:var(--accent);font-family:var(--font-readout);font-size:12px;letter-spacing:0;text-transform:none}
 body[data-theme=plain] .panel-heading h2{font-family:var(--font-display);font-weight:800;font-size:19px;text-transform:uppercase;letter-spacing:.2px}
 body[data-theme=plain] .panel-close,body[data-theme=plain] .detail-close{border:1px solid var(--line);background:#000;color:#fff}
@@ -79,6 +87,21 @@ body[data-theme=plain] .refine-footer{font-family:var(--font-readout);font-size:
 body[data-theme=plain] .refine-footer strong{color:var(--accent)}
 body[data-theme=plain] .text-button{color:#fff;font-family:var(--font-ui)}
 body[data-theme=plain] .text-button:hover{color:var(--accent)}
+
+/* Panels sit close to the edges, slim, with the map showing faintly through.
+   They fade up into place instead of popping in. */
+@media(min-width:1001px){
+  body[data-theme=plain] .refine-panel{left:var(--plain-inset);top:92px;width:258px;max-height:calc(100dvh - 176px)}
+  body[data-theme=plain] .detail-panel{right:var(--plain-inset);top:92px;bottom:var(--plain-inset);width:316px}
+  body[data-theme=plain] .theme-panel{right:var(--plain-inset);top:92px}
+  body[data-theme=plain] .map-navigation{left:var(--plain-inset);bottom:30px}
+  body[data-theme=plain] .map-status{left:var(--plain-inset);bottom:8px}
+  body[data-theme=plain] .map-intro{left:var(--plain-inset);top:96px}
+  body[data-theme=plain]:has(#refine-panel:not([hidden])) .map-intro{visibility:hidden}
+}
+body[data-theme=plain] .floating-panel{animation:plain-panel-enter .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes plain-panel-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body[data-theme=plain] .map-intro h1{font-size:22px}
 
 /* Theme picker. */
 body[data-theme=plain] .theme-option{border:1px solid transparent}
@@ -126,6 +149,8 @@ body[data-theme=plain] :is(.sources-dialog,dialog){background:#000;border:1px so
 body[data-theme=plain] .app-toast{background:#000;border:1px solid var(--accent);color:#fff;font-family:var(--font-readout)}
 
 @media(max-width:1000px){
+  body[data-theme=plain]{--plain-inset:12px}
+  body[data-theme=plain] .brand{height:35px;padding:0 6px;border-color:transparent;background:transparent}
   body[data-theme=plain] .toolbar-button{border-color:transparent}
   body[data-theme=plain] .toolbar-button.is-active{border-color:var(--accent)}
   body[data-theme=plain] .search-wrap input{font-size:16px}
@@ -139,4 +164,5 @@ body[data-theme=plain] .app-toast{background:#000;border:1px solid var(--accent)
 }
 @media(prefers-reduced-motion:reduce){
   body[data-theme=plain] *{transition:none!important}
+  body[data-theme=plain] .floating-panel{animation:none}
 }

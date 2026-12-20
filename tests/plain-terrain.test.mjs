@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {PLAIN_TERRAIN_DEFAULTS,convexHull,createGroundProjection,pillarHeight,projectSegment,terrainCamera} from '../dist/plain-terrain-view.js';
+import {PLAIN_TERRAIN_DEFAULTS,PlainTerrainView,convexHull,createGroundProjection,fogAt,pillarHeight,projectSegment,terrainCamera} from '../dist/plain-terrain-view.js';
 
 const close=(actual,expected,message,tolerance=1e-9)=>assert(Math.abs(actual-expected)<=tolerance,`${message}: ${actual} != ${expected}`);
 
@@ -66,5 +66,26 @@ const plain=projectSegment(open,{u:0,v:0},{u:.2,v:0});
 const direct=[open.project(0,0,0),open.project(.2,0,0)];
 close(plain[0].x,direct[0].x,'Visible segments project like points');
 close(plain[1].x,direct[1].x,'Visible segments project like points');
+
+// Fog: clear at the focus, fading smoothly toward the horizon.
+assert.equal(fogAt(open,open.distance),1,'The focus point is clear');
+assert(fogAt(open,open.distance*3)<fogAt(open,open.distance*2),'Further ground is fainter');
+assert(fogAt(open,open.distance*20)<.05,'The horizon fades to black');
+
+// Glide: a quick release keeps moving and stops on its own; a slow one does not.
+const view=Object.create(PlainTerrainView.prototype);
+Object.assign(view,{map:{width:1200,height:800},tu:0,tv:0,yaw:0,pitch:.9,zoom:1,amount:1});
+view.grab();
+view.rotate(-30,0,null);view.rotate(-30,0,null);
+assert(view.release(false),'A quick drag glides on release');
+const before=view.tu;
+let frames=0;
+for(let time=0;view.glide&&frames<400;time+=16,frames++)view.stepGlide(time);
+assert(view.tu>before,'The glide carries on in the drag direction');
+assert(frames<120,'The glide comes to rest within two seconds');
+view.grab();view.rotate(-30,0,null);
+assert.equal(view.release(true),false,'Reduced motion never glides');
+view.grab();
+assert.equal(view.release(false),false,'A press without a drag never glides');
 
 console.log('plain terrain ok');

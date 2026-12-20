@@ -1,7 +1,8 @@
 // Plain's 3D view: the same map tipped back in perspective. Games stand up as
 // thin line pillars (taller means better known), each category is an outlined
-// block on the ground, and a compass strip tracks the heading. Everything is
-// line art on black, drawn on one canvas above the flat map.
+// block on the ground, and a compass strip tracks the heading. The ground grid
+// runs out to the horizon and fades into the dark, so the map has no edge.
+// Everything is line art on black, drawn on one canvas above the flat map.
 //
 // Ground coordinates are the packed map positions scaled so the catalog spans
 // about -1..1. At zero tilt and heading the projection equals the flat map, so
@@ -9,13 +10,20 @@
 
 const TAU=Math.PI*2;
 export const PLAIN_TERRAIN_DEFAULTS=Object.freeze({yaw:-.42,pitch:.98});
-const MIN_PITCH=.3,MAX_PITCH=1.24;
+// Below about 43° the pillars point at the eye and bristle; above 71° the ground flattens out.
+const MIN_PITCH=.75,MAX_PITCH=1.24;
 const MIN_ZOOM=.5,MAX_ZOOM=30;
 // The closest the view opens at; deeper flat zooms ease out to this.
 const OPEN_ZOOM_LIMIT=8;
+const OPEN_ZOOM_FLOOR=1.5;
 const EYE=2.4;
 const NEAR=.06;
 const PILLAR_LIMIT=1400;
+// Grid crossings glow a pale blue against the violet grid lines.
+const NODE_COLOR='#a8c4ff';
+const FOG_LEVELS=8;
+// A released drag glides on and slows to a stop over about a fifth of a second.
+const GLIDE_DECAY=190,GLIDE_MIN_SPEED=.02;
 const clamp=(value,minimum,maximum)=>Math.min(maximum,Math.max(minimum,value));
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
@@ -105,6 +113,11 @@ export function projectSegment(camera,a,b){
   return [camera.screen(p),camera.screen(q)];
 }
 
+/** How clearly ground at this depth shows through the dark, 0 to 1. */
+export function fogAt(camera,depth){
+  return clamp(1.45*camera.distance/Math.max(1e-6,depth),0,1)**1.6;
+}
+
 function track(from,to,duration){return {from,to,duration,elapsed:0,lastFrame:null};}
 function progress(animation,time,frameLimit=Infinity){
   animation.lastFrame??=time;
@@ -170,11 +183,14 @@ export class PlainTerrainView {
     if(!open&&this.amount>0)this.syncToFlat();
     this.transition=immediate||this.amount===target?null:track(this.amount,target,Math.max(320,950*Math.abs(target-this.amount)));
     if(!this.transition)this.amount=target;
-    if(!open)this.cameraMotion=null;
+    if(!open){this.cameraMotion=null;this.glide=null;}
     else if(this.zoom>OPEN_ZOOM_LIMIT)this.cameraTo({zoom:OPEN_ZOOM_LIMIT},immediate,900);
+    // From the overview, lean in as it tilts so the games fill the screen.
+    else if(this.zoom<OPEN_ZOOM_FLOOR)this.cameraTo({zoom:OPEN_ZOOM_FLOOR},immediate,1100);
   }
 
   cameraTo({tu=this.tu,tv=this.tv,yaw=this.yaw,pitch=this.pitch,zoom=this.zoom},immediate=false,duration=620) {
+    if(!immediate)this.glide=null;
     const destination={tu,tv,yaw:this.yaw+wrap(yaw-this.yaw),pitch:clamp(pitch,MIN_PITCH,MAX_PITCH),zoom:clamp(zoom,MIN_ZOOM,MAX_ZOOM)};
     if(immediate){
       this.cameraMotion=null;
@@ -188,6 +204,7 @@ export class PlainTerrainView {
 
   tick(time) {
     const {transition,cameraMotion}=this;
+    const gliding=this.stepGlide(time);
     if(transition){
       const t=progress(transition,time,100);
       this.amount=mix(transition.from,transition.to,smooth(t));
@@ -202,7 +219,7 @@ export class PlainTerrainView {
       this.zoom=Math.exp(mix(Math.log(from.zoom),Math.log(to.zoom),ease));
       if(t===1){this.cameraMotion=null;this.yaw=wrap(this.yaw);}
     }
-    return Boolean(transition||cameraMotion);
+    return Boolean(transition||cameraMotion||gliding);
   }
 
   centerOn(point,zoom=this.zoom,immediate) {
@@ -231,6 +248,16 @@ export class PlainTerrainView {
 
   // Drag pans across the ground. With Shift, Alt or a right drag it orbits and tilts.
   rotate(dx,dy,rect,orbit=false) {
+    const now=performance.now(),last=this.drag;
+    const elapsed=last&&last.orbit===orbit?clamp(now-last.time,1,80):16;
+    // Smoothed pointer velocity in pixels per millisecond, for the glide.
+    const blend=last&&last.orbit===orbit&&now-last.time<100?.35:1;
+    this.drag={orbit,rect,time:now,
+      vx:mix(last?.vx||0,dx/elapsed,blend),vy:mix(last?.vy||0,dy/elapsed,blend)};
+    this.move(dx,dy,rect,orbit);
+  }
+
+  move(dx,dy,rect,orbit) {
     if(orbit){
       this.cameraTo({yaw:this.yaw-dx*.0065,pitch:this.pitch-dy*.0045},true);
       return;
@@ -244,6 +271,37 @@ export class PlainTerrainView {
       tu:clamp(this.tu-across*cosYaw-along*sinYaw,-1.4,1.4),
       tv:clamp(this.tv+across*sinYaw-along*cosYaw,-1.4,1.4),
     },true);
+  }
+
+  // A new press stops any glide; letting go of a quick drag starts one.
+  grab() {
+    this.glide=null;this.drag=null;
+  }
+
+  release(reducedMotion) {
+    const drag=this.drag;
+    this.drag=null;
+    if(reducedMotion||!drag||performance.now()-drag.time>70)return false;
+    const speed=Math.hypot(drag.vx,drag.vy);
+    if(speed<.12)return false;
+    // Cap a wild flick so a release never throws the map off screen.
+    const cap=Math.min(1,1.6/speed);
+    this.glide={vx:drag.vx*cap,vy:drag.vy*cap,orbit:drag.orbit,rect:drag.rect,last:null};
+    return true;
+  }
+
+  stepGlide(time) {
+    const glide=this.glide;
+    if(!glide)return false;
+    const elapsed=glide.last==null?16:clamp(time-glide.last,0,50);
+    glide.last=time;
+    const decay=Math.exp(-elapsed/GLIDE_DECAY);
+    // Distance covered this frame under exponential slowdown.
+    const travel=GLIDE_DECAY*(1-decay);
+    this.move(glide.vx*travel,glide.vy*travel,glide.rect,glide.orbit);
+    glide.vx*=decay;glide.vy*=decay;
+    if(Math.hypot(glide.vx,glide.vy)<GLIDE_MIN_SPEED)this.glide=null;
+    return true;
   }
 
   twist(angle) {
@@ -295,6 +353,7 @@ export class PlainTerrainView {
   }
 
   hide() {
+    this.glide=null;
     this.canvas.hidden=true;
     this.markers=[];
   }
@@ -341,50 +400,54 @@ export class PlainTerrainView {
   }
 
   drawGround(map,camera) {
-    const {ctx}=this,{palette}=map;
-    const extent=1.25;
+    const {ctx}=this,{palette,width,height}=map;
     // Pick a grid step that lands near 90px at the focus point.
     let step=1/8;
     while(step*camera.base*this.zoom>180&&step>1/256)step/=2;
     while(step*camera.base*this.zoom<70&&step<1)step*=2;
-    const reach=Math.min(extent*2,7/Math.max(1,this.zoom)+step*4);
-    const minU=Math.max(-extent,Math.floor((this.tu-reach)/step)*step),maxU=Math.min(extent,this.tu+reach);
-    const minV=Math.max(-extent,Math.floor((this.tv-reach)/step)*step),maxV=Math.min(extent,this.tv+reach);
+    // The grid runs well past the catalog and fades out before its own edge.
+    const reach=Math.min(56*step,Math.max(3,14/this.zoom));
+    const fade=(u,v)=>clamp((reach-Math.hypot(u-this.tu,v-this.tv))/(reach*.4),0,1);
+    const minU=Math.floor((this.tu-reach)/step)*step,maxU=this.tu+reach;
+    const minV=Math.floor((this.tv-reach)/step)*step,maxV=this.tv+reach;
+    const levels=Array.from({length:FOG_LEVELS},()=>[]);
+    const pieces=14;
+    const addLine=(u1,v1,u2,v2)=>{
+      for(let i=0;i<pieces;i++){
+        const a={u:mix(u1,u2,i/pieces),v:mix(v1,v2,i/pieces)},b={u:mix(u1,u2,(i+1)/pieces),v:mix(v1,v2,(i+1)/pieces)};
+        const mid=camera.view((a.u+b.u)/2,(a.v+b.v)/2,0);
+        if(mid.depth<=camera.near())continue;
+        const level=Math.round(fogAt(camera,mid.depth)*fade((a.u+b.u)/2,(a.v+b.v)/2)*(FOG_LEVELS-1));
+        if(!level)continue;
+        const segment=projectSegment(camera,a,b);
+        if(segment)levels[level].push(segment);
+      }
+    };
+    for(let u=minU;u<=maxU+1e-9;u+=step)addLine(u,minV,u,maxV);
+    for(let v=minV;v<=maxV+1e-9;v+=step)addLine(minU,v,maxU,v);
     ctx.save();
-    ctx.lineWidth=1;ctx.strokeStyle=palette.grid;ctx.globalAlpha=.9;
-    ctx.beginPath();
-    for(let u=minU;u<=maxU+1e-9;u+=step){
-      const segment=projectSegment(camera,{u,v:minV},{u,v:maxV});
-      if(segment){ctx.moveTo(segment[0].x,segment[0].y);ctx.lineTo(segment[1].x,segment[1].y);}
-    }
-    for(let v=minV;v<=maxV+1e-9;v+=step){
-      const segment=projectSegment(camera,{u:minU,v},{u:maxU,v});
-      if(segment){ctx.moveTo(segment[0].x,segment[0].y);ctx.lineTo(segment[1].x,segment[1].y);}
-    }
-    ctx.stroke();
-    // Square nodes where the lines cross, dimmer with distance.
-    ctx.fillStyle=palette.muted;
+    ctx.lineWidth=1;ctx.strokeStyle=palette.grid;
+    levels.forEach((segments,level)=>{
+      if(!segments.length)return;
+      ctx.globalAlpha=level/(FOG_LEVELS-1);
+      ctx.beginPath();
+      for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
+      ctx.stroke();
+    });
+    // Crossings glow: a soft square under a bright core, both fading with depth.
+    ctx.fillStyle=NODE_COLOR;
+    const glow=[],core=[];
     for(let u=minU;u<=maxU+1e-9;u+=step)for(let v=minV;v<=maxV+1e-9;v+=step){
       const point=camera.project(u,v,0);
-      if(!point||point.x<-4||point.y<-4||point.x>map.width+4||point.y>map.height+4)continue;
-      ctx.globalAlpha=.7*clamp(camera.distance*1.6/point.depth,.15,1);
-      const size=point.depth<camera.distance?3:2;
-      ctx.fillRect(Math.round(point.x)-size/2,Math.round(point.y)-size/2,size,size);
+      if(!point||point.x<-8||point.y<-8||point.x>width+8||point.y>height+8)continue;
+      const strength=fogAt(camera,point.depth)*fade(u,v);
+      if(strength<.06)continue;
+      const near=point.depth<camera.distance;
+      glow.push([point.x,point.y,near?7:5,strength]);
+      core.push([point.x,point.y,near?2:1.5,strength]);
     }
-    // The map is a slab: draw its rim and a little thickness underneath.
-    const corners=[[-extent,-extent],[extent,-extent],[extent,extent],[-extent,extent]];
-    ctx.globalAlpha=.75*camera.open;ctx.strokeStyle=palette.muted;
-    ctx.beginPath();
-    for(let i=0;i<4;i++){
-      const [u1,v1]=corners[i],[u2,v2]=corners[(i+1)%4];
-      for(const h of [0,-.035]){
-        const segment=projectSegment(camera,{u:u1,v:v1,h},{u:u2,v:v2,h});
-        if(segment){ctx.moveTo(segment[0].x,segment[0].y);ctx.lineTo(segment[1].x,segment[1].y);}
-      }
-      const edge=projectSegment(camera,{u:u1,v:v1,h:0},{u:u1,v:v1,h:-.035});
-      if(edge){ctx.moveTo(edge[0].x,edge[0].y);ctx.lineTo(edge[1].x,edge[1].y);}
-    }
-    ctx.stroke();
+    for(const [x,y,size,strength] of glow){ctx.globalAlpha=.1*strength*camera.open;ctx.fillRect(x-size/2,y-size/2,size,size);}
+    for(const [x,y,size,strength] of core){ctx.globalAlpha=(.25+.6*camera.open)*strength;ctx.fillRect(x-size/2,y-size/2,size,size);}
     ctx.restore();
   }
 
@@ -454,7 +517,7 @@ export class PlainTerrainView {
       const cap=tall?camera.project(u,v,capHeight):base;
       const size=clamp((1.2+node.popularity*2.2)*Math.sqrt(nearness),1,5.5)+(selected?2.5:hovered?1.5:match||neighbor?.8:0);
       result.push({node,u,v,x:base.x,y:base.y,top:(cap||base).y,depth:base.depth,size,tall,selected,hovered,neighbor,match,
-        fade:clamp(1.25*camera.distance/base.depth,.28,1)});
+        fade:special?1:Math.max(.16,fogAt(camera,base.depth))});
     }
     return result;
   }
@@ -571,9 +634,9 @@ export class PlainTerrainView {
     }
     // Game names: selected, hovered, previewed, then the best known in view.
     const picked=markers.filter(marker=>marker.selected||marker.hovered||marker.node.id===map.neighborPreviewId||marker.match);
-    if(!map.selectedId&&!map.hovered)picked.push(...markers.filter(marker=>marker.tall&&marker.depth<camera.distance*1.3&&marker.node.popularity>.62).slice(0,12));
+    if(!map.selectedId&&!map.hovered)picked.push(...markers.filter(marker=>marker.tall&&marker.depth<camera.distance*1.6&&marker.node.popularity>.5).slice(0,24));
     ctx.font=`500 11px ${font}`;
-    const limit=map.width<520?4:11;
+    const limit=map.width<520?5:18;
     let placed=0;
     for(const marker of picked){
       if(placed>=limit)break;

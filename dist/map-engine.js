@@ -12,7 +12,7 @@ import {hasWaypoints,waypointCamera,drawWaypoints} from './theme-waypoints.js?v=
 import {RegisteredBackground} from './registered-background.js?v=3';
 import {getPointStyle,drawPointGlyph} from './point-style.js?v=7';
 import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=10';
-import {PlainTerrainView} from './plain-terrain-view.js?v=2';
+import {PlainTerrainView} from './plain-terrain-view.js?v=6';
 
 // Themes with a 3D view, and the view each one opens.
 export const PROJECTION_THEMES=Object.freeze({atlas:'atlas',plain:'plain'});
@@ -854,6 +854,7 @@ export class GameMap {
         dragged=false;
         // In Plain's 3D view, Shift or Alt turns a drag into an orbit.
         orbit=e.shiftKey||e.altKey;
+        if(this.projectionMode==='globe')this.atlasGlobe.grab?.();
         clearHover();
         c.style.cursor='grabbing';
       }
@@ -897,6 +898,8 @@ export class GameMap {
       pointers.delete(e.pointerId);
       if(pointers.size)return;
       c.style.cursor='grab';
+      // Plain's 3D view keeps a released drag gliding for a moment.
+      if(this.projectionMode==='globe'&&maySelect&&dragged&&this.atlasGlobe.release?.(this.reducedMotion))this.needsDraw=true;
       if(this.pointerMoving){
         this.pointerMoving=false;this.needsDraw=true;
         if(maySelect&&dragged)c.dispatchEvent?.(new Event('map-pan'));
