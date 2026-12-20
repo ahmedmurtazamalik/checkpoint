@@ -12,7 +12,7 @@ import {hasWaypoints,waypointCamera,drawWaypoints} from './theme-waypoints.js?v=
 import {RegisteredBackground} from './registered-background.js?v=3';
 import {getPointStyle,drawPointGlyph} from './point-style.js?v=7';
 import {AtlasGlobeView,projectionLabelOpacity} from './atlas-globe-view.js?v=10';
-import {PlainTerrainView} from './plain-terrain-view.js?v=6';
+import {PlainTerrainView} from './plain-terrain-view.js?v=10';
 
 // Themes with a 3D view, and the view each one opens.
 export const PROJECTION_THEMES=Object.freeze({atlas:'atlas',plain:'plain'});
@@ -1093,7 +1093,7 @@ export class GameMap {
         ctx.lineTo(r.category?clamp(anchor.x,rect.x,rect.x+width):x,r.category?clamp(anchor.y,rect.y,rect.y+height):y);ctx.stroke();
       }
       if(r.category){drawThemeLabelPlate(ctx,this.theme,x,y,width,height,this.palette);drawClassicLabelPlate(ctx,this.theme,x,y,width,height,this.palette);}
-      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?(CLASSIC_THEMES.includes(this.theme)||this.theme==='skyrim'||this.theme==='elden-ring'||this.theme==='tsushima'?this.palette.text:this.palette.clusters[r.i]):this.palette.text;
+      ctx.globalAlpha=lerp(r.category?.95:.98,r.category?.34:.58,detail);ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=this.palette.bg;ctx.fillStyle=r.category?(CLASSIC_THEMES.includes(this.theme)||this.theme==='skyrim'||this.theme==='elden-ring'||this.theme==='tsushima'?this.palette.text:this.palette.clusters[r.i]):this.theme==='plain'?this.palette.muted:this.palette.text;
       for(let i=0;i<lines.length;i++){const baseline=y+(i-(lines.length-1)/2)*lineHeight;ctx.strokeText(lines[i],x,baseline);ctx.fillText(lines[i],x,baseline);}
     }
     ctx.restore();

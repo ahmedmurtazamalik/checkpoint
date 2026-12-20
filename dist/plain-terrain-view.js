@@ -18,7 +18,8 @@ const OPEN_ZOOM_LIMIT=8;
 const OPEN_ZOOM_FLOOR=1.5;
 const EYE=2.4;
 const NEAR=.06;
-const PILLAR_LIMIT=1400;
+// Only the better-known games stand up; the rest stay as dots on the ground.
+const PILLAR_LIMIT=420,PILLAR_POPULARITY=.4;
 // Grid crossings glow a pale blue against the violet grid lines.
 const NODE_COLOR='#a8c4ff';
 const FOG_LEVELS=8;
@@ -76,8 +77,9 @@ export function terrainCamera({width,height,rect,tu,tv,yaw,pitch,zoom,amount=1})
   const heading=yaw*open,tilt=pitch*open;
   const cosYaw=Math.cos(heading),sinYaw=Math.sin(heading),cosPitch=Math.cos(tilt),sinPitch=Math.sin(tilt);
   const distance=EYE/zoom,focal=base*EYE;
-  // Keep the tallest pillar at most about a quarter of the eye height.
-  const lift=open*Math.min(1,1.67*distance);
+  // Keep the tallest pillar under about a third of the eye's height above the
+  // ground, so close in or low down they never tower across the screen.
+  const lift=open*Math.min(1,.35*distance*Math.cos(tilt)/pillarHeight(1));
   const cx=mix(fullX,rectX,open),cy=mix(fullY,rectY,open)+open*Math.min(70,height*.06);
   return {
     open,base,heading,tilt,cx,cy,distance,focal,zoom,tu,tv,lift,
@@ -403,8 +405,8 @@ export class PlainTerrainView {
     const {ctx}=this,{palette,width,height}=map;
     // Pick a grid step that lands near 90px at the focus point.
     let step=1/8;
-    while(step*camera.base*this.zoom>180&&step>1/256)step/=2;
-    while(step*camera.base*this.zoom<70&&step<1)step*=2;
+    while(step*camera.base*this.zoom>260&&step>1/256)step/=2;
+    while(step*camera.base*this.zoom<120&&step<1)step*=2;
     // The grid runs well past the catalog and fades out before its own edge.
     const reach=Math.min(56*step,Math.max(3,14/this.zoom));
     const fade=(u,v)=>clamp((reach-Math.hypot(u-this.tu,v-this.tv))/(reach*.4),0,1);
@@ -429,7 +431,7 @@ export class PlainTerrainView {
     ctx.lineWidth=1;ctx.strokeStyle=palette.grid;
     levels.forEach((segments,level)=>{
       if(!segments.length)return;
-      ctx.globalAlpha=level/(FOG_LEVELS-1);
+      ctx.globalAlpha=.6*level/(FOG_LEVELS-1);
       ctx.beginPath();
       for(const [a,b] of segments){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
       ctx.stroke();
@@ -447,41 +449,22 @@ export class PlainTerrainView {
       core.push([point.x,point.y,near?2:1.5,strength]);
     }
     for(const [x,y,size,strength] of glow){ctx.globalAlpha=.1*strength*camera.open;ctx.fillRect(x-size/2,y-size/2,size,size);}
-    for(const [x,y,size,strength] of core){ctx.globalAlpha=(.25+.6*camera.open)*strength;ctx.fillRect(x-size/2,y-size/2,size,size);}
+    for(const [x,y,size,strength] of core){ctx.globalAlpha=(.2+.45*camera.open)*strength;ctx.fillRect(x-size/2,y-size/2,size,size);}
     ctx.restore();
   }
 
+  // Each category is a faint outline on the ground; its name says the rest.
   drawFootprints(map,camera) {
     const {ctx}=this,{palette}=map;
-    const footprints=this.ensureFootprints(map);
     ctx.save();
     ctx.lineWidth=1;
-    for(const {region,hull,height} of footprints){
-      const color=palette.clusters[region.i]||palette.accent;
-      ctx.strokeStyle=color;ctx.fillStyle=color;
-      // Floor, faintly filled.
-      const floor=hull.map(point=>camera.project(point.u,point.v,0));
-      if(floor.every(Boolean)){
-        ctx.globalAlpha=.05*camera.open;ctx.beginPath();
-        floor.forEach((point,index)=>index?ctx.lineTo(point.x,point.y):ctx.moveTo(point.x,point.y));
-        ctx.closePath();ctx.fill();
-      }
-      ctx.globalAlpha=.42;ctx.beginPath();
+    for(const {region,hull} of this.ensureFootprints(map)){
+      ctx.strokeStyle=palette.clusters[region.i]||palette.accent;
+      ctx.globalAlpha=.2;ctx.beginPath();
       for(let i=0;i<hull.length;i++){
         const a=hull[i],b=hull[(i+1)%hull.length];
-        const base=projectSegment(camera,{u:a.u,v:a.v,h:0},{u:b.u,v:b.v,h:0});
-        if(base){ctx.moveTo(base[0].x,base[0].y);ctx.lineTo(base[1].x,base[1].y);}
-      }
-      ctx.stroke();
-      if(camera.open<.05)continue;
-      // Roof and corner posts make each category read as a wireframe block.
-      ctx.globalAlpha=.26*camera.open;ctx.beginPath();
-      for(let i=0;i<hull.length;i++){
-        const a=hull[i],b=hull[(i+1)%hull.length];
-        const roof=projectSegment(camera,{u:a.u,v:a.v,h:height},{u:b.u,v:b.v,h:height});
-        if(roof){ctx.moveTo(roof[0].x,roof[0].y);ctx.lineTo(roof[1].x,roof[1].y);}
-        const post=projectSegment(camera,{u:a.u,v:a.v,h:0},{u:a.u,v:a.v,h:height});
-        if(post){ctx.moveTo(post[0].x,post[0].y);ctx.lineTo(post[1].x,post[1].y);}
+        const edge=projectSegment(camera,{u:a.u,v:a.v,h:0},{u:b.u,v:b.v,h:0});
+        if(edge){ctx.moveTo(edge[0].x,edge[0].y);ctx.lineTo(edge[1].x,edge[1].y);}
       }
       ctx.stroke();
     }
@@ -490,7 +473,7 @@ export class PlainTerrainView {
 
   projectMarkers(map,camera) {
     const {width,height,layoutProgress,layoutAnimating}=map;
-    const density=width<520?4:3.5;
+    const density=width<520?6:5.5;
     const columns=Math.ceil(width/density)+1;
     const cells=new Uint8Array(columns*(Math.ceil(height/density)+1));
     const neighbors=new Set(map.neighborIds||[]);
@@ -498,6 +481,8 @@ export class PlainTerrainView {
     const blend=this.origins&&layoutAnimating?layoutProgress:1;
     const result=[];
     let pillars=0;
+    // Fewer pillars on smaller screens, so a phone is no more crowded than a desktop.
+    const pillarLimit=Math.round(PILLAR_LIMIT*clamp(width*height/(1440*900),.28,1));
     for(const node of this.order){
       if(!node.visible)continue;
       const selected=node.id===map.selectedId,hovered=node.id===map.hovered?.id;
@@ -511,7 +496,7 @@ export class PlainTerrainView {
       if(!special&&cells[cell])continue;
       cells[cell]=1;
       const nearness=clamp(camera.distance/base.depth,.25,3);
-      const tall=special||(pillars<PILLAR_LIMIT&&node.popularity>=.22);
+      const tall=special||(pillars<pillarLimit&&node.popularity>=PILLAR_POPULARITY);
       if(tall&&!special)pillars++;
       const capHeight=tall?pillarHeight(node.popularity)*(selected?1.35:1):0;
       const cap=tall?camera.project(u,v,capHeight):base;
@@ -551,8 +536,17 @@ export class PlainTerrainView {
       ctx.stroke();
       ctx.globalAlpha=alpha;ctx.beginPath();
       for(const marker of items){
-        const s=marker.tall?marker.size:marker.size*.8;
+        if(!marker.tall)continue;
+        const s=marker.size;
         ctx.rect(Math.round(marker.x-s/2),Math.round(marker.top-s/2),s,s);
+      }
+      ctx.fill();
+      // Games that stay on the ground are quiet dots.
+      ctx.globalAlpha=alpha*.5;ctx.beginPath();
+      for(const marker of items){
+        if(marker.tall)continue;
+        const s=Math.max(1,Math.round(marker.size*.55));
+        ctx.rect(Math.round(marker.x-s/2),Math.round(marker.y-s/2),s,s);
       }
       ctx.fill();
     }
@@ -621,22 +615,26 @@ export class PlainTerrainView {
     ctx.textBaseline='middle';ctx.textAlign='left';
     // Category names sit on the roof of each block.
     ctx.font=`600 12px ${font}`;
-    for(const {region,anchor,height} of this.ensureFootprints(map)){
-      const point=camera.project(anchor.u,anchor.v,height);
+    if('letterSpacing' in ctx)ctx.letterSpacing='1.5px';
+    for(const {region,anchor} of this.ensureFootprints(map)){
+      const point=camera.project(anchor.u,anchor.v,.02);
       if(!point)continue;
       const label=region.label.toUpperCase(),width=ctx.measureText(label).width+10,boxHeight=18;
       const x=point.x-width/2,y=point.y-boxHeight/2;
-      if(x<rect.left||x+width>rect.right||y<Math.max(rect.top+100,this.hintBottom(map)+60)||y+boxHeight>rect.bottom)continue;
+      if(x<rect.left||x+width>rect.right||y<this.labelTop(map,rect)||y+boxHeight>rect.bottom)continue;
       if(occupied.some(other=>x<other.x+other.width+4&&x+width+4>other.x&&y<other.y+other.height+3&&y+boxHeight+3>other.y))continue;
       occupied.push({x,y,width,height:boxHeight});
-      ctx.globalAlpha=.85*opacity;ctx.fillStyle=palette.bg;ctx.fillRect(x,y,width,boxHeight);
+      ctx.globalAlpha=.95*opacity;
+      // A dark halo keeps the name readable where pillars pass behind it.
+      ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=palette.bg;ctx.strokeText(label,x+5,y+boxHeight/2+.5);
       ctx.fillStyle=palette.clusters[region.i]||palette.text;ctx.fillText(label,x+5,y+boxHeight/2+.5);
     }
     // Game names: selected, hovered, previewed, then the best known in view.
     const picked=markers.filter(marker=>marker.selected||marker.hovered||marker.node.id===map.neighborPreviewId||marker.match);
-    if(!map.selectedId&&!map.hovered)picked.push(...markers.filter(marker=>marker.tall&&marker.depth<camera.distance*1.6&&marker.node.popularity>.5).slice(0,24));
+    if(!map.selectedId&&!map.hovered)picked.push(...markers.filter(marker=>marker.tall&&marker.depth<camera.distance*1.4&&marker.node.popularity>.6).slice(0,12));
+    if('letterSpacing' in ctx)ctx.letterSpacing='0px';
     ctx.font=`500 11px ${font}`;
-    const limit=map.width<520?5:18;
+    const limit=map.width<520?3:8;
     let placed=0;
     for(const marker of picked){
       if(placed>=limit)break;
@@ -645,7 +643,7 @@ export class PlainTerrainView {
       const width=ctx.measureText(label).width+12,boxHeight=19;
       const x=clamp(marker.x-width/2,rect.left+4,Math.max(rect.left+4,rect.right-width-4));
       const y=marker.top-boxHeight-(marker.selected?16:9);
-      if(y<Math.max(rect.top+100,this.hintBottom(map)+60)||y+boxHeight>rect.bottom)continue;
+      if(y<this.labelTop(map,rect)||y+boxHeight>rect.bottom)continue;
       if(occupied.some(other=>x<other.x+other.width+4&&x+width+4>other.x&&y<other.y+other.height+3&&y+boxHeight+3>other.y))continue;
       occupied.push({x,y,width,height:boxHeight});
       placed++;
@@ -676,6 +674,16 @@ export class PlainTerrainView {
     return bottom;
   }
 
+  // The compass hangs just under the header, or under the hint if that is up top.
+  compassTop(map,rect) {
+    return Math.max(rect.top-16,this.hintBottom(map)+10);
+  }
+
+  // Labels stay clear of the compass and its readouts.
+  labelTop(map,rect) {
+    return this.compassTop(map,rect)+58;
+  }
+
   drawCompass(map,camera,rect) {
     const opacity=smooth(clamp((camera.open-.4)/.6,0,1));
     if(!opacity)return;
@@ -683,7 +691,7 @@ export class PlainTerrainView {
     const font=map.fontUI||'monospace';
     const width=Math.min(520,rect.right-rect.left-40),height=24;
     if(width<160)return;
-    const left=(rect.left+rect.right)/2-width/2,top=Math.max(rect.top+46,this.hintBottom(map)+10);
+    const left=(rect.left+rect.right)/2-width/2,top=this.compassTop(map,rect);
     const heading=((-this.yaw*180/Math.PI)%360+360)%360;
     const pixelsPerDegree=width/150;
     ctx.save();

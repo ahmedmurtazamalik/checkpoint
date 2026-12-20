@@ -3,7 +3,7 @@
    decoration. No gradients, shadows, blur or rounded corners. */
 body[data-theme=plain]{
   --panel-radius:0px;
-  --map-bg:#000;--map-grid:#2c2a5c;--map-text:#fff;--map-muted:#6f6f6f;
+  --map-bg:#000;--map-grid:#2c2a5c;--map-text:#fff;--map-muted:#8c8c8c;
   --map-accent:#8ff0c8;--map-selection:#8ff0c8;--map-link:#8ff0c8;
   --map-cluster-0:#ff6f4f;--map-cluster-1:#9a86ff;--map-cluster-2:#ffd35c;--map-cluster-3:#53dcae;
   --map-cluster-4:#5fb6ff;--map-cluster-5:#c3d873;--map-cluster-6:#ff86c8;--map-cluster-7:#bdbdbd;
@@ -97,6 +97,10 @@ body[data-theme=plain] .text-button:hover{color:var(--accent)}
   body[data-theme=plain] .map-navigation{left:var(--plain-inset);bottom:30px}
   body[data-theme=plain] .map-status{left:var(--plain-inset);bottom:8px}
   body[data-theme=plain] .map-intro{left:var(--plain-inset);top:96px}
+  /* The top of the map stays clear: the hint sits at the bottom, centred. */
+  body[data-theme=plain] #layout-status{top:auto;bottom:36px;left:auto;right:var(--plain-inset);transform:none;background:transparent;border:0;padding:0}
+  body[data-theme=plain]:has(#detail-panel:not([hidden])) #layout-status:not(.is-busy){visibility:hidden}
+  body[data-theme=plain] .brand-divider,body[data-theme=plain] .brand-descriptor{display:none}
   body[data-theme=plain]:has(#refine-panel:not([hidden])) .map-intro{visibility:hidden}
 }
 body[data-theme=plain] .floating-panel{animation:plain-panel-enter .6s cubic-bezier(.2,.8,.2,1) both}
