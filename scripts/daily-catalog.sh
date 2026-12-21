@@ -48,6 +48,13 @@ case "${1:-}" in
     python3 scripts/discover-releases.py --mode daily --pages 4 --limit 100
     # Continuation cursors make the historical import bounded and resumable.
     python3 scripts/discover-releases.py --mode backfill --from-date 2025-06-01 --pages 40 --limit 120
+    ;;
+  prepare)
+    # A catalog merge reuses the queue without advancing the scan cursors.
+    if [[ ! -s "$state/queue.json" ]]; then
+      echo '::error::Missing discovery queue. Run daily discovery on main first.'
+      exit 1
+    fi
     python3 scripts/release_catalog.py prepare --limit 80
     python3 scripts/release_catalog.py report --previous "$state/previous.json" --output "$state/updates.json"
     python3 scripts/weekly_handoff.py stamp
@@ -82,5 +89,5 @@ PY
       commit-tree "$tree" "${parents[@]}" -m "Publish daily Checkpoint report $GITHUB_RUN_ID")
     git push origin "$commit:refs/heads/$branch"
     ;;
-  *) echo 'Usage: bash scripts/daily-catalog.sh restore|collect|publish' >&2; exit 2 ;;
+  *) echo 'Usage: bash scripts/daily-catalog.sh restore|collect|prepare|publish' >&2; exit 2 ;;
 esac
