@@ -34,7 +34,7 @@ class Clock(datetime):
         return cls(2026, 12, 15, 21, tzinfo=timezone.utc).astimezone(tz)
 
 
-def steam(number=2, *, name=None, released="2026-12-14", status="ready", positive=40, negative=10):
+def steam(number=2, *, name=None, released="2026-12-14", status="ready", positive=190, negative=10):
     key, title = f"steam-{number}", name or f"Gardens {number}"
     source = f"https://store.steampowered.com/app/{number}/?l=english&cc=us"
     reviews = f"https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?appid={number}"
@@ -170,6 +170,22 @@ class ReleaseCatalogTests(unittest.TestCase):
                 self.assertEqual(release.candidates(queue(row), [linked], TODAY, {}), [])
         duplicate = steam(3, name="Gardens: 2")
         self.assertEqual(len(release.candidates(queue(item, duplicate), self.games, TODAY, {})), 1)
+
+    def test_quality_edition_and_weekly_caps(self):
+        rows = [steam(2, positive=140, negative=60), steam(3, positive=139, negative=61),
+                steam(4, positive=189), steam(5, name="Demo"), steam(6, name="Ice: Prologue"),
+                steam(7, name="Gardens 1 Deluxe Edition")]
+        self.assertEqual(release.candidates(queue(*rows), self.games, TODAY, {}), rows[:1])
+        regular = [steam(i) for i in range(10, 40)]
+        indie = [steam(i, positive=90, negative=10) for i in range(40, 50)]
+        for row in indie:
+            row["game"]["genres"] = ["Indie"]
+        ready = release.candidates(queue(*regular, *indie), self.games, TODAY, {})
+        chosen = release.weekly_rows(ready, self.games, TODAY, 80)
+        self.assertEqual(len(chosen), 20)
+        self.assertEqual(sum(bool(r.get("editorial")) for r in chosen), 5)
+        self.assertEqual(len(release.weekly_rows(ready, [{"addedOn":str(TODAY)}]*19, TODAY, 20)), 1)
+        self.assertEqual(release.weekly_rows(ready, [{"addedOn":str(TODAY)}]*20, TODAY, 20), [])
 
     def test_console_review_requires_the_exact_record_and_independent_evidence(self):
         item = console()

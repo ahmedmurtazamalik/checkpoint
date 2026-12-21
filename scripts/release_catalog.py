@@ -1,4 +1,4 @@
-"""Prepare, review and apply daily discovery data without replacing the pinned catalog."""
+"""Prepare, review and apply weekly discovery data without replacing the pinned catalog."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,11 @@ DATA = ROOT / "dist/data"
 STATE = ROOT / ".cache/releases"
 LEDGER = ROOT / "scripts/catalog-releases.json"
 TZ = ZoneInfo("Asia/Karachi")
-MIN_REVIEWS = 50
+MIN_REVIEWS = 50  # Historical ledger, refreshes and editorial shortlist.
+WEEKLY_LIMIT = 20
+EDITORIAL_LIMIT = 5
+EXCLUDED = re.compile(r"\b(?:demo|prologue|playtest|soundtrack|benchmark|dedicated server|test server|sdk)\b", re.I)
+EDITION = re.compile(r"\b(?:(?:deluxe|ultimate|complete|definitive|standard|gold|collector['’]?s|special|game of the year) edition|goty)\W*$", re.I)
 
 
 def read(path, default=None):
@@ -56,13 +60,24 @@ def safe_url(url):
 
 
 def title_key(text):
-    return re.sub(r"[\W_]+", "", text.casefold())
+    return re.sub(r"[\W_]+", "", EDITION.sub("", text).casefold())
 
 
 def valid_reviews(game):
     p, n = game.get("positive"), game.get("negative")
     return (type(p) is int and type(n) is int and min(p, n) >= 0 and
             p + n == game.get("reviewCount") and p + n >= MIN_REVIEWS)
+
+
+def steam_tier(game):
+    """Keep the low review floor for older ledger entries, not new admissions."""
+    if not valid_reviews(game) or game["positive"] * 100 < game["reviewCount"] * 70:
+        return None
+    if game["reviewCount"] >= 200:
+        return "standard"
+    if "Indie" in game.get("genres", []) and game["positive"] * 100 >= game["reviewCount"] * 90:
+        return "editorial"
+    return None
 
 
 def candidates(queue, games, today, approvals):
@@ -83,6 +98,8 @@ def candidates(queue, games, today, approvals):
             continue
         if not row.get("name") or row["name"] != game.get("name") or title_key(row["name"]) in names:
             continue
+        if EXCLUDED.search(row["name"]) or not title_key(row["name"]):
+            continue
         if not game.get("description") or not game.get("tags") or not game.get("platforms"):
             continue
         if not safe_url(row.get("sourceUrl")) or not row.get("releaseDate"):
@@ -90,8 +107,11 @@ def candidates(queue, games, today, approvals):
         if date.fromisoformat(row["releaseDate"]) > today or game.get("year") != int(row["releaseDate"][:4]):
             continue
         if key.startswith("steam-"):
-            if row["status"] != "ready" or key != f"steam-{game.get('steamId')}" or not valid_reviews(game):
+            tier = steam_tier(game)
+            if not safe_url(game.get("cover")) or row["status"] != "ready" or key != f"steam-{game.get('steamId')}" or not tier:
                 continue
+            if tier == "editorial":
+                row = dict(row, editorial=True)
             if not re.match(r"^https://store\.steampowered\.com/app/" + str(game["steamId"]) + r"(?:/|$)", row["sourceUrl"]):
                 continue
         elif key.startswith("igdb-"):
@@ -102,7 +122,7 @@ def candidates(queue, games, today, approvals):
                     proof.get("sha256") != hashlib.sha256(encode(game)).hexdigest() or
                     not safe_url(proof.get("evidence")) or urlsplit(proof["evidence"]).hostname.endswith("igdb.com")):
                 continue
-            row = dict(row, independentReview=proof)
+            row = dict(row, independentReview=proof, editorial=True)
         else:
             continue
         names.add(title_key(game["name"]))
@@ -110,14 +130,36 @@ def candidates(queue, games, today, approvals):
     # Keep older qualified games moving while reserving space for recent launches.
     result.sort(key=lambda entry: (entry.get("firstSeen", ""), entry["id"]))
     recent = sorted(result, key=lambda entry: (entry["releaseDate"], entry["game"].get("reviewCount") or 0), reverse=True)
-    return list({item["id"]: item for pair in zip(recent, result) for item in pair}.values())
+    ranked = list({item["id"]: item for pair in zip(recent, result) for item in pair}.values())
+    standard = [r for r in ranked if not r.get("editorial")]
+    special = [r for r in ranked if r.get("editorial")][:EDITORIAL_LIMIT]
+    split = max(0, WEEKLY_LIMIT - len(special))
+    return standard[:split] + special + standard[split:]
+
+
+def weekly_rows(ready, games, today, limit):
+    # Reruns and manual refreshes share the same Monday-to-Sunday budget.
+    week = today.isocalendar()[:2]
+    added = [g for g in games if g.get("addedOn") and date.fromisoformat(g["addedOn"]).isocalendar()[:2] == week]
+    used = sum(not g.get("steamId") or (g.get("reviewCount") or 0) < 200 for g in added)
+    selected = []
+    for row in ready:
+        if len(selected) >= min(limit, WEEKLY_LIMIT - len(added)):
+            break
+        if row.get("editorial"):
+            if used >= EDITORIAL_LIMIT:
+                continue
+            used += 1
+        selected.append(row)
+    return selected
 
 
 def author_input(row):
     game = row["game"]
     source = row["sourceUrl"]
     return {key: game.get(key) for key in ("id", "name", "year", "steamId", "genres", "tags", "developer")} | {
-        "canonicalDescription": game["description"],
+        "editorial": bool(row.get("editorial")), "reviewCount": game.get("reviewCount"),
+        "rating": game.get("rating"), "canonicalDescription": game["description"],
         "sourceDescriptionSha256": digest(game["description"]),
         "sourceText": f"[Store or catalog description; {source}]\n{game['description']}",
         "sourceUrls": [source], "needsResearch": False,
@@ -218,7 +260,22 @@ def apply_release(rows, queue, games, summaries, today, state):
     catalog_bytes = encode(games)
     compressed = gzip.compress(catalog_bytes, compresslevel=9, mtime=0)
     if len(compressed) >= 32 * 1024**2:
-        raise ValueError("Split the compressed catalog before reaching the source host object limit")
+        raise ValueError("Split the compressed catalog before reaching the source size budget")
+    if not additions:
+        # Review totals cannot affect text vectors or map positions. Only
+        # rebind a verified previous catalog after comparing every other field.
+        embeddings = DATA / "similarity-embeddings.json"
+        if embeddings.exists():
+            descriptor = read(embeddings)
+            original = gzip.decompress((DATA / "games.json.gz").read_bytes())
+            def fixed(game):
+                return {k: v for k, v in game.items() if k not in
+                        {"positive", "negative", "rating", "reviewCount", "popularity"}}
+            if (descriptor["catalogSha256"] != hashlib.sha256(original).hexdigest() or
+                    list(map(fixed, json.loads(original))) != list(map(fixed, games))):
+                raise ValueError("Unexpected catalog change during review refresh")
+            descriptor["catalogSha256"] = hashlib.sha256(catalog_bytes).hexdigest()
+            write(embeddings, encode(descriptor, True))
     if prose:
         subprocess.run(["node", "scripts/append-release-summaries.mjs"], cwd=ROOT, check=True,
                        input=encode({"games": [row["game"] for row in additions], "summaries": prose}))
@@ -253,7 +310,7 @@ def report(queue, games, ready, today, previous, sha, limit=12):
                       and r["releaseDate"] <= date_key),
                      key=lambda r: r.get("firstSeen", ""), reverse=True)
     added = [{"name": game["name"], "id": game["id"]} for game in games if game.get("addedOn") == date_key]
-    upcoming = [r for r in ready[:80] if r["id"] not in known]
+    upcoming = [r for r in ready[:WEEKLY_LIMIT] if r["id"] not in known]
     # Lead with fresh, widely reviewed arrivals. Selection itself retains the
     # queue's balance between recent launches and older waiting games.
     prior = next((history[k] for k in sorted(history, reverse=True) if k < date_key), {})
@@ -292,7 +349,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["prepare", "apply", "report"])
     parser.add_argument("--state", type=Path, default=STATE)
-    parser.add_argument("--limit", type=int, default=80)
+    parser.add_argument("--limit", type=int, default=WEEKLY_LIMIT)
     parser.add_argument("--output", type=Path, default=ROOT / "dist/updates.json")
     parser.add_argument("--previous", type=Path)
     args = parser.parse_args()
@@ -308,15 +365,14 @@ def main():
     games = read(DATA / "games.json.gz")
     ready = candidates(queue, games, today, read(ROOT / "scripts/release-approvals.json", {}))
     if args.action == "prepare":
-        rows = [author_input(r) for r in ready[:args.limit]]
+        rows = [author_input(r) for r in weekly_rows(ready, games, today, args.limit)]
         write(args.state / "input.jsonl", b"".join(map(encode, rows)))
         print(f"{len(rows)} selected from {len(ready)} eligible candidates")
     elif args.action == "apply":
-        print(json.dumps(apply_release(ready[:args.limit], queue, games, args.state / "summaries.jsonl", today, args.state)))
+        print(json.dumps(apply_release(weekly_rows(ready, games, today, args.limit), queue, games, args.state / "summaries.jsonl", today, args.state)))
     else:
         previous = read(args.previous or args.output, {"days": []})
-        # If an approved PR was merged on a later day, keep its new map
-        # links alongside the daily reports published during review.
+        # Preserve previously published map links alongside discovery history.
         bundled = ROOT / "dist/updates.json"
         if args.previous and bundled.exists():
             previous["days"].extend(day for day in read(bundled)["days"] if day.get("added"))

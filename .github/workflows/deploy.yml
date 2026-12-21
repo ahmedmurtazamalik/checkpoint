@@ -1,6 +1,9 @@
 name: Deploy Checkpoint
 
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 13 1 * *'
   push:
     branches: [main]
     # Apply the same exclusions to the PR and its separate merge commit.
@@ -14,6 +17,11 @@ on:
       - 'scripts/*.md'
       - 'server/README.md'
       - 'scripts/catalog_ci.py'
+      - 'scripts/catalog_snapshot.py'
+      - 'scripts/rebuild-release.sh'
+      - 'scripts/check-catalog.mjs'
+      - 'scripts/site-checks.sh'
+      - 'scripts/release-approvals.json'
       - 'scripts/daily-catalog.sh'
       - 'scripts/discover-releases.py'
       - 'scripts/release_catalog.py'
@@ -25,119 +33,49 @@ on:
 permissions:
   contents: read
 
+# A site push must build against the same catalog it will publish.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('check-pr-{0}', github.event.number) || 'checkpoint-production' }}
+  queue: max
+
 jobs:
   check:
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-    outputs:
-      site_id: ${{ steps.site.outputs.artifact-id }}
-      run_id: ${{ steps.release.outputs.run_id }}
-      attempt: ${{ steps.release.outputs.attempt }}
-      head: ${{ steps.release.outputs.head }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # Compare the full push, including merges and multi-commit pushes.
-          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+          fetch-depth: 0
+      - name: Select checks for the changed files
+        id: scope
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/catalog_ci.py select
+      - name: Restore the current catalog
+        if: >-
+          github.event_name != 'pull_request' || steps.scope.outputs.checks == 'full' ||
+          contains(steps.scope.outputs.checks, 'map') || contains(steps.scope.outputs.checks, 'ranking') ||
+          contains(steps.scope.outputs.checks, 'search')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/catalog_snapshot.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
       - uses: actions/setup-python@v7
+        if: steps.scope.outputs.checks == 'full'
         with:
           python-version: '3.12'
-      - name: Identify catalog releases
-        if: >-
-          github.event_name == 'push' ||
-          (github.event.pull_request.head.repo.full_name == github.repository &&
-           startsWith(github.head_ref, 'catalog/release-'))
-        id: release
+      - name: Package the site and run selected checks
+        env:
+          CHECKS: ${{ steps.scope.outputs.checks }}
+        run: bash scripts/site-checks.sh
+      - name: Verify preview and publish
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-        run: python3 scripts/catalog_ci.py select
-      - name: Download the tested release for the proposed merge
-        if: github.event_name == 'pull_request' && steps.release.outputs.run_id
-        uses: actions/download-artifact@v8
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.release.outputs.run_id }}
-          name: catalog-${{ steps.release.outputs.attempt }}
-          path: .cache/catalog-artifact/
-      - name: Verify the preview, PR head, merge tree and tested files
-        if: github.event_name == 'pull_request' && steps.release.outputs.run_id
-        env:
-          RELEASE_HEAD: ${{ steps.release.outputs.head }}
-        run: python3 scripts/catalog_ci.py verify
-      - uses: actions/setup-node@v7
-        if: ${{ !steps.release.outputs.run_id }}
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - name: Build and test the production site
-        if: ${{ !steps.release.outputs.run_id }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng
-          python3 -m venv .venv
-          .venv/bin/python -m pip install -r scripts/layout-requirements.txt -r scripts/description-requirements.txt
-          npm run build:production
-          npm run check
-          PATH="$PWD/.venv/bin:$PATH" npm test
-      - name: Save the tested site
-        if: ${{ !steps.release.outputs.run_id }}
-        id: site
-        uses: actions/upload-artifact@v7
-        with:
-          name: checkpoint-site-${{ github.run_attempt }}
-          path: dist/client/
-          if-no-files-found: error
-          retention-days: 2
-
-  deploy:
-    needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: read
-      actions: read
-    concurrency:
-      group: checkpoint-production
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - name: Download the tested site for this push
-        if: needs.check.outputs.site_id
-        uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ needs.check.outputs.site_id }}
-          merge-multiple: true
-          path: dist/client/
-      - name: Download the approved weekly preview
-        if: needs.check.outputs.run_id
-        uses: actions/download-artifact@v8
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.check.outputs.run_id }}
-          name: catalog-${{ needs.check.outputs.attempt }}
-          path: .cache/catalog-artifact/
-      - name: Verify the preview and publish to findmynextgame.app
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_HEAD: ${{ needs.check.outputs.head }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [[ -n "$RELEASE_HEAD" ]]; then
-            python3 scripts/catalog_ci.py publish
-          else
-            python3 scripts/catalog_ci.py site
-          fi
-          echo "[Live Checkpoint site](https://findmynextgame.app/) verified for \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/catalog_ci.py site

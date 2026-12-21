@@ -185,7 +185,7 @@ data. The OCR tests skip if `pdftoppm` or `tesseract` is missing.
 | Change how games match or move | [Scoring and layout](scripts/LAYOUT.md) · [Evaluation](scripts/LAYOUT.md#evaluation) |
 | Work on a theme | [Map backgrounds](scripts/LAYOUT.md#theme-backgrounds) · [Fonts](dist/fonts/README.md) |
 | Inspect the files or query the local API | [Browser runtime and reference API](server/README.md) |
-| Understand [Updates](https://findmynextgame.app/#updates) or review new games | [Daily scans and weekly releases](docs/CATALOG_UPDATES.md) |
+| Understand [Updates](https://findmynextgame.app/#updates) or review new games | [Weekly discovery and automatic publication](docs/CATALOG_UPDATES.md) |
 | Preview or publish the site | [Deployment](docs/DEPLOYMENT.md) |
 | Trace the early commits | [Development history](docs/HISTORY.md) |
 

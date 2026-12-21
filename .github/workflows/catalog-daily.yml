@@ -1,28 +1,23 @@
-name: Daily Checkpoint report
+name: Weekly Checkpoint discovery
 on:
   schedule:
-    # 04:00 in Karachi, including Mondays before the 10:00 local handoff.
-    - cron: '0 23 * * *'
+    # 02:17 Monday in Karachi before the 10:00 local handoff.
+    - cron: '17 21 * * 0'
   workflow_dispatch:
     inputs:
       reseed:
         type: boolean
         default: false
         description: Start a new scan if the previous discovery artifact expired
-  push:
-    branches: [main]
-    paths:
-      - 'dist/data/games.json.gz'
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: checkpoint-daily
-  cancel-in-progress: false
+  group: checkpoint-production
+  queue: max
 jobs:
   discover:
-    name: ${{ github.event_name == 'push' && 'Refresh catalog report' || 'Discover games' }}
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -36,7 +31,6 @@ jobs:
           RESEED: ${{ inputs.reseed }}
         run: bash scripts/daily-catalog.sh restore
       - name: Check launches and continue the historical scan
-        if: github.event_name != 'push'
         env:
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
@@ -54,36 +48,7 @@ jobs:
             .cache/releases/batch-meta.json
             .cache/releases/previous.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 21
           compression-level: 9
       - name: Publish only the public report and batch reference
         run: bash scripts/daily-catalog.sh publish
-  audit:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'schedule'
-    permissions:
-      contents: read
-    steps:
-      - id: quarter
-        run: |
-          case "$(TZ=Asia/Karachi date +%m%d)" in
-            0101|0401|0701|1001) echo "due=true" >> "$GITHUB_OUTPUT";;
-          esac
-      - if: steps.quarter.outputs.due == 'true'
-        uses: actions/checkout@v7
-      - if: steps.quarter.outputs.due == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - if: steps.quarter.outputs.due == 'true'
-        name: Audit ranking, duplicate editions and map geometry
-        run: |
-          npm run build:production
-          npm run test:map
-          node scripts/evaluate-similarity.mjs --lists --out quarterly.txt
-      - if: steps.quarter.outputs.due == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: quarterly-evaluation
-          path: quarterly.txt
-          retention-days: 90

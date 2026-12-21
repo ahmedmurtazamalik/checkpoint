@@ -26,7 +26,7 @@ def details(appid=123):
     return dict(steam_appid=appid, name='Orbit', type='game', platforms={'windows': True},
                 release_date=dict(coming_soon=False, date='Dec 13, 2026'),
                 about_the_game='Explore <b>worlds</b> &amp; moons.',
-                genres=[dict(description='Early Access')], developers=['Fixture'],
+                genres=[dict(description='Early Access'), dict(description='Indie')], developers=['Fixture'],
                 header_image='https://fixture.steamstatic.com/cover.jpg')
 
 
@@ -65,7 +65,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_recheck_after_release_date_or_minimum(self):
         for fields, expected in [
-            ({'type': 'dlc'}, 'excluded'), ({'name': 'Orbit Demo'}, 'excluded'),
+            ({'type': 'dlc'}, 'excluded'), ({'name': 'Orbit Demo'}, 'excluded'), ({'name': 'Orbit: Prologue'}, 'excluded'),
             ({'steam_appid': 999}, 'held'),
             ({'release_date': dict(coming_soon=False, date='Dec 19, 2026')}, 'upcoming'),
             ({'release_date': dict(coming_soon=True, date='Dec 10, 2026')}, 'upcoming'),
