@@ -10,12 +10,13 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from urllib.parse import urlsplit
 
-from release_catalog import DATA, ROOT, STATE, TZ, digest, encode, read, write
+from release_catalog import DATA, ROOT, STATE, TZ, WEEKLY_LIMIT, digest, encode, read, write
 
 REPO = "ahmedmurtazamalik/checkpoint"
 LOCAL = ROOT / ".cache/weekly"
-MAX_BATCH = 80
+MAX_BATCH = WEEKLY_LIMIT
 
 
 def lines(path):
@@ -23,7 +24,9 @@ def lines(path):
 
 
 def metadata(state, run_id, attempt):
+    queue = read(state / "queue.json", {"entries": {}})
     return {
+        "hasRefresh": any(row["status"] == "refresh" for row in queue["entries"].values()),
         "run_id": str(run_id), "attempt": str(attempt),
         "date": str(datetime.now(TZ).date()),
         "catalogSha256": read(DATA / "similarity-embeddings.json")["catalogSha256"],
@@ -38,6 +41,7 @@ def validate(state, run_id, attempt, check_catalog=True):
     expected = metadata(state, run_id, attempt)
     if not check_catalog:
         expected["catalogSha256"] = meta["catalogSha256"]
+        expected["hasRefresh"] = meta["hasRefresh"]
     if meta != expected:
         raise ValueError("The discovery batch is stale or changed. Fetch today’s successful run.")
     if check_catalog:
@@ -63,6 +67,8 @@ def validate_records(state, draft):
                 item.get("name") != evidence["name"] or item.get("status") != "complete" or
                 evidence["sourceUrls"][0] not in item["sources"]):
             raise ValueError("Summary must match the supplied name, source and fingerprint for " + key)
+        if evidence.get("editorial") and len({urlsplit(url).hostname for url in item["sources"]}) < 2:
+            raise ValueError("Editorial picks require an independent source for " + key)
         records.append({k: item[k] for k in ("id", "name", "status", "sourceDescriptionSha256",
                                             "sources", "discoveryDescription", "authoredAt")} |
                        {"generation": {"provider": "codex-agent", "method": "weekly-source-review",
@@ -155,8 +161,12 @@ def main():
         directory = LOCAL / f"{run_id}-{attempt}"
         validate(directory, run_id, attempt, check_catalog=False)
         payload = pack(directory)
-        print(f"Validated {len(unpack(directory, payload))} summaries for discovery run {run_id}")
+        accepted = unpack(directory, payload)
+        print(f"Validated {len(accepted)} summaries for discovery run {run_id}")
         if args.action == "submit":
+            if not accepted and not meta["hasRefresh"]:
+                print("No additions or review updates. No workflow dispatched.")
+                return
             if (directory / "submitted.json").exists():
                 raise ValueError("This run has already been submitted")
             subprocess.run(["gh", "workflow", "run", "catalog-release.yml", "--repo", REPO, "--ref", "main", "--json"],

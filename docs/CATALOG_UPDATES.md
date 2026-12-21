@@ -1,7 +1,7 @@
 # Catalog updates
 
 A game can show up in [Updates](https://findmynextgame.app/#updates) days
-before you can find it on the map. A daily scan tracks releases. A weekly
+before you can find it on the map. Each Monday a scan tracks releases. A local
 review checks what each game is like, adds its summary and places it on the
 map. The last 30 reports are available in **Updates**.
 
@@ -65,56 +65,54 @@ npm run releases:validate
 ```
 
 Fix rejected records and validate again. Check that the accepted count
-matches the games you finished. Resolve any pending catalog release before
-you send a new batch.
+matches the games you finished. Hold uncertain candidates even if that leaves
+empty slots. An editorial pick needs a second source confirming the exact
+game and a distinctive gameplay feature.
 
 ```sh
 npm run releases:submit
 ```
 
-This starts [Prepare catalog release](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/catalog-release.yml)
+When there are changes, this starts [Publish weekly catalog](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/catalog-release.yml)
 on `main`. Share the run link and the accepted and deferred counts. The
 [handoff script](../scripts/weekly_handoff.py) sends the run reference,
 completed game IDs, summaries, source URLs and timestamps. Actions restores
-the original names and fingerprints from the daily files and validates the
+the original names and fingerprints from the discovery files and validates the
 summaries again. Keep logins, Codex profiles, transcripts and API keys local.
 
 ## Configuration and publication
 
-For ordinary site changes, the owner can [push straight to `main`](DEPLOYMENT.md).
-The weekly workflow has an extra review step because the release includes
-a rebuilt catalog and map.
+The owner’s scheduled Codex task submits the reviewed data automatically.
+No catalog PR, approval prompt or write to `main` is involved. Code changes
+retain the repository's owner review rule.
 
-1. The workflow checks that discovery succeeded on the current `main` commit.
-   It records up to 80 new games and any verified review changes in
-   `scripts/catalog-releases.json`. If nothing changed, it stops here.
-2. For new games, Actions saves the summaries and places each game near
-   similar titles while keeping existing positions fixed. The
-   [rebuild script](../scripts/rebuild-release.sh) regenerates similarity
-   vectors, the interactive map and theme artwork, runs the tests and
-   evaluates recommendations.
-3. Actions saves the tested files for 30 days and prepares a pull request
-   from `catalog/release-<run>-<attempt>`. The PR check verifies that the
-   successful release ran on the PR base commit. It compares the proposed
-   merge tree, release commit and downloaded site checksum with the verified
-   preview. If they differ, prepare a new preview. Open the evaluation and the
-   Cloudflare preview. Use the [preview checklist](DEPLOYMENT.md#check-the-preview)
-   and confirm that the new games are where you'd expect to find them.
-4. The owner can merge the reviewed release. If someone else merges, the
-   owner must have approved the exact commit. [Deploy Checkpoint](DEPLOYMENT.md)
-   checks that the files match the preview and publishes that build. Keep
-   owner review for at least the first four cycles. It stays enabled until
-   explicitly changed.
+1. [Discovery](../.github/workflows/catalog-daily.yml) runs on Sunday at
+   21:17 UTC (Monday 02:17 Karachi). It restores the current snapshot and
+   queue, checks new and historical listings, and publishes the report.
+2. [Publication](../.github/workflows/catalog-release.yml) accepts only
+   owner-dispatched batches on `main`. It checks the run, commit, date, input
+   checksum, exact game identities and summary sources. If all candidates
+   are deferred and there are no review updates, the desktop skips dispatch.
+3. Review-only changes reuse the map and vectors after checking that every
+   other game field is identical. New titles require updated embeddings,
+   graph and artwork. Existing map positions stay fixed. Both paths check
+   the packaged catalog, map, asset limits and sample recommendations.
+4. Actions verifies the Cloudflare preview, uploads a data-only ZIP to the
+   shared `checkpoint-catalog` GitHub prerelease, downloads it to verify its
+   checksum, and pins it on `checkpoint-updates`. It publishes the same
+   verified site to production and checks the live files. Code deployments
+   restore this snapshot too. Publishing and discovery share a queue.
 
 ### Repository settings
 
-- Enable Actions and allow the workflow token to write the report and release
-  branches. **Allow GitHub Actions to create and approve pull requests** lets
-  the workflow open a PR. It never approves one. With that setting off, use
-  the compare link in the run summary to open the prepared PR manually.
+Keep standard GitHub-hosted runners on the public repository. Workflows
+stop if it becomes private. Keep default Actions permissions read-only.
+Discovery and publication request contents write for the existing feed and
+release assets. Keep automatic PR creation and approval disabled. No new
+storage account or paid model service is needed.
+
 - Store `CLOUDFLARE_API_TOKEN` in Actions secrets. Wrangler needs access to
-  both Workers and the custom domain. Without it, you can inspect the build
-  files but the release has no verified preview and cannot go live.
+  both Workers and the custom domain. Publication stops if the token is missing.
 - Optional secrets add sources. `STEAM_WEB_API_KEY` enables the
   [changed-app feed](https://partner.steamgames.com/doc/webapi/IStoreService).
   `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` enable
@@ -127,54 +125,41 @@ Use the independent URL for `evidence` and the hexadecimal SHA-256 of
 `release_catalog.encode(entry["game"])` for `sha256`. If the candidate changes,
 review it again. Games linked to Steam go through the Steam checks below.
 
-## Daily scan and history
+## Weekly scan and history
 
-[Daily Checkpoint report](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/catalog-daily.yml)
-is scheduled for 04:00 in Karachi, six hours before Monday's handoff. GitHub
-can delay scheduled runs. Scheduled and manual runs contact the stores.
-When the compressed catalog changes on `main`, Actions restores the saved
-queue and regenerates the report and weekly input against the new catalog.
-This removes published games from the waiting list without advancing the
-scan cursors. If the queue is missing or stale, the refresh stops and the
-previous report stays in place until a successful scan.
+- **Admission.** Require a confirmed launch, unique identity, source text,
+  platform, cover, tags, 200 Steam reviews and at least 70% positive.
+  Ignore demos, playtests, prologues, non-games and matching edition names.
+  The historical 50-review floor still applies to ledger replay.
+- **Editorial review.** Up to five of the 20 weekly slots may go to indie
+  games with 50–199 reviews and at least 90% positive feedback, or verified
+  console entries. The desktop reviewer may defer any pick. Manual reruns
+  share the same Monday–Sunday budget. Existing games remain available.
+- **Discovery.** Check up to 100 new and 120 historical listings. The first
+  scan each month also rotates through up to 500 existing Steam records.
+- **History.** The existing `checkpoint-updates` branch keeps `updates.json`,
+  `discovery.json` and `catalog.json`. The last file lists the current
+  snapshot first, two predecessors and recovery points for up to four
+  quarters. Never delete the feed branch or the catalog prerelease.
+  The original checked-in data is the bootstrap baseline. For a current
+  local build run `python3 scripts/catalog_snapshot.py` **only in a disposable
+  checkout** with GitHub CLI access. Restoring overwrites catalog data.
+- **Capacity.** Review storage at 40,000 games, profile mobile performance at
+  50,000, and split the source before the 32 MiB guard. The site checks
+  individual assets and file count before weekly publication.
 
-- **New releases.** The scan checks up to 100 Steam records by AppID, using
-  store details, tags and [global review totals](https://partner.steamgames.com/doc/webapi/IUserReviewsService).
-  Games below 50 reviews and upcoming titles return to the queue for a later
-  check. Title collisions need investigation. The scan excludes demos,
-  playtests and non-game products.
-- **Older releases.** Each run works back toward June 1, 2025 across up to
-  40 pages of recent releases, checks bestseller listings and verifies up to
-  120 more Steam records. These searches can miss games.
-- **Monthly review counts.** The first successful scan each month checks
-  up to 500 existing Steam games in rotation. A weekly release can update
-  review totals, ratings and popularity while preserving reviewed names,
-  gameplay, platforms and summaries. Resolve source or edition conflicts by hand.
-- **Quarterly checks.** Actions tests map geometry, evaluates rankings and
-  duplicate editions, and saves the report for 90 days. If existing games
-  need to move, review a full map refit separately using
-  `bash scripts/rebuild-release.sh --refit`.
-
-The [daily script](../scripts/daily-catalog.sh) publishes two files on
-**`checkpoint-updates`**. Keep this branch when cleaning up merged work.
-`updates.json` holds the public reports. `discovery.json` points to the
-saved queue and batch for the next scan and weekly review.
-
-When you open **Updates**, the browser shows its bundled history first.
-Only the production site also requests the public report. It keeps the
-bundled history if the request fails, the report is older or its catalog
-hash differs. A failed scan leaves the last successful report's date intact.
+The production Updates view continues to use its bundled history when the
+public report is unavailable, older or from a different catalog.
 
 ## If a run stalls
 
-| What you see | What to do |
+| Problem | Recovery |
 | --- | --- |
-| Today's batch is missing | Check the daily workflow. Wait for a running scan or start a new one on `main` after a failure. |
-| Steam limits the historical search | If some listings arrived, the report flags partial coverage. The next scan resumes at the first unread page. A rate limit before any results, a failed daily feed or an invalid search page stops publication. Retry when the source recovers. |
-| The discovery files expired | GitHub keeps them for 30 days. Run **Daily Checkpoint report** on `main` with **reseed** checked. This restarts the scan and keeps published history. A temporary network failure calls for a retry. |
-| The batch is stale or `main` changed | Run discovery on the latest `main` and fetch the new batch. Reuse completed text only when the ID, title, source links and fingerprint match. |
-| A release is already pending | Check for a `catalog/release-…` branch with an open PR or a compare link waiting for a PR. It reserves the preview until the PR is resolved. |
-| The preview is missing or the reviewed files changed | Close the blocked PR, fix the cause and submit a fresh batch. The handoff script prevents repeat submissions of the same batch. |
+| Missing or stale batch | Wait for discovery or run it manually on current `main`. Reuse text only for unchanged identities and hashes. |
+| Queue expired | Discovery artifacts last 21 days. Use the discovery workflow's **reseed** option to retain public history and restart the queue. |
+| Invalid summary or failed preview | Correct the cause and retry with the same current batch. Production remains unchanged. |
+| Snapshot pinned but deployment interrupted | Run **Deploy Checkpoint** manually on `main`. It restores the pinned snapshot and verifies preview again. |
+| Roll back a catalog | On `checkpoint-updates`, move a retained entry to the front of `catalog.json`, then run **Deploy Checkpoint** on `main`. The matching report is inside the ZIP. |
 
 ## Local verification
 

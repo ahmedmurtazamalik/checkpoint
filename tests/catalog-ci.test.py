@@ -1,6 +1,9 @@
-"""Offline checks for main pushes, weekly release approvals and publishing."""
+"""Offline checks for main pushes, weekly publication and publishing."""
 from io import BytesIO
 import json
+from contextlib import chdir
+from zipfile import ZipFile
+from hashlib import sha256
 import os
 from pathlib import Path
 import sys
@@ -25,16 +28,16 @@ class SitePushTests(unittest.TestCase):
             (root / name).write_text(name)
         self.current = self.enterContext(patch.object(ci, "api", return_value={"sha": ci.SHA}))
 
-    def test_checks_the_entire_push_and_fails_closed_on_unreviewed_ledger(self):
-        with patch.object(ci, "run", return_value="") as git:
-            ci.select()
-            git.assert_called_once_with("git", "diff", "--name-only", "a" * 40, ci.SHA, "--",
-                                        "scripts/catalog-releases.json")
-            self.current.assert_not_called()
-            git.return_value = "scripts/catalog-releases.json"
-            self.current.return_value = []
-            with self.assertRaisesRegex(SystemExit, "without a matching"):
-                ci.select()
+    def test_scoped_checks_and_blocked_data_edits(self):
+        self.assertEqual(ci.scope(["dist/app.js", "dist/styles.css"]), "app")
+        self.assertEqual(ci.scope(["dist/similarity.js", "tests/example.py"]), "ranking")
+        self.assertEqual(ci.scope(["dist/styles.css", "server/runtime.js"]), "full")
+        self.assertEqual(ci.scope(["dist/search-aliases.js"]), "search")
+        self.assertEqual(ci.scope(["dist/map-engine.js"]), "map")
+        for name in ["scripts/catalog-releases.json", "dist/data/games.json.gz",
+                     "scripts/discovery-descriptions/0012.jsonl", "dist/data/dynamic-layout-1.bin"]:
+            with self.assertRaisesRegex(SystemExit, "managed"):
+                ci.scope(["dist/app.js", name])
 
     def test_preview_then_production_and_stop_if_main_changes(self):
         with patch.object(ci, "deploy") as deploy:
@@ -88,115 +91,84 @@ class SitePushTests(unittest.TestCase):
             ci.verify_files(origin, ci.SHA, files)
 
 
-class ReleaseApprovalTests(unittest.TestCase):
-    def setUp(self):
-        repo = {"full_name": ci.REPO}
-        pr = dict(number=18, merged=True, merged_by={"login": "maintainer"}, merge_commit_sha=ci.SHA,
-                  base={"ref": "main"}, head=dict(ref="catalog/release-42-2", repo=repo, sha="reviewed"))
-        run = dict(head_repository=repo, head_branch="main", path=".github/workflows/catalog-release.yml",
-                   event="workflow_dispatch", conclusion="success", run_attempt=2)
-        self.pr = dict(pr, merged=False, base={"ref": "main", "sha": "base"})
-        self.release = run
-        run.update(head_sha="base", status="completed")
-        self.reviews = []
-        self.approval = dict(user={"login": "owner"}, commit_id="reviewed", state="APPROVED")
-        replies = {f"commits/{ci.SHA}/pulls": [pr], "pulls/18": pr,
-                   "pulls/18/reviews?per_page=100": self.reviews, "actions/runs/42/attempts/2": run}
-        self.enterContext(patch.object(ci, "api", side_effect=replies.__getitem__))
-        self.output = self.enterContext(patch.object(ci, "output"))
-
-    def test_pr_reuses_the_successful_attempt_after_release_finishes(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, GITHUB_EVENT_NAME="pull_request",
-                                                             GITHUB_EVENT_PATH=tmp + "/event.json"):
-            Path(os.environ["GITHUB_EVENT_PATH"]).write_text(json.dumps({"pull_request": self.pr}))
-            running = dict(self.release, status="in_progress", conclusion=None)
-            with patch.object(ci, "api", side_effect=[running, self.release]) as api, patch.object(ci.time, "sleep"):
-                ci.select()
-                self.assertEqual(api.call_args_list, [call("actions/runs/42/attempts/2")] * 2)
-        self.output.assert_called_once_with(run_id="42", attempt="2", head="reviewed")
-
-    def test_ordinary_and_fork_prs_do_not_select_artifacts(self):
-        for change in ({"ref": "feature"}, {"repo": {"full_name": "fork/checkpoint"}}):
-            ci.select_pr(dict(self.pr, head=self.pr["head"] | change))
-        self.output.assert_not_called()
-
-    def test_unverified_release_cannot_skip_checks(self):
-        for change in (dict(head_sha="old"), dict(conclusion="failure"), dict(run_attempt=1),
-                       dict(path=".github/workflows/deploy.yml"), dict(head_branch="other")):
-            with self.subTest(change=change), patch.dict(self.release, change), self.assertRaises(SystemExit):
-                ci.select_pr(self.pr)
-        self.output.assert_not_called()
-
-    def test_owner_approved_the_merged_head(self):
-        self.reviews.append(self.approval)
-        ci.merge()
-        self.output.assert_called_once_with(run_id="42", attempt="2", head="reviewed")
-
-    def test_missing_or_stale_approval_cannot_select_an_artifact(self):
-        for reviews in ([], [dict(self.approval, commit_id="previous")],
-                        [self.approval, dict(self.approval, state="DISMISSED")]):
-            with self.subTest(reviews=reviews):
-                self.reviews[:] = reviews
-                with self.assertRaisesRegex(SystemExit, "Owner approval"):
-                    ci.merge()
-                self.output.assert_not_called()
-
-
-class ReleasePublishTests(unittest.TestCase):
+class CatalogTests(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.enterContext(patch.multiple(ci, PACKAGE=root / "artifact", CLIENT=root / "client"))
-        self.enterContext(patch.dict(os.environ, RELEASE_HEAD="reviewed", CLOUDFLARE_API_TOKEN="fixture"))
-        self.api = self.enterContext(patch.object(ci, "api", return_value={"sha": ci.SHA}))
-        self.enterContext(patch.object(ci, "run", return_value="tree"))
-        self.deploy = self.enterContext(patch.object(ci, "deploy"))
-        site = ci.PACKAGE / "client"
-        site.mkdir(parents=True)
-        self.asset = site / "updates.json"
-        self.asset.write_bytes(b'{"days":[]}')
-        self.record = dict(head="reviewed", tree="tree", preview="https://preview.example",
-                           sha256=ci.fingerprint(site))
-        self.metadata = ci.PACKAGE / "release.json"
-        self.metadata.write_text(json.dumps(self.record))
+        self.enterContext(chdir(root))
+        self.enterContext(patch.dict(os.environ, CLOUDFLARE_API_TOKEN="fixture",
+                                     DISCOVERY_ID="42", DISCOVERY_ATTEMPT="2"))
+        ci.CLIENT.mkdir(parents=True)
+        (ci.CLIENT / "updates.json").write_text("{}")
+        ci.snapshot.STATE.mkdir(parents=True)
+        (ci.snapshot.STATE / "parent").write_text("feed")
+        self.current = self.enterContext(patch.object(ci, "api", return_value={"sha": ci.SHA}))
+        self.deploy = self.enterContext(patch.object(ci, "deploy", return_value="https://preview.example"))
+        self.save = self.enterContext(patch.object(ci.snapshot, "save"))
+        self.prune = self.enterContext(patch.object(ci.snapshot, "prune"))
+        self.push = self.enterContext(patch.object(ci.subprocess, "run"))
 
-    def test_pr_verification_needs_no_deploy_secret_and_never_publishes(self):
-        del os.environ["CLOUDFLARE_API_TOKEN"]
-        ci.verify_artifact()
-        self.deploy.assert_not_called()
-        self.api.assert_not_called()
-        self.assertTrue(self.asset.exists())
-
-    def test_publishes_the_exact_tested_files(self):
+    def test_verified_snapshot_is_published_without_a_pr(self):
         ci.publish()
-        self.deploy.assert_called_once_with("production")
-        self.api.assert_called_once_with("commits/main")
-        self.assertEqual(ci.fingerprint(ci.CLIENT), self.record["sha256"])
+        self.assertEqual(self.deploy.call_args_list, [call("preview"), call("production")])
+        self.save.assert_called_once()
+        self.push.assert_called_once_with(["bash", "scripts/daily-catalog.sh", "publish"], check=True)
+        self.prune.assert_called_once()
 
-    def blocked(self, reason):
-        with self.assertRaisesRegex(SystemExit, reason):
+    def test_failed_preview_stale_main_or_modified_site_stops_publication(self):
+        self.deploy.return_value = None
+        with self.assertRaisesRegex(SystemExit, "Preview"):
             ci.publish()
-        self.deploy.assert_not_called()
-        self.assertFalse(ci.CLIENT.exists())
+        self.save.assert_not_called()
+        self.deploy.return_value = "https://preview.example"
+        self.current.side_effect = [{"sha": ci.SHA}, {"sha": "newer"}]
+        with self.assertRaisesRegex(SystemExit, "outdated"):
+            ci.publish()
+        self.current.side_effect = None
+        self.save.side_effect = lambda: (ci.CLIENT / "updates.json").write_text("changed")
+        with self.assertRaisesRegex(SystemExit, "changed"):
+            ci.publish()
+        self.assertNotIn(call("production"), self.deploy.call_args_list)
+        self.push.assert_not_called()
+        self.prune.assert_not_called()
 
-    def test_preview_and_commit_binding(self):
-        for change, reason in [({"preview": None}, "never passed preview"),
-                               ({"head": "older"}, "PR head changed"),
-                               ({"tree": "different"}, "Merged files differ")]:
-            with self.subTest(change=change):
-                self.metadata.write_text(json.dumps(self.record | change))
-                self.blocked(reason)
+    def test_only_current_discovery_on_main_is_accepted(self):
+        run = dict(head_repository={"full_name":ci.REPO}, head_branch="main", head_sha=ci.SHA,
+                   path=".github/workflows/catalog-daily.yml", event="schedule", conclusion="success", run_attempt=2)
+        with patch.object(ci.snapshot, "restore"), patch.object(ci, "run", return_value='{"run_id":"42","attempt":"2"}') as git:
+            self.current.side_effect = [run, {"sha":ci.SHA}]
+            ci.discovery()
+            for change in [dict(conclusion="failure"), dict(head_sha="old"), dict(run_attempt=1),
+                           dict(head_branch="fork"), dict(event="push")]:
+                self.current.side_effect = [run | change]
+                with self.assertRaises(SystemExit):
+                    ci.discovery()
+            self.current.side_effect = [run, {"sha":ci.SHA}]
+            git.return_value = '{"run_id":"43","attempt":"1"}'
+            with self.assertRaisesRegex(SystemExit, "superseded"):
+                ci.discovery()
 
-    def test_modified_asset(self):
-        self.asset.write_bytes(b"changed")
-        self.blocked("Downloaded site differs")
+    def test_snapshot_roundtrip_and_archive_boundaries(self):
+        for name in ci.snapshot.FIXED | {"scripts/discovery-descriptions/0012.jsonl"}:
+            path = Path(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+        path = Path("snapshot.zip")
+        digest = ci.snapshot.pack(path)
+        sample = Path("dist/data/layout.json")
+        sample.write_text("old")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            ci.snapshot.unpack(path, "bad")
+        ci.snapshot.unpack(path, digest)
+        self.assertEqual(sample.read_text(), str(sample))
+        with ZipFile(path, "a") as archive:
+            archive.writestr("scripts/catalog_ci.py", "bad")
+        with self.assertRaisesRegex(ValueError, "contents"):
+            ci.snapshot.unpack(path, sha256(path.read_bytes()).hexdigest())
+        self.assertFalse(Path("scripts/catalog_ci.py").exists())
 
-    def test_stale_main(self):
-        self.api.return_value = {"sha": "later"}
-        self.blocked("outdated main")
-
-    def test_missing_secret(self):
-        del os.environ["CLOUDFLARE_API_TOKEN"]
-        self.blocked("Missing CLOUDFLARE_API_TOKEN")
+    def test_retains_three_recent_and_quarterly_recovery_points(self):
+        entries = [{"asset":i, "quarter":i // 4} for i in range(24)]
+        self.assertEqual([x["asset"] for x in ci.snapshot.retain(entries)], [0,1,2,4,8,12])
 
 
 if __name__ == "__main__":

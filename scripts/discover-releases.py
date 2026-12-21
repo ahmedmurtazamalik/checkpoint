@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 
 from build_catalog import ROOT, NON_GAME_NAME, SOFTWARE_GENRES, load_catalog, plain_text
+from release_catalog import EXCLUDED, steam_tier
 import import_igdb
 
 
@@ -190,7 +191,7 @@ def steam_record(appid, today, existing=None, monthly=None):
         if not name or info.get('steam_appid') != appid or (existing and name != existing['name']):
             return state('held', 'identity-mismatch')
         genres = [g['description'] for g in info.get('genres', [])]
-        if info.get('type') != 'game' or NON_GAME_NAME.search(name) or SOFTWARE_GENRES.intersection(genres):
+        if info.get('type') != 'game' or NON_GAME_NAME.search(name) or EXCLUDED.search(name) or SOFTWARE_GENRES.intersection(genres):
             return state('excluded', 'non-game')
         release = info.get('release_date', {})
         day = steam_day(release.get('date', ''))
@@ -214,6 +215,8 @@ def steam_record(appid, today, existing=None, monthly=None):
             patch['game'] = game
             return state('refresh', 'verified-reviews')
         return state('unchanged', 'current-reviews')
+    if not steam_tier(dict(game, genres=genres)):
+        return state('pending', 'below-publication-threshold', 30)
     platforms = [label for key, label in [('windows', 'Windows'), ('mac', 'macOS'), ('linux', 'Linux')]
                  if info.get('platforms', {}).get(key) is True]
     # Some pages put image-only markup in the long description.
@@ -272,8 +275,11 @@ class Discovery:
         self.run = dict(mode=args.mode, status='running', discovered=0, checked=0, errors=[], feeds={})
         self.queue.update(updatedAt=self.stamp, lastRun=self.run)
         for key in list(self.entries):
+            entry = self.entries[key]
+            if key.startswith("steam-") and entry["status"] == "ready" and not steam_tier(entry.get("game", {})):
+                entry.update(status="pending", reason="below-publication-threshold",
+                             nextCheck=(self.today + timedelta(days=30)).isoformat())
             if key in self.known:
-                entry = self.entries[key]
                 if entry.get('feed') == 'monthly' and entry['status'] == 'pending':
                     continue
                 if entry['status'] != 'refresh' or all(self.known[key].get(k) == v for k, v in entry['game'].items()):

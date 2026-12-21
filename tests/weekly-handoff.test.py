@@ -90,6 +90,21 @@ class WeeklyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             handoff.unpack(self.state, base64.b64encode(gzip.compress(b"x" * 512001)))
 
+    def test_empty_week_skips_dispatch(self):
+        write(self.state / "summaries.jsonl", b"")
+        with patch.object(handoff, "pack", return_value="empty"), patch.object(handoff, "unpack", return_value=[]), \
+             patch.object(subprocess, "run") as dispatch, patch.object(sys, "argv", ["handoff", "submit"]):
+            handoff.main()
+            dispatch.assert_not_called()
+            self.assertFalse((self.state / "submitted.json").exists())
+
+    def test_editorial_pick_requires_independent_evidence(self):
+        write(self.state / "input.jsonl", encode(dict(self.evidence, editorial=True)))
+        with self.assertRaisesRegex(ValueError, "independent source"):
+            handoff.validate_records(self.state, [self.draft])
+        record = dict(self.draft, sources=self.draft["sources"] + ["https://publisher.example.com/game"])
+        self.assertEqual(len(handoff.validate_records(self.state, [record])), 1)
+
     def test_unresolved_games_do_not_block_a_review_refresh(self):
         write(self.state / "summaries.jsonl", encode(dict(self.draft, status="needs_research")))
         self.assertEqual(handoff.unpack(self.state, handoff.pack(self.state)), [])
