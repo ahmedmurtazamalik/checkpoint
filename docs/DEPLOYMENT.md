@@ -9,7 +9,8 @@ the run for your commit in GitHub Actions.
 | What changed? | What to expect |
 | --- | --- |
 | Site code or assets on `main` | Actions tests the build and sends the same files to preview and production. |
-| A pull request targeting `main` | Actions checks the proposed site. Production stays as it is. |
+| Ordinary pull request targeting `main` | Actions builds and tests the proposed site without publishing it. |
+| Weekly catalog pull request | Actions verifies the tested preview against the proposed merge. Owner review and production verification still apply. |
 | Documentation only, with `[skip ci]` in the commit message | The push skips the deployment workflow. |
 | The daily [Updates report](CATALOG_UPDATES.md#daily-scan-and-history) | The public site reads the report from `checkpoint-updates` without rebuilding. |
 | The release ledger at `scripts/catalog-releases.json` | Follow the [weekly release process](CATALOG_UPDATES.md#configuration-and-publication). Deployment needs the tested files from a merged release PR. |

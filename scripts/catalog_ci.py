@@ -38,9 +38,14 @@ def api(path):
     return json.loads(run("gh", "api", f"repos/{REPO}/{path}"))
 
 
-def verify_run(run_id, attempt, workflow, events):
+def verify_run(run_id, attempt, workflow, events, *, wait=False):
     require(all(re.fullmatch("[1-9][0-9]*", n) for n in (run_id, attempt)), "Invalid run ID or attempt")
-    data = api(f"actions/runs/{run_id}/attempts/{attempt}")
+    # The release workflow opens its PR just before the job finishes.
+    for retry in range(13):
+        data = api(f"actions/runs/{run_id}/attempts/{attempt}")
+        if not wait or data.get("status") != "in_progress" or retry == 12:
+            break
+        time.sleep(5)
     require(data["head_repository"]["full_name"] == REPO and data["head_branch"] == "main"
             and data["path"].split("@")[0] == f".github/workflows/{workflow}.yml"
             and data["event"] in events and data["conclusion"] == "success"
@@ -64,7 +69,21 @@ def discovery():
     output(ready="true")
 
 
+def select_pr(pr):
+    source = BRANCH.fullmatch(pr["head"]["ref"])
+    if not source or pr["head"]["repo"]["full_name"] != REPO:
+        return  # Ordinary PRs always build and test.
+    run_id, attempt = source.groups()
+    release = verify_run(run_id, attempt, "catalog-release", {"workflow_dispatch"}, wait=True)
+    require(pr["base"]["ref"] == "main" and release["head_sha"] == pr["base"]["sha"],
+            "The release was built against a different base. Prepare a new preview.")
+    output(run_id=run_id, attempt=attempt, head=pr["head"]["sha"])
+
+
 def select():
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        select_pr(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["pull_request"])
+        return
     # Use the whole push instead of the tip commit or GitHub's limited path
     # filters. A changed ledger must never fall back to a regular site build.
     before = os.environ["BEFORE"]
@@ -184,12 +203,16 @@ def preview():
     }) + "\n")
 
 
-def publish():
+def verify_artifact():
     record = json.loads((PACKAGE / "release.json").read_text())
     require(record["preview"], "This build never passed preview verification")
     require(record["head"] == os.environ["RELEASE_HEAD"], "The reviewed PR head changed after preview")
     require(record["tree"] == run("git", "rev-parse", "HEAD^{tree}"), "Merged files differ from preview. Rebuild first.")
     require(record["sha256"] == fingerprint(PACKAGE / "client"), "Downloaded site differs from the tested files")
+
+
+def publish():
+    verify_artifact()
     require_current_main()
     require(os.environ.get("CLOUDFLARE_API_TOKEN"), "Missing CLOUDFLARE_API_TOKEN")
     require(not CLIENT.exists(), "Expected a clean checkout")
@@ -198,4 +221,5 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"discovery": discovery, "select": select, "preview": preview, "publish": publish, "site": site}[sys.argv[1]]()
+    {"discovery": discovery, "select": select, "preview": preview, "verify": verify_artifact,
+     "publish": publish, "site": site}[sys.argv[1]]()

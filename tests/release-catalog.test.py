@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -117,6 +118,28 @@ class ReleaseCatalogTests(unittest.TestCase):
         self.assertEqual(rows[0]["sourceDescriptionSha256"], summary(latest)["sourceDescriptionSha256"])
         self.assertIn(latest["game"]["description"], rows[0]["sourceText"])
         self.assertEqual(self.snapshot(), before)
+
+    def test_catalog_push_prepares_from_saved_queue_without_discovery(self):
+        # Deliberately omit discover-releases.py. A scan would fail this test.
+        for name in ("daily-catalog.sh", "release_catalog.py", "weekly_handoff.py", "console_coverage.py"):
+            shutil.copyfile(SCRIPTS / name, self.root / "scripts" / name)
+        now = datetime.now(release.TZ)
+        saved = queue(self.baseline, steam(2, released=str(now.date())))
+        saved.update(updatedAt=now.isoformat(), cursors={"recent": {"page": 42}})
+        saved["lastRun"]["errors"] = []
+        release.write(self.state / "queue.json", release.encode(saved))
+        sha = hashlib.sha256(gzip.decompress(self.catalog.read_bytes())).hexdigest()
+        release.write(self.data / "similarity-embeddings.json", release.encode({"catalogSha256": sha}))
+        env = dict(os.environ, GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1",
+                   GITHUB_STEP_SUMMARY=str(self.root / "summary"))
+        subprocess.run(["bash", "scripts/daily-catalog.sh", "prepare"], cwd=self.root, env=env,
+                       stdout=subprocess.PIPE, check=True)
+        self.assertEqual(release.read(self.state / "queue.json"), saved)
+        self.assertEqual(release.read(self.state / "input.jsonl")["id"], "steam-2")
+        self.assertEqual(release.read(self.state / "batch-meta.json")["catalogSha256"], sha)
+        report = release.read(self.state / "updates.json")
+        self.assertEqual(report["catalogSha256"], sha)
+        self.assertEqual([row["id"] for row in report["days"][0]["next"]], ["steam-2"])
 
     def test_nonpositive_limits_never_prepare_or_apply_a_batch(self):
         before = self.snapshot()

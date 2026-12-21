@@ -12,7 +12,6 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/catalog-daily.yml'
       - 'dist/data/games.json.gz'
 permissions:
   contents: write
@@ -22,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   discover:
+    name: ${{ github.event_name == 'push' && 'Refresh catalog report' || 'Discover games' }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -35,12 +35,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RESEED: ${{ inputs.reseed }}
         run: bash scripts/daily-catalog.sh restore
-      - name: Check launches, continue the historical scan and prepare input
+      - name: Check launches and continue the historical scan
+        if: github.event_name != 'push'
         env:
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: bash scripts/daily-catalog.sh collect
+      - name: Prepare the report and weekly input from the saved queue
+        run: bash scripts/daily-catalog.sh prepare
       - uses: actions/upload-artifact@v7
         with:
           include-hidden-files: true

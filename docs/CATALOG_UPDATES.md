@@ -94,7 +94,10 @@ a rebuilt catalog and map.
    vectors, the interactive map and theme artwork, runs the tests and
    evaluates recommendations.
 3. Actions saves the tested files for 30 days and prepares a pull request
-   from `catalog/release-<run>-<attempt>`. Open the evaluation and the
+   from `catalog/release-<run>-<attempt>`. The PR check verifies that the
+   successful release ran on the PR base commit. It compares the proposed
+   merge tree, release commit and downloaded site checksum with the verified
+   preview. If they differ, prepare a new preview. Open the evaluation and the
    Cloudflare preview. Use the [preview checklist](DEPLOYMENT.md#check-the-preview)
    and confirm that the new games are where you'd expect to find them.
 4. The owner can merge the reviewed release. If someone else merges, the
@@ -128,8 +131,12 @@ review it again. Games linked to Steam go through the Steam checks below.
 
 [Daily Checkpoint report](https://github.com/ahmedmurtazamalik/checkpoint/actions/workflows/catalog-daily.yml)
 is scheduled for 04:00 in Karachi, six hours before Monday's handoff. GitHub
-can delay scheduled runs. Changes to the daily workflow or compressed catalog
-on `main` also trigger a scan.
+can delay scheduled runs. Scheduled and manual runs contact the stores.
+When the compressed catalog changes on `main`, Actions restores the saved
+queue and regenerates the report and weekly input against the new catalog.
+This removes published games from the waiting list without advancing the
+scan cursors. If the queue is missing or stale, the refresh stops and the
+previous report stays in place until a successful scan.
 
 - **New releases.** The scan checks up to 100 Steam records by AppID, using
   store details, tags and [global review totals](https://partner.steamgames.com/doc/webapi/IUserReviewsService).

@@ -19,7 +19,8 @@ class SitePushTests(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.object(ci, "CLIENT", root))
-        self.enterContext(patch.dict(os.environ, CLOUDFLARE_API_TOKEN="fixture", BEFORE="a" * 40))
+        self.enterContext(patch.dict(os.environ, GITHUB_EVENT_NAME="push",
+                                          CLOUDFLARE_API_TOKEN="fixture", BEFORE="a" * 40))
         for name in ["index.html", "updates.json", "runtime-manifest.json", "theme.css"]:
             (root / name).write_text(name)
         self.current = self.enterContext(patch.object(ci, "api", return_value={"sha": ci.SHA}))
@@ -94,12 +95,37 @@ class ReleaseApprovalTests(unittest.TestCase):
                   base={"ref": "main"}, head=dict(ref="catalog/release-42-2", repo=repo, sha="reviewed"))
         run = dict(head_repository=repo, head_branch="main", path=".github/workflows/catalog-release.yml",
                    event="workflow_dispatch", conclusion="success", run_attempt=2)
+        self.pr = dict(pr, merged=False, base={"ref": "main", "sha": "base"})
+        self.release = run
+        run.update(head_sha="base", status="completed")
         self.reviews = []
         self.approval = dict(user={"login": "owner"}, commit_id="reviewed", state="APPROVED")
         replies = {f"commits/{ci.SHA}/pulls": [pr], "pulls/18": pr,
                    "pulls/18/reviews?per_page=100": self.reviews, "actions/runs/42/attempts/2": run}
         self.enterContext(patch.object(ci, "api", side_effect=replies.__getitem__))
         self.output = self.enterContext(patch.object(ci, "output"))
+
+    def test_pr_reuses_the_successful_attempt_after_release_finishes(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, GITHUB_EVENT_NAME="pull_request",
+                                                             GITHUB_EVENT_PATH=tmp + "/event.json"):
+            Path(os.environ["GITHUB_EVENT_PATH"]).write_text(json.dumps({"pull_request": self.pr}))
+            running = dict(self.release, status="in_progress", conclusion=None)
+            with patch.object(ci, "api", side_effect=[running, self.release]) as api, patch.object(ci.time, "sleep"):
+                ci.select()
+                self.assertEqual(api.call_args_list, [call("actions/runs/42/attempts/2")] * 2)
+        self.output.assert_called_once_with(run_id="42", attempt="2", head="reviewed")
+
+    def test_ordinary_and_fork_prs_do_not_select_artifacts(self):
+        for change in ({"ref": "feature"}, {"repo": {"full_name": "fork/checkpoint"}}):
+            ci.select_pr(dict(self.pr, head=self.pr["head"] | change))
+        self.output.assert_not_called()
+
+    def test_unverified_release_cannot_skip_checks(self):
+        for change in (dict(head_sha="old"), dict(conclusion="failure"), dict(run_attempt=1),
+                       dict(path=".github/workflows/deploy.yml"), dict(head_branch="other")):
+            with self.subTest(change=change), patch.dict(self.release, change), self.assertRaises(SystemExit):
+                ci.select_pr(self.pr)
+        self.output.assert_not_called()
 
     def test_owner_approved_the_merged_head(self):
         self.reviews.append(self.approval)
@@ -132,6 +158,13 @@ class ReleasePublishTests(unittest.TestCase):
                            sha256=ci.fingerprint(site))
         self.metadata = ci.PACKAGE / "release.json"
         self.metadata.write_text(json.dumps(self.record))
+
+    def test_pr_verification_needs_no_deploy_secret_and_never_publishes(self):
+        del os.environ["CLOUDFLARE_API_TOKEN"]
+        ci.verify_artifact()
+        self.deploy.assert_not_called()
+        self.api.assert_not_called()
+        self.assertTrue(self.asset.exists())
 
     def test_publishes_the_exact_tested_files(self):
         ci.publish()
