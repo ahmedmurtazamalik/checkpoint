@@ -3,6 +3,727 @@
   "catalogSha256": "8c2f02cc5d0d5d64020cb95ad2ffe6f590f03a16cddef1f67f826263b9b797cb",
   "days": [
     {
+      "date": "2026-12-21",
+      "counts": {
+        "next": 80,
+        "upcoming": 154,
+        "pending": 247,
+        "added": 0
+      },
+      "next": [
+        {
+          "name": "Vampire Party",
+          "id": "steam-5711280",
+          "url": "https://store.steampowered.com/app/5711280/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5711280/621a051d00730c1833ef5745e105aeb2fa2803b2/header.jpg?t=1797637102",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Twilight Pretender",
+          "id": "steam-5241040",
+          "url": "https://store.steampowered.com/app/5241040/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5241040/d3029542a42583bad583caf67e372de8332225fd/header.jpg?t=1797592917",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Mightmancer",
+          "id": "steam-5288270",
+          "url": "https://store.steampowered.com/app/5288270/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5288270/d4dddd9cd34ef662c3abcfbcb1179504c393fd06/header.jpg?t=1797759986",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "FortressCraft : Phoenix",
+          "id": "steam-1038080",
+          "url": "https://store.steampowered.com/app/1038080/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1038080/bdb6a1cda6aedd7b02329dd5542212dfb1ab3b57/header.jpg?t=1797767521",
+          "releaseDate": "2026-12-20"
+        },
+        {
+          "name": "ARC Raiders",
+          "id": "steam-1808500",
+          "url": "https://store.steampowered.com/app/1808500/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/11ddff01a57313a3cc3fa0b74dc78a13b3a3fce1/header_alt_assets_11.jpg?t=1796894673",
+          "releaseDate": "2025-10-30"
+        },
+        {
+          "name": "PEAK",
+          "id": "steam-3527290",
+          "url": "https://store.steampowered.com/app/3527290/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3527290/31bac6b2eccf09b368f5e95ce510bae2baf3cfcd/header.jpg?t=1797261619",
+          "releaseDate": "2025-06-16"
+        },
+        {
+          "name": "Phantom Blade Zero",
+          "id": "steam-4115450",
+          "url": "https://store.steampowered.com/app/4115450/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/7f882f889630270d3d3fb93825ac6f55b55e7a6c/header.jpg?t=1793261976",
+          "releaseDate": "2026-10-28"
+        },
+        {
+          "name": "Slay the Spire 2",
+          "id": "steam-2868840",
+          "url": "https://store.steampowered.com/app/2868840/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2868840/b0958d387dc366211e0f353443710cfcf9fdb020/header.jpg?t=1787169309",
+          "releaseDate": "2026-03-05"
+        },
+        {
+          "name": "WARDOGS",
+          "id": "steam-1867240",
+          "url": "https://store.steampowered.com/app/1867240/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1867240/59d4daf753bd5d982e6675f7eee363bc817c574e/header.jpg?t=1794488577",
+          "releaseDate": "2026-09-10"
+        },
+        {
+          "name": "Resident Evil Requiem",
+          "id": "steam-3764200",
+          "url": "https://store.steampowered.com/app/3764200/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/ce5437442768e38eb575f205ab9397d0264017b0/header.jpg?t=1797557257",
+          "releaseDate": "2026-02-26"
+        },
+        {
+          "name": "Crimson Desert Enhanced",
+          "id": "steam-3321460",
+          "url": "https://store.steampowered.com/app/3321460/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3321460/236f3814be7a97d86831800691b6096d449222a8/header.jpg?t=1795743151",
+          "releaseDate": "2026-03-19"
+        },
+        {
+          "name": "ROB RUN",
+          "id": "steam-4262460",
+          "url": "https://store.steampowered.com/app/4262460/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4262460/db8e0cf43c9475b96fb9446b4908de79fcb9f619/header.jpg?t=1795595062",
+          "releaseDate": "2026-11-04"
+        },
+        {
+          "name": "Subnautica 2",
+          "id": "steam-1962700",
+          "url": "https://store.steampowered.com/app/1962700/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1962700/header.jpg?t=1797241299",
+          "releaseDate": "2026-05-14"
+        },
+        {
+          "name": "Where Winds Meet",
+          "id": "steam-3564740",
+          "url": "https://store.steampowered.com/app/3564740/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3564740/0247f0fd5d9007ac397fbed65c62f6ed14e0341f/header_alt_assets_11.jpg?t=1794552485",
+          "releaseDate": "2025-11-14"
+        },
+        {
+          "name": "Forza Horizon 6",
+          "id": "steam-2483190",
+          "url": "https://store.steampowered.com/app/2483190/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/4b9a052f98890bffe6af6ae6b60eab8e382a49b5/header_alt_assets_7.jpg?t=1797379308",
+          "releaseDate": "2026-05-18"
+        },
+        {
+          "name": "How to Fish",
+          "id": "steam-4001890",
+          "url": "https://store.steampowered.com/app/4001890/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4001890/45c4ddff4901e32c4b8b643e1b97d0d01898d299/header.jpg?t=1797504747",
+          "releaseDate": "2026-08-20"
+        },
+        {
+          "name": "Arena Breakout: Infinite",
+          "id": "steam-2073620",
+          "url": "https://store.steampowered.com/app/2073620/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2073620/eccc13f9398a6af599a78ec7a437d6540f43a3c5/header.jpg?t=1791983571",
+          "releaseDate": "2025-09-15"
+        },
+        {
+          "name": "Dune: Awakening",
+          "id": "steam-1172710",
+          "url": "https://store.steampowered.com/app/1172710/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1172710/c74fb3793fe59a5f11f71aeb3776c20875c8f1a5/header.jpg?t=1796810456",
+          "releaseDate": "2025-06-10"
+        },
+        {
+          "name": "Dying Light: The Beast",
+          "id": "steam-3008130",
+          "url": "https://store.steampowered.com/app/3008130/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3008130/474a86847984d68aa1485734e450c0a86ada03b3/header.jpg?t=1797517442",
+          "releaseDate": "2025-09-18"
+        },
+        {
+          "name": "Escape from Tarkov",
+          "id": "steam-3932890",
+          "url": "https://store.steampowered.com/app/3932890/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3932890/4e3ee96a0776b20386d03290a7ad524d34d32d0e/header.jpg?t=1797240263",
+          "releaseDate": "2025-11-15"
+        },
+        {
+          "name": "Marathon",
+          "id": "steam-3065800",
+          "url": "https://store.steampowered.com/app/3065800/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3065800/7d0276cce495f4f3b661c2d61eab2aecd7c5626f/header.jpg?t=1797357696",
+          "releaseDate": "2026-03-05"
+        },
+        {
+          "name": "Big Walk",
+          "id": "steam-1478500",
+          "url": "https://store.steampowered.com/app/1478500/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/62eeee1507dbac905e128a62f2ce690550238db0/header.jpg?t=1785911674",
+          "releaseDate": "2026-08-04"
+        },
+        {
+          "name": "Umamusume: Pretty Derby",
+          "id": "steam-3224770",
+          "url": "https://store.steampowered.com/app/3224770/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3224770/4c813a42cc79c64901f2e1fa3dce196366844613/header.jpg?t=1796027695",
+          "releaseDate": "2025-06-24"
+        },
+        {
+          "name": "PRAGMATA",
+          "id": "steam-3357650",
+          "url": "https://store.steampowered.com/app/3357650/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3357650/e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg?t=1791454600",
+          "releaseDate": "2026-04-16"
+        },
+        {
+          "name": "007 First Light",
+          "id": "steam-3768760",
+          "url": "https://store.steampowered.com/app/3768760/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3768760/02b4d5a10e71ab41ed0258064800f9414852e90d/header_alt_assets_6.jpg?t=1796919836",
+          "releaseDate": "2026-05-26"
+        },
+        {
+          "name": "AION 2",
+          "id": "steam-3393110",
+          "url": "https://store.steampowered.com/app/3393110/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3393110/027b2394776a86e6a089bfc6acf7ea9e538cfdca/header.jpg?t=1797429672",
+          "releaseDate": "2026-10-05"
+        },
+        {
+          "name": "Probably Stolen - Cyberpunk Shopkeeper Sim",
+          "id": "steam-4348910",
+          "url": "https://store.steampowered.com/app/4348910/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4348910/8e4007011f88fe325fc27b05f676420682c8c6fd/header_alt_assets_3.jpg?t=1797226482",
+          "releaseDate": "2026-10-28"
+        },
+        {
+          "name": "Drunken Goddess Reflux",
+          "id": "steam-4150720",
+          "url": "https://store.steampowered.com/app/4150720/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/7d4ab50bd6073a912094cb2b17d0617415e002d3/header.jpg?t=1797536596",
+          "releaseDate": "2026-12-08"
+        },
+        {
+          "name": "Far Far West",
+          "id": "steam-3124540",
+          "url": "https://store.steampowered.com/app/3124540/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3124540/2d55092d45b1784dcc7cb0ba6ad3f919e62eb5d0/header.jpg?t=1796730226",
+          "releaseDate": "2026-04-28"
+        },
+        {
+          "name": "Dressmaker",
+          "id": "steam-4019220",
+          "url": "https://store.steampowered.com/app/4019220/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4019220/f1cd08127872e60e4c47a4bc3e40d682d94741bf/header.jpg?t=1797447800",
+          "releaseDate": "2026-09-21"
+        },
+        {
+          "name": "The Blood of Dawnwalker",
+          "id": "steam-3751260",
+          "url": "https://store.steampowered.com/app/3751260/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3751260/a7062f3b59d491c2678e3fd7ce2672858e480641/header.jpg?t=1797528344",
+          "releaseDate": "2026-09-02"
+        },
+        {
+          "name": "Aniimo",
+          "id": "steam-4126040",
+          "url": "https://store.steampowered.com/app/4126040/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4126040/f2b4f7746305a58ed8025206aea05f4ab61aad97/header.jpg?t=1796994190",
+          "releaseDate": "2026-09-15"
+        },
+        {
+          "name": "Onimusha: Way of the Sword",
+          "id": "steam-2638890",
+          "url": "https://store.steampowered.com/app/2638890/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2638890/ce31174fea86d0bafa21b26e853dcd0b7326e36f/header.jpg?t=1797296491",
+          "releaseDate": "2026-09-03"
+        },
+        {
+          "name": "ACE COMBAT 8: WINGS OF THEVE",
+          "id": "steam-2288340",
+          "url": "https://store.steampowered.com/app/2288340/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2288340/13dea8084135fd130605b78189c82e39bf944c35/header.jpg?t=1797548492",
+          "releaseDate": "2026-10-01"
+        },
+        {
+          "name": "Assassin's Creed Black Flag Resynced",
+          "id": "steam-3751950",
+          "url": "https://store.steampowered.com/app/3751950/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3751950/9b046115b1663a4be2b252712328e4f6c162da68/header.jpg?t=1795534981",
+          "releaseDate": "2026-07-09"
+        },
+        {
+          "name": "Zenless Zone Zero",
+          "id": "steam-4162040",
+          "url": "https://store.steampowered.com/app/4162040/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4162040/7fbfc23ba3a4d9600cc9ad13a62e1e1c4d46e879/header_alt_assets_4.jpg?t=1797493626",
+          "releaseDate": "2026-06-16"
+        },
+        {
+          "name": "REANIMAL",
+          "id": "steam-2129530",
+          "url": "https://store.steampowered.com/app/2129530/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2129530/4cdda917a0155258a2e7909d7869f35d8f980f96/header.jpg?t=1797343008",
+          "releaseDate": "2026-02-13"
+        },
+        {
+          "name": "CONTROL Resonant",
+          "id": "steam-3669870",
+          "url": "https://store.steampowered.com/app/3669870/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3669870/dea88cff595dbbf2bf6eb2a306dca9b80c6871ee/header_alt_assets_0.jpg?t=1796909401",
+          "releaseDate": "2026-09-24"
+        },
+        {
+          "name": "Digimon Story Time Stranger",
+          "id": "steam-1984270",
+          "url": "https://store.steampowered.com/app/1984270/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1984270/723bccb3bf302c7c065201b578fbc7030b4e3c41/header.jpg?t=1790325181",
+          "releaseDate": "2025-10-02"
+        },
+        {
+          "name": "Queen's Domain",
+          "id": "steam-1799840",
+          "url": "https://store.steampowered.com/app/1799840/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1799840/1a209734951f53b019ec9fa03f835def14f2a968/header.jpg?t=1797529311",
+          "releaseDate": "2026-10-30"
+        },
+        {
+          "name": "Warhammer 40,000: Dawn of War IV",
+          "id": "steam-2272360",
+          "url": "https://store.steampowered.com/app/2272360/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2272360/f50a309da98ef75cbdae400a7d492e36314ce415/header.jpg?t=1796889810",
+          "releaseDate": "2026-12-03"
+        },
+        {
+          "name": "Jurassic World Evolution 3",
+          "id": "steam-2958130",
+          "url": "https://store.steampowered.com/app/2958130/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2958130/e2ee818c1321037457a44e4868e16c0841be7e5e/header_alt_assets_1.jpg?t=1796728966",
+          "releaseDate": "2025-10-21"
+        },
+        {
+          "name": "STAR WARS: Galactic Racer™",
+          "id": "steam-4078430",
+          "url": "https://store.steampowered.com/app/4078430/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/e1017a02f2a3747c9059d255136fa1331e189b16/header_alt_assets_0.jpg?t=1797531228",
+          "releaseDate": "2026-10-06"
+        },
+        {
+          "name": "Defilade",
+          "id": "steam-5246700",
+          "url": "https://store.steampowered.com/app/5246700/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5246700/318c61bb0156ded3e25429d95f92d09a50b56f8c/header.jpg?t=1797346593",
+          "releaseDate": "2026-12-15"
+        },
+        {
+          "name": "Standard Procedures",
+          "id": "steam-3585490",
+          "url": "https://store.steampowered.com/app/3585490/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3585490/ee05f7ecf526cd8810f84cb2b8d0953ad66c2875/header.jpg?t=1797271228",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Beatblock",
+          "id": "steam-3045200",
+          "url": "https://store.steampowered.com/app/3045200/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3045200/9b009d43cca0f95cbbcdb77619fa2d47f9a2cee6/header.jpg?t=1797357667",
+          "releaseDate": "2026-12-15"
+        },
+        {
+          "name": "The Serena Villa Files",
+          "id": "steam-4893850",
+          "url": "https://store.steampowered.com/app/4893850/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4893850/786c3f442974f0a0b1cfd33bbc651f4f2c6128ee/header_alt_assets_0.jpg?t=1797554508",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "天平游戏2 Inner Scales 2",
+          "id": "steam-5427600",
+          "url": "https://store.steampowered.com/app/5427600/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5427600/42e5500dfb5179d758a2c03ad19651e1cf96511a/header.jpg?t=1797308937",
+          "releaseDate": "2026-12-11"
+        },
+        {
+          "name": "Task Bar Deads",
+          "id": "steam-5524760",
+          "url": "https://store.steampowered.com/app/5524760/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5524760/852f6c2eb9437ef3ff445d549420fe334af44b31/header.jpg?t=1797001296",
+          "releaseDate": "2026-12-11"
+        },
+        {
+          "name": "HITLER BACKROOMS",
+          "id": "steam-5415420",
+          "url": "https://store.steampowered.com/app/5415420/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5415420/3bf51c7e2b10ad581332b2f356b4f49b22d29228/header.jpg?t=1797051466",
+          "releaseDate": "2026-12-11"
+        },
+        {
+          "name": "777 HERO ~The One Who Defies Time~",
+          "id": "steam-5457010",
+          "url": "https://store.steampowered.com/app/5457010/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5457010/26005ae358477f62f4eaabbfb9e9f4d491b92ea2/header.jpg?t=1797498189",
+          "releaseDate": "2026-12-17"
+        },
+        {
+          "name": "Dropnauts",
+          "id": "steam-5533400",
+          "url": "https://store.steampowered.com/app/5533400/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5533400/0fdb68401b79587dc916011359fa004a4e97f426/header.jpg?t=1797271287",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Borderfall",
+          "id": "steam-5545430",
+          "url": "https://store.steampowered.com/app/5545430/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5545430/252f1099999441f996f3d3ba532c8a45d3b5dde6/header.jpg?t=1797455494",
+          "releaseDate": "2026-12-12"
+        },
+        {
+          "name": "Sakura no Uta -To Dance Over the Cherry Blossoms-",
+          "id": "steam-4818880",
+          "url": "https://store.steampowered.com/app/4818880/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4818880/a1b16bae84c9daf9edbb37ccd87f1b6fb47a3c0c/header.jpg?t=1797475390",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "Galaxy Unwritten",
+          "id": "steam-5489350",
+          "url": "https://store.steampowered.com/app/5489350/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5489350/96e49bed59ab75c9d1f88c9aba551989a68b1039/header.jpg?t=1797623942",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Chuzzle 2",
+          "id": "steam-4157840",
+          "url": "https://store.steampowered.com/app/4157840/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4157840/d0586aec91caedb64ae8eab97a4c82d2e734fbcb/header.jpg?t=1797076468",
+          "releaseDate": "2026-12-12"
+        },
+        {
+          "name": "Farm Factory Simulator",
+          "id": "steam-4668220",
+          "url": "https://store.steampowered.com/app/4668220/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4668220/6544efa5ff311e20101f6b08f1dacf7202f12039/header.jpg?t=1797507723",
+          "releaseDate": "2026-12-17"
+        },
+        {
+          "name": "Dog Escape: Extraction Shooter",
+          "id": "steam-5150590",
+          "url": "https://store.steampowered.com/app/5150590/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5150590/06419396c1908597e7a07238111340981e2dbc90/header.jpg?t=1797242333",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Gallows Tide",
+          "id": "steam-5647020",
+          "url": "https://store.steampowered.com/app/5647020/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5647020/046a00f424d33329e1b9c9ed8cc9c86857d9578e/header.jpg?t=1797300380",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Coven of Thorns",
+          "id": "steam-5417260",
+          "url": "https://store.steampowered.com/app/5417260/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5417260/ee9a0cd91915490edb028545075d6daa9545f252/header.jpg?t=1797300986",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "HANGOUT",
+          "id": "steam-2613480",
+          "url": "https://store.steampowered.com/app/2613480/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2613480/f41b102abbc1fb03f165f5721d8cbb4f9205b1e3/header.jpg?t=1797463820",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "The Tram",
+          "id": "steam-4415050",
+          "url": "https://store.steampowered.com/app/4415050/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4415050/e0f4089c2b9dd5b47cffe3eecbdcfa83009d1487/header.jpg?t=1797267346",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Fire Up the Stadium",
+          "id": "steam-5563270",
+          "url": "https://store.steampowered.com/app/5563270/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5563270/0b77e4e71a590ad7a873ba3ef17c890cca833051/header.jpg?t=1797539318",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Salt and Soil: A Frontier Family Sim",
+          "id": "steam-4551060",
+          "url": "https://store.steampowered.com/app/4551060/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4551060/032845633bfbead3cdca6e61e29e8b9622e2ae65/header.jpg?t=1797521353",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Kaiju Princess: Super Survivor Showdown",
+          "id": "steam-4234750",
+          "url": "https://store.steampowered.com/app/4234750/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4234750/7d95771b1075ed7a38eee9258cdb5e3364c36dad/header.jpg?t=1797474517",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "50 Trillion Grains Of Sand",
+          "id": "steam-5589520",
+          "url": "https://store.steampowered.com/app/5589520/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5589520/1ccbf518d8d5b1df15b5103c9ddb54ea6f134756/header.jpg?t=1797443514",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "Hoodies Squad: Alcoholypse",
+          "id": "steam-2845310",
+          "url": "https://store.steampowered.com/app/2845310/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2845310/66f059e65b54f753eb3e70c898c4c61e49872573/header.jpg?t=1797433138",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "Ant Mill Inc",
+          "id": "steam-3399660",
+          "url": "https://store.steampowered.com/app/3399660/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3399660/8fb96b1c1cb40a304579f16de9d58a844a840653/header.jpg?t=1797690012",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Express Rider Simulator",
+          "id": "steam-4065740",
+          "url": "https://store.steampowered.com/app/4065740/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4065740/457e27523f8cef9801ec98b8bfb966c19b32007a/header.jpg?t=1797257429",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "Nobunaga Arena",
+          "id": "steam-5641330",
+          "url": "https://store.steampowered.com/app/5641330/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5641330/4dbadfef7d7a2cc339aba28eb6172aeb8adb95eb/header.jpg?t=1797666410",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Slimetopia",
+          "id": "steam-5497770",
+          "url": "https://store.steampowered.com/app/5497770/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5497770/34ec961015794927d61c90d05231df33d01d3a18/header.jpg?t=1797358218",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "田园牧歌",
+          "id": "steam-5652260",
+          "url": "https://store.steampowered.com/app/5652260/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5652260/1c0d0e9be86f6e682b9fcb393c67076f151958f8/header.jpg?t=1797395081",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "PBA Pro Bowling 2027",
+          "id": "steam-4522670",
+          "url": "https://store.steampowered.com/app/4522670/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4522670/754457aa4bed7a03383d50c3fa84652812a0706b/header.jpg?t=1797530781",
+          "releaseDate": "2026-12-17"
+        },
+        {
+          "name": "Did You See That?",
+          "id": "steam-4830110",
+          "url": "https://store.steampowered.com/app/4830110/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4830110/b1c8ca340456fe16c702f3ea6d0b338064149965/header.jpg?t=1797474261",
+          "releaseDate": "2026-12-16"
+        },
+        {
+          "name": "Carsick Carventure",
+          "id": "steam-2658840",
+          "url": "https://store.steampowered.com/app/2658840/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2658840/header.jpg?t=1797277459",
+          "releaseDate": "2026-12-14"
+        },
+        {
+          "name": "The Backrooms : Threshold",
+          "id": "steam-4935330",
+          "url": "https://store.steampowered.com/app/4935330/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4935330/210182c756a0ba4e3dd66540b5bd385accfe7734/header.jpg?t=1797638315",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Scary Trucker",
+          "id": "steam-5614750",
+          "url": "https://store.steampowered.com/app/5614750/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5614750/e49d9d6fb588dddbbe9b5a622b5e577b831a05ae/header.jpg?t=1797541001",
+          "releaseDate": "2026-12-17"
+        },
+        {
+          "name": "Car Rental Simulator: Prologue - Early Days",
+          "id": "steam-4014180",
+          "url": "https://store.steampowered.com/app/4014180/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4014180/24173df3ca508566aa54e9e63ab13dd3985fcdc5/header.jpg?t=1797523913",
+          "releaseDate": "2026-12-17"
+        },
+        {
+          "name": "Act Normal",
+          "id": "steam-4929280",
+          "url": "https://store.steampowered.com/app/4929280/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4929280/5a38c46e5de8414198f73b86836e8bf4b179b137/header.jpg?t=1797354043",
+          "releaseDate": "2026-12-15"
+        },
+        {
+          "name": "散人大极品",
+          "id": "steam-5063020",
+          "url": "https://store.steampowered.com/app/5063020/?l=english&cc=us",
+          "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5063020/61a29c2c95ea09ca53fda8872734da76eb88cd08/header.jpg?t=1797488225",
+          "releaseDate": "2026-12-16"
+        }
+      ],
+      "upcoming": [
+        {
+          "name": "OneShot: The Pancake Episode",
+          "id": "steam-5628110",
+          "url": "https://store.steampowered.com/app/5628110/?l=english&cc=us",
+          "releaseDate": "2026-12-22"
+        },
+        {
+          "name": "Shelf Preservation",
+          "id": "steam-4770630",
+          "url": "https://store.steampowered.com/app/4770630/?l=english&cc=us",
+          "releaseDate": "2026-12-25"
+        },
+        {
+          "name": "ANANTA",
+          "id": "steam-4814120",
+          "url": "https://store.steampowered.com/app/4814120/?l=english&cc=us",
+          "releaseDate": "2027-01-14"
+        },
+        {
+          "name": "TankRat",
+          "id": "steam-1637460",
+          "url": "https://store.steampowered.com/app/1637460/?l=english&cc=us",
+          "releaseDate": "2027-01-15"
+        },
+        {
+          "name": "METRO 2039",
+          "id": "steam-2590240",
+          "url": "https://store.steampowered.com/app/2590240/?l=english&cc=us",
+          "releaseDate": "2027-02-04"
+        },
+        {
+          "name": "100 Sloths in Xmas Village",
+          "id": "steam-5734950",
+          "url": "https://store.steampowered.com/app/5734950/",
+          "releaseDate": "2026-12-21"
+        },
+        {
+          "name": "Air-Ground Operations",
+          "id": "steam-5425890",
+          "url": "https://store.steampowered.com/app/5425890/",
+          "releaseDate": "2026-12-21"
+        },
+        {
+          "name": "Anef Liffa : Tree of Hope",
+          "id": "steam-5494590",
+          "url": "https://store.steampowered.com/app/5494590/",
+          "releaseDate": "2026-12-21"
+        },
+        {
+          "name": "Astrovein",
+          "id": "steam-5250940",
+          "url": "https://store.steampowered.com/app/5250940/",
+          "releaseDate": "2026-12-21"
+        },
+        {
+          "name": "Athletics: Summer '96",
+          "id": "steam-5674600",
+          "url": "https://store.steampowered.com/app/5674600/",
+          "releaseDate": "2026-12-21"
+        },
+        {
+          "name": "Austin 2",
+          "id": "steam-5531030",
+          "url": "https://store.steampowered.com/app/5531030/",
+          "releaseDate": "2026-12-21"
+        },
+        {
+          "name": "Birdflop",
+          "id": "steam-4610140",
+          "url": "https://store.steampowered.com/app/4610140/",
+          "releaseDate": "2026-12-21"
+        }
+      ],
+      "pending": [
+        {
+          "name": "Train Sim World® 7",
+          "id": "steam-4678800",
+          "url": "https://store.steampowered.com/app/4678800/",
+          "releaseDate": "2026-09-15"
+        },
+        {
+          "name": "Friction",
+          "id": "steam-4781090",
+          "url": "https://store.steampowered.com/app/4781090/?l=english&cc=us",
+          "releaseDate": "2026-12-19"
+        },
+        {
+          "name": "Run Man: Wash the Dish",
+          "id": "steam-5215890",
+          "url": "https://store.steampowered.com/app/5215890/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Sakura Arms ~Radiant Duels~",
+          "id": "steam-3446770",
+          "url": "https://store.steampowered.com/app/3446770/",
+          "releaseDate": "2026-11-29"
+        },
+        {
+          "name": "Cousin's Playtime",
+          "id": "steam-4293020",
+          "url": "https://store.steampowered.com/app/4293020/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Coin Woned",
+          "id": "steam-4729530",
+          "url": "https://store.steampowered.com/app/4729530/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Letters from the Springs",
+          "id": "steam-5305270",
+          "url": "https://store.steampowered.com/app/5305270/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "The Somnus Fracture",
+          "id": "steam-5478000",
+          "url": "https://store.steampowered.com/app/5478000/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Unending Empires",
+          "id": "steam-5286470",
+          "url": "https://store.steampowered.com/app/5286470/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Outbreak Vengeance",
+          "id": "steam-5258660",
+          "url": "https://store.steampowered.com/app/5258660/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "The Long Way",
+          "id": "steam-5577230",
+          "url": "https://store.steampowered.com/app/5577230/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        },
+        {
+          "name": "Neophyte Protocol",
+          "id": "steam-4799200",
+          "url": "https://store.steampowered.com/app/4799200/?l=english&cc=us",
+          "releaseDate": "2026-12-18"
+        }
+      ],
+      "added": [],
+      "summary": "New to the review queue today — Vampire Party and Twilight Pretender. Some sources could not be checked today."
+    },
+    {
       "date": "2026-12-20",
       "counts": {
         "next": 80,
