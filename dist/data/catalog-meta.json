@@ -6,14 +6,14 @@
   "sourceDate": "2026-11-08T17:50:53.000Z",
   "sourceSha256": "1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab6880ad",
   "datasetLicense": "MIT (dataset card)",
-  "count": 35977,
+  "count": 36057,
   "importedGames": 81899,
-  "eligibleGames": 35977,
+  "eligibleGames": 36057,
   "minReviews": 50,
   "selection": "All Steam games with at least the configured review minimum.",
-  "steamGames": 30209,
+  "steamGames": 30289,
   "steamPublisherCredits": {
-    "gamesWithCredit": 29999,
+    "gamesWithCredit": 30079,
     "definition": "Publisher credits copied from the imported Steam dataset's Publishers column or from an official Steam Store supplement. These are source-reported credits."
   },
   "multiplatform": {
@@ -2415,5 +2415,11 @@
     "Franchise annotation combines selected editorial Steam groups with supplemental source series; coverage and granularity remain inconsistent.",
     "Source excludes DLC in principle; importer additionally removes tagged software, demos, playtests, soundtracks, and dedicated servers. Edition deduplication is incomplete.",
     "Store artwork is linked from Steam's CDN and retains its respective owners' rights. Dataset licensing does not grant ownership of artwork."
-  ]
+  ],
+  "releaseUpdates": {
+    "source": "scripts/catalog-releases.json",
+    "asOf": "2026-12-21",
+    "added": 80,
+    "refreshed": 484
+  }
 }
