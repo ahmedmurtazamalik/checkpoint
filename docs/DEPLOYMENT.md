@@ -11,9 +11,14 @@ the run for your commit in GitHub Actions.
 | Site code or assets on `main` | Actions tests the build and sends the same files to preview and production. |
 | Ordinary pull request targeting `main` | Actions builds and tests the proposed site without publishing it. |
 | Weekly catalog pull request | Actions verifies the tested preview against the proposed merge. Owner review and production verification still apply. |
-| Documentation only, with `[skip ci]` in the commit message | The push skips the deployment workflow. |
+| Only workflows, tests, documentation or catalog automation files listed in `paths-ignore` | Both the PR and the merge skip Deploy Checkpoint automatically. |
 | The daily [Updates report](CATALOG_UPDATES.md#daily-scan-and-history) | The public site reads the report from `checkpoint-updates` without rebuilding. |
 | The release ledger at `scripts/catalog-releases.json` | Follow the [weekly release process](CATALOG_UPDATES.md#configuration-and-publication). Deployment needs the tested files from a merged release PR. |
+
+The [deployment workflow](../.github/workflows/deploy.yml) shares one exclusion
+list between PRs and pushes. A change that also touches a site file, catalog
+data or the release ledger still follows the usual checks. Run relevant tests
+locally for maintenance-only changes.
 
 ## Reproduce the checks locally
 

@@ -3,8 +3,24 @@ name: Deploy Checkpoint
 on:
   push:
     branches: [main]
+    # Apply the same exclusions to the PR and its separate merge commit.
+    # Keep production inputs, including the release ledger, outside this list.
+    paths-ignore: &maintenance
+      - '.github/**'
+      - 'docs/**'
+      - 'tests/**'
+      - 'README.md'
+      - 'CONTRIBUTING.md'
+      - 'scripts/*.md'
+      - 'server/README.md'
+      - 'scripts/catalog_ci.py'
+      - 'scripts/daily-catalog.sh'
+      - 'scripts/discover-releases.py'
+      - 'scripts/release_catalog.py'
+      - 'scripts/weekly_handoff.py'
   pull_request:
     branches: [main]
+    paths-ignore: *maintenance
 
 permissions:
   contents: read
