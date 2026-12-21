@@ -1,22 +1,16 @@
 {
   "version": 1,
-  "total": 35977,
-  "complete": 35977,
+  "total": 36057,
+  "complete": 36057,
   "missing": 0,
   "pending": 0,
   "coveragePercent": 100,
   "allComplete": true,
-  "corpusSha256": "ba8b09fa3c84a1e6b86c9801d9079e479e8a28f75acf9341da8f753a1e090c39",
+  "corpusSha256": "9f779313c2857db26d0ddead7e1d57acabde1a88e367ba36128fb1548a223dcf",
   "wordCount": {
     "minimum": 30,
-    "maximum": 90,
+    "maximum": 117,
     "mean": 78.4
   },
-  "definition": "Separately authored, source-linked discovery summaries. Complete counts finished records passing identity, source-fingerprint, length and format checks; it is not a claim of independent factual review.",
-  "import": {
-    "inputRecords": 35977,
-    "completeCandidates": 35977,
-    "rejectedCandidates": 0,
-    "selection": "Latest valid complete record by authoredAt, then input order, unless a newer valid needs_research correction withdraws it; exact current catalog ID, name and original-description fingerprint."
-  }
+  "definition": "Separately authored, source-linked discovery summaries. Complete counts finished records passing identity, source-fingerprint, length and format checks; it is not a claim of independent factual review."
 }
