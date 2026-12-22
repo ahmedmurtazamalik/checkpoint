@@ -140,7 +140,7 @@ async function startup(hash,{pathname='/',search='',savedPreferences=null,viewpo
     localStorage:{getItem:()=>savedPreferences&&JSON.stringify(savedPreferences),setItem(){}},innerWidth:viewportWidth,requestAnimationFrame:()=>0,addEventListener(){},
     setTimeout:callback=>{const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout:id=>timeouts.delete(id),AbortController,Event,
     location:{hash,pathname,search},history:{replaceState(...args){historyUpdates.push(args[2]);}},console:{error:error=>errors.push(error)},
-    fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array([0,0,150,250]).buffer}:
+    fetch:async url=>url==='map'?{ok:true,arrayBuffer:async()=>new Float32Array(games.flatMap((_,i)=>[150*i,250*i])).buffer}:
       {ok:true,json:async()=>url==='index'?{columns:['id','name','platforms','popularity'],rows:games}:url==='meta'?{}:manifest}};
   vm.runInNewContext(`${source}\nglobalThis.app={initialize,selectGame,updateRecommendations,applyTheme,copy,setCopy,themed,refreshThemeCopy,renderRecommendations,search,state,get map(){return map;}};`,context,{filename:'app.js'});
   await context.app.initialize();
@@ -451,6 +451,12 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
 }
 
 {
+  const gameRows=Array.from({length:1001},(_,i)=>[`game-${i}`,`Game ${i}`,['Windows'],.5]);
+  const app=await startup('',{gameRows});
+  assert.equal(app.elements.get('catalog-count').textContent,`${gameRows.length.toLocaleString()} games`,'The map total follows the loaded catalog size');
+}
+
+{
   const app=await startup('');
   const surprise=app.elements.get('shuffle-button');
   surprise.click();
@@ -461,6 +467,8 @@ for(const hash of ['','#unknown-game','#%E0%A4%A']){
   platform.value='sega';
   platform.dispatch('change');
   assert.equal(app.elements.get('visible-count').textContent,'1');
+  const status=app.document.querySelector('.map-status');
+  assert.deepEqual(status.children.map(node=>node.textContent),['2 games','·','Made with AI'],'Filtering keeps the full map total and credit together');
   assert.equal(app.elements.get('about-count').textContent,'2','About shows the full catalog even when the map is filtered');
   surprise.click();
   assert.equal(app.state.selected.id,'custom:space game','Surprise me must select a matching game when all matches have lower popularity');

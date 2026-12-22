@@ -414,6 +414,8 @@ body:is([data-theme=galaxy],[data-theme=tsushima]) .app-toast{
 }
 @media(max-width:599px){
   body:is([data-theme=galaxy],[data-theme=tsushima]) .brand-wordmark{display:none}
+  body[data-theme=galaxy] .map-status{gap:6px;letter-spacing:.5px}
+  body[data-theme=galaxy] .map-status:before{font-size:12px;letter-spacing:1px;padding-right:6px}
 }
 @media(max-width:360px){
   body:is([data-theme=galaxy],[data-theme=tsushima]) .app-header{padding-inline:8px;gap:5px}

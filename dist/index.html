@@ -25,7 +25,7 @@
   <link rel="icon" href="./favicon.ico?v=2" sizes="16x16 32x32" type="image/x-icon">
   <link rel="icon" href="./favicon.svg?v=2" sizes="any" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css?v=31">
-  <link rel="stylesheet" href="./game-themes.css?v=10">
+  <link rel="stylesheet" href="./game-themes.css?v=11">
   <link rel="stylesheet" href="./classic-game-themes.css?v=5">
   <link rel="stylesheet" href="./theme-fonts.css?v=2">
   <link rel="stylesheet" href="./theme-icons.css?v=5">
@@ -164,7 +164,11 @@
       <div class="category-list"><button type="button" data-category="0" aria-label="Zoom to Action &amp; Combat"><i style="--legend-color:var(--map-cluster-0)" aria-hidden="true"></i>Action &amp; Combat</button><button type="button" data-category="1" aria-label="Zoom to Role-Playing"><i style="--legend-color:var(--map-cluster-1)" aria-hidden="true"></i>Role-Playing</button><button type="button" data-category="2" aria-label="Zoom to Strategy &amp; Tactics"><i style="--legend-color:var(--map-cluster-2)" aria-hidden="true"></i>Strategy &amp; Tactics</button><button type="button" data-category="3" aria-label="Zoom to Adventure &amp; Exploration"><i style="--legend-color:var(--map-cluster-3)" aria-hidden="true"></i>Adventure &amp; Exploration</button><button type="button" data-category="4" aria-label="Zoom to Simulation &amp; Management"><i style="--legend-color:var(--map-cluster-4)" aria-hidden="true"></i>Simulation &amp; Management</button><button type="button" data-category="5" aria-label="Zoom to Racing &amp; Sports"><i style="--legend-color:var(--map-cluster-5)" aria-hidden="true"></i>Racing &amp; Sports</button><button type="button" data-category="6" aria-label="Zoom to Puzzles &amp; Casual"><i style="--legend-color:var(--map-cluster-6)" aria-hidden="true"></i>Puzzles &amp; Casual</button><button type="button" data-category="7" aria-label="Zoom to Horror &amp; Survival"><i style="--legend-color:var(--map-cluster-7)" aria-hidden="true"></i>Horror &amp; Survival</button></div>
     </details>
     </div>
-    <div class="map-status" id="catalog-count">Loading catalog</div>
+    <div class="map-status">
+      <span id="catalog-count">Loading catalog</span>
+      <span aria-hidden="true">·</span>
+      <span>Made with AI</span>
+    </div>
     <div id="map-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
